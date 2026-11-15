@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Ejecuta los casos de test TC-001..TC-008 de la iteración 0 (validación del OKF),
+guarda evidencias en tests/evidence/<AAAA-MM-DD>/<TC>/ y genera tests/results/report.html.
+
+Uso (desde la raíz del proyecto):  python3 tests/run_tests.py
+Requisitos: Python 3 + PyYAML; Chrome (capturas) y el conversor md2html (~/.claude/tools/md_to_html/converter.py).
+"""
+import base64, datetime, glob, hashlib, html, json, os, re, shutil, subprocess, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TESTS = os.path.join(ROOT, "tests")
+DATE = datetime.date.today().isoformat()
+EVID = os.path.join(TESTS, "evidence", DATE)
+RES = os.path.join(TESTS, "results")
+VALIDATOR = os.path.join(ROOT, "tools", "validate_okf.py")
+CONVERTER = os.path.expanduser("~/.claude/tools/md_to_html/converter.py")
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import yaml  # noqa: E402
+
+
+def run(cmd, cwd=ROOT):
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    return p.returncode, p.stdout + p.stderr
+
+
+def screenshot(html_path, png_path, size="1200,900"):
+    if not os.path.exists(CHROME):
+        return False
+    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                    f"--window-size={size}", "--virtual-time-budget=4000",
+                    f"--screenshot={png_path}", "file://" + html_path],
+                   capture_output=True, text=True, timeout=90)
+    return os.path.exists(png_path) and os.path.getsize(png_path) > 0
+
+
+def console_evidence(d, title, cmd, out, code):
+    """Evidencia visual de una ejecución de consola: HTML tipo terminal + captura."""
+    page = os.path.join(d, "consola.html")
+    open(page, "w", encoding="utf-8").write(
+        "<!doctype html><meta charset='utf-8'><body style='margin:0;background:#1e1e1e;color:#ddd;"
+        "font:14px/1.45 Menlo,monospace;padding:18px'>"
+        f"<div style='color:#8ab4f8'>{html.escape(title)}</div>"
+        f"<div style='color:#9c9'>$ {html.escape(' '.join(cmd))}</div>"
+        f"<pre style='white-space:pre-wrap'>{html.escape(out)}</pre>"
+        f"<div style='color:{'#9c9' if code == 0 else '#f88'}'>exit code: {code}</div></body>")
+    return screenshot(page, os.path.join(d, "captura-consola.png"), "1200,700")
+
+
+def validate_case(tc, root, dataset, expected_exit, expected_codes):
+    d = os.path.join(EVID, tc); os.makedirs(d, exist_ok=True)
+    jpath = os.path.join(d, "resultado-validador.json")
+    cmd = ["python3", VALIDATOR, "--json", jpath] + (["--root", root, "--dataset"] if dataset else [])
+    code, out = run(cmd)
+    open(os.path.join(d, "salida.log"), "w").write(out)
+    res = json.load(open(jpath))
+    codes = sorted(e["code"] for e in res["errors"])
+    ok = code == expected_exit and codes == sorted(expected_codes)
+    console_evidence(d, tc, [os.path.relpath(c, ROOT) if os.path.isabs(c) else c for c in cmd], out, code)
+    detail = f"exit {code} (esperado {expected_exit}); códigos {codes or '[]'} (esperados {sorted(expected_codes) or '[]'})"
+    return ok, detail
+
+
+def tree_hash(paths):
+    h = hashlib.sha256()
+    for p in paths:
+        for f in sorted(glob.glob(os.path.join(ROOT, p, "*.md"))):
+            h.update(f.encode()); h.update(open(f, "rb").read())
+    return h.hexdigest()
+
+
+def tc006():
+    d = os.path.join(EVID, "TC-006"); os.makedirs(d, exist_ok=True)
+    before = tree_hash(["okf/requisitos", "decisions"])
+    c1, o1 = run(["python3", "tools/gen_requisitos.py"])
+    c2, o2 = run(["python3", "tools/gen_decisiones.py"])
+    after = tree_hash(["okf/requisitos", "decisions"])
+    out = f"hash antes : {before}\n{o1}{o2}hash después: {after}\n"
+    open(os.path.join(d, "salida.log"), "w").write(out)
+    ok = c1 == 0 and c2 == 0 and before == after
+    console_evidence(d, "TC-006", ["python3", "tools/gen_requisitos.py", "&&", "python3", "tools/gen_decisiones.py"], out, 0 if ok else 1)
+    return ok, f"hashes {'iguales' if before == after else 'DISTINTOS'}"
+
+
+SITE_EXCLUDES = ["MapGenerator/*", "PerfectDayGame/*", "PerfectDay_Client/*", "PerfectDay_MinisDatabase/*",
+                 "perfectday-google-web/*", "tests/data/DS-*/*", "build/*", "tests/evidence/*", "tests/results/*"]
+
+
+def tc007():
+    """El OKF se exporta a un sitio HTML navegable sin enlaces rotos (build_site.py resuelve [[ID]] por id)."""
+    d = os.path.join(EVID, "TC-007"); os.makedirs(d, exist_ok=True)
+    site = os.path.join(d, "site")
+    builder = os.path.join(os.path.dirname(CONVERTER), "build_site.py")
+    cmd = ["python3", builder, "--src", ROOT, "--out", site, "--name", "PerfectDay — OKF"]
+    for e in SITE_EXCLUDES:
+        cmd += ["--exclude", e]
+    code, out = run(cmd)
+    pages = [f for f in glob.glob(os.path.join(site, "**", "*.html"), recursive=True)]
+    broken = {}
+    for f in pages:
+        n = len(re.findall(r'class="[^"]*broken-link', open(f, encoding="utf-8").read()))  # elementos, no la regla CSS
+        if n:
+            broken[os.path.relpath(f, site)] = n
+    expected = ["index.html", "okf/INDEX.html", "okf/plan/ESP-001-pila-tecnologica.html",
+                "okf/requisitos/FEAT-001-features-y-capacidades.html", "okf/juego/ANA-004-combate.html"]
+    missing = [e for e in expected if not os.path.exists(os.path.join(site, e))]
+    shots = 0
+    for e in expected:
+        if e in missing:
+            continue
+        name = e.replace("/", "_").replace(".html", "")
+        if screenshot(os.path.join(site, e), os.path.join(d, f"captura-{name}.png"), "1280,1500"):
+            shots += 1
+    log = (out + f"\nexit {code}\npáginas HTML: {len(pages)}\npáginas con enlaces rotos: {broken or 'ninguna'}\n"
+           f"páginas esperadas ausentes: {missing or 'ninguna'}\ncapturas: {shots}\n")
+    open(os.path.join(d, "salida.log"), "w").write(log)
+    ok = code == 0 and not broken and not missing and shots == len(expected)
+    return ok, f"{len(pages)} páginas; enlaces rotos en {len(broken)} páginas; {shots}/{len(expected)} capturas"
+
+
+def fm(path):
+    return yaml.safe_load(re.match(r"^---\n(.*?)\n---\n", open(path, encoding="utf-8").read(), re.S).group(1))
+
+
+def tc008():
+    d = os.path.join(EVID, "TC-008"); os.makedirs(d, exist_ok=True)
+    reqs = {}
+    for f in glob.glob(os.path.join(ROOT, "okf/requisitos/REQ-*.md")):
+        m = fm(f); reqs[m["id"]] = m
+    plan = fm(os.path.join(ROOT, "okf/plan/ESP-003-plan-de-trabajo.md"))
+    covered_by_plan = set(plan["relations"]["traces_to"])
+    covering = {}
+    for f in glob.glob(os.path.join(ROOT, "decisions/DEC-*.md")) + glob.glob(os.path.join(ROOT, "okf/plan/ESP-*.md")):
+        m = fm(f)
+        for t in (m.get("relations") or {}).get("traces_to", []):
+            covering.setdefault(t, []).append(m["id"])
+    lines, missing = [], []
+    for rid in sorted(reqs):
+        m = reqs[rid]
+        it1 = "iteracion-1" in m["tags"]
+        must = "prioridad-must" in m["tags"]
+        decs = [x for x in m["relations"].get("related", []) if x.startswith(("DEC-", "ESP-"))]
+        cov = sorted(set(covering.get(rid, []) + decs))
+        problems = []
+        if it1 and rid not in covered_by_plan:
+            problems.append("no está en ESP-003")
+        if must and not cov:
+            problems.append("Must sin DEC/ESP")
+        if problems:
+            missing.append(rid)
+        lines.append(f"{rid} {'it1' if it1 else 'it2'} {'MUST' if must else '    '} -> {', '.join(cov) or '-'} {'; '.join(problems)}")
+    out = "\n".join(lines) + f"\n\nRequisitos sin cobertura: {missing or 'ninguno'}\n"
+    open(os.path.join(d, "cobertura.log"), "w").write(out)
+    console_evidence(d, "TC-008 cobertura de requisitos", ["python3", "tests/run_tests.py", "(TC-008)"], out, 0 if not missing else 1)
+    return not missing, f"{len(reqs)} requisitos; sin cobertura: {len(missing)}"
+
+
+CASES = [
+    ("TC-001", lambda: validate_case("TC-001", ROOT, False, 0, [])),
+    ("TC-002", lambda: validate_case("TC-002", os.path.join(TESTS, "data/DS-001-okf-valido"), True, 0, [])),
+    ("TC-003", lambda: validate_case("TC-003", os.path.join(TESTS, "data/DS-002-okf-relacion-rota"), True, 1, ["E6", "E7", "E7"])),
+    ("TC-004", lambda: validate_case("TC-004", os.path.join(TESTS, "data/DS-003-okf-frontmatter-invalido"), True, 1, ["E1", "E1", "E2", "E3", "E3", "E4", "E5"])),
+    ("TC-005", lambda: validate_case("TC-005", os.path.join(TESTS, "data/DS-004-okf-plantillas"), True, 1, ["E8", "E8", "E9"])),
+    ("TC-006", tc006),
+    ("TC-007", tc007),
+    ("TC-008", tc008),
+]
+
+
+def md_body(path):
+    t = open(path, encoding="utf-8").read()
+    return re.sub(r"^---\n.*?\n---\n", "", t, flags=re.S).strip()
+
+
+def md_lite(text):
+    """Markdown mínimo → HTML (titulares, viñetas, negrita, código) para el informe."""
+    out = []
+    for line in text.splitlines():
+        l = html.escape(line)
+        l = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", l)
+        l = re.sub(r"`(.+?)`", r"<code>\1</code>", l)
+        if l.startswith("# "):
+            continue
+        out.append(f"<li>{l[2:]}</li>" if l.startswith("- ") else (f"<p>{l}</p>" if l.strip() else ""))
+    return "<ul>" + "".join(out) + "</ul>"
+
+
+def report(results):
+    os.makedirs(RES, exist_ok=True)
+    rows, sections = [], []
+    for tc, ok, detail in results:
+        case = glob.glob(os.path.join(TESTS, "cases", tc + "-*.md"))[0]
+        meta = fm(case)
+        deps = (meta.get("relations") or {}).get("depends_on", [])
+        ds_html = ""
+        for ds in deps:
+            p = glob.glob(os.path.join(TESTS, "data", ds + "-*.md"))[0]
+            ds_html += f"<div class='ds'><h4>Data set {ds} — {html.escape(fm(p)['title'])}</h4>{md_lite(md_body(p))}</div>"
+        ev_dir = os.path.join(EVID, tc)
+        imgs = ""
+        for png in sorted(glob.glob(os.path.join(ev_dir, "*.png"))):
+            b64 = base64.b64encode(open(png, "rb").read()).decode()
+            imgs += f"<figure><img src='data:image/png;base64,{b64}'><figcaption>{html.escape(os.path.relpath(png, ROOT))}</figcaption></figure>"
+        files = ", ".join(f"<code>{html.escape(os.path.relpath(f, ROOT))}</code>" for f in sorted(glob.glob(os.path.join(ev_dir, "*"))) if not f.endswith(".png"))
+        badge = f"<span class='{'ok' if ok else 'ko'}'>{'PASS' if ok else 'FAIL'}</span>"
+        rows.append(f"<tr><td><a href='#{tc}'>{tc}</a></td><td>{html.escape(meta['title'])}</td><td>{'error' if 'error-path' in meta['tags'] else 'feliz'}</td><td>{badge}</td><td>{html.escape(detail)}</td></tr>")
+        sections.append(f"<section id='{tc}'><h2>{tc} — {html.escape(meta['title'])} {badge}</h2>{md_lite(md_body(case))}{ds_html}"
+                        f"<p><b>Resultado:</b> {html.escape(detail)}</p><p><b>Ficheros de evidencia:</b> {files}</p>{imgs}</section>")
+    passed = sum(1 for _, ok, _ in results if ok)
+    doc = f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>PerfectDay — informe de tests</title>
+<style>:root{{--bg:#fff;--fg:#1d1d1f;--mut:#666;--line:#ddd;--card:#f6f7f9}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#16181c;--fg:#e8e8ea;--mut:#9aa;--line:#333;--card:#1f2228}}}}
+body{{background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,Segoe UI,sans-serif;max-width:1100px;margin:auto;padding:16px}}
+table{{border-collapse:collapse;width:100%}}td,th{{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}}
+.ok{{background:#1a7f37;color:#fff;padding:1px 8px;border-radius:9px;font-size:12px}}.ko{{background:#cf222e;color:#fff;padding:1px 8px;border-radius:9px;font-size:12px}}
+section{{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:18px 0}}
+.ds{{border-left:3px solid #8ab4f8;padding-left:12px}}img{{max-width:100%;border:1px solid var(--line)}}figcaption{{color:var(--mut);font-size:12px}}code{{font-size:13px}}</style></head><body>
+<h1>PerfectDay — informe de tests (iteración 0: validación del OKF)</h1>
+<p>Ejecución: {DATE} · <b>{passed}/{len(results)} PASS</b> · evidencias en <code>tests/evidence/{DATE}/</code></p>
+<table><tr><th>Caso</th><th>Título</th><th>Camino</th><th>Resultado</th><th>Detalle</th></tr>{''.join(rows)}</table>
+{''.join(sections)}</body></html>"""
+    open(os.path.join(RES, "report.html"), "w", encoding="utf-8").write(doc)
+    json.dump([{"tc": t, "ok": o, "detail": d} for t, o, d in results], open(os.path.join(RES, f"results-{DATE}.json"), "w"), ensure_ascii=False, indent=2)
+
+
+def main():
+    if os.path.isdir(EVID):
+        shutil.rmtree(EVID)
+    os.makedirs(EVID)
+    results = []
+    for tc, fn in CASES:
+        try:
+            ok, detail = fn()
+        except Exception as e:  # el informe debe mostrar el fallo, no abortar
+            ok, detail = False, f"excepción: {e!r}"
+        results.append((tc, ok, detail))
+        print(f"{tc}: {'PASS' if ok else 'FAIL'} — {detail}")
+    report(results)
+    passed = sum(1 for _, ok, _ in results if ok)
+    print(f"\n{passed}/{len(results)} PASS · informe: tests/results/report.html · evidencias: tests/evidence/{DATE}/")
+    sys.exit(0 if passed == len(results) else 1)
+
+
+if __name__ == "__main__":
+    main()

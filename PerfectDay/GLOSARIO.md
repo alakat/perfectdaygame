@@ -1,0 +1,343 @@
+---
+id: GLOSARIO
+type: glosario
+title: Glosario de PerfectDay
+status: vigente
+tags: [glosario, dominio]
+relations:
+  related: [OKF-INDEX]
+---
+
+# Glosario de PerfectDay
+
+Término canónico único por concepto. Entre paréntesis, el identificador del código Java original (2015) cuando ayuda a localizarlo. Fuente: análisis de la iteración 1 ([[ANA-000]]).
+
+## Dominio de juego
+
+### Unidad
+- **Definición:** pieza que controla un jugador en el campo de batalla, con atributos, armas, apoyo y, opcionalmente, hechizos (`Mini`).
+- **Sinónimos detectados:** mini, miniatura, unidades (en la petición de Miki: "crear unidades nuevas").
+- **No confundir con:** clase de unidad (la plantilla de progresión), unidad de tiempo (UT).
+
+### Clase de unidad
+- **Definición:** arquetipo que fija cómo se reparten los puntos de atributo al subir de rango (pesos por atributo). En el original era un enum cerrado de 6 valores (`MiniType`: SOLDIER, LANCER, ARCHER, GOLIATH, MAGICAN, ASSASAIN); en la nueva versión se define en datos ([[DEC-005]]).
+- **Sinónimos detectados:** tipo de mini, MiniType.
+- **No confundir con:** unidad (instancia concreta), rango.
+
+### Rango
+- **Definición:** nivel de veteranía de una unidad; determina los puntos de atributo extra y el multiplicador de coste (`MiniLevel`: SIMPLE_SOLDIER 1.0, SARGENT 1.2, CENTURION 1.6, CAPTAIN 1.8, HERO 2.0, LEGENDARY_HERO 2.5).
+- **Sinónimos detectados:** nivel, MiniLevel.
+- **No confundir con:** clase de unidad.
+
+### Atributos
+- **Definición:** estadísticas de una unidad: ATQ (ataque/precisión), DEF (defensa), FUE (fuerza), RES (resistencia), VIT (vitalidad = vida máxima), INI (iniciativa), AM (afinidad mágica; da los PM = AM×100), MOV (movimiento).
+- **Sinónimos detectados:** stats, atak/atack, defense, strength, resistance, vitality, iniciative, magicAfinity, moviment/skill ("Destreza").
+- **No confundir con:** daño acumulado (que se compara con VIT).
+
+### Ejército
+- **Definición:** conjunto de unidades que un jugador lleva a una partida, comprado con un presupuesto de puntos.
+- **Sinónimos detectados:** banda, band, army, bando.
+- **No confundir con:** jugador (quien controla el ejército).
+
+### Coste en puntos
+- **Definición:** precio de una unidad al componer un ejército = coste base de la unidad × multiplicador del rango.
+- **Sinónimos detectados:** cost, points.
+- **No confundir con:** coste en UT (tiempo de una acción), PM.
+
+### Presupuesto de ejército
+- **Definición:** máximo de puntos para componer un ejército (100 por defecto en el original; 40 en las misiones).
+- **Sinónimos detectados:** puntos máximos, points (quest).
+
+### Arma
+- **Definición:** acción de ataque físico de una unidad: fuerza, alcance, área, funciones de impacto y daño, preparación y estado que inflige (`CombatActionMini`).
+- **Sinónimos detectados:** weapon, ataque primario/secundario (cuando se refieren a la ranura).
+- **No confundir con:** hechizo.
+
+### Hechizo
+- **Definición:** acción mágica con coste en PM, probabilidad de fallo, efecto, efecto de fallo, alcance, área y estado (`Spell`). En el original no llegaba a resolverse en ejecución.
+- **Sinónimos detectados:** conjuro, spell.
+
+### PM
+- **Definición:** puntos de magia = AM × 100; se gastan al lanzar hechizos (en el original nunca se descontaban).
+- **Sinónimos detectados:** pointMagic.
+
+### Alcance
+- **Definición:** patrón de casillas que una acción o un apoyo alcanza desde una casilla origen (`CombatKeep`: close_combat, spear, bow).
+- **Sinónimos detectados:** combatkeep, keep, rango de ataque, zona de influencia (para apoyos).
+- **No confundir con:** área de efecto.
+
+### Área de efecto
+- **Definición:** casillas afectadas alrededor del objetivo de una acción multiobjetivo (`affected_area`).
+- **Sinónimos detectados:** effectArea, affected_area.
+
+### Función de impacto
+- **Definición:** calcula el multiplicador de calidad del ataque a partir de ATQ−DEF y una tirada (`HitFunction`).
+- **Sinónimos detectados:** hit function.
+
+### Función de daño
+- **Definición:** calcula el daño a partir de FUE + fuerza del arma − RES, el multiplicador de impacto y la tirada de crítico/roce (`DamageFunction`).
+- **Sinónimos detectados:** damage function.
+
+### Crítico
+- **Definición:** resultado de tirada de daño ≥ 0.9 que multiplica el daño (×2, o ×4 en la función `high`).
+- **Sinónimos detectados:** critic.
+- **No confundir con:** roce.
+
+### Roce
+- **Definición:** resultado de tirada de daño ≤ 0.1 que reduce el daño (×0.5, o ×0.1 en `high`).
+- **Sinónimos detectados:** golpe leve, weigh atack.
+
+### Contraataque
+- **Definición:** respuesta automática del defensor con su arma de contraataque si el atacante está a su alcance; nunca encadena otro contraataque.
+- **Sinónimos detectados:** conter_atack, ConterAtack.
+
+### Ataque preparado
+- **Definición:** ataque de un arma con preparación que se resuelve más tarde en la línea de tiempo; se anula si atacante o defensor mueren o el defensor sale del alcance (`OffensiveAction`).
+- **Sinónimos detectados:** need_preparation, OffensiveAction.
+
+### Apoyo
+- **Definición:** aura posicional que una unidad proyecta sobre su zona de influencia; da bonificaciones (ATQ, DEF, FUE...) en combate a su bando (`Support`).
+- **Sinónimos detectados:** support, aura.
+
+### Estado alterado
+- **Definición:** efecto temporal sobre una unidad: pasivo (modifica un atributo durante X UT, p. ej. parálisis) o periódico (efecto cada N UT, p. ej. veneno) (`State`, `PasiveState`, `ActiveState`).
+- **Sinónimos detectados:** estado, state, paralized, poisoned.
+
+### «¡A por ellos!»
+- **Definición:** carga: tirada para obtener movimiento extra con probabilidad decreciente; si falla penaliza en UT. Parcialmente implementada en el original.
+- **Sinónimos detectados:** APorEllos, GoForAll, carga.
+
+### Unidad de tiempo (UT)
+- **Definición:** medida del tiempo de juego. Cada acción cuesta UT (mover 10, combatir 12, esperar 5, conjurar 8) y la siguiente activación de la unidad se programa en tiempo actual + coste.
+- **Sinónimos detectados:** UnitTime, LongUnitTime.
+- **No confundir con:** turno (no hay rondas).
+
+### Iniciativa
+- **Definición:** atributo que reduce el coste en UT de las acciones: `coste = trunc(base/2 + max(0, base/2 − (INI<2 ? 0 : floor(INI))))`.
+- **Sinónimos detectados:** INI, iniciative.
+
+### Pila de activación
+- **Definición:** cola ordenada por UT de los sucesos futuros; determina quién actúa y cuándo (`ActivationStack`).
+- **Sinónimos detectados:** activation stack, cola de turnos, línea de tiempo.
+
+### Suceso
+- **Definición:** entrada de la pila de activación: activación de unidad, ataque preparado, tick o fin de estado, hechizo pendiente (`Accident`).
+- **Sinónimos detectados:** accident, accidente.
+
+### Activación
+- **Definición:** turno de una unidad: momento en que la pila le da el control y puede mover y actuar (`Activation`).
+- **Sinónimos detectados:** turno (de una unidad).
+
+### Campo de batalla
+- **Definición:** rejilla de casillas con terreno sobre la que se juega (`BattelField`).
+- **Sinónimos detectados:** tablero, mapa, battlefield.
+
+### Casilla
+- **Definición:** celda del campo de batalla con un terreno y, como mucho, una unidad (`Field`).
+- **Sinónimos detectados:** field, celda.
+
+### Terreno
+- **Definición:** tipo de casilla con propiedades de juego (coste de paso, bloqueo, línea de visión...). En el original: GRASS 1, TREE 1, ROCK 3 (`TypeField`).
+- **Sinónimos detectados:** TypeField, Terrain.
+
+### Zona de despliegue
+- **Definición:** casillas donde cada jugador coloca su ejército al empezar.
+- **Sinónimos detectados:** deployment zone.
+
+### Condición de victoria
+- **Definición:** regla que decide el final de la partida. El original solo tenía aniquilación (`SEARCH_AND_DESTROY`).
+- **Sinónimos detectados:** Mission, misión (en el sentido de código).
+- **No confundir con:** misión (escenario).
+
+### Misión
+- **Definición:** escenario predefinido de un jugador: mapa, ejércitos, condición de victoria, presupuesto y textos (`Quest`).
+- **Sinónimos detectados:** quest, escenario.
+- **No confundir con:** condición de victoria.
+
+### Enciclopedia
+- **Definición:** ayuda contextual del juego con fichas de unidades, acciones y ambientación (`PerfectDayHelp`, `helper.db`).
+- **Sinónimos detectados:** ayuda, helper.
+
+### Escaramuza
+- **Definición:** partida rápida fuera de misión, con ejércitos creados por los jugadores y un mapa elegido o generado (`playSimpleSoloGame` en el original, sin uso).
+- **Sinónimos detectados:** partida rápida.
+- **No confundir con:** misión.
+
+### Línea de visión
+- **Definición:** regla que impide atacar a través de casillas que bloquean la visión. Desactivada en el original (`isBlock()` siempre falso) y también en la nueva versión ([[DEC-014]]).
+- **Sinónimos detectados:** LdV, line of sight.
+
+### Reloj de partida
+- **Definición:** UT del suceso que se está procesando (`actualTime`); avanza al sacar sucesos de la pila de activación.
+- **Sinónimos detectados:** tiempo actual, actualTime.
+- **No confundir con:** tiempo de activación.
+
+### Tiempo de activación
+- **Definición:** UT acumuladas por la unidad durante su activación en curso (`turnTime`); al cerrarla se programa su siguiente activación en reloj de partida + tiempo de activación.
+- **Sinónimos detectados:** turnTime, tiempo de turno, fin de turno (cierre de la activación).
+
+### Generador procedural
+- **Definición:** algoritmo que crea campos de batalla a partir de una semilla. En el original había 4 (SimpleMapGenerator en uso para multijugador, SectorMapGenerator, MapTools, cargador Mappy); la nueva versión parte de MapTools ([[REQ-052]]).
+- **Sinónimos detectados:** generador de mapas.
+
+### Mapa Tiled
+- **Definición:** fichero JSON del editor Tiled con capas de terreno, objetos y zonas de despliegue; formato de campo de batalla de la nueva versión ([[DEC-010]]).
+- **Sinónimos detectados:** TMX, mapa multicapa, Mappy (formato equivalente del original).
+
+### Clase sanador
+- **Definición:** clase de unidad nueva creada al migrar el contenido para el druida y el curandero, que en el original subían de rango como soldado o mago ([[DEC-018]]).
+- **Sinónimos detectados:** healer.
+
+### PV
+- **Definición:** puntos de vida: VIT y daño expresados como enteros en escala ×100 (VIT 2 = 200 PV). La interfaz siempre muestra enteros (121, nunca 1,21) ([[DEC-018]]).
+- **Sinónimos detectados:** vida, escala ×100.
+- **No confundir con:** PM.
+
+## Arquitectura de la nueva versión
+
+### Núcleo de reglas
+- **Definición:** paquete puro y determinista que implementa las reglas (sin red ni UI), compartido por servidor y cliente ([[DEC-009]]).
+- **Sinónimos detectados:** rules-core, motor de reglas, lógica.
+
+### Servidor autoritativo
+- **Definición:** proceso que custodia el estado real de la partida, valida las intenciones y tira los dados ([[DEC-003]]).
+- **Sinónimos detectados:** servidor de juego.
+- **No confundir con:** rol host/"servidor" del original (el cliente que lanzaba el reto; el otro era el invitado o "cliente").
+
+### Intención
+- **Definición:** mensaje del cliente que pide una acción (mover, atacar, esperar...); el servidor la valida y la acepta o rechaza.
+- **Sinónimos detectados:** intent, comando del jugador.
+
+### Evento de dominio
+- **Definición:** hecho ya decidido por el servidor (UnidadMovida, AtaqueResuelto, UnidadMuerta...) que se aplica al estado y se guarda en el registro de eventos.
+- **Sinónimos detectados:** evento RESPONSE (original), domain event.
+
+### Registro de eventos de partida
+- **Definición:** secuencia ordenada de eventos de dominio de una partida; permite repetición, auditoría y reconexión.
+- **Sinónimos detectados:** event log, replay log.
+
+### Sala
+- **Definición:** instancia de partida en el servidor a la que se unen jugadores (Colyseus Room).
+- **Sinónimos detectados:** room, partida (en el contexto de red).
+
+### Lobby
+- **Definición:** espacio previo a la partida para ver salas, invitar, chatear y crear partidas.
+- **Sinónimos detectados:** WarRoom (original), sala de espera, roster (lista de contactos que hacía de lobby en el original).
+
+### Preparación de partida
+- **Definición:** fases desde la invitación hasta el inicio (aceptar, crear ejércitos, mapa, despliegue, listos), como máquina de estados en el servidor (`GameBuilder` en el original).
+- **Sinónimos detectados:** GameBuilder, autómata de preparación.
+
+### Catálogo de contenido
+- **Definición:** conjunto versionado de definiciones de datos (clases de unidad, unidades, armas, hechizos, estados, apoyos, alcances, terrenos, misiones) validado por esquema.
+- **Sinónimos detectados:** catálogo, base de datos de minis, MinisDatabase.
+
+### Esquema de contenido
+- **Definición:** contrato formal (Zod/JSON Schema) que valida cada definición del catálogo y sus referencias cruzadas.
+- **Sinónimos detectados:** schema.
+
+### Primitiva parametrizable
+- **Definición:** comportamiento genérico del núcleo de reglas configurado por datos (forma de alcance, fórmula de daño con coeficientes, efecto periódico...), que sustituye a las clases Java por tipo.
+- **Sinónimos detectados:** efecto parametrizable.
+
+### Catálogo compartido
+- **Definición:** parte del catálogo de contenido con las unidades publicadas por los jugadores; cualquier jugador puede usarlas; cada una tiene autor y versiones inmutables ([[DEC-016]]).
+- **Sinónimos detectados:** unidades compartidas, catálogo de jugadores.
+- **No confundir con:** catálogo base (contenido original migrado).
+
+### Proveedor OAuth
+- **Definición:** servicio externo de identidad con el que el jugador inicia sesión (Google, Discord); en test se usa un proveedor falso ([[DEC-017]]).
+- **Sinónimos detectados:** login social, OAuth.
+
+### Biblioteca de arte
+- **Definición:** conjunto versionado de tiles, sprites e iconos pixel art del juego, con manifiesto (id, ruta, uso); el editor de unidades elige sprite e icono de ella ([[DEC-019]], [[REQ-065]]).
+- **Sinónimos detectados:** assets, manifiesto de arte.
+
+### Hoja de estilo
+- **Definición:** especificación visual del pixel art (paleta, tamaño de tile, perspectiva, contorno) que Miki aprueba antes de producir arte en serie.
+- **Sinónimos detectados:** guía de estilo, art bible.
+
+### Editor de unidades
+- **Definición:** herramienta del juego para crear y editar unidades (y sus armas/apoyos) sobre el esquema de contenido, con validación en servidor.
+- **Sinónimos detectados:** creador de unidades.
+
+### IA
+- **Definición:** jugador automático que se conecta al servidor como un cliente más y envía intenciones (`Brain` en el original: Game/Motion/Action brain).
+- **Sinónimos detectados:** cerebro, brain, bot.
+
+### Proyección de estado
+- **Definición:** copia del estado de la partida que el servidor sincroniza a los clientes (Colyseus Schema) para pintar; no es la fuente de verdad ni sirve como historial ([[DEC-009]]).
+- **Sinónimos detectados:** estado sincronizado, Schema.
+- **No confundir con:** registro de eventos de partida.
+
+### Point-buy
+- **Definición:** fórmula de datos que deriva el coste mínimo en puntos de una unidad a partir de sus atributos, acciones y apoyo; impide declarar unidades baratas y poderosas ([[REQ-024]]).
+- **Sinónimos detectados:** coste derivado, coste mínimo.
+- **No confundir con:** coste en puntos (el precio final = coste base × multiplicador de rango).
+
+### Ficha de unidad
+- **Definición:** panel de la interfaz con atributos efectivos y base, daño/VIT, PM, estados, acciones y apoyo de una unidad ([[REQ-063]]).
+- **Sinónimos detectados:** JMiniInfo, info de mini.
+
+### Barra de coste en UT
+- **Definición:** indicador del tiempo de activación gastado, el coste previsto de la acción seleccionada y el máximo de referencia ([[REQ-062]]).
+- **Sinónimos detectados:** barra de tiempo, DummyGraphicsUnitTimeComponent.
+
+### Registro de combate
+- **Definición:** lista desplazable de resultados de combate (tiradas, impacto, daño, crítico/roce, contraataque) que no bloquea la partida ([[REQ-064]]).
+- **Sinónimos detectados:** log de combate, informe de combate, Journalist/CombatInformationDialog (original, modal).
+- **No confundir con:** registro de eventos de partida.
+
+### Cola de animaciones
+- **Definición:** cola de la vista que reproduce eventos de dominio como animaciones en modo bloqueante o concurrente por actor; idea conservada del motor 3D original (`AnimationStack`).
+- **Sinónimos detectados:** AnimationStack.
+
+### Auto-tiling
+- **Definición:** selección automática de la variante de tile según los vecinos para dibujar transiciones de terreno (por cuadrantes en el original, `TerrainTextureHelper`).
+- **Sinónimos detectados:** autotile, terrain sets.
+
+## Gestión del proyecto
+
+### Iteración
+- **Definición:** ciclo de trabajo con alcance cerrado. Iteración 0 = análisis y plan (2026-11-07); iteración 1 = MVP de desarrollo ([[DEC-012]]); iteración 2 = siguiente.
+- **Sinónimos detectados:** primera iteración (Miki la usa para el primer ciclo de desarrollo, que aquí es la iteración 1).
+
+### MVP
+- **Definición:** alcance de la iteración 1 de desarrollo: multijugador 1v1 online, creación de unidades y partida contra IA ([[DEC-012]]).
+- **Sinónimos detectados:** producto mínimo viable.
+
+### Vertical slice
+- **Definición:** primer corte jugable de punta a punta (dos navegadores, servidor autoritativo, 2 unidades fijas por bando, reconexión y repetición) que valida la arquitectura antes de ampliar (hito H2 de [[ESP-003]]).
+- **Sinónimos detectados:** corte vertical.
+
+### Spike
+- **Definición:** prueba técnica corta y acotada en el tiempo para decidir entre alternativas (p. ej. Colyseus frente a Nakama, tarea T2.0).
+- **Sinónimos detectados:** prueba de concepto.
+
+### Hito
+- **Definición:** punto de control con criterio de "hecho" probado y con evidencias (H1-H5 de [[ESP-003]]).
+- **Sinónimos detectados:** milestone.
+
+## Documentación
+
+### OKF
+- **Definición:** base de conocimiento del proyecto en Markdown + frontmatter YAML con relaciones tipadas; un concepto por fichero; entrada en `okf/INDEX.md`.
+- **Sinónimos detectados:** Open Knowledge Format, base de conocimiento.
+
+### Registro de acciones
+- **Definición:** bitácora en el OKF de las acciones que se hacen sobre el proyecto (iteraciones, hitos, cambios de rumbo), con enlace a decisiones.
+- **Sinónimos detectados:** futuras acciones, bitácora.
+
+### Vista cenital
+- **Definición:** presentación del tablero en 2D vista desde arriba sobre la rejilla ortogonal, con sprites sencillos; es la vista del MVP ([[DEC-020]]).
+- **Sinónimos detectados:** 2D, vista ortogonal, top-down.
+- **No confundir con:** vista isométrica; rejilla lógica.
+
+### Vista isométrica
+- **Definición:** proyección 2D isométrica del mismo tablero, objetivo final de presentación posterior al MVP; solo cambia el render del cliente, no reglas, protocolo ni mapas ([[DEC-020]]).
+- **Sinónimos detectados:** 2D isométrico.
+- **No confundir con:** 3D (descartado en cualquier caso).
+
+### Rejilla lógica
+- **Definición:** rejilla ortogonal de casillas con coordenadas x a la derecha e y hacia abajo sobre la que trabajan reglas, protocolo y mapas, independiente de la vista ([[DEC-010]], [[DEC-020]]).
+- **Sinónimos detectados:** tablero lógico, coordenadas de casilla.

@@ -1,0 +1,113 @@
+---
+id: ESP-003
+type: especificacion
+title: Plan de trabajo de la iteración 1 de desarrollo
+status: borrador
+tags: [plan, roadmap, mvp]
+relations:
+  refines: [ESP-001]
+  traces_to: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010, REQ-011, REQ-012, REQ-013, REQ-014, REQ-020, REQ-021, REQ-022, REQ-023, REQ-024, REQ-025, REQ-030, REQ-031, REQ-032, REQ-033, REQ-034, REQ-035, REQ-036, REQ-037, REQ-038, REQ-039, REQ-040, REQ-041, REQ-050, REQ-051, REQ-060, REQ-061, REQ-062, REQ-063, REQ-064, REQ-065, REQ-070, REQ-071, REQ-072, REQ-073, REQ-074]
+  related: [DEC-012, DEC-002, ESP-002, ESP-004, FEAT-001]
+---
+
+# ESP-003 — Plan de trabajo
+
+Iteración 0 (esta) = análisis y plan. Iteración 1 de desarrollo = MVP de [[DEC-012]]: **multijugador 1v1 online + creación de unidades + partida contra IA**, sobre la pila de [[ESP-001]].
+
+## 1. Fases e hitos
+
+```mermaid
+flowchart LR
+  F0["F0 Sprint Zero<br/>monorepo, CI, evidencias, HU<br/>~4 j"] --> F1A["F1-A Contenido<br/>esquema + migración<br/>~4 j"]
+  F0 --> F1B["F1-B Núcleo de reglas<br/>+ RNG + simulador<br/>~8 j"]
+  F1A --> H1(("H1"))
+  F1B --> H1
+  H1 --> F2["F2 Vertical slice<br/>spike + sala + protocolo + tablero<br/>~9 j"]
+  F2 --> H2(("H2"))
+  H2 --> F3S["F3-S Servidor<br/>cuentas, lobby, chat, preparación, ejército<br/>~6 j"]
+  H2 --> F3C["F3-C Cliente<br/>UI completa + bot IA + mapas<br/>~5 j"]
+  F3S --> H3(("H3"))
+  F3C --> H3
+  H3 --> F4["F4 Creación de unidades<br/>API, editor, point-buy, hechizos<br/>~8 j"]
+  F4 --> H4(("H4"))
+  F0 --> ART["ART Carril de arte (paralelo)<br/>hoja de estilo + pixel art IA<br/>~6 j"]
+  ART --> H3
+  H4 --> F5["F5 Cierre<br/>seguridad, despliegue, playtest<br/>~4 j"]
+  F5 --> H5(("H5"))
+```
+
+Estimación total: **~52,5 jornadas ideales** (±30 %), incluido el carril de arte ([[DEC-019]]) y OAuth ([[DEC-017]]). Con dedicación hobby de baja prioridad, varios meses: por eso cada hito es jugable o verificable por sí mismo y permite parar y retomar.
+
+| Hito | "Hecho" (incluye probado, con evidencias) | Requisitos |
+|---|---|---|
+| **H1** Simulación determinista | `apps/sim` juega IA contra IA con el catálogo migrado; misma semilla → mismo registro de eventos; tests golden de todas las fórmulas de [[ANA-004]] en verde | REQ-001..009, 011, 013, 014, 020, 021, 025, 050 |
+| **H2** Vertical slice | Dos navegadores completan una partida 1v1 (2 unidades fijas por bando) contra el servidor autoritativo; intención inválida rechazada; reconexión a mitad de partida; repetición determinista; E2E Playwright con capturas | REQ-030, 035, 036, 039, 060, 061 |
+| **H3** Alfa jugable | Login OAuth (Google y Discord), lobby, salas pública/privada, chat, preparación con cancelación y timeout, ejército validado en servidor, despliegue por zonas, 3 mapas Tiled, partida contra IA, interfaz completa con el pixel art aprobado | REQ-031..034, 037, 038, 040, 041, 051, 062..064, 065 |
+| **H4** Creación de unidades | Un jugador crea en el editor una unidad nueva (con arma nueva), el servidor la valida y calcula su coste mínimo, queda publicada en el catálogo compartido y otro jugador la usa en una partida online ([[DEC-016]]); una unidad inválida se rechaza con motivo | REQ-010, 022, 023, 024 |
+| **H5** Iteración cerrada | Despliegue Docker, revisión de seguridad, informe de tests con evidencias, **Miki la prueba jugando** | REQ-070..074 |
+
+## 2. Tareas por fase
+
+| ID | Tarea | Fase | Paralelizable | Jornadas |
+|---|---|---|---|---:|
+| T0.1 | Monorepo pnpm, TS estricto, ESLint/Prettier, Vitest, GitHub Actions | F0 | — | 1 |
+| T0.2 | Playwright + recolector de evidencias → `tests/evidence/<fecha>/<TC>/` + `tests/results/report.html` | F0 | sí | 1 |
+| T0.3 | Redactar HU de la iteración 1 (plantilla HU) a partir de los REQ, con casos TC de happy path y error | F0 | sí | 1,5 |
+| T0.4 | Docker Compose "hola mundo" con healthcheck | F0 | sí | 0,5 |
+| TA.1 | Hoja de estilo pixel art (paleta, tile, perspectiva, contorno) + pruebas; **aprobación de Miki** | ART | carril ART | 1,5 |
+| TA.2 | Tiles de terreno con transiciones (auto-tiling) | ART | carril ART | 1 |
+| TA.3 | Sprites por clase de unidad (7 clases × 2 bandos) e iconos de acciones, estados y apoyos | ART | carril ART | 2,5 |
+| TA.4 | Biblioteca y manifiesto de arte versionados + integración en cliente | ART | carril ART | 1 |
+| T1.1 | Esquema de contenido Zod (primitivas de [[ESP-004]]) + validador de referencias | F1 | carril A | 2 |
+| T1.2 | `migrate-properties`: catálogo original → JSON + informe de diferencias | F1 | carril A | 1,5 |
+| T1.3 | Mapa 10×10 original → Tiled JSON + cargador | F1 | carril A | 0,5 |
+| T1.4 | rules-core: estado, pila de activación, UT/iniciativa, RNG con semilla | F1 | carril B | 2 |
+| T1.5 | rules-core: movimiento, alcances, combate, contraataque, ataques preparados | F1 | carril B | 3 |
+| T1.6 | rules-core: apoyos, estados, muerte, condiciones de victoria, progresión por rango | F1 | carril B | 2 |
+| T1.6b | rules-core: «¡A por ellos!» (tirada en servidor, 3 intentos, penalización en UT) ([[REQ-012]]) | F1 | carril B | 0,5 |
+| T1.7 | `apps/sim` + IA heurística sobre rules-core + test de determinismo | F1 | tras A y B | 1 |
+| T2.0 | Spike Colyseus frente a Nakama (criterios: reglas compartidas, reconexión, coste); registrar decisión | F2 | — | 2 |
+| T2.1 | `protocol`: intenciones, eventos, errores, versión | F2 | — | 1 |
+| T2.2 | Sala autoritativa: cola serie, decide/apply, registro de eventos, reconexión | F2 | — | 3 |
+| T2.3 | Cliente mínimo: tablero Phaser, resaltados, botones de acción, pila visible | F2 | sí | 3 |
+| T3.1 | Login OAuth (Google, Discord) + proveedor falso solo en test + API Fastify + SQLite/Drizzle | F3 | carril S | 2,5 |
+| T3.2 | Lobby, salas pública/privada, chat, máquina de estados de preparación con timeouts | F3 | carril S | 3 |
+| T3.3 | Creación de ejército (presupuesto, reglas de composición) y despliegue por zonas, validados en servidor | F3 | carril S | 1,5 |
+| T3.4 | UI: lobby, ejército, despliegue, ficha, barra de UT, registro de combate | F3 | carril C | 3 |
+| T3.5 | Bot IA como cliente de sala | F3 | carril C | 1 |
+| T3.6 | 2 mapas Tiled nuevos | F3 | sí | 0,5 |
+| T4.1 | API de unidades del jugador + validación + versionado | F4 | carril S | 1,5 |
+| T4.2 | Fórmula point-buy + calibración con `apps/sim` sobre las 8 unidades originales | F4 | carril S | 1,5 |
+| T4.3 | Editor de unidades (formularios desde esquema, previsualización de alcances, calculadora de daño, selector de sprite e icono) | F4 | carril C | 3,5 |
+| T4.5 | Catálogo compartido: publicación, autoría, versiones inmutables, filtro de nombres | F4 | carril S | 1 |
+| T4.4 | Hechizos (si no entraron en F1) | F4 | carril S | 1,5 |
+| T5.1 | Revisión de seguridad (límites, validaciones, hash de contraseñas) | F5 | — | 1 |
+| T5.2 | Despliegue en un host pequeño + guía | F5 | — | 1 |
+| T5.3 | Informe final de tests con evidencias + playtest de Miki + bugs | F5 | — | 2 |
+
+## 3. Forma de trabajo (con agentes)
+
+- **Flujo**: cada fase arranca con su plan detallado (skill `superpowers:writing-plans`) y se ejecuta con TDD (`superpowers:test-driven-development`); opcionalmente con el flujo SDD de Spec Forge (`/sf:*`) si se quieren gates con scoring.
+- **Carriles en paralelo**: F1 (A contenido / B reglas) y F3–F4 (S servidor / C cliente) se ejecutan con subagentes en worktrees separados (`superpowers:using-git-worktrees`), integrando al cierre de cada hito.
+- **Evidencias**: cada hito cierra con su informe en `tests/results/report.html` y el recuento de casos con evidencia.
+- **Registro**: cada hito o cambio de rumbo se anota en el registro de acciones ([[ACC-001]]) y las decisiones nuevas en `decisions/`.
+
+## 4. Decisiones de Miki (2026-11-07 y 2026-11-15)
+
+Las preguntas abiertas de la iteración 0 quedan resueltas:
+
+| # | Pregunta | Respuesta | Decisión |
+|---|---|---|---|
+| 1 | ¿Bugs de reglas intencionales (lanza, área de hechizo, PM)? | Ninguno: se corrigen los tres | [[DEC-007]] |
+| 2 | Línea de visión y bloqueo por terreno | Se mantiene desactivada, como en el original | [[DEC-014]] |
+| 3 | Coste del movimiento | Fijo, como en el original | [[DEC-015]] |
+| 4 | Unidades de jugador | Compartidas libremente (con validación, point-buy, autoría y versiones) | [[DEC-016]] |
+| 5 | Identidad en el MVP | OAuth (Google y Discord) desde el inicio, sin invitados | [[DEC-017]] |
+| 6 | BUG-012, BUG-019, BUG-021 | Se corrigen los tres; el daño se muestra como entero (121, no 1,21) | [[DEC-018]] |
+| 7 | Estilo visual | Pixel art generado con IA desde la iteración 1 | [[DEC-019]] |
+
+El 2026-11-15 Miki aprobó el resto de decisiones (DEC-001..006, 008..013) con dos ajustes: «¡A por ellos!» entra en el MVP ([[DEC-012]]) y la vista es 2D, cenital en el MVP e isométrica después, nunca 3D ([[DEC-020]]). El proyecto vive en el repositorio local GIT ([[DEC-021]]).
+
+## 5. Iteración 2 (candidatos)
+
+Misiones con contenido real ([[REQ-042]]), generador procedural de mapas ([[REQ-052]]), vista isométrica 2D con su tanda de sprites ([[DEC-020]]), enciclopedia autogenerada ([[REQ-026]]), visor de repeticiones, ranking/historial, IA utility/MCTS, arte definitivo, balance asistido por simulación y LLM (ver OPP-010 en el registro de crecimiento).

@@ -1,0 +1,6 @@
+# Evidencias y resultados de ejecución de tests (no versionar)
+tests/evidence/
+tests/results/
+.DS_Store
+**/target/
+build/

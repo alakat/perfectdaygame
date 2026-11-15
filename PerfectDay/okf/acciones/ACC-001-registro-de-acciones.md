@@ -1,0 +1,44 @@
+---
+id: ACC-001
+type: doc
+title: Registro de acciones del proyecto
+status: vigente
+tags: [acciones, bitacora, roadmap]
+relations:
+  refines: [OKF-INDEX]
+  related: [ESP-003, DEC-INDEX]
+---
+
+# ACC-001 — Registro de acciones
+
+Bitácora de lo que se hace sobre PerfectDay (de la más reciente a la más antigua) y de lo que queda por hacer. Cada entrada enlaza las decisiones y documentos que produce. Para retomar el proyecto en una sesión nueva: leer esta página, después [[DEC-INDEX]] y [[ESP-003]].
+
+## Próximas acciones
+
+| ID | Acción | Estado | Bloqueada por |
+|---|---|---|---|
+| ACC-NEXT-01 | Miki revisa el análisis ([[ANA-000]]), los requisitos ([[FEAT-001]]) y el plan ([[ESP-003]]) | pendiente | — |
+| ACC-NEXT-02 | Aprobar o ajustar las decisiones aún propuestas DEC-001..006 y 008..013 (sobre todo [[DEC-002]] y [[DEC-012]]) | hecho (2026-11-15) | — |
+| ACC-NEXT-03 | Responder las 7 preguntas abiertas de [[ESP-003]] §4 | hecho (2026-11-07) | — |
+| ACC-NEXT-04 | Decidir dónde vive el repositorio nuevo (repo propio frente a carpeta en `GIT/`) y regularizar el estado git de los módulos Java movidos | hecho (2026-11-15, [[DEC-021]]) | — |
+| ACC-NEXT-05 | F0 Sprint Zero: monorepo, CI, evidencias, HU de la iteración 1 | desbloqueada | ACC-NEXT-01 (revisión de Miki, no bloqueante) |
+
+## Historial
+
+### 2026-11-15 — Aprobación de las decisiones propuestas y repositorio
+
+- **Qué:** Miki aprueba DEC-001..006 y 008..013; todas las decisiones pasan a vigentes. Ajustes: «¡A por ellos!» entra en el MVP por ser regla central ([[DEC-012]], [[REQ-012]] pasa a Must/iteración 1, tarea T1.6b en [[ESP-003]]); al aprobar [[DEC-011]] fija que nunca habrá 3D: MVP en vista cenital 2D con sprites sencillos y vista isométrica 2D después ([[DEC-020]]). El proyecto vive en el repositorio local GIT ([[DEC-021]]): commit local en rama propia con el traslado de los módulos Java y el OKF, sin push.
+- **Impacto:** 21 decisiones vigentes; 45 requisitos en la iteración 1; F0 Sprint Zero desbloqueada.
+
+### 2026-11-07 — Decisiones de Miki sobre las 7 preguntas abiertas
+
+- **Qué:** Miki responde las preguntas de [[ESP-003]] §4. Se confirma [[DEC-007]] (corregir lanza, área de hechizo y PM) y se registran [[DEC-014]] (sin línea de visión), [[DEC-015]] (movimiento de coste fijo), [[DEC-016]] (unidades compartidas libremente), [[DEC-017]] (OAuth desde el MVP), [[DEC-018]] (corregir BUG-012/019/021; daño entero, 121 y no 1,21) y [[DEC-019]] (pixel art con IA desde la iteración 1).
+- **Impacto:** nuevo [[REQ-065]] (arte); REQ-003/004/005/007/014/022/023/038/050/071 ajustados; plan con carril de arte y OAuth (~52 jornadas); [[DEC-012]] amplía el alcance del MVP (arte + OAuth).
+
+### 2026-11-07 — Iteración 0: análisis y plan
+
+- **Qué:** análisis completo del código Java original (354 ficheros, ~33,7k LOC) con 4 subagentes en paralelo (reglas y datos; motor, IA y red; lobby, ejércitos y web; gráficos y mapas), síntesis en el OKF, 47 requisitos, catálogo de features, 13 decisiones propuestas y plan de desarrollo (pila, arquitectura, esquema de contenido, plan de trabajo). Segunda opinión de ChatGPT sobre la pila: coincide con la recomendación.
+- **Produce:** `okf/juego/` (ANA-000..011 + fuentes ANA-A..D), `okf/requisitos/` (REQ-001..074, FEAT-001), `okf/plan/` (ESP-001..004), `decisions/` (DEC-001..013), `GLOSARIO.md`, `tools/` (generadores y validador), `tests/` (TC de validación del OKF).
+- **Validación:** `tests/run_tests.py` 8/8 PASS (5 caminos felices, 3 de error) con evidencias en `tests/evidence/2026-11-07/` e informe `tests/results/report.html`; grafo OKF de 101 documentos y 534 aristas tipadas sin errores; sitio navegable en `build/okf-site/index.html`.
+- **Foco:** registrado en FOCO como tarea de baja prioridad; no compite con «Road to 1 de diciembre».
+- **Hallazgo de git:** la raíz del repositorio es `/Users/miki/Desarrollo/GIT`; los módulos Java aparecen como borrados en sus rutas antiguas porque se movieron a `PerfectDay/` sin commit. No se ha tocado git.

@@ -1,0 +1,108 @@
+---
+id: DEC-INDEX
+type: indice
+title: Registro de decisiones
+status: vigente
+tags: [indice, decisiones]
+relations:
+  related: [OKF-INDEX]
+---
+
+# Registro de decisiones de PerfectDay
+
+Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas).
+
+## Estrategia y alcance
+
+- [DEC-001 — Reimplementar desde cero](DEC-001-reimplementar-desde-cero.md) · nivel alta · vigente
+- [DEC-011 — Qué no se porta](DEC-011-que-no-se-porta.md) · nivel media · vigente
+- [DEC-012 — Alcance de la iteración 1 de desarrollo (MVP)](DEC-012-alcance-mvp.md) · nivel alta · vigente
+- [DEC-019 — Arte pixel art generado con IA desde la iteración 1](DEC-019-pixel-art-ia.md) · nivel media · vigente
+- [DEC-020 — Vista 2D: cenital en el MVP, isométrica después y nunca 3D](DEC-020-vista-2d.md) · nivel alta · vigente
+
+## Tecnología
+
+- [DEC-002 — Pila TypeScript: Colyseus + Phaser 4 + React](DEC-002-pila-tecnologica-typescript.md) · nivel alta · vigente
+
+## Arquitectura
+
+- [DEC-009 — Núcleo de reglas puro y eventos de dominio](DEC-009-nucleo-reglas-eventos.md) · nivel alta · vigente
+
+## Multijugador
+
+- [DEC-003 — Servidor autoritativo y un jugador como caso particular](DEC-003-servidor-autoritativo.md) · nivel alta · vigente
+- [DEC-004 — Protocolo con esquema versionado](DEC-004-protocolo-con-esquema.md) · nivel alta · vigente
+- [DEC-017 — Identidad con OAuth desde el MVP](DEC-017-identidad-oauth.md) · nivel media · vigente
+
+## Reglas de juego
+
+- [DEC-006 — Conservar la línea de tiempo con pila de activación](DEC-006-conservar-linea-de-tiempo.md) · nivel alta · vigente
+- [DEC-007 — Valores canónicos y corrección de bugs de reglas](DEC-007-valores-canonicos-y-bugs.md) · nivel media · vigente
+- [DEC-008 — Aleatoriedad con semilla solo en el servidor](DEC-008-rng-semilla-servidor.md) · nivel media · vigente
+- [DEC-014 — Sin línea de visión ni bloqueo por terreno](DEC-014-sin-linea-de-vision.md) · nivel media · vigente
+- [DEC-015 — Coste de movimiento fijo](DEC-015-coste-movimiento-fijo.md) · nivel media · vigente
+- [DEC-018 — Corrección de BUG-012, BUG-019 y BUG-021](DEC-018-bugs-dudosos-corregidos.md) · nivel media · vigente
+
+## Contenido y unidades
+
+- [DEC-005 — Contenido 100 % data-driven con primitivas parametrizables](DEC-005-contenido-data-driven.md) · nivel alta · vigente
+- [DEC-016 — Unidades de jugador compartidas libremente](DEC-016-unidades-compartidas.md) · nivel alta · vigente
+
+## Mapas
+
+- [DEC-010 — Terreno en datos, mapas Tiled y generador en iteración 2](DEC-010-terreno-y-mapas.md) · nivel media · vigente
+
+## Documentación y repositorio
+
+- [DEC-013 — Estructura documental del proyecto](DEC-013-estructura-documental.md) · nivel media · vigente
+- [DEC-021 — El proyecto vive en el repositorio local GIT](DEC-021-repositorio-local.md) · nivel media · vigente
+
+## Grafo
+
+```mermaid
+graph LR
+  DEC001[DEC-001] --- DEC002[DEC-002]
+  DEC001[DEC-001] --- DEC007[DEC-007]
+  DEC002[DEC-002] --- DEC003[DEC-003]
+  DEC002[DEC-002] --- DEC009[DEC-009]
+  DEC003[DEC-003] --- DEC004[DEC-004]
+  DEC003[DEC-003] --- DEC008[DEC-008]
+  DEC003[DEC-003] --- DEC009[DEC-009]
+  DEC004[DEC-004] --- DEC003[DEC-003]
+  DEC005[DEC-005] --- DEC007[DEC-007]
+  DEC005[DEC-005] --- DEC012[DEC-012]
+  DEC006[DEC-006] --- DEC009[DEC-009]
+  DEC007[DEC-007] --- DEC005[DEC-005]
+  DEC007[DEC-007] --- DEC001[DEC-001]
+  DEC008[DEC-008] --- DEC003[DEC-003]
+  DEC008[DEC-008] --- DEC009[DEC-009]
+  DEC009[DEC-009] --- DEC002[DEC-002]
+  DEC009[DEC-009] --- DEC006[DEC-006]
+  DEC009[DEC-009] --- DEC008[DEC-008]
+  DEC010[DEC-010] --- DEC005[DEC-005]
+  DEC010[DEC-010] --- DEC012[DEC-012]
+  DEC011[DEC-011] --- DEC001[DEC-001]
+  DEC011[DEC-011] --- DEC020[DEC-020]
+  DEC012[DEC-012] --- DEC002[DEC-002]
+  DEC012[DEC-012] --- DEC005[DEC-005]
+  DEC012[DEC-012] --- DEC010[DEC-010]
+  DEC012[DEC-012] --- DEC020[DEC-020]
+  DEC014[DEC-014] --- DEC006[DEC-006]
+  DEC014[DEC-014] --- DEC010[DEC-010]
+  DEC015[DEC-015] --- DEC006[DEC-006]
+  DEC016[DEC-016] --- DEC005[DEC-005]
+  DEC016[DEC-016] --- DEC012[DEC-012]
+  DEC017[DEC-017] --- DEC003[DEC-003]
+  DEC017[DEC-017] --- DEC016[DEC-016]
+  DEC018[DEC-018] --- DEC007[DEC-007]
+  DEC018[DEC-018] --- DEC008[DEC-008]
+  DEC019[DEC-019] --- DEC011[DEC-011]
+  DEC019[DEC-019] --- DEC012[DEC-012]
+  DEC019[DEC-019] --- DEC020[DEC-020]
+  DEC020[DEC-020] --- DEC002[DEC-002]
+  DEC020[DEC-020] --- DEC010[DEC-010]
+  DEC020[DEC-020] --- DEC011[DEC-011]
+  DEC020[DEC-020] --- DEC019[DEC-019]
+  DEC021[DEC-021] --- DEC013[DEC-013]
+```

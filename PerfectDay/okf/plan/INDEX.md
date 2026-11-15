@@ -1,0 +1,16 @@
+---
+id: PLAN-INDEX
+type: indice
+title: Índice del plan de desarrollo
+status: vigente
+tags: [indice, plan]
+relations:
+  refines: [OKF-INDEX]
+---
+
+# Plan de desarrollo
+
+1. [ESP-001 — Pila tecnológica](ESP-001-pila-tecnologica.md): comparativa de 4 opciones y recomendación (TypeScript + Colyseus + Phaser 4 + React).
+   1. [ESP-002 — Arquitectura objetivo y protocolo multijugador](ESP-002-arquitectura-objetivo.md): monorepo, núcleo de reglas, flujo de intenciones, protocolo, preparación, reconexión, IA.
+      1. [ESP-004 — Esquema de contenido y editor de unidades](ESP-004-esquema-contenido-y-editor.md): primitivas parametrizables, ejemplo de unidad nueva, validación, editor, migración.
+   2. [ESP-003 — Plan de trabajo](ESP-003-plan-de-trabajo.md): fases F0-F5, hitos H1-H5, tareas, carril de arte, forma de trabajo con agentes y decisiones de Miki (§4).

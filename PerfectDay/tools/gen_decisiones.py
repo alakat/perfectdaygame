@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Genera decisions/DEC-*.md e INDEX.md (fuente de verdad de las decisiones de la iteración 1).
+Las decisiones nuevas posteriores pueden escribirse a mano siguiendo el mismo formato."""
+import json, os, re, textwrap
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "decisions")
+FECHA = "2026-11-07"
+# fecha de registro distinta de FECHA
+FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15"}
+# decisiones tomadas o confirmadas por Miki el 2026-11-07 sobre las preguntas abiertas
+DECIDIDAS_07 = {"DEC-007", "DEC-014", "DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019"}
+# todas vigentes desde la aprobación de Miki del 2026-11-15
+VIGENTES = {f"DEC-{n:03d}" for n in range(1, 22)}
+# (id, slug, nivel, área, título, decisión, razón, especificación, reqs, código, relacionadas, tags)
+D = [
+("DEC-001","reimplementar-desde-cero","alta","estrategia","Reimplementar desde cero",
+ "No se porta el código Java: se reescribe el juego desde cero. El código y los datos originales son la especificación de referencia de las reglas (documentada en okf/juego).",
+ "El original no compila tal cual (repos Maven caídos, Java 1.6, dependencias de 2007), su multijugador depende de Google Talk (extinto) y su arquitectura (ThreadGroups como service locator, XStream) no sirve para un servidor autoritativo. Lo valioso son las reglas y el contenido, no el código. Descartado: modernizar el Java (Java 21 + LibGDX/JavaFX), porque mantiene la deuda y no aporta web ni reglas compartidas.",
+ "okf/juego/ANA-000, ANA-011", ["REQ-025"], "-", ["DEC-002","DEC-007"], ["estrategia"]),
+("DEC-002","pila-tecnologica-typescript","alta","tecnologia","Pila TypeScript: Colyseus + Phaser 4 + React",
+ "Monorepo TypeScript (pnpm workspaces): núcleo de reglas puro compartido, servidor autoritativo Node + Colyseus, cliente web Phaser 4 (tablero) + React (menús, lobby, editor de unidades), esquemas Zod, persistencia SQLite con Drizzle (PostgreSQL cuando haya despliegue multiinstancia), Vitest + Playwright, Docker Compose. Antes de cerrar el servidor se hace un spike de 1-2 días Colyseus frente a Nakama.",
+ "Un mismo lenguaje en cliente, servidor, IA, simulador y tests permite compartir el núcleo de reglas determinista (resaltados y previsualizaciones idénticos a lo que valida el servidor). El navegador elimina la instalación y facilita probar el multijugador con dos pestañas y Playwright (evidencias). Un editor de unidades es esencialmente formularios sobre un esquema: terreno natural de React. Alternativas: Godot 4.6 integral (mejor curva para Miki y mejor para arte/animación, pero editor y backend más costosos y peor E2E web); Nakama (cubre cuentas/chat/matchmaking, pero su runtime TS es una VM ES5 sin Node que dificulta compartir el núcleo); Unity (sin ventaja proporcional). Segunda opinión de ChatGPT coincidente (A: 9-10 en reglas compartidas, editor y tests).",
+ "okf/plan/ESP-001", ["REQ-070","REQ-073","REQ-074"], "(futuro) package.json, apps/*, packages/*", ["DEC-003","DEC-009"], ["tecnologia"]),
+("DEC-003","servidor-autoritativo","alta","multijugador","Servidor autoritativo y un jugador como caso particular",
+ "Un servidor dedicado ejecuta el núcleo de reglas y valida toda intención; los clientes no deciden nada. La partida contra IA usa el mismo servidor y protocolo, con la IA como un cliente más que envía intenciones.",
+ "El original era P2P con el jugador anfitrión como 'servidor' que confiaba en movimientos, costes y tiradas del rival, y con dos rutas de código (multijugador / un jugador). El multijugador es obligatorio en la iteración 1: hacer del modo un jugador un caso del multijugador elimina la duplicación y obliga a que el protocolo sea completo desde el principio.",
+ "okf/plan/ESP-002", ["REQ-030","REQ-040","REQ-023"], "(futuro) apps/server", ["DEC-004","DEC-008","DEC-009"], ["multijugador","arquitectura"]),
+("DEC-004","protocolo-con-esquema","alta","multijugador","Protocolo con esquema versionado",
+ "WebSocket con mensajes tipados validados por esquemas Zod compartidos: {v, matchId, seq, type, payload}. Las entidades viajan por ID. Prohibida la deserialización de objetos arbitrarios.",
+ "XStream 1.3 deserializaba grafos de objetos enviados por el rival (ejecución remota de código) y acoplaba la red al modelo interno. Un esquema versionado permite validar, evolucionar y testear el protocolo con clientes falsos.",
+ "okf/plan/ESP-002", ["REQ-035","REQ-071"], "(futuro) packages/protocol", ["DEC-003"], ["multijugador","seguridad"]),
+("DEC-005","contenido-data-driven","alta","contenido","Contenido 100 % data-driven con primitivas parametrizables",
+ "Todo el contenido, incluidas las clases de unidad, se define en un catálogo de datos validado por el esquema de contenido. El código solo implementa primitivas parametrizables (formas de alcance, fórmulas de impacto/daño con coeficientes, modificadores sobre cualquier atributo, efectos periódicos, condiciones de victoria). No hay clases por unidad, arma o estado.",
+ "Crear unidades nuevas es requisito obligatorio. En el original, una clase de unidad nueva (enum MiniType), un alcance, una fórmula o un estado activo exigían Java y recompilar, y los errores de datos daban NPE o System.exit(0). Las funciones originales (simple/high/fire_ball) solo difieren en constantes, así que caben como parámetros.",
+ "okf/plan/ESP-004", ["REQ-020","REQ-021","REQ-022","REQ-005","REQ-009"], "(futuro) packages/content", ["DEC-007","DEC-012"], ["contenido","unidades"]),
+("DEC-006","conservar-linea-de-tiempo","alta","reglas","Conservar la línea de tiempo con pila de activación",
+ "Se conserva el modelo sin rondas: pila de activación ordenada por UT, coste en UT por acción y la iniciativa como reductor del coste (fórmula original). Se mantienen también el combate en dos fases, los apoyos posicionales, los ataques preparados y el contraataque sin cadena.",
+ "Es la identidad del juego y lo que lo diferencia de un táctico por rondas. Funcionaba en el original. Su naturaleza por eventos encaja con un servidor autoritativo (cada suceso es un paso atómico).",
+ "okf/juego/ANA-002, ANA-004", ["REQ-001","REQ-002","REQ-004","REQ-006","REQ-007","REQ-008"], "(futuro) packages/rules-core", ["DEC-009"], ["reglas"]),
+("DEC-007","valores-canonicos-y-bugs","media","reglas","Valores canónicos y corrección de bugs de reglas",
+ "Los valores de contenido canónicos son los de la ruta data-driven (PerfectDay_MinisDatabase); se descartan los hardcodeados (CombatActionFactory, basic-attributes). Los bugs de reglas se corrigen, no se replican: lanza en cruz de radio 2, área de hechizo centrada en el objetivo, descuento de PM, suelo 0 en atributos, estados instanciados por víctima, retirar auras de unidades muertas, pesos de progresión que sumen 1.",
+ "Las dos rutas divergían (p. ej. hacha fuerza 4/prepara 8 en datos frente a 1/10 en código). Confirmado por Miki (coautor del original) el 2026-11-07: ninguno de los bugs era intencional; se corrigen lanza, área de hechizo y PM. Los tres bugs dudosos restantes se resuelven en DEC-018.",
+ "okf/juego/ANA-006, ANA-011", ["REQ-005","REQ-009","REQ-010","REQ-014","REQ-025"], "(futuro) tools/migrate-properties", ["DEC-005","DEC-001"], ["reglas","contenido"]),
+("DEC-008","rng-semilla-servidor","media","reglas","Aleatoriedad con semilla solo en el servidor",
+ "Un PRNG reproducible con semilla por partida, inyectado en el núcleo de reglas y ejecutado solo en el servidor; cada tirada se registra en el evento de dominio que la usa.",
+ "Permite tests deterministas con evidencias, repeticiones, auditoría y depuración de partidas. En el original MasterRoll era un singleton global y algunas tiradas (¡A por ellos!) se hacían en el cliente.",
+ "okf/plan/ESP-002", ["REQ-013","REQ-039"], "(futuro) packages/rules-core/rng", ["DEC-003","DEC-009"], ["reglas","multijugador"]),
+("DEC-009","nucleo-reglas-eventos","alta","arquitectura","Núcleo de reglas puro y eventos de dominio",
+ "El núcleo de reglas es una función pura (estado, intención, rng) → eventos de dominio, más un reductor (estado, evento) → estado, compartidos por servidor, cliente, IA y tests. El servidor persiste intenciones aceptadas, eventos, semilla y versión de catálogo; el estado sincronizado por Colyseus es solo una proyección para los clientes, nunca la fuente de la repetición.",
+ "Separar comando → eventos → estado da repetición, reconexión por instantánea + eventos, tests de determinismo y simulaciones masivas de balance sin interfaz. Advertencia recogida de la segunda opinión: el Schema de Colyseus transmite parches del estado actual y no es un historial válido.",
+ "okf/plan/ESP-002", ["REQ-001","REQ-039","REQ-072"], "(futuro) packages/rules-core", ["DEC-002","DEC-006","DEC-008"], ["arquitectura"]),
+("DEC-010","terreno-y-mapas","media","mapas","Terreno en datos, mapas Tiled y generador en iteración 2",
+ "Terrenos definidos en el catálogo con propiedades de juego; mapas en Tiled JSON multicapa (terreno, objetos, zonas de despliegue) editados con Tiled; un único sistema de coordenadas (x a la derecha, y hacia abajo). El generador procedural (base MapTools + BFS + semilla) pasa a la iteración 2.",
+ "Había tres taxonomías de terreno incompatibles y ejes contradictorios. Tiled evita construir un editor de mapas propio. El generador no es imprescindible para el MVP: con 3 mapas hechos a mano basta.",
+ "okf/juego/ANA-003", ["REQ-050","REQ-051","REQ-052"], "(futuro) packages/content/maps", ["DEC-005","DEC-012"], ["mapas"]),
+("DEC-011","que-no-se-porta","media","estrategia","Qué no se porta",
+ "No se portan: el motor 3D jPCT y sus módulos, los sprites e iconos actuales, la web de foros de Google App Engine, la enciclopedia serializada (solo se migra su texto), el lanzador Swing ni el transporte XMPP. No habrá versión 3D en ningún caso ([[DEC-020]]). Se conservan como ideas la cola de animaciones bloqueante/concurrente, el auto-tiling por cuadrantes y los conceptos de UX (pila visible, barra de UT, resaltados).",
+ "El motor 3D era un prototipo sin assets; los sprites están duplicados y con posible riesgo de licencia (estilo RPG Maker); la web GAE no arrancaba y solo era un foro; Google Talk ya no existe.",
+ "okf/juego/ANA-010, ANA-008", ["REQ-026"], "-", ["DEC-001","DEC-020"], ["estrategia","assets"]),
+("DEC-012","alcance-mvp","alta","estrategia","Alcance de la iteración 1 de desarrollo (MVP)",
+ "La iteración 1 entrega: multijugador 1v1 online completo (cuentas OAuth, lobby, salas, chat, preparación, ejércitos validados, despliegue, reconexión), partida contra IA heurística, núcleo de reglas completo (incluidos hechizos como Should), catálogo migrado, editor de unidades con validación y coste, 3 mapas Tiled, registro de eventos y arte pixel art generado con IA (DEC-019). Incluye también «¡A por ellos!» (regla central del juego). Quedan para la iteración 2: misiones con contenido, generador procedural, enciclopedia, visor de repeticiones avanzado, ranking. Se construye primero un vertical slice (1v1 con 2 unidades fijas, reconexión y repetición determinista) y después el resto.",
+ "Multijugador y creación de unidades son obligatorios por petición de Miki. El vertical slice reduce el riesgo de sobrealcance en un proyecto hobby de baja prioridad (recomendación coincidente de la segunda opinión). Ajuste de Miki al aprobarla (2026-11-15): «¡A por ellos!» entra en el MVP porque es una regla central del juego, no un añadido.",
+ "okf/plan/ESP-003", ["REQ-030","REQ-022","REQ-040","REQ-012"], "-", ["DEC-002","DEC-005","DEC-010","DEC-020"], ["estrategia","alcance"]),
+("DEC-013","estructura-documental","media","documentacion","Estructura documental del proyecto",
+ "La documentación vive en un OKF en okf/ (juego = análisis, requisitos, plan, acciones), con decisiones en decisions/, glosario en GLOSARIO.md y tests en tests/. Requisitos y decisiones de la iteración 1 se generan desde tools/gen_requisitos.py y tools/gen_decisiones.py; tools/validate_okf.py valida frontmatter y que todas las relaciones resuelvan.",
+ "Un único grafo parseable (aristas tipadas en frontmatter) sirve a la vez para lectura humana (md2html), para cargar contexto en sesiones futuras y para comprobar automáticamente que no hay enlaces rotos.",
+ "okf/INDEX.md", ["REQ-072"], "tools/gen_requisitos.py, tools/gen_decisiones.py, tools/validate_okf.py", [], ["documentacion"]),
+("DEC-014","sin-linea-de-vision","media","reglas","Sin línea de visión ni bloqueo por terreno",
+ "Se mantiene el comportamiento original: los alcances ignoran el terreno y las unidades interpuestas. El terreno solo afecta al coste de movimiento. El esquema de terreno no modela la línea de visión en esta versión.",
+ "Decisión de Miki (2026-11-07) entre activar (configurable por terreno), mantener desactivada o solo cobertura: prima la fidelidad al original y la simplicidad del MVP. Si se quiere más profundidad táctica tras jugarlo, se sustituirá esta decisión.",
+ "okf/juego/ANA-003", ["REQ-005","REQ-050"], "(futuro) packages/rules-core/reach", ["DEC-006","DEC-010"], ["reglas"]),
+("DEC-015","coste-movimiento-fijo","media","reglas","Coste de movimiento fijo",
+ "Mover cuesta siempre el coste base (10 UT antes de iniciativa), independientemente de las casillas recorridas, como en el original.",
+ "Decisión de Miki (2026-11-07). Conserva el ritmo del original y simplifica la previsualización de la barra de coste en UT. Alternativas descartadas: proporcional a la distancia y por tramos; revisables tras el playtest del MVP.",
+ "okf/juego/ANA-002", ["REQ-002","REQ-003","REQ-062"], "(futuro) packages/rules-core/movement", ["DEC-006"], ["reglas"]),
+("DEC-016","unidades-compartidas","alta","contenido","Unidades de jugador compartidas libremente",
+ "Toda unidad creada en el editor que supere la validación del servidor se publica en un catálogo compartido y cualquier jugador puede usarla en sus ejércitos. Mitigaciones obligatorias: coste mínimo point-buy calculado por el servidor, validación de esquema y límites de balance, autoría visible, versionado inmutable (editar crea versión nueva) y filtro básico de nombres y descripciones.",
+ "Decisión de Miki (2026-11-07) frente a privadas, publicables con revisión o pactadas por sala. Maximiza el valor del editor desde el MVP. Riesgo asumido: unidades desequilibradas si la fórmula point-buy es débil; se mitiga calibrándola con simulaciones (T4.2) y, en iteración 2, con balance por simulación masiva (OPP-010).",
+ "okf/plan/ESP-004", ["REQ-022","REQ-023","REQ-024"], "(futuro) apps/server/units, packages/content", ["DEC-005","DEC-012"], ["contenido","unidades"]),
+("DEC-017","identidad-oauth","media","multijugador","Identidad con OAuth desde el MVP",
+ "Los jugadores inician sesión con Google o Discord desde la iteración 1. No hay contraseñas propias ni modo invitado. En el entorno de test existe un proveedor de identidad falso para los E2E de dos jugadores; nunca se habilita en producción.",
+ "Decisión de Miki (2026-11-07) frente a alias + contraseña con invitados. Evita custodiar contraseñas y liga las unidades compartidas a una identidad estable. Coste: configurar proveedores, dominio y secretos (+1 jornada en T3.1).",
+ "okf/plan/ESP-003", ["REQ-038","REQ-071"], "(futuro) apps/server/auth", ["DEC-003","DEC-016"], ["multijugador","seguridad"]),
+("DEC-018","bugs-dudosos-corregidos","media","reglas","Corrección de BUG-012, BUG-019 y BUG-021",
+ "BUG-012: el alcance de un ataque preparado se mide desde la casilla ACTUAL del atacante. BUG-019: tablas de progresión propias y que sumen 1 (mago corregido, asesino con tabla propia, nueva clase sanador para druida y curandero). BUG-021: daño y VIT enteros en escala ×100 (VIT 2 = 200 PV), redondeo a entero al aplicar cada daño; la interfaz manda: muestra 121 y nunca 1,21; crítico y roce se informan.",
+ "Decisión de Miki (2026-11-07). En BUG-012 Miki prefiere la corrección a conservar el comportamiento original (recomendación descartada). Los enteros además eliminan problemas de coma flotante y facilitan el determinismo.",
+ "okf/juego/ANA-011", ["REQ-004","REQ-007","REQ-014","REQ-064"], "(futuro) packages/rules-core, packages/content", ["DEC-007","DEC-008"], ["reglas"]),
+("DEC-019","pixel-art-ia","media","estrategia","Arte pixel art generado con IA desde la iteración 1",
+ "La iteración 1 incluye un carril de arte: hoja de estilo pixel art aprobada por Miki y producción con IA (pipeline de generación y curado como en su otro juego) de tiles de terreno, sprites por clase y bando, iconos y piezas de interfaz, con biblioteca y manifiesto versionados.",
+ "Decisión de Miki (2026-11-07) frente a placeholders geométricos o un pack CC0. Da identidad visual desde el principio y alimenta el editor (sprites e iconos elegibles). Coste: un carril paralelo de ~6 jornadas; requiere aprobar la hoja de estilo antes de producir en serie.",
+ "okf/plan/ESP-003", ["REQ-065","REQ-022"], "(futuro) assets/, content/art-manifest.json", ["DEC-011","DEC-012","DEC-020"], ["estrategia","assets"]),
+("DEC-020","vista-2d","alta","estrategia","Vista 2D: cenital en el MVP, isométrica después y nunca 3D",
+ "El juego es 2D y no tendrá versión 3D en ningún caso. El MVP usa vista cenital ortogonal con sprites sencillos (pixel art, DEC-019). La vista final objetivo es 2D isométrica y puede llegar después del MVP. Las reglas, el protocolo y los mapas trabajan siempre sobre la rejilla ortogonal lógica (DEC-010); la proyección isométrica es solo de presentación en el cliente.",
+ "Decisión de Miki (2026-11-15) al aprobar DEC-011. Cerrar el 3D evita reabrir el motor jPCT o cambiar de pila; separar rejilla lógica y proyección permite pasar a isométrica sin tocar reglas, servidor ni mapas (Phaser 4 y Tiled soportan isométrico). Los sprites isométricos exigirán una segunda tanda de arte.",
+ "okf/plan/ESP-002, ESP-003", ["REQ-060","REQ-065","REQ-070"], "(futuro) apps/client (render del tablero)", ["DEC-002","DEC-010","DEC-011","DEC-019"], ["estrategia","presentacion"]),
+("DEC-021","repositorio-local","media","documentacion","El proyecto vive en el repositorio local GIT",
+ "PerfectDay vive como carpeta PerfectDay/ dentro del repositorio local /Users/miki/Desarrollo/GIT (no se crea repositorio propio por ahora). El traslado de los módulos Java a PerfectDay/ y el OKF se registran con un commit local en una rama propia, sin push.",
+ "Decisión de Miki (2026-11-15). Regulariza el estado git (los módulos Java aparecían como borrados en sus rutas antiguas). Si el proyecto crece o se publica, podrá extraerse a un repositorio propio con su historial (git subtree split).",
+ "okf/acciones/ACC-001", ["REQ-073"], ".gitignore, PerfectDay/", ["DEC-013"], ["documentacion","repositorio"]),
+]
+
+def render(d):
+    did, slug, nivel, area, title, dec, razon, esp, reqs, code, rel, tags = d
+    fm = ["---", f"id: {did}", "type: decision", f"title: {json.dumps(title, ensure_ascii=False)}", ("status: vigente" if did in VIGENTES else "status: borrador"),
+          f"tags: [decision, {', '.join(tags)}, nivel-{nivel}]", "relations:",
+          f"  traces_to: [{', '.join(reqs)}]"]
+    if rel:
+        fm.append(f"  related: [{', '.join(rel)}]")
+    fm.append("---")
+    pad = " " * 15
+    def field(name, text, width=70):
+        w = textwrap.wrap(text, width=width)
+        out = [f"{name:<15}{w[0]}"]
+        out += [pad + l for l in w[1:]]
+        return out
+    b = [f"# {did} — {title}", "", "```text",
+         f"{'ID:':<15}{did}", f"{'Fecha:':<15}{FECHAS.get(did, FECHA)}", f"{'Nivel:':<15}{nivel}", f"{'Título:':<15}{title}"]
+    b += field("Decisión:", dec)
+    b += field("Razón:", razon)
+    b.append(f"{'Trazabilidad:':<15}Especificación: {esp}")
+    b.append(pad + f"Requisitos/HU: {', '.join(reqs)}")
+    b.append(pad + f"Código: {code}")
+    if rel:
+        b.append(f"{'Relacionadas:':<15}" + ", ".join(f"[[{x}]]" for x in rel))
+    b.append(f"{'Estado:':<15}" + ("vigente (decidida o confirmada por Miki el 2026-11-07)" if did in DECIDIDAS_07 else "vigente (aprobada por Miki el 2026-11-15)" if did in VIGENTES else "propuesta (pendiente de aprobación de Miki; pasa a vigente al aprobarse)"))
+    b.append("```")
+    b.append("")
+    return "\n".join(fm + [""] + b)
+
+def main():
+    for f in os.listdir(OUT):
+        if re.match(r"DEC-\d{3}-.*\.md$", f):
+            os.remove(os.path.join(OUT, f))
+    for d in D:
+        with open(os.path.join(OUT, f"{d[0]}-{d[1]}.md"), "w", encoding="utf-8") as fh:
+            fh.write(render(d))
+    areas = {}
+    for d in D:
+        areas.setdefault(d[3], []).append(d)
+    names = {"estrategia": "Estrategia y alcance", "tecnologia": "Tecnología", "arquitectura": "Arquitectura",
+             "multijugador": "Multijugador", "reglas": "Reglas de juego", "contenido": "Contenido y unidades",
+             "mapas": "Mapas", "documentacion": "Documentación y repositorio"}
+    idx = ["---", "id: DEC-INDEX", "type: indice", "title: Registro de decisiones", "status: vigente",
+           "tags: [indice, decisiones]", "relations:", "  related: [OKF-INDEX]", "---", "",
+           "# Registro de decisiones de PerfectDay", "",
+           "Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).",
+           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas).", ""]
+    for a in ["estrategia", "tecnologia", "arquitectura", "multijugador", "reglas", "contenido", "mapas", "documentacion"]:
+        if a not in areas: continue
+        idx.append(f"## {names[a]}")
+        idx.append("")
+        for d in areas[a]:
+            idx.append(f"- [{d[0]} — {d[4]}]({d[0]}-{d[1]}.md) · nivel {d[2]} · {'vigente' if d[0] in VIGENTES else 'propuesta'}")
+        idx.append("")
+    idx += ["## Grafo", "", "```mermaid", "graph LR"]
+    for d in D:
+        for r in d[10]:
+            idx.append(f"  {d[0].replace('-', '')}[{d[0]}] --- {r.replace('-', '')}[{r}]")
+    idx += ["```", ""]
+    with open(os.path.join(OUT, "INDEX.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(idx))
+    print(f"{len(D)} decisiones generadas")
+
+if __name__ == "__main__":
+    main()
