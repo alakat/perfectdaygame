@@ -254,15 +254,18 @@ def tc022():
     if run(["docker", "info"])[0] != 0:
         return None, "Docker no está en marcha: NO EJECUTADO"
     log = []
-    code, out = run(["docker", "compose", "up", "-d", "--build", "--wait"]); log.append(out)
-    ps_code, ps = run(["docker", "compose", "ps"]); log.append(ps)
+    # Entorno de test: override de desarrollo (secreto fijo y proveedor de identidad falso, DEC-017).
+    dc = ["docker", "compose", "-f", "compose.yaml", "-f", "compose.dev.yaml"]
+    code, out = run(dc + ["up", "-d", "--build", "--wait"]); log.append(out)
+    ps_code, ps = run(dc + ["ps"]); log.append(ps)
     h_code, health = run(["curl", "-sf", "http://localhost:8080/api/health"]); log.append(health)
-    run(["docker", "compose", "down"])
+    s_code, smoke = run(["pnpm", "--filter", "@perfectday/server", "smoke", "http://localhost:8080/api"]); log.append(smoke)
+    run(dc + ["down"])
     out = "\n".join(log)
     open(os.path.join(d, "salida.log"), "w").write(out)
-    console_evidence(d, "TC-022 docker compose", ["docker", "compose", "up", "-d", "--build", "--wait"], out, code or h_code)
-    ok = code == 0 and h_code == 0 and '"status":"ok"' in health
-    return ok, f"compose exit {code}; /api/health {'ok' if h_code == 0 else 'falla'}"
+    console_evidence(d, "TC-022 docker compose", ["docker", "compose", "-f", "compose.yaml", "-f", "compose.dev.yaml", "up", "-d", "--build", "--wait"], out, code or h_code)
+    ok = code == 0 and h_code == 0 and '"status":"ok"' in health and s_code == 0
+    return ok, f"compose exit {code}; /api/health {'ok' if h_code == 0 else 'falla'}; partida completa por nginx {'ok' if s_code == 0 else 'falla'}"
 
 
 CASES = [

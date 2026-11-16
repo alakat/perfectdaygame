@@ -115,6 +115,19 @@ Miki aprobó [[DEC-026]] (valores nuevos de contenido) y [[DEC-027]] (reglas de 
 
 H2 comprobado: dos navegadores completan una partida 1v1 contra el servidor (TC-141), un jugador sale y vuelve al estado exacto mientras el rival ve el aviso de desconexión (TC-146), las intenciones inválidas se rechazan (TC-142, TC-143), la repetición es determinista (TC-144) y la partida funciona detrás de nginx en Docker. Los jugadores entran con nombre: OAuth llega en F3 (TC-141 y TC-146 se repetirán con el proveedor OAuth falso). Fallo menor conocido: aviso de React «Maximum update depth exceeded» solo con IA y animación a velocidad cero (`ia=0&anim=0`), sin efecto en el juego.
 
+### Estado de F3 (2026-11-16): integrada, H3 pendiente de cierre
+
+| Tarea | Estado | Resultado |
+|---|---|---|
+| T3.1 | hecha | Cuentas OAuth Google/Discord (arctic), sesión, token de juego, proveedor falso solo en test, SQLite ([[DEC-033]]) |
+| T3.2 | hecha | Lobby en tiempo real con chat; máquina de estados de preparación con tiempos límite y cancelación ([[DEC-034]], propuesta) |
+| T3.3 | hecha | Ejército y despliegue validados en servidor con módulo compartido con el cliente |
+| T3.4 | hecha | Pantallas de cuenta, lobby, sala, ejército, mapa, despliegue y chat; ficha de unidad, barra de UT, registro completo ([[DEC-035]]) |
+| T3.5 | hecha | Bot de IA como asiento de sala |
+| T3.6 | hecha | Mapas `vado-12x9` y `colinas-14x10` |
+
+E2E contra el servidor real estables (TC-141, TC-146, TC-162, 4/4 ejecuciones). Para cerrar H3 faltan: credenciales OAuth reales (Miki), revisión de [[DEC-034]], una ejecución completa de la batería con la máquina descargada (los E2E del cliente con Phaser son sensibles a la carga) y la prueba de Miki. El pixel art queda aparcado hasta cerrar el estilo visual de EDV (decisión de Miki del 2026-11-16): H3 se cierra con arte generado en código.
+
 ## 3. Forma de trabajo (con agentes)
 
 - **Flujo**: cada fase arranca con su plan detallado (skill `superpowers:writing-plans`) y se ejecuta con TDD (`superpowers:test-driven-development`); opcionalmente con el flujo SDD de Spec Forge (`/sf:*`) si se quieren gates con scoring.

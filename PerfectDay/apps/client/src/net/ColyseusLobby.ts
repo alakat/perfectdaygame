@@ -305,7 +305,22 @@ export class ColyseusBackend implements OnlineBackend {
     return new ColyseusPrepConnection(this.catalog, roomLike(room));
   }
 
-  async resume(): Promise<PrepConnection | null> {
+  /**
+   * Vuelve a la sala tras recargar. Una sola reconexión por token aunque React StrictMode monte el efecto
+   * dos veces: el token de reconexión es de un solo uso y el segundo intento fallaría con 4003.
+   */
+  resume(): Promise<PrepConnection | null> {
+    const saved = savedReconnectionToken();
+    if (!saved) return Promise.resolve(null);
+    let p = resumeInFlight.get(saved);
+    if (!p) {
+      p = this.doResume();
+      resumeInFlight.set(saved, p);
+    }
+    return p;
+  }
+
+  private async doResume(): Promise<PrepConnection | null> {
     const saved = savedReconnectionToken();
     if (!saved) return null;
     try {
@@ -318,3 +333,5 @@ export class ColyseusBackend implements OnlineBackend {
     }
   }
 }
+
+const resumeInFlight = new Map<string, Promise<PrepConnection | null>>();

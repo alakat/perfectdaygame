@@ -93,6 +93,20 @@ Partida en línea: abre la URL en dos ventanas (una de ellas en incógnito o en 
 
 También en la portada: **Práctica contra la IA** y **Hot-seat** (dos jugadores en el mismo navegador), sin servidor.
 
+## Probarlo tú (F3: cuentas, lobby y preparación)
+
+Sin credenciales reales, con el proveedor de identidad de pruebas (nunca en producción):
+
+```bash
+cd PerfectDay
+PD_AUTH_FAKE=1 pnpm dev       # http://localhost:5173
+# o, como en producción:  docker compose -f compose.yaml -f compose.dev.yaml up -d --build   → http://localhost:8080
+```
+
+Abre dos ventanas (una en incógnito). En cada una: «Proveedor de pruebas» con un nombre → alias → «Entrar al lobby». En la primera crea una partida privada y copia el código; en la segunda pégalo y únete. Acepta la invitación, compón el ejército (presupuesto 100), el anfitrión elige mapa, despliega (a mano o automático), pulsa «Listo» en ambas y juega. También puedes crear una partida «contra la IA».
+
+Credenciales reales (Google y Discord): copia `.env.example` a `.env` y sigue sus comentarios. Google: console.cloud.google.com → APIs y servicios → pantalla de consentimiento (externa, ámbitos `openid` y `profile`) → Credenciales → ID de cliente OAuth (aplicación web) con URI de redirección `<PD_PUBLIC_URL>/api/auth/google/callback`. Discord: discord.com/developers/applications → New Application → OAuth2 → Client ID y Reset Secret, redirección `<PD_PUBLIC_URL>/api/auth/discord/callback`. Genera `PD_SESSION_SECRET` con `openssl rand -base64 48`.
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.

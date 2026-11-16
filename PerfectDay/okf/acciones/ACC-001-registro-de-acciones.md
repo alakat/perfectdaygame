@@ -28,9 +28,20 @@ Bitácora de lo que se hace sobre PerfectDay (de la más reciente a la más anti
 | ACC-NEXT-09 | F2 vertical slice (spike Colyseus/Nakama, sala, protocolo, tablero) hacia H2 | hecha (2026-11-16, H2) | — |
 | ACC-NEXT-10 | Miki prueba el vertical slice en dos navegadores (instrucciones en `tests/README.md`, sección «Probarlo tú») | pendiente | — |
 | ACC-NEXT-11 | Corregir el aviso de React «Maximum update depth» con `ia=0&anim=0` | pendiente | — |
-| ACC-NEXT-12 | F3 (cuentas OAuth, lobby, chat, preparación, ejército, mapas) hacia H3 | pendiente | prueba de Miki (ACC-NEXT-10) y su decisión de abrirla |
+| ACC-NEXT-12 | F3 (cuentas OAuth, lobby, chat, preparación, ejército, mapas) hacia H3 | integrada (2026-11-16); cierre de H3 pendiente | ACC-NEXT-13..16 |
+| ACC-NEXT-13 | Revisar [[DEC-034]] (reglas del lobby y la preparación) | pendiente | — |
+| ACC-NEXT-14 | Credenciales OAuth reales de Google y Discord (pasos en `tests/README.md`) | pendiente | — |
+| ACC-NEXT-15 | Ejecutar `python3 tests/run_tests.py` completo con la máquina descargada (incluye TC-022 Docker con partida por nginx) | pendiente | — |
+| ACC-NEXT-16 | Pixel art (TA.1-TA.4) | aparcado (2026-11-16) | cerrar el estilo visual de EDV (PEN-002) |
 
 ## Historial
+
+### 2026-11-16 — F3 integrada (cuentas, lobby, preparación, ejército, despliegue, bot)
+
+- **Qué:** contrato entre carriles en `packages/protocol/src/lobby.ts`; carril S (servidor) y carril C (cliente) con subagentes en paralelo, integrados; previsualización del ejército con el módulo compartido; E2E del flujo completo contra el servidor real. Decisiones [[DEC-033]], [[DEC-034]] (propuesta) y [[DEC-035]].
+- **Checkpoint de foco:** el evaluador aislado vio dispersión (PerfectDay por delante de «Road to 1 de diciembre» y F3 abierta sin probar F2). Decisión de Miki: seguir con F3 hasta H3 como cambio consciente; pixel art aparcado hasta cerrar el estilo visual de EDV.
+- **Hallazgos al integrar:** la vuelta tras recargar fallaba (4003) por la doble ejecución de efectos de React StrictMode con un token de reconexión de un solo uso; el registro de combate quedaba vacío al volver; dos suposiciones erróneas de los tests (fin de partida antes de la desconexión y reloj que no cambia en partidas cortas).
+- **Validación:** 202 tests unitarios y de integración en verde; E2E contra servidor real 4/4 estables; los E2E del cliente con Phaser fallan de forma intermitente con la máquina muy cargada (load average 40-94) y pasan sueltos con la máquina tranquila. Batería completa pendiente (ACC-NEXT-15).
 
 ### 2026-11-16 — F2: hito H2 (vertical slice multijugador)
 

@@ -1,6 +1,6 @@
 /** Estado React derivado de una GameConnection: estado, registro de combate y último rechazo. */
 import { useEffect, useState } from "react";
-import type { MatchState } from "@perfectday/rules-core";
+import type { DomainEvent, MatchState } from "@perfectday/rules-core";
 import { describeEvents, type LogLine } from "../game/combatLog";
 import type { GameConnection } from "../net/GameConnection";
 
@@ -23,7 +23,7 @@ const MAX_LOG = 300;
 export function useMatch(conn: GameConnection): MatchView & { dismissRejection: () => void } {
   const [view, setView] = useState<MatchView>(() => ({
     state: conn.getState(),
-    log: describeEvents([{ type: "MatchStarted" }], conn.getState(), conn.catalog),
+    log: initialLog(conn),
     rejection: null,
     version: 0,
   }));
@@ -34,7 +34,8 @@ export function useMatch(conn: GameConnection): MatchView & { dismissRejection: 
       setView((v) => {
         switch (u.kind) {
           case "snapshot":
-            return { ...v, state: u.state, version: v.version + 1 };
+            // Al entrar o volver a una partida en curso, el registro se reconstruye con su historial.
+            return { ...v, state: u.state, log: initialLog(conn), version: v.version + 1 };
           case "events": {
             const lines = describeEvents(u.events, u.state, conn.catalog);
             return {
@@ -52,4 +53,11 @@ export function useMatch(conn: GameConnection): MatchView & { dismissRejection: 
   }, [conn]);
 
   return { ...view, dismissRejection: () => setView((v) => ({ ...v, rejection: null })) };
+}
+
+function initialLog(conn: GameConnection): LogLine[] {
+  const history = conn.history?.() ?? [];
+  const events: DomainEvent[] =
+    history.length > 0 ? [...history] : [{ type: "MatchStarted" } as DomainEvent];
+  return describeEvents(events, conn.getState(), conn.catalog).slice(-MAX_LOG);
 }

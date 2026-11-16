@@ -92,6 +92,8 @@ export class RemoteConnection implements GameConnection {
   readonly presence = new Map<Side, PresenceInfo>();
   connected = true;
 
+  /** Eventos aplicados desde el último estado completo (registro de combate tras volver). */
+  private applied: DomainEvent[] = [];
   private state: MatchState | null = null;
   private baseIndex = 0;
   private count = 0;
@@ -182,6 +184,10 @@ export class RemoteConnection implements GameConnection {
     return this.state;
   }
 
+  history(): readonly DomainEvent[] {
+    return this.applied;
+  }
+
   hasState(): boolean {
     return this.state !== null;
   }
@@ -231,6 +237,7 @@ export class RemoteConnection implements GameConnection {
         this.state = m.payload.state as unknown as MatchState;
         this.baseIndex = m.payload.lastEventSeq + 1;
         this.count = this.baseIndex;
+        this.applied = [];
         this.emit({ kind: "snapshot", state: this.state });
         break;
       case "events": {
@@ -245,6 +252,7 @@ export class RemoteConnection implements GameConnection {
         const first = this.state === null;
         this.state = applyMatchEvents(this.state ?? emptyState(), fresh);
         this.count += fresh.length;
+        this.applied.push(...(fresh as DomainEvent[]));
         this.emit(
           first
             ? { kind: "snapshot", state: this.state }

@@ -6,11 +6,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "decisions")
 FECHA = "2026-11-07"
 # fecha de registro distinta de FECHA
-FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-15", "DEC-023": "2026-11-15", "DEC-024": "2026-11-15", "DEC-025": "2026-11-16", "DEC-026": "2026-11-16", "DEC-027": "2026-11-16", "DEC-028": "2026-11-16", "DEC-029": "2026-11-16", "DEC-030": "2026-11-16", "DEC-031": "2026-11-16", "DEC-032": "2026-11-16"}
+FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-15", "DEC-023": "2026-11-15", "DEC-024": "2026-11-15", "DEC-025": "2026-11-16", "DEC-026": "2026-11-16", "DEC-027": "2026-11-16", "DEC-028": "2026-11-16", "DEC-029": "2026-11-16", "DEC-030": "2026-11-16", "DEC-031": "2026-11-16", "DEC-032": "2026-11-16", "DEC-033": "2026-11-16", "DEC-034": "2026-11-16", "DEC-035": "2026-11-16"}
 # decisiones tomadas o confirmadas por Miki el 2026-11-07 sobre las preguntas abiertas
 DECIDIDAS_07 = {"DEC-007", "DEC-014", "DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019"}
 # todas vigentes desde la aprobación de Miki del 2026-11-15
-VIGENTES = {f"DEC-{n:03d}" for n in range(1, 33)}
+# DEC-034: reglas de preparación propuestas por el agente de F3, pendientes de revisión de Miki
+VIGENTES = {f"DEC-{n:03d}" for n in range(1, 36)} - {"DEC-034"}
 # (id, slug, nivel, área, título, decisión, razón, especificación, reqs, código, relacionadas, tags)
 D = [
 ("DEC-001","reimplementar-desde-cero","alta","estrategia","Reimplementar desde cero",
@@ -141,6 +142,18 @@ D = [
  "Instantáneas y eventos se envían a los clientes sin semilla ni estado del generador (redactState, redactEvents de packages/protocol); los clientes replican solo las tiradas ya registradas en los eventos. La coherencia cliente/servidor se compara con publicView (estado sin seed ni rng). Elegir la semilla al crear sala solo se permite con PD_ALLOW_SEED=1 (desarrollo y tests); en producción la elige el servidor y queda en el registro.",
  "Aplicación de DEC-008 detectada al integrar T2.2: la semilla viajaba en MatchCreated y en el estado, lo que permitía a un cliente modificado predecir todas las tiradas, y el creador de sala podía elegirla.",
  "okf/plan/ESP-002", ["REQ-013","REQ-030","REQ-071"], "packages/protocol/src/redact.ts, apps/server/src/match/MatchSession.ts, apps/server/src/match/MatchRoom.ts, apps/server/src/config.ts", ["DEC-008","DEC-003"], ["reglas","seguridad"]),
+("DEC-033","cuentas-y-persistencia","media","multijugador","Cuentas OAuth, sesión y persistencia SQLite",
+ "OAuth de Google y Discord con arctic 3.7.0 (PKCE); cada proveedor solo se ofrece si tiene credenciales. Sesión: identificador opaco en cookie httpOnly firmada (7 días) y solo su hash en la base de datos. Token de juego HMAC de 5 minutos (GET /me/game-token) que las salas Colyseus verifican en onAuth (NO_AUTENTICADO, YA_EN_PARTIDA). Alias elegido por el jugador, único sin distinguir mayúsculas. Proveedor de identidad falso solo con PD_AUTH_FAKE=1; con NODE_ENV=production el arranque se aborta si está activo o si falta PD_SESSION_SECRET. Persistencia SQLite con node:sqlite (sin módulos nativos) y Drizzle sqlite-proxy; los registros de partida pasan a la tabla matches. Configuración en .env (ver .env.example); desarrollo con compose.dev.yaml.",
+ "Concreta DEC-017 sin custodiar contraseñas. node:sqlite evita compilar módulos nativos en la imagen alpine. @colyseus/auth se descartó por depender de Express. Tomada por el agente de F3 (carril S).",
+ "okf/plan/ESP-003 (T3.1)", ["REQ-038","REQ-071","REQ-039"], "apps/server/src/auth/, apps/server/src/db/, compose.yaml, compose.dev.yaml, .env.example", ["DEC-017","DEC-031","DEC-022"], ["multijugador","seguridad"]),
+("DEC-034","reglas-preparacion-lobby","media","multijugador","Reglas del lobby y de la preparación de partida",
+ "Lobby: una sala única creada al arrancar, con salas públicas que esperan rival, jugadores conectados y chat (200 caracteres, máximo 5 mensajes en 10 s). Preparación: el anfitrión acepta implícitamente y el invitado acepta o rechaza; solo el anfitrión elige mapa; tiempos límite por defecto LOBBY 600 s, INVITADO 60 s, EJERCITOS 180 s, MAPA 60 s (al vencer se elige el mapa por defecto), DESPLIEGUE 120 s, LISTOS 60 s (al vencer empieza la partida); el resto de vencimientos y cualquier cancelación devuelven a ambos al lobby y cierran la sala. Ejército: coste por unidad redondeado al entero más cercano; reglas por defecto presupuesto 100, 2-8 unidades, un héroe (rango ≥ 5), máximo 3 por clase. Despliegue automático determinista que prioriza el frente y el centro; el despliegue del rival se revela en LISTOS. Bot de IA dentro del servidor con su propio generador derivado de la semilla, sin acceso a las tiradas futuras.",
+ "Huecos de REQ-031..034 que había que cerrar para implementar la máquina de estados. Propuestas por el agente de F3: PENDIENTE de revisión de Miki (sobre todo los tiempos límite, quién acepta y quién elige mapa).",
+ "okf/plan/ESP-003 (T3.2, T3.3, T3.5)", ["REQ-031","REQ-032","REQ-033","REQ-034","REQ-037","REQ-040"], "apps/server/src/lobby/, apps/server/src/match/PrepSession.ts, apps/server/src/match/AiBot.ts, packages/protocol/src/army.ts", ["DEC-016","DEC-031","DEC-026"], ["multijugador","reglas"]),
+("DEC-035","cliente-f3-conexiones","media","arquitectura","Cliente de F3: conexiones de lobby y preparación",
+ "El cliente habla con el lobby y la preparación mediante las interfaces LobbyConnection y PrepConnection, con implementación Colyseus y una falsa en memoria (?falso=1) para desarrollar y testear sin servidor. Al empezar la partida, RemoteConnection reutiliza la misma sala (attach). La vuelta tras recargar es una única reconexión compartida (el token de reconexión es de un solo uso y React StrictMode monta los efectos dos veces) y el registro de combate se reconstruye con el historial de eventos. El coste del ejército se previsualiza con el mismo módulo que usa el servidor (packages/protocol/src/army.ts). La entrada antigua de F2 (nombre sin cuenta) solo aparece si el servidor no expone /auth/providers. E2E con 2 workers y un reintento por la sensibilidad a la carga de los tests con Phaser.",
+ "Permitió construir cliente y servidor en paralelo contra el contrato lobby.ts. Los fallos de reconexión (4003) y del registro vacío se detectaron en la integración con el servidor real.",
+ "okf/plan/ESP-003 (T3.4)", ["REQ-031","REQ-032","REQ-033","REQ-034","REQ-036","REQ-037","REQ-062","REQ-063","REQ-064"], "apps/client/src/net/, apps/client/src/ui/online/, apps/client/src/game/armyPreview.ts, tests/e2e/playwright.config.ts", ["DEC-030","DEC-031","DEC-033"], ["arquitectura","cliente"]),
 ]
 
 def render(d):
@@ -188,7 +201,7 @@ def main():
            "tags: [indice, decisiones]", "relations:", "  related: [OKF-INDEX]", "---", "",
            "# Registro de decisiones de PerfectDay", "",
            "Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).",
-           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2.", ""]
+           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (**DEC-034 propuesta: pendiente de revisión de Miki**).", ""]
     for a in ["estrategia", "tecnologia", "arquitectura", "multijugador", "reglas", "contenido", "mapas", "documentacion"]:
         if a not in areas: continue
         idx.append(f"## {names[a]}")

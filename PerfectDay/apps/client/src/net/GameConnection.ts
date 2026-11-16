@@ -41,6 +41,11 @@ export interface GameConnection {
   subscribe(listener: ConnectionListener): () => void;
   /** Envía una intención; el veredicto lo da quien tiene la autoridad (núcleo local o servidor). */
   send(intent: Intent): Promise<IntentResult>;
+  /**
+   * Eventos ya aplicados desde el último estado completo (para reconstruir el registro de combate al
+   * entrar o volver a una partida en curso). Opcional: la conexión local no lo necesita.
+   */
+  history?(): readonly DomainEvent[];
   /** Libera recursos (temporizadores de la IA, socket…). */
   close(): void;
 }

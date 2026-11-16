@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2.
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (**DEC-034 propuesta: pendiente de revisión de Miki**).
 
 ## Estrategia y alcance
 
@@ -32,6 +32,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-009 — Núcleo de reglas puro y eventos de dominio](DEC-009-nucleo-reglas-eventos.md) · nivel alta · vigente
 - [DEC-028 — IA heurística en paquete propio y simulador](DEC-028-ia-heuristica-simulador.md) · nivel media · vigente
 - [DEC-030 — Cliente con transporte intercambiable y tablero Phaser](DEC-030-cliente-gameconnection.md) · nivel media · vigente
+- [DEC-035 — Cliente de F3: conexiones de lobby y preparación](DEC-035-cliente-f3-conexiones.md) · nivel media · vigente
 
 ## Multijugador
 
@@ -39,6 +40,8 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-004 — Protocolo con esquema versionado](DEC-004-protocolo-con-esquema.md) · nivel alta · vigente
 - [DEC-017 — Identidad con OAuth desde el MVP](DEC-017-identidad-oauth.md) · nivel media · vigente
 - [DEC-031 — Sala de partida: puerto, sesión, abandono, registro y resincronización](DEC-031-sala-partida-colyseus.md) · nivel media · vigente
+- [DEC-033 — Cuentas OAuth, sesión y persistencia SQLite](DEC-033-cuentas-y-persistencia.md) · nivel media · vigente
+- [DEC-034 — Reglas del lobby y de la preparación de partida](DEC-034-reglas-preparacion-lobby.md) · nivel media · propuesta
 
 ## Reglas de juego
 
@@ -147,4 +150,13 @@ graph LR
   DEC031[DEC-031] --- DEC004[DEC-004]
   DEC032[DEC-032] --- DEC008[DEC-008]
   DEC032[DEC-032] --- DEC003[DEC-003]
+  DEC033[DEC-033] --- DEC017[DEC-017]
+  DEC033[DEC-033] --- DEC031[DEC-031]
+  DEC033[DEC-033] --- DEC022[DEC-022]
+  DEC034[DEC-034] --- DEC016[DEC-016]
+  DEC034[DEC-034] --- DEC031[DEC-031]
+  DEC034[DEC-034] --- DEC026[DEC-026]
+  DEC035[DEC-035] --- DEC030[DEC-030]
+  DEC035[DEC-035] --- DEC031[DEC-031]
+  DEC035[DEC-035] --- DEC033[DEC-033]
 ```
