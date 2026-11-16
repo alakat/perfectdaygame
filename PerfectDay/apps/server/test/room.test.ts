@@ -317,13 +317,13 @@ describe("T2.2 sala match: caminos de error", () => {
       ultimoEventoDelRegistro: last,
       errorReconexion: reconnectError,
       repeticionDelRegistro: replay.ok ? { ok: true, stateHash: replay.stateHash } : replay,
-      estadoAnaIgualServidor: m.ana.stateHash() === m.session.stateHash(),
+      estadoAnaIgualServidor: m.ana.stateHash() === m.session.publicStateHash(),
     });
     evidence("TC-147", "registro-partida.json", json);
     expect(m.ana.ended).toMatchObject({ winner: "A", reason: "abandono" });
     expect(last).toEqual({ type: "MatchAbandoned", side: "B", winner: "A", reason: "abandono" });
     expect(reconnectError).not.toBe("");
-    expect(m.ana.stateHash()).toBe(m.session.stateHash());
+    expect(m.ana.stateHash()).toBe(m.session.publicStateHash());
     expect(stableHash(replayMatchEvents(m.session.events))).toBe(m.session.stateHash());
     expect(replay.ok && replay.stateHash).toBe(m.session.stateHash());
     await m.ana.room.leave();

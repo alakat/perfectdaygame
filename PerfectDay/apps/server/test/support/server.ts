@@ -24,6 +24,7 @@ export async function startTestServer(over: Partial<ServerConfig> = {}): Promise
       snapshotEvery: 20,
       pingIntervalMs: 1000,
       pingMaxRetries: 2,
+      allowSeedOption: true, // los tests fijan la semilla (DEC-008: en producción no)
       ...over,
     },
     (l) => serverLog.push(`[${new Date().toISOString()}] ${l}`),

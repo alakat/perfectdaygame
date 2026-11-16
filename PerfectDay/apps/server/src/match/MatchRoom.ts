@@ -29,6 +29,8 @@ export interface MatchRoomContext {
   /** Ventana de reconexión en segundos (120 por defecto; 2 en tests). */
   readonly reconnectWindowS: number;
   readonly snapshotEvery: number;
+  /** DEC-008: aceptar la opción seed al crear sala (solo desarrollo/tests). */
+  readonly allowSeedOption: boolean;
   /** Partidas vivas por matchId (inspección en tests y diagnóstico). */
   readonly sessions: Map<string, MatchSession>;
   readonly log: (line: string) => void;
@@ -49,7 +51,11 @@ export function createMatchRoom(ctx: MatchRoomContext) {
       const opts = MatchJoinOptionsSchema.safeParse(options);
       if (!opts.success)
         throw new Error(`opciones de sala inválidas: ${opts.error.issues[0]?.message}`);
-      // DEC-008: semilla por opción de creación; si no, aleatoria (y registrada).
+      // DEC-008: semilla aleatoria del servidor (registrada); elegirla solo en desarrollo/tests (PD_ALLOW_SEED=1).
+      if (opts.data.seed !== undefined && !ctx.allowSeedOption)
+        throw new Error(
+          "opciones de sala inválidas: la semilla no se puede elegir en este servidor",
+        );
       const seed = opts.data.seed ?? randomInt(0, 0xffffffff);
       this.session = new MatchSession({
         matchId: this.roomId,

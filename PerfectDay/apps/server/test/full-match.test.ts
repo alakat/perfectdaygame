@@ -106,8 +106,10 @@ describe("T2.2 partida completa por red", () => {
     expect(ana.ended?.reason).toBe("aniquilacion");
     expect(bruno.ended).toEqual(ana.ended);
     expect(replayHash).toBe(serverHash);
-    expect(ana.stateHash()).toBe(serverHash);
-    expect(bruno.stateHash()).toBe(serverHash);
+    // DEC-008: los clientes tienen la vista pública (sin semilla ni generador) del estado del servidor.
+    expect(ana.stateHash()).toBe(session?.publicStateHash());
+    expect(bruno.stateHash()).toBe(session?.publicStateHash());
+    expect(ana.state?.seed).toBe(0); // la semilla real no sale del servidor
     expect(stableHash(events)).toBe(sim.logHash); // determinismo: servidor == simulate() local
     // Ana vio a Bruno desconectado y de vuelta; Bruno volvió con instantánea (había perdido su copia).
     expect(ana.presence.some((x) => x.side === "B" && !x.connected)).toBe(true);

@@ -7,6 +7,9 @@ import {
   PROTOCOL_VERSION,
   applyMatchEvent,
   parseClientMessage,
+  redactEvents,
+  publicView,
+  redactState,
   type MatchEvent,
   type RoomEvent,
   type ServerMessage,
@@ -113,6 +116,11 @@ export class MatchSession {
   }
   stateHash(): string | null {
     return this.matchState ? stableHash(this.matchState) : null;
+  }
+
+  /** Hash de la vista que reciben los clientes (sin semilla ni generador, DEC-008). */
+  publicStateHash(): string | null {
+    return this.matchState ? stableHash(publicView(this.matchState)) : null;
   }
 
   // ── Asientos y presencia ───────────────────────────────────────────────────
@@ -263,7 +271,7 @@ export class MatchSession {
       this.snapshots.push({ index: this.log.length, state });
     }
     const out: Delivery[] = [
-      { to: "all", msg: { type: "events", payload: { fromSeq, events: [...events] } } },
+      { to: "all", msg: { type: "events", payload: { fromSeq, events: redactEvents(events) } } },
     ];
     if (state.status === "ended") {
       this.endedAt = this.now();
@@ -335,12 +343,13 @@ const reject = (to: Side, seq: number | null, code: string, message: string): De
   msg: { type: "rejected", payload: { seq, code, message } },
 });
 
+// DEC-008: instantáneas y eventos salen sin semilla ni estado del generador.
 const snapshotMsg = (state: MatchState, index: number): ServerMessage => ({
   type: "snapshot",
-  payload: { state, lastEventSeq: index - 1 },
+  payload: { state: redactState(state), lastEventSeq: index - 1 },
 });
 
 const eventsMsg = (to: Side, fromSeq: number, events: MatchEvent[]): Delivery => ({
   to,
-  msg: { type: "events", payload: { fromSeq, events } },
+  msg: { type: "events", payload: { fromSeq, events: redactEvents(events) } },
 });

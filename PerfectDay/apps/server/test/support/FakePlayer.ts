@@ -7,6 +7,7 @@ import { stableHash, type Catalog, type Side } from "@perfectday/content";
 import {
   PROTOCOL_VERSION,
   applyMatchEvents,
+  publicView,
   type MatchEvent,
   type ServerMessage,
 } from "@perfectday/protocol";
@@ -168,7 +169,7 @@ export class FakePlayer {
   }
 
   stateHash(): string | null {
-    return this.state ? stableHash(this.state) : null;
+    return this.state ? stableHash(publicView(this.state)) : null; // DEC-008
   }
 
   /** Caída sin consentimiento y vuelta con un cliente NUEVO y el token (recarga de pestaña: pierde su copia). */

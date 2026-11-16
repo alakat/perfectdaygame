@@ -15,6 +15,8 @@ export interface ServerConfig {
   readonly pingMaxRetries: number;
   /** Directorio del contenido (catalog.json + maps/). Por defecto packages/content/data. */
   readonly contentDir?: string;
+  /** DEC-008: permitir elegir la semilla al crear sala (solo desarrollo y tests; PD_ALLOW_SEED=1). */
+  readonly allowSeedOption: boolean;
 }
 
 const num = (v: string | undefined, def: number) => {
@@ -31,6 +33,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ServerConfi
     snapshotEvery: num(env.PD_SNAPSHOT_EVERY, 50),
     pingIntervalMs: num(env.PD_PING_INTERVAL_MS, 3000),
     pingMaxRetries: num(env.PD_PING_MAX_RETRIES, 2),
+    allowSeedOption: env.PD_ALLOW_SEED === "1",
     ...(env.PD_CONTENT_DIR ? { contentDir: env.PD_CONTENT_DIR } : {}),
   };
 }

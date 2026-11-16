@@ -1,7 +1,12 @@
 // T2.2: MatchSession sin red (DEC-029): resincronización, bienvenida, estados previos al inicio y abandono.
 import { chooseIntent } from "@perfectday/ai";
 import { stableHash } from "@perfectday/content";
-import { ServerMessageSchema, applyMatchEvents, type MatchEvent } from "@perfectday/protocol";
+import {
+  ServerMessageSchema,
+  applyMatchEvents,
+  publicView,
+  type MatchEvent,
+} from "@perfectday/protocol";
 import { emptyState, type MatchState } from "@perfectday/rules-core";
 import { describe, expect, it } from "vitest";
 import type { Delivery } from "../src/match/MatchSession";
@@ -40,7 +45,7 @@ describe("T2.2 MatchSession (sin red)", () => {
     expect(types.at(-1)).toBe("ended");
     const { state, next } = rebuild(out);
     expect(next).toBe(s.events.length);
-    expect(stableHash(state)).toBe(s.stateHash());
+    expect(stableHash(publicView(state))).toBe(s.publicStateHash()); // DEC-008: el cliente no recibe semilla ni generador
   });
 
   it("resync desde un índice intermedio envía solo los eventos que faltan", () => {

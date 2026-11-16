@@ -55,6 +55,7 @@ export async function createGameServer(
       store,
       reconnectWindowS: config.reconnectWindowS,
       snapshotEvery: config.snapshotEvery,
+      allowSeedOption: config.allowSeedOption,
       sessions,
       log,
     }),

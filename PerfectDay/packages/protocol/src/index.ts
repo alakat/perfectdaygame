@@ -2,3 +2,4 @@
 export * from "./envelope";
 export * from "./messages";
 export * from "./match-events";
+export * from "./redact";
