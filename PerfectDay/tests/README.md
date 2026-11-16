@@ -2,7 +2,7 @@
 
 ## Iteración 0 (análisis y plan): validación del OKF
 
-Los casos TC-001..TC-008 comprueban que la base de conocimiento (`okf/`, `decisions/`, `GLOSARIO.md`) es un grafo válido, que el validador detecta los errores (caminos de error con data sets en `tests/data/`), que los generadores son idempotentes, que el OKF se exporta a HTML y que el plan cubre todos los requisitos de la iteración 1.
+Los casos TC-001..TC-009 comprueban que la base de conocimiento (`okf/`, `decisions/`, `GLOSARIO.md`) es un grafo válido, que el validador detecta los errores (caminos de error con data sets en `tests/data/`), que los generadores son idempotentes, que el OKF se exporta a HTML, que el plan y las historias de usuario cubren todos los requisitos de la iteración 1 (y cada HU tiene TC de camino feliz y de error) y que el validador detecta plantillas HU incompletas (TC-009, E10).
 
 ```bash
 # desde la raíz del proyecto (PerfectDay/)
@@ -21,6 +21,20 @@ Requisitos: Python 3 con PyYAML, Google Chrome (capturas headless) y el converso
 | `tests/evidence/<AAAA-MM-DD>/<TC>/` | Evidencias: capturas, logs, JSON del validador, HTML exportados | no |
 | `tests/results/` | `report.html` (autocontenido, capturas embebidas) y `results-<fecha>.json` | no |
 
+## F0: código (unitarios, E2E y despliegue)
+
+```bash
+pnpm install
+pnpm run check      # formato, lint, tipos, unitarios (Vitest), build y E2E (Playwright)
+pnpm test           # solo unitarios → tests/results/unit.json
+pnpm e2e            # solo E2E → capturas en tests/evidence/<fecha>/<TC>/ y tests/results/e2e.json
+python3 tests/run_tests.py   # todo, incluido Docker (TC-022), e informe único report.html
+```
+
+`run_tests.py` lanza Vitest y Playwright y agrega sus resultados (DEC-023): TC-020/021 (E2E), TC-022 (Docker Compose; sin Docker en marcha queda **NO EJECUTADO**, nunca PASS) y TC-023 (unitarios). En un test E2E, el título empieza por su TC y las capturas se toman con `evidencia(page, "paso")` de `tests/e2e/evidence.ts`. Requisitos adicionales: Node 24+, pnpm 10 y `pnpm exec playwright install chromium`.
+
 ## Iteración 1 (desarrollo)
+
+Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.
 
 Se añadirán: Vitest (núcleo de reglas, determinismo, protocolo con cliente falso) y Playwright (E2E de dos jugadores con capturas), con el mismo esquema de evidencias e informe (ver [[REQ-072]] en el OKF).

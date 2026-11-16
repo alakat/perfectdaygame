@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""Ejecuta los casos de test TC-001..TC-008 de la iteración 0 (validación del OKF),
+"""Ejecuta los casos de test ejecutables (TC-001..TC-009: validación del OKF de la iteración 0),
 guarda evidencias en tests/evidence/<AAAA-MM-DD>/<TC>/ y genera tests/results/report.html.
+
+Solo se ejecutan los casos registrados en CASES. El resto de tests/cases/TC-*.md (TC-100..TC-299, generados por
+tools/gen_hu.py a partir de las historias de usuario) son definiciones para fases futuras: el informe los lista
+como "pendiente de implementación" y no cuentan como PASS ni como FAIL.
 
 Uso (desde la raíz del proyecto):  python3 tests/run_tests.py
 Requisitos: Python 3 + PyYAML; Chrome (capturas) y el conversor md2html (~/.claude/tools/md_to_html/converter.py).
@@ -71,14 +75,17 @@ def tree_hash(paths):
 
 def tc006():
     d = os.path.join(EVID, "TC-006"); os.makedirs(d, exist_ok=True)
-    before = tree_hash(["okf/requisitos", "decisions"])
+    dirs = ["okf/requisitos", "decisions", "okf/hu", "tests/cases"]
+    before = tree_hash(dirs)
     c1, o1 = run(["python3", "tools/gen_requisitos.py"])
     c2, o2 = run(["python3", "tools/gen_decisiones.py"])
-    after = tree_hash(["okf/requisitos", "decisions"])
-    out = f"hash antes : {before}\n{o1}{o2}hash después: {after}\n"
+    c3, o3 = run(["python3", "tools/gen_hu.py"])
+    after = tree_hash(dirs)
+    out = f"hash antes : {before}\n{o1}{o2}{o3}hash después: {after}\n"
     open(os.path.join(d, "salida.log"), "w").write(out)
-    ok = c1 == 0 and c2 == 0 and before == after
-    console_evidence(d, "TC-006", ["python3", "tools/gen_requisitos.py", "&&", "python3", "tools/gen_decisiones.py"], out, 0 if ok else 1)
+    ok = c1 == 0 and c2 == 0 and c3 == 0 and before == after
+    console_evidence(d, "TC-006", ["python3", "tools/gen_requisitos.py", "&&", "python3", "tools/gen_decisiones.py",
+                                   "&&", "python3", "tools/gen_hu.py"], out, 0 if ok else 1)
     return ok, f"hashes {'iguales' if before == after else 'DISTINTOS'}"
 
 
@@ -149,10 +156,113 @@ def tc008():
         if problems:
             missing.append(rid)
         lines.append(f"{rid} {'it1' if it1 else 'it2'} {'MUST' if must else '    '} -> {', '.join(cov) or '-'} {'; '.join(problems)}")
-    out = "\n".join(lines) + f"\n\nRequisitos sin cobertura: {missing or 'ninguno'}\n"
+    # Historias de usuario: todo REQ de iteración 1 tiene HU; toda HU tiene TC de camino feliz y de error
+    hus = {}
+    for f in glob.glob(os.path.join(ROOT, "okf/hu/HU-*.md")):
+        m = fm(f); hus[m["id"]] = m
+    hu_of_req = {}
+    for hid, m in hus.items():
+        for t in (m.get("relations") or {}).get("traces_to", []):
+            hu_of_req.setdefault(t, []).append(hid)
+    tcs_of_hu = {}
+    for f in glob.glob(os.path.join(ROOT, "tests/cases/TC-*.md")):
+        m = fm(f)
+        path = "happy" if "happy-path" in m["tags"] else ("error" if "error-path" in m["tags"] else None)
+        for t in (m.get("relations") or {}).get("traces_to", []):
+            if t in hus and path:
+                tcs_of_hu.setdefault(t, {"happy": [], "error": []})[path].append(m["id"])
+    lines.append("")
+    lines.append("Cobertura REQ (iteración 1) → HU:")
+    req_sin_hu = []
+    for rid in sorted(reqs):
+        if "iteracion-1" not in reqs[rid]["tags"]:
+            continue
+        hs = sorted(hu_of_req.get(rid, []))
+        if not hs:
+            req_sin_hu.append(rid)
+        lines.append(f"{rid} -> {', '.join(hs) or 'SIN HU'}")
+    lines.append("")
+    lines.append("Cobertura HU → TC (camino feliz / camino de error):")
+    hu_sin_tc = []
+    for hid in sorted(hus):
+        c = tcs_of_hu.get(hid, {"happy": [], "error": []})
+        if not c["happy"] or not c["error"]:
+            hu_sin_tc.append(hid)
+        lines.append(f"{hid} feliz: {', '.join(sorted(c['happy'])) or 'NINGUNO'} · error: {', '.join(sorted(c['error'])) or 'NINGUNO'}")
+    if not hus:
+        hu_sin_tc.append("(no hay HU en okf/hu)")
+    out = "\n".join(lines) + (f"\n\nRequisitos sin cobertura de plan/DEC/ESP: {missing or 'ninguno'}"
+                              f"\nRequisitos de iteración 1 sin HU: {req_sin_hu or 'ninguno'}"
+                              f"\nHU sin TC de camino feliz y de error: {hu_sin_tc or 'ninguna'}\n")
     open(os.path.join(d, "cobertura.log"), "w").write(out)
-    console_evidence(d, "TC-008 cobertura de requisitos", ["python3", "tests/run_tests.py", "(TC-008)"], out, 0 if not missing else 1)
-    return not missing, f"{len(reqs)} requisitos; sin cobertura: {len(missing)}"
+    bad = missing or req_sin_hu or hu_sin_tc
+    console_evidence(d, "TC-008 cobertura de requisitos, HU y TC", ["python3", "tests/run_tests.py", "(TC-008)"], out, 1 if bad else 0)
+    return not bad, (f"{len(reqs)} requisitos; sin cobertura: {len(missing)}; {len(hus)} HU; "
+                     f"REQ it1 sin HU: {len(req_sin_hu)}; HU sin TC feliz+error: {len(hu_sin_tc)}")
+
+
+# --- Casos de código (F0): Vitest, Playwright y Docker (DEC-023) -----------------------------------
+_cache = {}
+
+
+def _once(key, fn):
+    if key not in _cache:
+        _cache[key] = fn()
+    return _cache[key]
+
+
+def tc023():
+    """Unitarios Vitest (protocolo y servidor): resultados en tests/results/unit.json."""
+    d = os.path.join(EVID, "TC-023"); os.makedirs(d, exist_ok=True)
+    cmd = ["pnpm", "test"]
+    code, out = run(cmd)
+    open(os.path.join(d, "salida.log"), "w").write(out)
+    unit = os.path.join(RES, "unit.json")
+    if os.path.exists(unit):
+        shutil.copy(unit, os.path.join(d, "unit.json"))
+        data = json.load(open(unit))
+        detail = f"{data['numPassedTests']}/{data['numTotalTests']} tests unitarios en verde"
+    else:
+        detail = "sin unit.json"
+    console_evidence(d, "TC-023 unitarios (Vitest)", cmd, out, code)
+    return code == 0, detail
+
+
+def _e2e():
+    cmd = ["pnpm", "e2e"]
+    code, out = run(cmd)
+    path = os.path.join(RES, "e2e.json")
+    tests = json.load(open(path))["tests"] if os.path.exists(path) else []
+    return code, out, cmd, tests
+
+
+def e2e_case(tc):
+    code, out, cmd, tests = _once("e2e", _e2e)
+    d = os.path.join(EVID, tc); os.makedirs(d, exist_ok=True)
+    mine = [t for t in tests if t["tc"] == tc]
+    open(os.path.join(d, "playwright.json"), "w").write(json.dumps(mine, ensure_ascii=False, indent=2))
+    if not mine:
+        return False, f"sin tests de Playwright para {tc} (exit {code})"
+    ok = all(t["estado"] == "passed" for t in mine)
+    fotos = sum(len(t["evidencias"]) for t in mine)
+    return ok, "; ".join(f"{t['titulo'][7:]}: {t['estado']}" for t in mine) + f" · {fotos} capturas"
+
+
+def tc022():
+    """Docker Compose: si el daemon no está en marcha, el caso queda NO EJECUTADO (None), nunca PASS."""
+    d = os.path.join(EVID, "TC-022"); os.makedirs(d, exist_ok=True)
+    if run(["docker", "info"])[0] != 0:
+        return None, "Docker no está en marcha: NO EJECUTADO"
+    log = []
+    code, out = run(["docker", "compose", "up", "-d", "--build", "--wait"]); log.append(out)
+    ps_code, ps = run(["docker", "compose", "ps"]); log.append(ps)
+    h_code, health = run(["curl", "-sf", "http://localhost:8080/api/health"]); log.append(health)
+    run(["docker", "compose", "down"])
+    out = "\n".join(log)
+    open(os.path.join(d, "salida.log"), "w").write(out)
+    console_evidence(d, "TC-022 docker compose", ["docker", "compose", "up", "-d", "--build", "--wait"], out, code or h_code)
+    ok = code == 0 and h_code == 0 and '"status":"ok"' in health
+    return ok, f"compose exit {code}; /api/health {'ok' if h_code == 0 else 'falla'}"
 
 
 CASES = [
@@ -164,7 +274,30 @@ CASES = [
     ("TC-006", tc006),
     ("TC-007", tc007),
     ("TC-008", tc008),
+    ("TC-009", lambda: validate_case("TC-009", os.path.join(TESTS, "data/DS-005-okf-plantilla-hu"), True, 1, ["E10", "E10", "E10"])),
+    ("TC-020", lambda: e2e_case("TC-020")),
+    ("TC-021", lambda: e2e_case("TC-021")),
+    ("TC-022", tc022),
+    ("TC-023", tc023),
 ]
+
+
+def pending_cases():
+    """Casos definidos en tests/cases que aún no son ejecutables (no están en CASES)."""
+    done = {tc for tc, _ in CASES}
+    out = []
+    for f in sorted(glob.glob(os.path.join(TESTS, "cases", "TC-*.md"))):
+        m = fm(f)
+        if m["id"] in done:
+            continue
+        tags = m.get("tags") or []
+        nivel = next((t[6:] for t in tags if t.startswith("nivel-")), "-")
+        hito = next((t[5:] for t in tags if t.startswith("hito-")), "-")
+        traces = (m.get("relations") or {}).get("traces_to", [])
+        out.append({"tc": m["id"], "title": m["title"], "camino": "error" if "error-path" in tags else "feliz",
+                    "nivel": nivel, "hito": hito, "hu": ", ".join(t for t in traces if t.startswith("HU-")),
+                    "req": ", ".join(t for t in traces if t.startswith("REQ-"))})
+    return out
 
 
 def md_body(path):
@@ -185,7 +318,7 @@ def md_lite(text):
     return "<ul>" + "".join(out) + "</ul>"
 
 
-def report(results):
+def report(results, pending=()):
     os.makedirs(RES, exist_ok=True)
     rows, sections = [], []
     for tc, ok, detail in results:
@@ -202,11 +335,21 @@ def report(results):
             b64 = base64.b64encode(open(png, "rb").read()).decode()
             imgs += f"<figure><img src='data:image/png;base64,{b64}'><figcaption>{html.escape(os.path.relpath(png, ROOT))}</figcaption></figure>"
         files = ", ".join(f"<code>{html.escape(os.path.relpath(f, ROOT))}</code>" for f in sorted(glob.glob(os.path.join(ev_dir, "*"))) if not f.endswith(".png"))
-        badge = f"<span class='{'ok' if ok else 'ko'}'>{'PASS' if ok else 'FAIL'}</span>"
+        badge = ("<span class='pe'>NO EJECUTADO</span>" if ok is None
+                 else f"<span class='{'ok' if ok else 'ko'}'>{'PASS' if ok else 'FAIL'}</span>")
         rows.append(f"<tr><td><a href='#{tc}'>{tc}</a></td><td>{html.escape(meta['title'])}</td><td>{'error' if 'error-path' in meta['tags'] else 'feliz'}</td><td>{badge}</td><td>{html.escape(detail)}</td></tr>")
         sections.append(f"<section id='{tc}'><h2>{tc} — {html.escape(meta['title'])} {badge}</h2>{md_lite(md_body(case))}{ds_html}"
                         f"<p><b>Resultado:</b> {html.escape(detail)}</p><p><b>Ficheros de evidencia:</b> {files}</p>{imgs}</section>")
     passed = sum(1 for _, ok, _ in results if ok)
+    skipped = sum(1 for _, ok, _ in results if ok is None)
+    prow = "".join(f"<tr><td>{p['tc']}</td><td>{html.escape(p['title'])}</td><td>{p['camino']}</td><td>{p['nivel']}</td>"
+                   f"<td>{p['hito']}</td><td>{p['hu']}</td><td>{p['req']}</td><td><span class='pe'>pendiente de implementación</span></td></tr>"
+                   for p in pending)
+    psec = (f"<h2>Casos definidos pendientes de implementación ({len(pending)})</h2>"
+            "<p>Definiciones de las historias de usuario de la iteración 1 (generadas por <code>tools/gen_hu.py</code>). "
+            "No se ejecutan todavía: no cuentan como PASS ni FAIL y no tienen evidencias.</p>"
+            "<table><tr><th>Caso</th><th>Título</th><th>Camino</th><th>Nivel</th><th>Hito</th><th>HU</th><th>Requisitos</th><th>Estado</th></tr>"
+            f"{prow}</table>") if pending else ""
     doc = f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>PerfectDay — informe de tests</title>
 <style>:root{{--bg:#fff;--fg:#1d1d1f;--mut:#666;--line:#ddd;--card:#f6f7f9}}
 @media (prefers-color-scheme:dark){{:root{{--bg:#16181c;--fg:#e8e8ea;--mut:#9aa;--line:#333;--card:#1f2228}}}}
@@ -214,13 +357,16 @@ body{{background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,Segoe UI,
 table{{border-collapse:collapse;width:100%}}td,th{{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}}
 .ok{{background:#1a7f37;color:#fff;padding:1px 8px;border-radius:9px;font-size:12px}}.ko{{background:#cf222e;color:#fff;padding:1px 8px;border-radius:9px;font-size:12px}}
 section{{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:18px 0}}
+.pe{{background:#9a6700;color:#fff;padding:1px 8px;border-radius:9px;font-size:12px;white-space:nowrap}}
 .ds{{border-left:3px solid #8ab4f8;padding-left:12px}}img{{max-width:100%;border:1px solid var(--line)}}figcaption{{color:var(--mut);font-size:12px}}code{{font-size:13px}}</style></head><body>
-<h1>PerfectDay — informe de tests (iteración 0: validación del OKF)</h1>
-<p>Ejecución: {DATE} · <b>{passed}/{len(results)} PASS</b> · evidencias en <code>tests/evidence/{DATE}/</code></p>
+<h1>PerfectDay — informe de tests (OKF y F0)</h1>
+<p>Ejecución: {DATE} · <b>{passed}/{len(results)} PASS</b> · {skipped} no ejecutados · {len(pending)} casos pendientes de implementación · evidencias en <code>tests/evidence/{DATE}/</code></p>
 <table><tr><th>Caso</th><th>Título</th><th>Camino</th><th>Resultado</th><th>Detalle</th></tr>{''.join(rows)}</table>
-{''.join(sections)}</body></html>"""
+{''.join(sections)}{psec}</body></html>"""
     open(os.path.join(RES, "report.html"), "w", encoding="utf-8").write(doc)
-    json.dump([{"tc": t, "ok": o, "detail": d} for t, o, d in results], open(os.path.join(RES, f"results-{DATE}.json"), "w"), ensure_ascii=False, indent=2)
+    json.dump([{"tc": t, "ok": o, "detail": d} for t, o, d in results]
+              + [{"tc": p["tc"], "ok": None, "detail": "pendiente de implementación"} for p in pending],
+              open(os.path.join(RES, f"results-{DATE}.json"), "w"), ensure_ascii=False, indent=2)
 
 
 def main():
@@ -234,11 +380,13 @@ def main():
         except Exception as e:  # el informe debe mostrar el fallo, no abortar
             ok, detail = False, f"excepción: {e!r}"
         results.append((tc, ok, detail))
-        print(f"{tc}: {'PASS' if ok else 'FAIL'} — {detail}")
-    report(results)
+        print(f"{tc}: {'NO EJECUTADO' if ok is None else 'PASS' if ok else 'FAIL'} — {detail}")
+    pending = pending_cases()
+    report(results, pending)
     passed = sum(1 for _, ok, _ in results if ok)
-    print(f"\n{passed}/{len(results)} PASS · informe: tests/results/report.html · evidencias: tests/evidence/{DATE}/")
-    sys.exit(0 if passed == len(results) else 1)
+    failed = sum(1 for _, ok, _ in results if ok is False)
+    print(f"\n{passed}/{len(results)} PASS · {len(results) - passed - failed} no ejecutados · {failed} FAIL · {len(pending)} casos pendientes de implementación (no ejecutados) · informe: tests/results/report.html · evidencias: tests/evidence/{DATE}/")
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == "__main__":

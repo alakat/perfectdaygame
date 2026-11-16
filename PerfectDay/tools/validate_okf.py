@@ -11,6 +11,9 @@ Comprueba en todos los .md de documentación:
   E7  todo enlace inline [[ID]] apunta a un id existente
   E8  los requisitos contienen la plantilla oficial (ID, Título, Descripción, Criterios) con el ID correcto
   E9  las decisiones contienen la plantilla oficial (ID, Fecha, Nivel, Título, Decisión, Razón, Trazabilidad, Estado)
+  E10 las historias de usuario (type: hu, en okf/hu) contienen la plantilla oficial HU completa y en orden
+      (ID, Título, Actor, Acción, Beneficio, Descripción, Escenario, Happy Path, Errores, Criterios, Dependencias)
+      con el ID correcto; cada campo debe empezar una línea
 
 Uso:
   python3 tools/validate_okf.py                 # valida el proyecto
@@ -29,7 +32,7 @@ TYPES = {"decision", "requisito", "hu", "especificacion", "glosario", "indice", 
 STATUS = {"borrador", "vigente", "sustituida", "obsoleto"}
 REL_KEYS = {"supersedes", "traces_to", "implemented_by", "depends_on", "refines", "related"}
 REQUIRED = ["id", "type", "title", "status", "tags"]
-DOC_DIRS = ["okf", "decisions", "tests/cases", "tests/data"]
+DOC_DIRS = ["okf", "decisions", "tests/cases", "tests/data"]  # okf/ incluye okf/hu (historias de usuario, type: hu)
 ROOT_FILES = ["GLOSARIO.md"]
 EXCLUDE_PARTS = {"evidence", "results", "node_modules", "target"}
 FM_RE = re.compile(r"^---\n(.*?)\n---\n", re.S)
@@ -37,6 +40,17 @@ LINK_RE = re.compile(r"\[\[([A-Za-z0-9][A-Za-z0-9_\-\.]*)\]\]")
 CODE_RE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
 REQ_FIELDS = ["ID:", "Título:", "Descripción:", "Criterios:"]
 DEC_FIELDS = ["ID:", "Fecha:", "Nivel:", "Título:", "Decisión:", "Razón:", "Trazabilidad:", "Estado:"]
+HU_FIELDS = ["ID:", "Título:", "Actor:", "Acción:", "Beneficio:", "Descripción:", "Escenario:", "Happy Path:",
+             "Errores:", "Criterios:", "Dependencias:"]
+
+
+def field_positions(body, fields):
+    """Posición de la primera línea que empieza por cada campo (-1 si no existe)."""
+    pos = []
+    for f in fields:
+        m = re.search(rf"^{re.escape(f)}", body, re.M)
+        pos.append(m.start() if m else -1)
+    return pos
 
 
 def collect(root, dataset_mode):
@@ -120,6 +134,14 @@ def validate(root, dataset_mode=False):
             pos = [body.find(f) for f in DEC_FIELDS]
             if -1 in pos or pos != sorted(pos):
                 errors.append({"code": "E9", "file": rel, "msg": "plantilla DEC incompleta o desordenada"})
+        if fm["type"] == "hu":
+            pos = field_positions(body, HU_FIELDS)
+            if -1 in pos or pos != sorted(pos):
+                missing = [f[:-1] for f, p in zip(HU_FIELDS, pos) if p == -1]
+                errors.append({"code": "E10", "file": rel, "msg": "plantilla HU incompleta o desordenada"
+                               + (f" (faltan: {', '.join(missing)})" if missing else "")})
+            elif not re.search(rf"^ID:\s+{re.escape(str(fm['id']))}\b", body, re.M):
+                errors.append({"code": "E10", "file": rel, "msg": "el ID de la plantilla no coincide con el frontmatter"})
 
     by_type = {}
     for _, fm, _ in parsed:

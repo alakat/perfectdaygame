@@ -1,0 +1,10 @@
+# T0.4: "hola mundo" desplegable (REQ-074). Uso: docker compose up -d --build && docker compose ps
+services:
+  server:
+    build: { context: ., dockerfile: deploy/server.Dockerfile }
+    ports: ["2567:2567"]
+  client:
+    build: { context: ., dockerfile: deploy/client.Dockerfile }
+    ports: ["8080:80"]
+    depends_on:
+      server: { condition: service_healthy }

@@ -1,0 +1,35 @@
+# CI de PerfectDay (T0.1, REQ-073). El repositorio contiene otros proyectos: solo se dispara con cambios en PerfectDay/ (DEC-021).
+name: perfectday
+on:
+  push:
+    paths: ["PerfectDay/**", ".github/workflows/perfectday.yml"]
+  pull_request:
+    paths: ["PerfectDay/**", ".github/workflows/perfectday.yml"]
+defaults:
+  run:
+    working-directory: PerfectDay
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: PerfectDay/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: PerfectDay/.nvmrc, cache: pnpm, cache-dependency-path: PerfectDay/pnpm-lock.yaml }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyyaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run check
+      - run: python3 tools/validate_okf.py
+      # tests/run_tests.py usa Chrome local y el conversor md2html de ~/.claude: se ejecuta en local, no en CI.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias
+          path: |
+            PerfectDay/tests/evidence/
+            PerfectDay/tests/results/

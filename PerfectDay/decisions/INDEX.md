@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas).
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0.
 
 ## Estrategia y alcance
 
@@ -24,6 +24,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 ## Tecnología
 
 - [DEC-002 — Pila TypeScript: Colyseus + Phaser 4 + React](DEC-002-pila-tecnologica-typescript.md) · nivel alta · vigente
+- [DEC-022 — Versiones y herramientas del monorepo (F0)](DEC-022-herramientas-f0.md) · nivel media · vigente
 
 ## Arquitectura
 
@@ -57,6 +58,8 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 
 - [DEC-013 — Estructura documental del proyecto](DEC-013-estructura-documental.md) · nivel media · vigente
 - [DEC-021 — El proyecto vive en el repositorio local GIT](DEC-021-repositorio-local.md) · nivel media · vigente
+- [DEC-023 — Evidencias de todos los niveles en un único informe](DEC-023-evidencias-unificadas.md) · nivel media · vigente
+- [DEC-024 — Historias de usuario y casos de test generados](DEC-024-hu-y-tc-generados.md) · nivel media · vigente
 
 ## Grafo
 
@@ -105,4 +108,11 @@ graph LR
   DEC020[DEC-020] --- DEC011[DEC-011]
   DEC020[DEC-020] --- DEC019[DEC-019]
   DEC021[DEC-021] --- DEC013[DEC-013]
+  DEC022[DEC-022] --- DEC002[DEC-002]
+  DEC022[DEC-022] --- DEC021[DEC-021]
+  DEC023[DEC-023] --- DEC013[DEC-013]
+  DEC023[DEC-023] --- DEC022[DEC-022]
+  DEC024[DEC-024] --- DEC013[DEC-013]
+  DEC024[DEC-024] --- DEC023[DEC-023]
+  DEC024[DEC-024] --- DEC012[DEC-012]
 ```

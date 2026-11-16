@@ -40,7 +40,7 @@ Estimación total: **~52,5 jornadas ideales** (±30 %), incluido el carril de ar
 
 | Hito | "Hecho" (incluye probado, con evidencias) | Requisitos |
 |---|---|---|
-| **H1** Simulación determinista | `apps/sim` juega IA contra IA con el catálogo migrado; misma semilla → mismo registro de eventos; tests golden de todas las fórmulas de [[ANA-004]] en verde | REQ-001..009, 011, 013, 014, 020, 021, 025, 050 |
+| **H1** Simulación determinista | `apps/sim` juega IA contra IA con el catálogo migrado; misma semilla → mismo registro de eventos; tests golden de todas las fórmulas de [[ANA-004]] en verde | REQ-001..009, 011, 012, 013, 014, 020, 021, 025, 041 (IA en el simulador), 050 |
 | **H2** Vertical slice | Dos navegadores completan una partida 1v1 (2 unidades fijas por bando) contra el servidor autoritativo; intención inválida rechazada; reconexión a mitad de partida; repetición determinista; E2E Playwright con capturas | REQ-030, 035, 036, 039, 060, 061 |
 | **H3** Alfa jugable | Login OAuth (Google y Discord), lobby, salas pública/privada, chat, preparación con cancelación y timeout, ejército validado en servidor, despliegue por zonas, 3 mapas Tiled, partida contra IA, interfaz completa con el pixel art aprobado | REQ-031..034, 037, 038, 040, 041, 051, 062..064, 065 |
 | **H4** Creación de unidades | Un jugador crea en el editor una unidad nueva (con arma nueva), el servidor la valida y calcula su coste mínimo, queda publicada en el catálogo compartido y otro jugador la usa en una partida online ([[DEC-016]]); una unidad inválida se rechaza con motivo | REQ-010, 022, 023, 024 |
@@ -84,6 +84,15 @@ Estimación total: **~52,5 jornadas ideales** (±30 %), incluido el carril de ar
 | T5.1 | Revisión de seguridad (límites, validaciones, hash de contraseñas) | F5 | — | 1 |
 | T5.2 | Despliegue en un host pequeño + guía | F5 | — | 1 |
 | T5.3 | Informe final de tests con evidencias + playtest de Miki + bugs | F5 | — | 2 |
+
+### Estado de F0 (2026-11-15)
+
+| Tarea | Estado | Resultado |
+|---|---|---|
+| T0.1 | hecha | Monorepo pnpm (`apps/server`, `apps/client`, `apps/sim`, `packages/rules-core`, `packages/content`, `packages/protocol`), TS estricto, ESLint, Prettier, Vitest, CI en `.github/workflows/perfectday.yml` de la raíz del repositorio ([[DEC-022]]) |
+| T0.2 | hecha | Playwright con fixture de evidencias y reporter; informe único en `tests/run_tests.py` ([[DEC-023]]) |
+| T0.3 | hecha | 40 HU en `okf/hu/` y 83 TC (TC-100..182) generados por `tools/gen_hu.py` ([[DEC-024]]) |
+| T0.4 | hecha | `compose.yaml` + `deploy/` con healthchecks; TC-022 PASS (servidor y cliente healthy, /api/health vía nginx) |
 
 ## 3. Forma de trabajo (con agentes)
 

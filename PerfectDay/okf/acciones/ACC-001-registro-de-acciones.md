@@ -21,9 +21,16 @@ Bitácora de lo que se hace sobre PerfectDay (de la más reciente a la más anti
 | ACC-NEXT-02 | Aprobar o ajustar las decisiones aún propuestas DEC-001..006 y 008..013 (sobre todo [[DEC-002]] y [[DEC-012]]) | hecho (2026-11-15) | — |
 | ACC-NEXT-03 | Responder las 7 preguntas abiertas de [[ESP-003]] §4 | hecho (2026-11-07) | — |
 | ACC-NEXT-04 | Decidir dónde vive el repositorio nuevo (repo propio frente a carpeta en `GIT/`) y regularizar el estado git de los módulos Java movidos | hecho (2026-11-15, [[DEC-021]]) | — |
-| ACC-NEXT-05 | F0 Sprint Zero: monorepo, CI, evidencias, HU de la iteración 1 | desbloqueada | ACC-NEXT-01 (revisión de Miki, no bloqueante) |
+| ACC-NEXT-05 | F0 Sprint Zero: monorepo, CI, evidencias, HU de la iteración 1 | hecha (2026-11-15) | — |
+| ACC-NEXT-06 | Revisar las HU ([[HU-INDEX]]); Docker Compose ya probado (TC-022 PASS) | pendiente | — |
+| ACC-NEXT-07 | F1: contenido (carril A) y núcleo de reglas (carril B) en paralelo, hacia H1 | pendiente | decisión de Miki de abrirla |
 
 ## Historial
+
+### 2026-11-15 — F0 Sprint Zero
+
+- **Qué:** monorepo TypeScript (servidor Fastify con /health, cliente Vite + React, protocolo Zod con sobre versionado, rules-core, content, sim), CI de GitHub Actions filtrada a PerfectDay/, Playwright con evidencias, Docker Compose con healthchecks, 40 HU y 83 TC de la iteración 1. Decisiones [[DEC-022]] (versiones y herramientas), [[DEC-023]] (informe de evidencias único) y [[DEC-024]] (HU y TC generados). ESP-002 y ESP-003 alineados con [[DEC-012]] («¡A por ellos!» en H1).
+- **Validación:** `python3 tests/run_tests.py` 13/13 PASS (TC-022 con Docker incluido), 0 FAIL; `pnpm run check` en verde.
 
 ### 2026-11-15 — Aprobación de las decisiones propuestas y repositorio
 

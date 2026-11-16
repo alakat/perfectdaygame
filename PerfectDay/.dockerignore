@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+build
+tests
+okf
+decisions
+tools
+MapGenerator
+PerfectDayGame
+PerfectDay_Client
+PerfectDay_MinisDatabase
+perfectday-google-web
+.git

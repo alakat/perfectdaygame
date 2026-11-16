@@ -1,0 +1,12 @@
+# Solo se formatea el código TypeScript/JS y su configuración; la documentación OKF la generan los scripts de tools/
+*.md
+build/
+tests/evidence/
+tests/results/
+tests/data/
+pnpm-lock.yaml
+MapGenerator/
+PerfectDayGame/
+PerfectDay_Client/
+PerfectDay_MinisDatabase/
+perfectday-google-web/

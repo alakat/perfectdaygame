@@ -6,11 +6,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "decisions")
 FECHA = "2026-11-07"
 # fecha de registro distinta de FECHA
-FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15"}
+FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-15", "DEC-023": "2026-11-15", "DEC-024": "2026-11-15"}
 # decisiones tomadas o confirmadas por Miki el 2026-11-07 sobre las preguntas abiertas
 DECIDIDAS_07 = {"DEC-007", "DEC-014", "DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019"}
 # todas vigentes desde la aprobación de Miki del 2026-11-15
-VIGENTES = {f"DEC-{n:03d}" for n in range(1, 22)}
+VIGENTES = {f"DEC-{n:03d}" for n in range(1, 25)}
 # (id, slug, nivel, área, título, decisión, razón, especificación, reqs, código, relacionadas, tags)
 D = [
 ("DEC-001","reimplementar-desde-cero","alta","estrategia","Reimplementar desde cero",
@@ -97,6 +97,18 @@ D = [
  "PerfectDay vive como carpeta PerfectDay/ dentro del repositorio local /Users/miki/Desarrollo/GIT (no se crea repositorio propio por ahora). El traslado de los módulos Java a PerfectDay/ y el OKF se registran con un commit local en una rama propia, sin push.",
  "Decisión de Miki (2026-11-15). Regulariza el estado git (los módulos Java aparecían como borrados en sus rutas antiguas). Si el proyecto crece o se publica, podrá extraerse a un repositorio propio con su historial (git subtree split).",
  "okf/acciones/ACC-001", ["REQ-073"], ".gitignore, PerfectDay/", ["DEC-013"], ["documentacion","repositorio"]),
+("DEC-022","herramientas-f0","media","tecnologia","Versiones y herramientas del monorepo (F0)",
+ "Node 24 LTS (.nvmrc; engines >=24), pnpm 10, TypeScript 6.0 estricto (no 7.0), ESLint 10 + typescript-eslint, Prettier, Vitest 5 (proyectos por paquete), Playwright 1.65 (Chromium), Vite 8 + React 19, Fastify 5, Zod 4. Los paquetes del monorepo se consumen como fuente TypeScript (exports a src/index.ts), sin paso de compilación; el servidor se ejecuta con tsx. Versiones fijadas exactas. La CI (GitHub Actions) vive en la raíz del repositorio y solo se dispara con cambios en PerfectDay/.",
+ "TypeScript 7.0 (compilador nativo) aún no es compatible con typescript-eslint (peer <6.1), así que se usa 6.0 hasta que lo sea. Consumir fuentes evita builds intermedios y mantiene el núcleo de reglas compartido sin fricción (DEC-009). tsx en el servidor es suficiente hasta F5, donde se revisará un empaquetado para producción. El filtro por ruta evita que la CI se dispare con los otros proyectos del repositorio (DEC-021). Colyseus no entra en F0: se decide tras el spike de F2 (DEC-002).",
+ "okf/plan/ESP-003 (F0)", ["REQ-073","REQ-070","REQ-072"], "package.json, pnpm-workspace.yaml, tsconfig.base.json, eslint.config.js, vitest.config.ts, apps/*, packages/*, ../.github/workflows/perfectday.yml", ["DEC-002","DEC-021"], ["tecnologia"]),
+("DEC-023","evidencias-unificadas","media","documentacion","Evidencias de todos los niveles en un único informe",
+ "Cada nivel de test deja sus resultados en tests/results/ (unit.json de Vitest, e2e.json del reporter de Playwright) y sus capturas en tests/evidence/<fecha>/<TC>/; tests/run_tests.py es el único que genera tests/results/report.html y agrega los casos OKF, unitarios, E2E y de despliegue. Los títulos de test E2E empiezan por su TC (p. ej. «TC-020 …») y las capturas se toman con la fixture evidencia(page, paso). Un caso sin ejecución (p. ej. Docker parado) se informa como NO EJECUTADO, nunca como PASS.",
+ "La regla global de evidencias pide un informe único legible por humanos con las capturas embebidas. Un solo agregador evita dos informes divergentes; el enlace por ID de TC mantiene la trazabilidad TC → HU → REQ.",
+ "tests/README.md", ["REQ-072"], "tests/run_tests.py, tests/e2e/evidence.ts, tests/e2e/evidence-reporter.ts, vitest.config.ts", ["DEC-013","DEC-022"], ["documentacion","calidad"]),
+("DEC-024","hu-y-tc-generados","media","documentacion","Historias de usuario y casos de test generados",
+ "Las HU de la iteración 1 (okf/hu/) y sus casos de test (TC-100..TC-299) se generan desde tools/gen_hu.py y no se editan a mano. Cada REQ de iteración 1 tiene al menos una HU y cada HU al menos un TC de camino feliz y uno de error; los TC quedan en borrador y pendientes de implementación hasta su fase. Hitos: REQ-012 en H1 (T1.6b); REQ-041 se reparte entre H1 (IA en el simulador) y H3 (partida contra IA); crear clases de unidad desde el editor queda en H4. HU-040 agrupa REQ-072..074.",
+ "Igual que requisitos y decisiones (DEC-013): un generador garantiza plantillas correctas, cobertura completa y numeración estable, comprobadas por el validador (E10) y TC-008.",
+ "okf/hu/INDEX.md", ["REQ-072"], "tools/gen_hu.py, tools/validate_okf.py, tests/run_tests.py", ["DEC-013","DEC-023","DEC-012"], ["documentacion","calidad"]),
 ]
 
 def render(d):
@@ -144,7 +156,7 @@ def main():
            "tags: [indice, decisiones]", "relations:", "  related: [OKF-INDEX]", "---", "",
            "# Registro de decisiones de PerfectDay", "",
            "Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).",
-           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas).", ""]
+           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0.", ""]
     for a in ["estrategia", "tecnologia", "arquitectura", "multijugador", "reglas", "contenido", "mapas", "documentacion"]:
         if a not in areas: continue
         idx.append(f"## {names[a]}")

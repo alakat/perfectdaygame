@@ -40,7 +40,7 @@ advance(state: MatchState, rng: Rng): DomainEvent[]             // procesa suces
 ```
 
 - **Estado** inmutable: campo de batalla, unidades (atributos base + capas de modificadores), pila de activación `[(ut, seq, suceso)]`, tiempo actual, semilla y contador del RNG.
-- **Intenciones**: `Move{unitId, to}`, `Attack{unitId, actionId, target}`, `Cast{unitId, spellId, target}`, `Wait{unitId}`, `EndActivation{unitId}`, `Charge{unitId}` (iteración 2).
+- **Intenciones**: `Move{unitId, to}`, `Attack{unitId, actionId, target}`, `Cast{unitId, spellId, target}`, `Wait{unitId}`, `EndActivation{unitId}`, `Charge{unitId}` («¡A por ellos!», MVP por [[DEC-012]]).
 - **Eventos de dominio**: `ActivationStarted{accidentId, unitId, ut}`, `UnitMoved{unitId, path, utCost}`, `AttackResolved{attacker, defender, actionId, rolls, hitMod, damage, crit}`, `CounterAttackResolved`, `PreparedAttackQueued/Cancelled`, `StateApplied/Ticked/Cleared`, `SpellCast/Failed`, `UnitDied`, `ActivationEnded{unitId, nextUt}`, `MatchEnded{winner, reason}`.
 - **RNG**: PRNG con semilla (p. ej. xoshiro128** o PCG32) inyectado; cada tirada se copia en el evento ([[DEC-008]]).
 

@@ -341,3 +341,60 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Rejilla lógica
 - **Definición:** rejilla ortogonal de casillas con coordenadas x a la derecha e y hacia abajo sobre la que trabajan reglas, protocolo y mapas, independiente de la vista ([[DEC-010]], [[DEC-020]]).
 - **Sinónimos detectados:** tablero lógico, coordenadas de casilla.
+
+### Historia de usuario (HU)
+- **Definición:** caso de uso del juego contado desde un actor (plantilla HU: actor, acción, beneficio, escenario, happy path, errores, criterios y dependencias Mandatory/Weak), trazado a requisitos y asignado a un hito; vive en `okf/hu/` y lo genera `tools/gen_hu.py`.
+- **Sinónimos detectados:** HU, caso de uso, user story.
+- **No confundir con:** requisito (qué debe cumplir el sistema), caso de test (cómo se verifica).
+
+### Épica
+- **Definición:** agrupación de historias de usuario por área funcional (reglas, contenido, mapas, multijugador, un jugador e IA, interfaz, plataforma); coincide con las áreas de los requisitos.
+- **Sinónimos detectados:** área, grupo de HU.
+- **No confundir con:** hito (agrupación temporal por entregable).
+
+### Caso de test (TC)
+- **Definición:** definición verificable de una prueba (`tests/cases/TC-NNN-<slug>.md`, type: test) con camino, nivel, datos, pasos y resultado esperado; TC-001..099 validan el OKF y TC-100..299 verifican las HU (pendientes de implementación hasta su fase).
+- **Sinónimos detectados:** TC, caso de prueba, test.
+- **No confundir con:** data set (los datos que usa) y evidencia (el resultado de ejecutarlo).
+
+### Camino feliz y camino de error
+- **Definición:** clasificación de un caso de test: el camino feliz verifica el flujo cuando todo va bien (tag `happy-path`); el camino de error, el comportamiento ante fallos o entradas inválidas (tag `error-path`). Cada HU tiene al menos uno de cada.
+- **Sinónimos detectados:** happy path, caminos alternativos, error path.
+
+### Nivel de test
+- **Definición:** alcance técnico de un caso de test: unitario (Vitest sobre un paquete, sin red ni UI), integración (servidor real en memoria con cliente falso de protocolo) o E2E (Playwright con dos navegadores y proveedor OAuth falso).
+- **Sinónimos detectados:** tipo de test.
+
+### Data set
+- **Definición:** conjunto de datos de prueba de un caso de test, en `tests/data/DS-NNN-<slug>/` con su descriptor `DS-NNN-<slug>.md` (type: dataset); los TC de las HU describen sus datos dentro del propio caso salvo que sean reutilizables.
+- **Sinónimos detectados:** DS, datos de prueba, dataset.
+
+### Evidencia
+- **Definición:** resultado guardado de ejecutar un caso de test (capturas sobre todo, logs, JSON) en `tests/evidence/<AAAA-MM-DD>/<TC>/`, fuera de git; un caso sin evidencia no cuenta como probado.
+- **Sinónimos detectados:** evidencias de pruebas, capturas.
+
+### Jugador
+- **Definición:** persona identificada con un proveedor OAuth que juega partidas online o contra la IA; actor principal de las historias de usuario.
+- **Sinónimos detectados:** usuario.
+- **No confundir con:** creador de unidades (el mismo jugador cuando usa el editor de unidades), IA.
+
+### Creador de unidades
+- **Definición:** rol del jugador cuando crea, edita y publica unidades en el editor de unidades y el catálogo compartido ([[DEC-016]]).
+- **Sinónimos detectados:** autor de unidades.
+- **No confundir con:** desarrollador (que define el catálogo base en datos).
+
+### Desarrollador
+- **Definición:** quien construye y mantiene el juego (Miki o un agente): define el catálogo base, ejecuta migraciones, simulaciones, tests y despliegues; actor de las HU de plataforma.
+- **Sinónimos detectados:** mantenedor, agente de desarrollo.
+
+### Monorepo
+- **Definición:** repositorio de código único de PerfectDay con varias aplicaciones (`apps/`) y paquetes compartidos (`packages/`) gestionados con pnpm workspaces ([[DEC-002]], [[DEC-022]]).
+- **Sinónimos detectados:** workspace.
+
+### Integración continua
+- **Definición:** ejecución automática de formato, lint, tipos, tests y build en GitHub Actions al cambiar PerfectDay/ ([[DEC-022]]).
+- **Sinónimos detectados:** CI.
+
+### No ejecutado
+- **Definición:** resultado de un caso de test que no se pudo lanzar por falta de entorno (p. ej. Docker parado); no cuenta como PASS ni como FAIL ([[DEC-023]]).
+- **No confundir con:** pendiente de implementación (caso definido sin código todavía).

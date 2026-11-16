@@ -4,3 +4,6 @@ tests/results/
 .DS_Store
 **/target/
 build/
+node_modules/
+**/dist/
+tests/e2e/.playwright/
