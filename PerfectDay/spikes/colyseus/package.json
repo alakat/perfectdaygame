@@ -1,0 +1,28 @@
+{
+  "name": "@perfectday/spike-colyseus",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "T2.0 (ESP-005): spike de servidor autoritativo con Colyseus. Fuera del workspace pnpm.",
+  "scripts": {
+    "server": "tsx src/server.ts",
+    "e2e": "tsx src/run-e2e.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.18.28",
+    "@colyseus/schema": "5.0.48",
+    "@colyseus/sdk": "0.18.10",
+    "@colyseus/ws-transport": "0.18.5",
+    "@perfectday/ai": "link:../../packages/ai",
+    "@perfectday/content": "link:../../packages/content",
+    "@perfectday/rules-core": "link:../../packages/rules-core",
+    "tsx": "4.23.15",
+    "zod": "4.6.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

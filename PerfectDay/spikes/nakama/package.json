@@ -1,0 +1,28 @@
+{
+  "name": "@perfectday/spike-nakama",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "T2.0 (ESP-005): spike de servidor autoritativo con Nakama (runtime JS goja). Fuera del workspace pnpm.",
+  "scripts": {
+    "build": "tsx build.ts",
+    "up": "docker compose up -d",
+    "down": "docker compose down -v",
+    "e2e": "tsx src/client-e2e.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@heroiclabs/nakama-js": "2.8.0",
+    "@perfectday/ai": "link:../../packages/ai",
+    "@perfectday/content": "link:../../packages/content",
+    "@perfectday/rules-core": "link:../../packages/rules-core",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.15",
+    "zod": "4.6.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

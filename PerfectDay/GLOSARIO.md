@@ -436,3 +436,23 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** estado del generador con una lista fija de tiradas (`scriptedRng`) para tests golden y herramientas; el servidor usa siempre el generador con semilla ([[DEC-008]]).
 - **Sinónimos detectados:** tiradas fijadas, scripted RNG.
 - **No confundir con:** semilla de partida.
+
+## Servidor de salas (F2, spike T2.0)
+
+### Resincronización
+- **Definición:** petición del cliente con el índice del último evento de dominio que tiene (`lastIndex`); el servidor responde con la instantánea más reciente (si la hay posterior) y los eventos que faltan, y reenvía lo terminal (fin de partida). Se usa tras cualquier reconexión o al detectar un hueco en los índices ([[ESP-005]]).
+- **Sinónimos detectados:** resync, puesta al día, catch-up.
+- **No confundir con:** reconexión (restablecer la conexión a la sala; la resincronización viene después).
+
+### Ventana de reconexión
+- **Definición:** tiempo durante el que el servidor guarda el asiento de un jugador caído; si vuelve dentro de la ventana recupera su bando, si no se considera abandono (en Colyseus, `allowReconnection(cliente, segundos)`).
+- **Sinónimos detectados:** ventana, tiempo de gracia.
+
+### Cliente falso
+- **Definición:** cliente Node sin interfaz que se conecta al servidor real, reconstruye el estado solo con eventos de dominio y juega con la IA; se usa en tests de integración, carga y E2E de protocolo ([[ESP-005]]).
+- **Sinónimos detectados:** fake client, cliente de prueba, FakePlayer.
+- **No confundir con:** IA (el bot del servidor que decide intenciones; el cliente falso la usa, pero es una herramienta de prueba).
+
+### Tasa de tick
+- **Definición:** número de veces por segundo que un servidor por ticks (Nakama) procesa los mensajes de una partida; acota la latencia de cada intención a 1/tasa segundos. Colyseus, en cambio, procesa cada mensaje al llegar.
+- **Sinónimos detectados:** tickRate, ticks.
