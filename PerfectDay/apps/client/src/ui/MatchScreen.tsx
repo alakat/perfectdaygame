@@ -1,7 +1,8 @@
 /** Pantalla de partida: tablero Phaser + paneles React (acciones, pila, registro, avisos, fin). */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { chooseIntent } from "@perfectday/ai";
-import type { Cell, Intent } from "@perfectday/rules-core";
+import { unitAt, type Cell, type Intent } from "@perfectday/rules-core";
+import { costBar, type CostAction } from "../game/costBar";
 import {
   activeUnit,
   highlightsFor,
@@ -19,14 +20,35 @@ import { EndScreen } from "./EndScreen";
 import { useMatch } from "./useMatch";
 import { OnlineStatus } from "./OnlineStatus";
 import { RemoteConnection } from "../net/RemoteConnection";
+import { CostBar } from "./CostBar";
+import { Notifications } from "./Notifications";
+import { UnitSheetPanel } from "./UnitSheetPanel";
+
+/** Acción de la selección actual para la barra de coste (la selección «unidad» no tiene coste único). */
+function selectionAction(sel: Selection): CostAction | null {
+  switch (sel.kind) {
+    case "mover":
+      return { kind: "mover" };
+    case "arma":
+      return { kind: "arma", actionId: sel.actionId };
+    case "hechizo":
+      return { kind: "hechizo", spellId: sel.spellId };
+    default:
+      return null;
+  }
+}
 
 interface Props {
   readonly connection: GameConnection;
   readonly options: MatchOptions;
   readonly onExit: () => void;
+  /** Panel extra en la columna lateral (chat de partida en línea). */
+  readonly extraPanel?: ReactNode;
+  /** El rival es una persona (partida en línea) o la IA. */
+  readonly vsAi?: boolean;
 }
 
-export function MatchScreen({ connection, options, onExit }: Props) {
+export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: Props) {
   const { state, log, rejection, dismissRejection } = useMatch(connection);
   const catalog = connection.catalog;
   const [selection, setSelection] = useState<Selection>(NINGUNA);
@@ -34,6 +56,8 @@ export function MatchScreen({ connection, options, onExit }: Props) {
   const [boardIdle, setBoardIdle] = useState(true);
   const [autoplay, setAutoplay] = useState(false);
   const [sent, setSent] = useState(0);
+  const [previewAction, setPreviewAction] = useState<CostAction | null>(null);
+  const [inspected, setInspected] = useState<string | null>(null);
 
   const active = activeUnit(state);
   const myTurn =
@@ -42,7 +66,10 @@ export function MatchScreen({ connection, options, onExit }: Props) {
   const moved = state.active?.moved ?? false;
 
   // Nueva activación o movimiento hecho: la selección anterior deja de tener sentido.
-  useEffect(() => setSelection(NINGUNA), [activeId, moved]);
+  useEffect(() => {
+    setSelection(NINGUNA);
+    setPreviewAction(null);
+  }, [activeId, moved]);
 
   const highlights = useMemo(
     () =>
@@ -60,13 +87,21 @@ export function MatchScreen({ connection, options, onExit }: Props) {
 
   const onCellClick = useCallback(
     (cell: Cell, idle: boolean) => {
-      if (!idle || !myTurn || !active) return;
-      if (cell[0] === active.pos[0] && cell[1] === active.pos[1]) {
-        setSelection((s) => (s.kind === "unidad" ? NINGUNA : { kind: "unidad" }));
-        return;
+      const there = unitAt(state, cell);
+      if (idle && myTurn && active) {
+        if (cell[0] === active.pos[0] && cell[1] === active.pos[1]) {
+          setSelection((s) => (s.kind === "unidad" ? NINGUNA : { kind: "unidad" }));
+          setInspected(null);
+          return;
+        }
+        const intent = intentForClick(state, catalog, selection, cell);
+        if (intent) {
+          send(intent);
+          return;
+        }
       }
-      const intent = intentForClick(state, catalog, selection, cell);
-      if (intent) send(intent); // fuera de lo resaltado no se envía nada (TC-167)
+      // Fuera de lo resaltado no se envía nada (TC-167); si hay una unidad, se muestra su ficha (HU-035).
+      if (there) setInspected(there.id);
     },
     [myTurn, active, state, catalog, selection, send],
   );
@@ -124,6 +159,7 @@ export function MatchScreen({ connection, options, onExit }: Props) {
           onCellClick={onCellClick}
           onIdleChange={setBoardIdle}
         />
+        <Notifications lines={log} />
         <p className="leyenda">
           <span className="ley mover" /> alcanzable <span className="ley objetivo" /> objetivo{" "}
           <span className="ley alcance" /> alcance <span className="ley activa" /> unidad activa
@@ -155,9 +191,25 @@ export function MatchScreen({ connection, options, onExit }: Props) {
           autoplay={autoplay}
           onAutoplay={setAutoplay}
           onAiStep={playAiStep}
+          onPreview={setPreviewAction}
+        />
+        <CostBar
+          view={costBar(
+            state,
+            catalog,
+            previewAction ?? (myTurn ? selectionAction(selection) : null),
+          )}
+        />
+        <UnitSheetPanel
+          state={state}
+          catalog={catalog}
+          unitId={hoverUnit ?? inspected ?? activeId}
+          pinned={inspected !== null}
+          onClear={() => setInspected(null)}
         />
         <ActivationStack state={state} catalog={catalog} onHover={setHoverUnit} />
         <CombatLog lines={log} />
+        {extraPanel}
       </aside>
       {state.status === "ended" && boardIdle && (
         <EndScreen
@@ -165,7 +217,7 @@ export function MatchScreen({ connection, options, onExit }: Props) {
           controlledSides={connection.controlledSides}
           time={state.time}
           reason={state.endReason}
-          vsAi={options.modo !== "online"}
+          vsAi={vsAi ?? options.modo !== "online"}
           onExit={onExit}
         />
       )}

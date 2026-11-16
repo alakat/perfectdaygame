@@ -573,3 +573,25 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** desde F3 el registro de partida (mismo JSON que el volcado de T2.2) se guarda en la tabla `matches` de SQLite junto a las cuentas de cada asiento y el ganador; la repetición lo valida igual antes de reproducirlo.
 - **Sinónimos detectados:** registro de partida, matches.
 - **No confundir con:** registro de partida (volcado), el fichero JSON por partida de T2.2.
+
+## Cliente (F3, T3.4)
+
+### Conexión de lobby
+- **Definición:** interfaz de transporte del cliente para el lobby (`LobbyConnection`): estado del lobby (salas públicas y jugadores conectados), chat del lobby, crear partida y unirse por código. La implementan la conexión Colyseus (sala `lobby`) y el servidor falso.
+- **Sinónimos detectados:** LobbyConnection.
+- **No confundir con:** lobby (la pantalla y el concepto de juego).
+
+### Conexión de preparación
+- **Definición:** interfaz de transporte del cliente para una sala de partida antes y durante el juego (`PrepConnection`): estado de preparación (`PrepState`), chat de partida, rechazos y envío de los mensajes de preparación en sobres con `seq` creciente; al llegar a EN_PARTIDA entrega la conexión de partida sobre la misma sala.
+- **Sinónimos detectados:** PrepConnection, conexión de sala.
+- **No confundir con:** conexión de partida (solo el juego, F2).
+
+### Servidor falso
+- **Definición:** implementación en memoria de la API de cuentas, el lobby y la preparación (`FakeOnline`, `?falso=1`) con un rival simulado y la partida en una conexión local; sirve para desarrollar y probar la interfaz sin servidor. Imita el contrato, no es la autoridad.
+- **Sinónimos detectados:** FakeOnline, modo falso, backend falso.
+- **No confundir con:** cliente falso (cliente Node contra el servidor real) ni proveedor OAuth falso (identidad de pruebas del servidor real).
+
+### Previsualización de ejército
+- **Definición:** cálculo en el cliente del coste en puntos (coste base × multiplicador del rango, redondeado por unidad) y de los errores de composición contra las reglas de la sala; orienta al jugador, pero quien decide es el servidor (`submitArmy`). Provisional en `armyPreview.ts` hasta compartir el módulo con el servidor.
+- **Sinónimos detectados:** armyPreview, coste previsto.
+- **No confundir con:** validación de ejército en el servidor.

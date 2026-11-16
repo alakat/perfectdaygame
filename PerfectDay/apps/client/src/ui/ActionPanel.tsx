@@ -1,6 +1,7 @@
 /** Unidad activa y botones de acción (armas/hechizos, Mover, Esperar, Terminar, «¡A por ellos!»). */
 import type { Catalog } from "@perfectday/content";
 import type { Intent, MatchState } from "@perfectday/rules-core";
+import type { CostAction } from "../game/costBar";
 import { activeUnit, unitActions, type Selection } from "../game/selection";
 
 interface Props {
@@ -15,6 +16,8 @@ interface Props {
   readonly autoplay: boolean;
   readonly onAutoplay: (v: boolean) => void;
   readonly onAiStep: () => void;
+  /** Acción señalada con el ratón o el foco (previsualización en la barra de coste, HU-034). */
+  readonly onPreview?: (a: CostAction | null) => void;
 }
 
 const isSel = (a: Selection, b: Selection) =>
@@ -28,6 +31,12 @@ export function ActionPanel(p: Props) {
   const actions = u ? unitActions(p.catalog, u) : [];
   const a = p.state.active;
   const pick = (s: Selection) => p.onSelect(isSel(p.selection, s) ? { kind: "ninguna" } : s);
+  const hover = (a: CostAction) => ({
+    onMouseEnter: () => p.onPreview?.(a),
+    onMouseLeave: () => p.onPreview?.(null),
+    onFocus: () => p.onPreview?.(a),
+    onBlur: () => p.onPreview?.(null),
+  });
 
   return (
     <section className="panel" data-testid="panel-acciones" data-intenciones-enviadas={p.sent}>
@@ -55,6 +64,7 @@ export function ActionPanel(p: Props) {
           aria-pressed={p.selection.kind === "mover"}
           disabled={disabled || (a?.moved === true && a.chargeSteps === 0)}
           onClick={() => pick({ kind: "mover" })}
+          {...hover({ kind: "mover" })}
         >
           Mover
         </button>
@@ -71,6 +81,11 @@ export function ActionPanel(p: Props) {
               aria-pressed={isSel(p.selection, sel)}
               disabled={disabled}
               onClick={() => pick(sel)}
+              {...hover(
+                act.kind === "arma"
+                  ? { kind: "arma", actionId: act.id }
+                  : { kind: "hechizo", spellId: act.id },
+              )}
               title={
                 act.prepared ? "Ataque preparado: se resuelve más tarde en la pila" : undefined
               }
@@ -86,6 +101,7 @@ export function ActionPanel(p: Props) {
           data-testid="accion-esperar"
           disabled={disabled}
           onClick={() => u && p.onSend({ type: "Wait", unitId: u.id })}
+          {...hover({ kind: "esperar" })}
         >
           Esperar
         </button>
@@ -94,6 +110,7 @@ export function ActionPanel(p: Props) {
           data-testid="accion-terminar"
           disabled={disabled}
           onClick={() => u && p.onSend({ type: "EndActivation", unitId: u.id })}
+          {...hover({ kind: "terminar" })}
         >
           Terminar
         </button>
@@ -102,6 +119,7 @@ export function ActionPanel(p: Props) {
           data-testid="accion-cargar"
           disabled={disabled}
           onClick={() => u && p.onSend({ type: "Charge", unitId: u.id })}
+          {...hover({ kind: "cargar" })}
         >
           ¡A por ellos!
         </button>

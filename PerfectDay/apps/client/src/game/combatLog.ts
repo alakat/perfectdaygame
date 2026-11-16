@@ -10,6 +10,8 @@ export type LogTone = "info" | "combate" | "muerte" | "fin";
 export interface LogLine {
   readonly text: string;
   readonly tone: LogTone;
+  /** Detalle del combate (tiradas, impacto, multiplicador) en una segunda línea (HU-037). */
+  readonly detail?: string;
 }
 
 const SIDE_NAME = { A: "A", B: "B" } as const;
@@ -25,6 +27,10 @@ function actionName(catalog: Catalog, id: string): string {
 
 const pv = (n: number) => `${Math.round(n)} PV`;
 const pct = (p: number) => `${Math.round(p * 100)} %`;
+/** Número con coma decimal y 2 cifras (multiplicadores; nunca PV, que son enteros). */
+const dec = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ","));
+/** Tirada [0,1) como entero sobre 100 (más fácil de leer que 0,4137). */
+const roll = (r: number) => String(Math.floor(r * 100));
 
 /** Texto de un evento, o null si no merece línea en el registro. `state` aporta los nombres. */
 export function describeEvent(e: DomainEvent, state: MatchState, catalog: Catalog): LogLine | null {
@@ -58,9 +64,16 @@ export function describeEvent(e: DomainEvent, state: MatchState, catalog: Catalo
             ? "descarga su ataque preparado sobre"
             : "ataca a";
       const extra = e.crit ? " ¡crítico!" : e.weak ? " (roce)" : "";
+      const [r1 = 0, r2 = 0] = e.rolls;
+      const mult = e.crit
+        ? ` · crítico ×${dec(e.multiplier)}`
+        : e.weak
+          ? ` · roce ×${dec(e.multiplier)}`
+          : "";
       return {
-        text: `${n(e.attackerId)} ${kind} ${n(e.defenderId)} con ${actionName(catalog, e.actionId)}: ${pv(e.damage)} de daño${extra} · quedan ${pv(e.defenderPv)}`,
+        text: `${n(e.attackerId)} ${kind} ${n(e.defenderId)} con ${actionName(catalog, e.actionId)}: ${pv(e.damage)} de daño${extra} · quedan ${pv(e.defenderPv)}${e.defenderPv <= 0 ? " (muere)" : ""}`,
         tone: "combate",
+        detail: `tiradas ${roll(r1)} y ${roll(r2)} de 100 · impacto ×${dec(e.hitMod)} · ATQ ${dec(e.attacker.ATQ)} contra DEF ${dec(e.defender.DEF)}${mult}${e.distance > 0 ? ` · distancia ${e.distance}` : ""}`,
       };
     }
     case "PreparedAttackQueued":
@@ -75,7 +88,7 @@ export function describeEvent(e: DomainEvent, state: MatchState, catalog: Catalo
       };
     case "StateApplied":
       return {
-        text: `${n(e.targetId)} sufre ${catalog.states[e.stateId]?.name ?? e.stateId} hasta UT ${e.endsAt}`,
+        text: `${n(e.targetId)} sufre ${catalog.states[e.stateId]?.name ?? e.stateId} durante ${e.endsAt - e.ut} UT (hasta UT ${e.endsAt})`,
         tone: "combate",
       };
     case "StateTicked":
@@ -94,11 +107,13 @@ export function describeEvent(e: DomainEvent, state: MatchState, catalog: Catalo
       return {
         text: `${n(e.casterId)} lanza ${actionName(catalog, e.spellId)} (−${e.pmCost} PM)`,
         tone: "combate",
+        detail: `tirada ${roll(e.rolls[0] ?? 0)} de 100 · probabilidad de fallo ${pct(e.failChance)}`,
       };
     case "SpellFailed":
       return {
         text: `${n(e.casterId)} falla ${actionName(catalog, e.spellId)} (−${e.pmCost} PM)`,
         tone: "combate",
+        detail: `tirada ${roll(e.rolls[0] ?? 0)} de 100 · probabilidad de fallo ${pct(e.failChance)}`,
       };
     case "SpellEffectResolved": {
       if (e.damageDelta === 0) return null;

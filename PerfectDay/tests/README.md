@@ -62,6 +62,15 @@ docker compose down
 
 Los tests de integración (`apps/server/test/`) levantan Fastify + Colyseus en un puerto efímero con ventana de reconexión de 2 s (120 s en producción) y clientes falsos que reconstruyen el estado solo con eventos. Cubren TC-142, TC-143 (parte sala), TC-144, TC-145, TC-147 y la parte servidor de TC-103, TC-105 y TC-122; la partida completa con dos clientes IA, caída y vuelta a mitad es la base de TC-141/TC-146 (evidencia en `TC-146/`). Hasta F3 los jugadores entran con un nombre: TC-141 y TC-146 E2E usarán el proveedor OAuth falso cuando exista. Evidencias: logs de mensajes enviados/recibidos y JSON de resultados en `tests/evidence/<fecha>/<TC>/`.
 
+## F3: cliente (apps/client, T3.4) y mapas (T3.6)
+
+```bash
+pnpm test    # TC-027 (api, conexiones de lobby/preparación, servidor falso, ejército, despliegue, ficha, barra, registro) y TC-139 (3 mapas + simulador en los nuevos)
+pnpm e2e     # f3-cliente.spec.ts (TC-148, 150..153, 155, 156, 158, 159) y f3-partida.spec.ts (TC-168..171, 174, 175)
+```
+
+Los E2E de F3 del carril cliente no necesitan el servidor de F3: usan el **servidor falso** en memoria con `?falso=1` (cuentas con proveedor de pruebas, lobby con salas de Carla y Dani, rival simulado Bruno que acepta, compone, despliega y se declara listo; la partida se juega con la conexión local). Opciones: `retardo=ms` (reacción del rival), `rival=nadie|rechaza`, `plazo=s` (tiempo límite por fase), `enPartida=1` (la cuenta ya está en otra partida), además de `semilla`, `ia`, `anim` y `vista`. Los mismos casos contra el servidor real (dos navegadores con el proveedor OAuth falso) se hacen al integrar el carril S. Si el servidor no expone `/auth/providers` (servidor de F2), la portada ofrece la entrada antigua con nombre (TC-141/TC-146).
+
 ## Probarlo tú (vertical slice, H2)
 
 Opción A, en desarrollo (recarga en caliente):

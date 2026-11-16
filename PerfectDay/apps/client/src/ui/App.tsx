@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import type { Me } from "@perfectday/protocol";
 import {
   connectionOptions,
   loadContent,
@@ -6,33 +7,140 @@ import {
   type MatchOptions,
   type Modo,
 } from "../game/setup";
+import { detectOnline, type OnlineSetup } from "../net/backend";
 import type { GameConnection } from "../net/GameConnection";
+import type { PrepConnection } from "../net/LobbyConnection";
 import { LocalConnection } from "../net/LocalConnection";
 import { RemoteConnection, savedReconnectionToken, type RemoteJoin } from "../net/RemoteConnection";
+import { AccountPanel } from "./online/AccountPanel";
 import { OnlineLobby, type OnlineChoice } from "./OnlineLobby";
 import { ServerHealth } from "./ServerHealth";
 
-// Phaser solo se descarga al empezar una partida: la portada carga ligera.
+// Phaser solo se descarga al empezar una partida o el despliegue: la portada carga ligera.
 const MatchScreen = lazy(() => import("./MatchScreen").then((m) => ({ default: m.MatchScreen })));
+const LobbyScreen = lazy(() =>
+  import("./online/LobbyScreen").then((m) => ({ default: m.LobbyScreen })),
+);
+const RoomScreen = lazy(() =>
+  import("./online/RoomScreen").then((m) => ({ default: m.RoomScreen })),
+);
+
+/** Pantalla en línea de F3 (con cuenta). */
+type OnlineScreen =
+  | { readonly kind: "portada" }
+  | { readonly kind: "lobby"; readonly notice: string | null }
+  | { readonly kind: "sala"; readonly prep: PrepConnection };
+
+type Account =
+  | { readonly kind: "cargando" }
+  | { readonly kind: "listo"; readonly setup: OnlineSetup; readonly me: Me | null };
 
 export function App() {
   const [options, setOptions] = useState<MatchOptions | null>(() => {
     const q = new URLSearchParams(window.location.search);
     return q.has("modo") ? parseOptions(window.location.search) : null;
   });
-  // Si hay token de reconexión (p. ej. tras recargar la pestaña), se vuelve a la partida en línea.
-  const [online, setOnline] = useState<RemoteJoin | null>(() => {
-    const token = savedReconnectionToken();
-    return token ? { kind: "reconnect", token } : null;
-  });
+  const [account, setAccount] = useState<Account>({ kind: "cargando" });
+  const [screen, setScreen] = useState<OnlineScreen>({ kind: "portada" });
+  // Entrada en línea sin cuenta (servidor de F2): se conserva hasta integrar el carril S.
+  const [legacy, setLegacy] = useState<RemoteJoin | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const setup = await detectOnline(window.location.search);
+      let me: Me | null = null;
+      if (setup.kind === "f3") {
+        try {
+          me = await setup.backend.api.me();
+        } catch {
+          me = null;
+        }
+        // Tras recargar la pestaña se vuelve a la sala (preparación o partida) con el token guardado.
+        const prep = me ? await setup.backend.resume() : null;
+        if (alive && prep) setScreen({ kind: "sala", prep });
+      } else if (setup.kind === "f2") {
+        const token = savedReconnectionToken();
+        if (alive && token) setLegacy({ kind: "reconnect", token });
+      }
+      if (alive) setAccount({ kind: "listo", setup, me });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const start = (modo: Modo) => setOptions({ ...parseOptions(window.location.search), modo });
-  const startOnline = (c: OnlineChoice) =>
-    setOnline(
+  const startLegacy = (c: OnlineChoice) =>
+    setLegacy(
       c.kind === "create"
         ? { kind: "create", playerName: c.playerName }
         : { kind: "join", playerName: c.playerName, roomId: c.roomId ?? "" },
     );
+  const backToLobby = useCallback(
+    (notice: string | null) => setScreen({ kind: "lobby", notice }),
+    [],
+  );
+
+  const setup = account.kind === "listo" ? account.setup : null;
+  const me = account.kind === "listo" ? account.me : null;
+  const catalog = loadContent().catalog;
+
+  let body;
+  if (legacy) {
+    body = <OnlineHost join={legacy} onExit={() => setLegacy(null)} />;
+  } else if (options) {
+    body = <LocalHost options={options} onExit={() => setOptions(null)} />;
+  } else if (setup?.kind === "f3" && me && screen.kind === "lobby") {
+    body = (
+      <Suspense fallback={<p>Cargando lobby…</p>}>
+        <LobbyScreen
+          backend={setup.backend}
+          me={me}
+          notice={screen.notice}
+          onEnterRoom={(prep) => setScreen({ kind: "sala", prep })}
+          onExit={() => setScreen({ kind: "portada" })}
+        />
+      </Suspense>
+    );
+  } else if (setup?.kind === "f3" && screen.kind === "sala") {
+    body = (
+      <Suspense fallback={<p>Cargando sala…</p>}>
+        <RoomScreen prep={screen.prep} catalog={catalog} onExit={backToLobby} />
+      </Suspense>
+    );
+  } else {
+    body = (
+      <main className="inicio" data-testid="inicio">
+        <p>Remake táctico con línea de tiempo.</p>
+        {account.kind === "cargando" && <p data-testid="cuenta-cargando">Comprobando la cuenta…</p>}
+        {setup?.kind === "f3" && (
+          <AccountPanel
+            api={setup.backend.api}
+            providers={setup.providers}
+            me={me}
+            onMe={(m) => setAccount({ kind: "listo", setup, me: m })}
+            onEnterLobby={() => setScreen({ kind: "lobby", notice: null })}
+          />
+        )}
+        {setup?.kind === "f2" && <OnlineLobby onStart={startLegacy} />}
+        {setup?.kind === "error" && (
+          <p className="aviso-error" data-testid="online-no-disponible">
+            Juego en línea no disponible: {setup.message}
+          </p>
+        )}
+        <h2>En este navegador (sin cuenta)</h2>
+        <div className="botones">
+          <button type="button" data-testid="iniciar-practica" onClick={() => start("practica")}>
+            Práctica contra la IA
+          </button>
+          <button type="button" data-testid="iniciar-hotseat" onClick={() => start("hotseat")}>
+            Hot-seat (dos jugadores en este navegador)
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="app">
@@ -40,25 +148,7 @@ export function App() {
         <h1>PerfectDay</h1>
         <ServerHealth />
       </header>
-      {online ? (
-        <OnlineHost join={online} onExit={() => setOnline(null)} />
-      ) : options ? (
-        <LocalHost options={options} onExit={() => setOptions(null)} />
-      ) : (
-        <main className="inicio" data-testid="inicio">
-          <p>Remake táctico con línea de tiempo.</p>
-          <OnlineLobby onStart={startOnline} />
-          <h2>En este navegador</h2>
-          <div className="botones">
-            <button type="button" data-testid="iniciar-practica" onClick={() => start("practica")}>
-              Práctica contra la IA
-            </button>
-            <button type="button" data-testid="iniciar-hotseat" onClick={() => start("hotseat")}>
-              Hot-seat (dos jugadores en este navegador)
-            </button>
-          </div>
-        </main>
-      )}
+      {body}
     </div>
   );
 }
@@ -119,7 +209,10 @@ type OnlineStage =
   | { stage: "jugando"; conn: RemoteConnection }
   | { stage: "error"; message: string };
 
-/** Partida en línea contra el servidor autoritativo (DEC-003, DEC-029). */
+/**
+ * Partida en línea SIN cuenta contra un servidor de F2 (DEC-003, DEC-029). TEMPORAL: solo se ofrece
+ * si el servidor no tiene la API de cuentas; desaparece al integrar el carril S (DEC-017).
+ */
 function OnlineHost({ join, onExit }: { join: RemoteJoin; onExit: () => void }) {
   const [s, setS] = useState<OnlineStage>({ stage: "conectando" });
   useEffect(() => {
