@@ -54,7 +54,8 @@ export const PROTOCOL_ERRORS = [
   "ESQUEMA", // JSON inválido, tipo desconocido o payload fuera de esquema
   "NO_ES_TU_TURNO", // la unidad activa no es de tu bando
   "NO_ES_TU_UNIDAD", // la intención usa una unidad del rival
-  "SALA_NO_JUGANDO",
+  "SALA_NO_JUGANDO", // la partida aún no ha empezado (falta el rival)
+  "PARTIDA_DESCONOCIDA", // el matchId del sobre no es el de la sala (T2.2)
 ] as const;
 export type ProtocolErrorCode = (typeof PROTOCOL_ERRORS)[number];
 
@@ -97,17 +98,38 @@ export function parseClientMessage(raw: string): ParseResult {
 const issues = (e: z.ZodError) =>
   e.issues.map((i) => `${i.path.join(".") || "(raíz)"}: ${i.message}`).join("; ");
 
-/** Mensajes servidor → cliente. `state` y `events` son datos planos de rules-core (MatchState, DomainEvent[]). */
+/** Motivo de fin de partida: los del núcleo (p. ej. "aniquilacion") o de sala ("abandono"). */
+export type EndReason = "aniquilacion" | "abandono" | (string & {});
+
+/**
+ * Mensajes servidor → cliente. `state` y `events` son datos planos de rules-core (MatchState, MatchEvent[]).
+ * T2.2: campos opcionales nuevos (welcome.matchId/lastSeq/lastEventSeq, accepted.lastSeq/duplicate,
+ * presence.playerName) y el mensaje terminal `ended`, que la sala reenvía a quien reconecta (DEC-029).
+ */
 export type ServerMessage =
   | {
       type: "welcome";
-      payload: { side: "A" | "B"; playerName: string; protocol: typeof PROTOCOL_VERSION };
+      payload: {
+        side: "A" | "B";
+        playerName: string;
+        protocol: typeof PROTOCOL_VERSION;
+        /** Id de la partida que debe ir en el `matchId` de cada sobre. */
+        matchId?: string;
+        /** Último `seq` de intención aceptado de este asiento (-1 si ninguno): el siguiente debe ser mayor. */
+        lastSeq?: number;
+        /** Índice del último evento del registro (-1 si la partida no ha empezado). */
+        lastEventSeq?: number;
+      };
     }
   | { type: "snapshot"; payload: { state: unknown; lastEventSeq: number } }
   | { type: "events"; payload: { fromSeq: number; events: unknown[] } }
-  | { type: "accepted"; payload: { seq: number } }
+  | { type: "accepted"; payload: { seq: number; lastSeq?: number; duplicate?: boolean } }
   | { type: "rejected"; payload: { seq: number | null; code: string; message: string } }
-  | { type: "presence"; payload: { side: "A" | "B"; connected: boolean } };
+  | { type: "presence"; payload: { side: "A" | "B"; connected: boolean; playerName?: string } }
+  | {
+      type: "ended";
+      payload: { winner: "A" | "B" | null; reason: EndReason; lastEventSeq: number };
+    };
 
 export const ServerMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({
@@ -116,6 +138,9 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
       side: z.enum(["A", "B"]),
       playerName: z.string(),
       protocol: z.literal(PROTOCOL_VERSION),
+      matchId: z.string().optional(),
+      lastSeq: z.int().min(-1).optional(),
+      lastEventSeq: z.int().min(-1).optional(),
     }),
   }),
   z.strictObject({
@@ -129,13 +154,47 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
       events: z.array(z.strictObject({ type: z.string() }).loose()),
     }),
   }),
-  z.strictObject({ type: z.literal("accepted"), payload: z.strictObject({ seq: z.int() }) }),
+  z.strictObject({
+    type: z.literal("accepted"),
+    payload: z.strictObject({
+      seq: z.int(),
+      lastSeq: z.int().min(-1).optional(),
+      duplicate: z.boolean().optional(),
+    }),
+  }),
   z.strictObject({
     type: z.literal("rejected"),
     payload: z.strictObject({ seq: z.int().nullable(), code: z.string(), message: z.string() }),
   }),
   z.strictObject({
     type: z.literal("presence"),
-    payload: z.strictObject({ side: z.enum(["A", "B"]), connected: z.boolean() }),
+    payload: z.strictObject({
+      side: z.enum(["A", "B"]),
+      connected: z.boolean(),
+      playerName: z.string().optional(),
+    }),
+  }),
+  z.strictObject({
+    type: z.literal("ended"),
+    payload: z.strictObject({
+      winner: z.enum(["A", "B"]).nullable(),
+      reason: z.string(),
+      lastEventSeq: z.int().min(-1),
+    }),
   }),
 ]);
+
+/**
+ * T2.2: opciones al crear/unirse a la sala `match` (Colyseus joinOrCreate/create/joinById).
+ * Sin cuentas hasta F3 (DEC-017): el jugador entra con un nombre. `seed` solo cuenta al CREAR la sala.
+ */
+export const MatchJoinOptionsSchema = z.strictObject({
+  playerName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(24)
+    .regex(/^[\p{L}\p{N} _.-]+$/u),
+  seed: z.int().min(0).max(0xffffffff).optional(),
+});
+export type MatchJoinOptions = z.infer<typeof MatchJoinOptionsSchema>;

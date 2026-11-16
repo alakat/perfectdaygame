@@ -51,6 +51,17 @@ pnpm e2e     # TC-164..167 (HU-032/HU-033), TC-025 (partida completa contra la I
 
 Los E2E juegan en el navegador sin servidor de partida (conexión local con rules-core y la IA). Opciones por query string para que las partidas sean reproducibles y rápidas: `modo=practica|hotseat`, `semilla=N`, `anim=0..1` (0 = sin animaciones), `ia=ms` (pausa de la IA), `rechazar=Attack` (el «servidor» de prueba rechaza la siguiente intención de ese tipo, TC-167), `ejercito=soldier,archer`, `vista=iso`. El botón «Jugada de la IA» y la casilla «IA juega por mí» dejan que la IA proponga las intenciones del jugador.
 
+## F2: sala autoritativa (apps/server, T2.2)
+
+```bash
+pnpm exec vitest run --project server        # integración: servidor real en memoria + clientes falsos (@colyseus/sdk)
+docker compose up -d --build --wait          # despliegue; después, humo a través de nginx:
+pnpm --filter @perfectday/server smoke http://localhost:8080/api 5
+docker compose down
+```
+
+Los tests de integración (`apps/server/test/`) levantan Fastify + Colyseus en un puerto efímero con ventana de reconexión de 2 s (120 s en producción) y clientes falsos que reconstruyen el estado solo con eventos. Cubren TC-142, TC-143 (parte sala), TC-144, TC-145, TC-147 y la parte servidor de TC-103, TC-105 y TC-122; la partida completa con dos clientes IA, caída y vuelta a mitad es la base de TC-141/TC-146 (evidencia en `TC-146/`). Hasta F3 los jugadores entran con un nombre: TC-141 y TC-146 E2E usarán el proveedor OAuth falso cuando exista. Evidencias: logs de mensajes enviados/recibidos y JSON de resultados en `tests/evidence/<fecha>/<TC>/`.
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.
