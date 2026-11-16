@@ -2,7 +2,7 @@
 id: DEC-026
 type: decision
 title: "Valores nuevos introducidos al migrar el contenido"
-status: borrador
+status: vigente
 tags: [decision, contenido, balance, nivel-media]
 relations:
   traces_to: [REQ-014, REQ-012, REQ-034]
@@ -23,12 +23,12 @@ Decisión:      Tablas de progresión nuevas: asesino INI 0.20, ATQ 0.15, resto 
                ellos!»: p_n = p0·decay^(n−1) con p0 = decay = 0.45 (equivale al
                original 0.5·p_{n−1}·0.9 con p_0 = 1: 0.45, 0.2025, 0.091).
 Razón:         DEC-018 pide tablas propias que sumen 1, pero no fija los valores; las
-               zonas son necesarias para el despliegue. Valores elegidos por los
-               agentes de F1: PENDIENTE de revisión de Miki (pueden ajustarse tras el
-               balance por simulación).
+               zonas son necesarias para el despliegue. Valores propuestos por los
+               agentes de F1 y aprobados por Miki el 2026-11-16 (podrán recalibrarse
+               con el balance por simulación).
 Trazabilidad:  Especificación: okf/juego/ANA-006, ANA-002
                Requisitos/HU: REQ-014, REQ-012, REQ-034
                Código: packages/content/scripts/migrate/migrate.ts, packages/content/data/catalog.json
 Relacionadas:  [[DEC-018]], [[DEC-007]]
-Estado:        propuesta (pendiente de aprobación de Miki; pasa a vigente al aprobarse)
+Estado:        vigente (aprobada por Miki el 2026-11-15)
 ```

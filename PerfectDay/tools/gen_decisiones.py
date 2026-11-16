@@ -10,8 +10,7 @@ FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-
 # decisiones tomadas o confirmadas por Miki el 2026-11-07 sobre las preguntas abiertas
 DECIDIDAS_07 = {"DEC-007", "DEC-014", "DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019"}
 # todas vigentes desde la aprobación de Miki del 2026-11-15
-# DEC-026 y DEC-027: tomadas por los agentes en F1, pendientes de revisión de Miki
-VIGENTES = {f"DEC-{n:03d}" for n in range(1, 29)} - {"DEC-026", "DEC-027"}
+VIGENTES = {f"DEC-{n:03d}" for n in range(1, 29)}
 # (id, slug, nivel, área, título, decisión, razón, especificación, reqs, código, relacionadas, tags)
 D = [
 ("DEC-001","reimplementar-desde-cero","alta","estrategia","Reimplementar desde cero",
@@ -116,11 +115,11 @@ D = [
  "okf/plan/ESP-004", ["REQ-020","REQ-021","REQ-023","REQ-025","REQ-051"], "packages/content/src/{schema,catalog,hash,tiled}.ts, packages/content/data/", ["DEC-005","DEC-010","DEC-022"], ["contenido"]),
 ("DEC-026","contenido-migrado-valores-nuevos","media","contenido","Valores nuevos introducidos al migrar el contenido",
  "Tablas de progresión nuevas: asesino INI 0.20, ATQ 0.15, resto 0.1083; sanador AM 0.25, RES 0.15, resto 0.10; mago con terciarios a 0.10 para sumar 1. Zonas de despliegue del mapa 10×10 original: bando A columnas 0-2 y bando B columnas 7-9 (el original no tenía zonas). «¡A por ellos!»: p_n = p0·decay^(n−1) con p0 = decay = 0.45 (equivale al original 0.5·p_{n−1}·0.9 con p_0 = 1: 0.45, 0.2025, 0.091).",
- "DEC-018 pide tablas propias que sumen 1, pero no fija los valores; las zonas son necesarias para el despliegue. Valores elegidos por los agentes de F1: PENDIENTE de revisión de Miki (pueden ajustarse tras el balance por simulación).",
+ "DEC-018 pide tablas propias que sumen 1, pero no fija los valores; las zonas son necesarias para el despliegue. Valores propuestos por los agentes de F1 y aprobados por Miki el 2026-11-16 (podrán recalibrarse con el balance por simulación).",
  "okf/juego/ANA-006, ANA-002", ["REQ-014","REQ-012","REQ-034"], "packages/content/scripts/migrate/migrate.ts, packages/content/data/catalog.json", ["DEC-018","DEC-007"], ["contenido","balance"]),
 ("DEC-027","reglas-resolucion-nucleo","media","reglas","Reglas de resolución fijadas en el núcleo",
  "Desempate de la pila por (UT, prioridad, secuencia); el fin de estado tiene prioridad tras su tick; el despliegue intercala bandos. Reaplicar un estado a la misma víctima sustituye la instancia (refresca, no acumula). Cerrar sin actuar cuesta como esperar; atacar o lanzar hechizo cierra la activación; un movimiento normal por activación. Ataque preparado: golpe en inicio + tiempo de activación + preparación, coste combate + preparación sin iniciativa sobre la preparación, objetivo unidad enemiga, se purga si muere el atacante. «¡A por ellos!»: cada éxito da un paso gratuito adyacente; el fallo cuesta el tiempo ya acumulado + coste(22, INI); máximo de intentos por activación. Apoyos solo en combate y hechizos; estados siempre. Las áreas golpean a cualquier unidad salvo al atacante (fuego amigo). Redondeo al entero más cercano, mitades hacia arriba; PV máx = VIT × escala al desplegar. PM insuficientes rechaza la intención (HU-010) en vez de aplicar el fallo (original). Los hechizos se resuelven al instante.",
- "Huecos o ambigüedades del análisis que el núcleo necesitaba cerrar para ser determinista. Tomadas por el carril B en F1: PENDIENTE de revisión de Miki, sobre todo el fuego amigo en áreas, apoyos solo en combate y PM insuficientes.",
+ "Huecos o ambigüedades del análisis que el núcleo necesitaba cerrar para ser determinista. Propuestas por el carril B en F1 y aprobadas por Miki el 2026-11-16, incluidos el fuego amigo en áreas, los apoyos solo en combate y el rechazo por PM insuficientes.",
  "okf/juego/ANA-002, ANA-004, ANA-005", ["REQ-001","REQ-002","REQ-004","REQ-007","REQ-008","REQ-009","REQ-010","REQ-012"], "packages/rules-core/src/", ["DEC-006","DEC-009","DEC-018","DEC-015"], ["reglas"]),
 ("DEC-028","ia-heuristica-simulador","media","arquitectura","IA heurística en paquete propio y simulador",
  "La IA vive en packages/ai (la reutilizarán el simulador y el bot del servidor en F3). Genera intenciones candidatas, descarta las que decide() rechaza y las puntúa con evaluadores sumables (atacar al enemigo con menos PV, curar al aliado más herido, dañar con hechizos, acercarse por el camino real con Dijkstra según el coste de terreno, tratando como infranqueable una casilla cuyo coste supera el MOV). simulate() corta como ATASCADA una partida que supera el límite de eventos y devuelve semilla, motivo y hash del registro. apps/sim es la CLI.",
@@ -173,7 +172,7 @@ def main():
            "tags: [indice, decisiones]", "relations:", "  related: [OKF-INDEX]", "---", "",
            "# Registro de decisiones de PerfectDay", "",
            "Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).",
-           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025 y DEC-028 en F1. **DEC-026 y DEC-027 están propuestas: pendientes de revisión de Miki.**", ""]
+           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16).", ""]
     for a in ["estrategia", "tecnologia", "arquitectura", "multijugador", "reglas", "contenido", "mapas", "documentacion"]:
         if a not in areas: continue
         idx.append(f"## {names[a]}")

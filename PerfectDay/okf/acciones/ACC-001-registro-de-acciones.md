@@ -24,7 +24,7 @@ Bitácora de lo que se hace sobre PerfectDay (de la más reciente a la más anti
 | ACC-NEXT-05 | F0 Sprint Zero: monorepo, CI, evidencias, HU de la iteración 1 | hecha (2026-11-15) | — |
 | ACC-NEXT-06 | Revisar las HU ([[HU-INDEX]]); Docker Compose ya probado (TC-022 PASS) | pendiente | — |
 | ACC-NEXT-07 | F1: contenido (carril A) y núcleo de reglas (carril B) en paralelo, hacia H1 | hecha (2026-11-16, H1) | — |
-| ACC-NEXT-08 | Revisar las decisiones propuestas [[DEC-026]] y [[DEC-027]] | pendiente | — |
+| ACC-NEXT-08 | Revisar las decisiones propuestas [[DEC-026]] y [[DEC-027]] | hecho (2026-11-16, aprobadas tal cual) | — |
 | ACC-NEXT-09 | F2 vertical slice (spike Colyseus/Nakama, sala, protocolo, tablero) hacia H2 | pendiente | decisión de Miki de abrirla |
 
 ## Historial

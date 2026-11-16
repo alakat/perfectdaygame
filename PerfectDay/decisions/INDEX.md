@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025 y DEC-028 en F1. **DEC-026 y DEC-027 están propuestas: pendientes de revisión de Miki.**
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16).
 
 ## Estrategia y alcance
 
@@ -45,14 +45,14 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-014 — Sin línea de visión ni bloqueo por terreno](DEC-014-sin-linea-de-vision.md) · nivel media · vigente
 - [DEC-015 — Coste de movimiento fijo](DEC-015-coste-movimiento-fijo.md) · nivel media · vigente
 - [DEC-018 — Corrección de BUG-012, BUG-019 y BUG-021](DEC-018-bugs-dudosos-corregidos.md) · nivel media · vigente
-- [DEC-027 — Reglas de resolución fijadas en el núcleo](DEC-027-reglas-resolucion-nucleo.md) · nivel media · propuesta
+- [DEC-027 — Reglas de resolución fijadas en el núcleo](DEC-027-reglas-resolucion-nucleo.md) · nivel media · vigente
 
 ## Contenido y unidades
 
 - [DEC-005 — Contenido 100 % data-driven con primitivas parametrizables](DEC-005-contenido-data-driven.md) · nivel alta · vigente
 - [DEC-016 — Unidades de jugador compartidas libremente](DEC-016-unidades-compartidas.md) · nivel alta · vigente
 - [DEC-025 — Formato de autoría del catálogo y mapas](DEC-025-formato-autoria-catalogo.md) · nivel media · vigente
-- [DEC-026 — Valores nuevos introducidos al migrar el contenido](DEC-026-contenido-migrado-valores-nuevos.md) · nivel media · propuesta
+- [DEC-026 — Valores nuevos introducidos al migrar el contenido](DEC-026-contenido-migrado-valores-nuevos.md) · nivel media · vigente
 
 ## Mapas
 

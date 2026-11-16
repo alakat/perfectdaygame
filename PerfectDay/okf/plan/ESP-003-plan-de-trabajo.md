@@ -102,7 +102,7 @@ Estimación total: **~52,5 jornadas ideales** (±30 %), incluido el carril de ar
 | T1.4-T1.6b (carril B) | hechas | `rules-core` puro: RNG sfc32, pila de activación, movimiento, combate, contraataque, ataques preparados, apoyos, estados, hechizos, rangos, «¡A por ellos!», repetición ([[DEC-027]]) |
 | T1.7 | hecha | `packages/ai` (IA heurística con evaluadores) + `apps/sim`: 100 partidas IA contra IA con el catálogo migrado, todas terminadas, deterministas (48/52 victorias en espejo) ([[DEC-028]]) |
 
-Pendiente de Miki: revisar [[DEC-026]] (valores nuevos de contenido) y [[DEC-027]] (reglas de resolución). Casos cubiertos solo en el núcleo o en parte (completan en F2/F3): TC-103, TC-105, TC-122 (parte servidor), TC-125, TC-137, TC-138, TC-139 (resto de mapas).
+Miki aprobó [[DEC-026]] (valores nuevos de contenido) y [[DEC-027]] (reglas de resolución) el 2026-11-16. Casos cubiertos solo en el núcleo o en parte (completan en F2/F3): TC-103, TC-105, TC-122 (parte servidor), TC-125, TC-137, TC-138, TC-139 (resto de mapas).
 
 ## 3. Forma de trabajo (con agentes)
 
