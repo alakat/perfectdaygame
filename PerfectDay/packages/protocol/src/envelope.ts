@@ -40,3 +40,8 @@ export function parseEnvelope(
         error: result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
       };
 }
+
+const MAX_COORD = 63;
+const coord = z.int().min(0).max(MAX_COORD);
+/** Casilla [x, y] de la rejilla lógica (DEC-010, DEC-020). */
+export const CellSchema = z.tuple([coord, coord]);

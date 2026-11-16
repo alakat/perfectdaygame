@@ -212,6 +212,10 @@ export class MatchSession {
       return [reject(side, m.seq, "PARTIDA_DESCONOCIDA", `la sala es ${this.matchId}`)];
     }
     if (m.type === "resync") return this.catchUp(side, m.payload.fromSeq);
+    if (m.type !== "intent") {
+      // Mensajes de preparación y chat (F3): los gestiona la máquina de estados de T3.2.
+      return [reject(side, m.seq, "FASE_INCORRECTA", `${m.type} no se admite en la partida`)];
+    }
     return this.handleIntent(seat, m.seq, m.payload.intent as Intent);
   }
 

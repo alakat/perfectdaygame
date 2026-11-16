@@ -2,11 +2,9 @@
 // Cliente → servidor se valida SIEMPRE con esquema estricto; servidor → cliente se tipa y se valida en forma
 // (estado y eventos viajan como datos planos producidos por rules-core: el servidor es la autoridad).
 import { z } from "zod";
-import { EnvelopeSchema, PROTOCOL_VERSION } from "./envelope";
+import { CellSchema, EnvelopeSchema, PROTOCOL_VERSION } from "./envelope";
+import { PrepPayloads } from "./lobby";
 
-const MAX_COORD = 63;
-const coord = z.int().min(0).max(MAX_COORD);
-export const CellSchema = z.tuple([coord, coord]);
 const instanceId = z.string().regex(/^[AB]\d{1,3}$/); // id de instancia de unidad en partida: "A1", "B2"…
 const contentId = z.string().regex(/^(weapon|spell)\.[a-z0-9_]{1,48}$/);
 
@@ -36,6 +34,8 @@ export const ClientPayloads = {
   intent: z.strictObject({ intent: IntentSchema }),
   /** Pide los eventos posteriores a fromSeq (tras reconectar o detectar un hueco). */
   resync: z.strictObject({ fromSeq: z.int().nonnegative() }),
+  // F3: preparación y chat (contrato en lobby.ts)
+  ...PrepPayloads,
 } as const;
 export type ClientMessageType = keyof typeof ClientPayloads;
 export type ClientMessage = {
