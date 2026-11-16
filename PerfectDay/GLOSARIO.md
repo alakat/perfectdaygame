@@ -398,3 +398,20 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### No ejecutado
 - **Definición:** resultado de un caso de test que no se pudo lanzar por falta de entorno (p. ej. Docker parado); no cuenta como PASS ni como FAIL ([[DEC-023]]).
 - **No confundir con:** pendiente de implementación (caso definido sin código todavía).
+
+### Catálogo de autoría
+- **Definición:** forma escrita del catálogo de contenido (`packages/content/data/catalog.json`): colecciones indexadas por id, referencias reutilizables `{ref, override}` a presets y marcas de migración. `loadCatalog` la valida y la convierte en el catálogo resuelto que consume el núcleo de reglas ([[ESP-004]]).
+- **Sinónimos detectados:** catalog.json, esquema de autoría.
+- **No confundir con:** catálogo resuelto (contrato `types.ts`, sin referencias ni metadatos).
+
+### Preset
+- **Definición:** primitiva parametrizable con nombre (`shape.*`, `hit.*`, `damage.*`) declarada en `presets` del catálogo de autoría y reutilizada por referencia con sobrescritura parcial opcional (`{ref: "damage.simple", override: {critMult: 2.5}}`).
+- **Sinónimos detectados:** referencia reutilizable, fórmula de referencia.
+
+### Hash del catálogo
+- **Definición:** huella `sha256:<hex>` del JSON canónico (claves ordenadas) del catálogo resuelto; la partida la registra para fijar con qué contenido se jugó ([[ESP-004]] §4).
+- **Sinónimos detectados:** catalogHash, versión de contenido.
+
+### Informe de migración
+- **Definición:** informe de diferencias original → nuevo que genera `migrate-properties` (recuentos, correcciones de [[DEC-007]]/[[DEC-018]], tablas por entidad y valores legacy descartados); se guarda como evidencia en `tests/evidence/<fecha>/`.
+- **Sinónimos detectados:** informe de diferencias.

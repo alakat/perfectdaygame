@@ -33,6 +33,15 @@ python3 tests/run_tests.py   # todo, incluido Docker (TC-022), e informe único 
 
 `run_tests.py` lanza Vitest y Playwright y agrega sus resultados (DEC-023): TC-020/021 (E2E), TC-022 (Docker Compose; sin Docker en marcha queda **NO EJECUTADO**, nunca PASS) y TC-023 (unitarios). En un test E2E, el título empieza por su TC y las capturas se toman con `evidencia(page, "paso")` de `tests/e2e/evidence.ts`. Requisitos adicionales: Node 24+, pnpm 10 y `pnpm exec playwright install chromium`.
 
+## F1: contenido (packages/content)
+
+```bash
+pnpm --filter @perfectday/content migrate   # .properties originales → packages/content/data/{catalog.json,maps/*.tmj}
+pnpm test                                   # incluye TC-125..130, TC-137..140 (parte de contenido)
+```
+
+La migración valida el catálogo y los mapas antes de escribir (nunca deja un catálogo parcial) y deja el informe de diferencias en `tests/evidence/<fecha>/migracion/informe-migracion.md`. Los tests de contenido guardan sus evidencias (JSON de errores, informe, salida de la CLI) en `tests/evidence/<fecha>/<TC>/`.
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.

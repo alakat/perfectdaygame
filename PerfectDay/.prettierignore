@@ -10,3 +10,5 @@ PerfectDayGame/
 PerfectDay_Client/
 PerfectDay_MinisDatabase/
 perfectday-google-web/
+# Artefactos generados por la migración de contenido (packages/content/scripts/migrate-properties.ts)
+packages/content/data/

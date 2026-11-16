@@ -1,0 +1,1082 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "presets": {
+    "shapes": {
+      "shape.bow": {
+        "kind": "manhattan",
+        "min": 2,
+        "max": 3,
+        "exclude": [
+          [
+            -1,
+            -1
+          ],
+          [
+            -1,
+            1
+          ],
+          [
+            1,
+            -1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "shape.close_combat": {
+        "kind": "cross",
+        "min": 1,
+        "max": 1
+      },
+      "shape.spear": {
+        "kind": "cross",
+        "min": 1,
+        "max": 2
+      }
+    },
+    "hit": {
+      "hit.distance": {
+        "base": 1,
+        "attrCoef": 0.1,
+        "attack": "ATQ",
+        "defense": "DEF",
+        "luck": 1,
+        "min": 0.1,
+        "distanceFalloff": 1
+      },
+      "hit.simple": {
+        "base": 1,
+        "attrCoef": 0.1,
+        "attack": "ATQ",
+        "defense": "DEF",
+        "luck": 1,
+        "min": 0.1,
+        "distanceFalloff": 0
+      }
+    },
+    "damage": {
+      "damage.fire_ball": {
+        "source": "AM",
+        "sourceCoef": 1,
+        "defense": "AM",
+        "min": 1,
+        "critAt": 0.9,
+        "critMult": 2,
+        "weakAt": 0.1,
+        "weakMult": 0.5,
+        "distanceFalloff": 1
+      },
+      "damage.high": {
+        "source": "FUE",
+        "sourceCoef": 2,
+        "defense": "RES",
+        "min": 1,
+        "critAt": 0.9,
+        "critMult": 4,
+        "weakAt": 0.1,
+        "weakMult": 0.1,
+        "distanceFalloff": 0
+      },
+      "damage.magic": {
+        "source": "AM",
+        "sourceCoef": 1,
+        "defense": "AM",
+        "min": 1,
+        "critAt": 1,
+        "critMult": 1,
+        "weakAt": 0,
+        "weakMult": 1,
+        "distanceFalloff": 0
+      },
+      "damage.simple": {
+        "source": "FUE",
+        "sourceCoef": 1,
+        "defense": "RES",
+        "min": 1,
+        "critAt": 0.9,
+        "critMult": 2,
+        "weakAt": 0.1,
+        "weakMult": 0.5,
+        "distanceFalloff": 0
+      }
+    }
+  },
+  "classes": {
+    "class.archer": {
+      "name": "Arquero",
+      "description": "Prima ataque y movimiento.",
+      "growthWeights": {
+        "ATQ": 0.2,
+        "DEF": 0.10000000000000002,
+        "FUE": 0.10000000000000002,
+        "RES": 0.10000000000000002,
+        "INI": 0.10000000000000002,
+        "VIT": 0.10000000000000002,
+        "AM": 0.10000000000000002,
+        "MOV": 0.2
+      },
+      "migration": {
+        "from": [
+          "model/minis/MiniFactory.java:33-57,342-565"
+        ]
+      }
+    },
+    "class.assassin": {
+      "name": "Asesino",
+      "description": "Prima iniciativa y ataque.",
+      "growthWeights": {
+        "ATQ": 0.15,
+        "DEF": 0.10833333333333334,
+        "FUE": 0.10833333333333334,
+        "RES": 0.10833333333333334,
+        "INI": 0.2,
+        "VIT": 0.10833333333333334,
+        "AM": 0.10833333333333334,
+        "MOV": 0.10833333333333334
+      },
+      "migration": {
+        "from": [
+          "model/minis/MiniFactory.java:33-57,342-565"
+        ],
+        "corrected": [
+          "tabla propia INI 0.20, ATQ 0.15, resto 0.1083 (DEC-018)"
+        ]
+      }
+    },
+    "class.goliath": {
+      "name": "Goliath",
+      "description": "Prima defensa y vitalidad.",
+      "growthWeights": {
+        "ATQ": 0.10000000000000002,
+        "DEF": 0.2,
+        "FUE": 0.10000000000000002,
+        "RES": 0.10000000000000002,
+        "INI": 0.10000000000000002,
+        "VIT": 0.2,
+        "AM": 0.10000000000000002,
+        "MOV": 0.10000000000000002
+      },
+      "migration": {
+        "from": [
+          "model/minis/MiniFactory.java:33-57,342-565"
+        ]
+      }
+    },
+    "class.healer": {
+      "name": "Sanador",
+      "description": "Clase nueva para druida y curandero: prima afinidad mágica y resistencia.",
+      "growthWeights": {
+        "ATQ": 0.09999999999999999,
+        "DEF": 0.09999999999999999,
+        "FUE": 0.09999999999999999,
+        "RES": 0.15,
+        "INI": 0.09999999999999999,
+        "VIT": 0.09999999999999999,
+        "AM": 0.25,
+        "MOV": 0.09999999999999999
+      },
+      "migration": {
+        "from": [
+          "model/minis/MiniFactory.java:33-57,342-565"
+        ],
+        "corrected": [
+          "clase sanador nueva AM 0.25, RES 0.15, resto 0.10 (DEC-018)"
+        ]
+      }
+    },
+    "class.lancer": {
+      "name": "Lancero",
+      "description": "Prima defensa y ataque.",
+      "growthWeights": {
+        "ATQ": 0.15,
+        "DEF": 0.2,
+        "FUE": 0.10833333333333334,
+        "RES": 0.10833333333333334,
+        "INI": 0.10833333333333334,
+        "VIT": 0.10833333333333334,
+        "AM": 0.10833333333333334,
+        "MOV": 0.10833333333333334
+      },
+      "migration": {
+        "from": [
+          "model/minis/MiniFactory.java:33-57,342-565"
+        ]
+      }
+    },
+    "class.mage": {
+      "name": "Mago",
+      "description": "Prima afinidad mágica y ataque.",
+      "growthWeights": {
+        "ATQ": 0.15,
+        "DEF": 0.09999999999999999,
+        "FUE": 0.09999999999999999,
+        "RES": 0.09999999999999999,
+        "INI": 0.09999999999999999,
+        "VIT": 0.09999999999999999,
+        "AM": 0.25,
+        "MOV": 0.09999999999999999
+      },
+      "migration": {
+        "from": [
+          "model/minis/MiniFactory.java:33-57,342-565"
+        ],
+        "corrected": [
+          "terciarios 0.0917 → 0.10 para que la tabla sume 1 (DEC-007, DEC-018)"
+        ]
+      }
+    },
+    "class.soldier": {
+      "name": "Soldado",
+      "description": "Prima ataque y defensa.",
+      "growthWeights": {
+        "ATQ": 0.2,
+        "DEF": 0.15,
+        "FUE": 0.10833333333333334,
+        "RES": 0.10833333333333334,
+        "INI": 0.10833333333333334,
+        "VIT": 0.10833333333333334,
+        "AM": 0.10833333333333334,
+        "MOV": 0.10833333333333334
+      },
+      "migration": {
+        "from": [
+          "model/minis/MiniFactory.java:33-57,342-565"
+        ]
+      }
+    }
+  },
+  "units": {
+    "unit.archer": {
+      "name": "Arquero",
+      "classId": "class.archer",
+      "baseAttrs": {
+        "ATQ": 3,
+        "DEF": 1,
+        "FUE": 1,
+        "RES": 1,
+        "INI": 1,
+        "VIT": 1,
+        "AM": 1,
+        "MOV": 4
+      },
+      "actions": [
+        "weapon.bow",
+        "weapon.knife"
+      ],
+      "baseCost": 18,
+      "description": "Tirador a distancia (2-3 casillas) frágil en el cuerpo a cuerpo.",
+      "migration": {
+        "from": [
+          "minis/minis/archer.properties"
+        ],
+        "legacyKey": "Archer"
+      }
+    },
+    "unit.assassin": {
+      "name": "Asesino",
+      "classId": "class.assassin",
+      "baseAttrs": {
+        "ATQ": 2,
+        "DEF": 1,
+        "FUE": 2,
+        "RES": 1,
+        "INI": 3,
+        "VIT": 1,
+        "AM": 1,
+        "MOV": 4
+      },
+      "actions": [
+        "weapon.poisoned_knife",
+        "weapon.paralyzing_knife"
+      ],
+      "counterAction": "weapon.knife",
+      "baseCost": 15,
+      "description": "Asesino rápido con dagas envenenadora y paralizante.",
+      "migration": {
+        "from": [
+          "minis/minis/asassain.properties"
+        ],
+        "legacyKey": "Asassain"
+      }
+    },
+    "unit.druid": {
+      "name": "Druida",
+      "classId": "class.healer",
+      "baseAttrs": {
+        "ATQ": 1,
+        "DEF": 1,
+        "FUE": 1,
+        "RES": 2,
+        "INI": 1,
+        "VIT": 1,
+        "AM": 2,
+        "MOV": 3
+      },
+      "actions": [
+        "spell.heal",
+        "weapon.knife"
+      ],
+      "baseCost": 10,
+      "description": "Druida sanador que cura a los aliados adyacentes.",
+      "migration": {
+        "from": [
+          "minis/minis/druid.properties"
+        ],
+        "legacyKey": "Druid",
+        "corrected": [
+          "clase class.soldier → class.healer (DEC-018)"
+        ]
+      }
+    },
+    "unit.goliath": {
+      "name": "Goliath (Defensor)",
+      "classId": "class.goliath",
+      "baseAttrs": {
+        "ATQ": 1,
+        "DEF": 1,
+        "FUE": 2,
+        "RES": 2,
+        "INI": 1,
+        "VIT": 3,
+        "AM": 1,
+        "MOV": 2
+      },
+      "actions": [
+        "weapon.axe",
+        "weapon.blade"
+      ],
+      "baseCost": 15,
+      "description": "Defensor pesado con hacha de golpe preparado y gran vitalidad.",
+      "migration": {
+        "from": [
+          "minis/minis/goliath.properties"
+        ],
+        "legacyKey": "Goliath"
+      }
+    },
+    "unit.healer": {
+      "name": "Curandero",
+      "classId": "class.healer",
+      "baseAttrs": {
+        "ATQ": 1,
+        "DEF": 2,
+        "FUE": 1,
+        "RES": 2,
+        "INI": 1,
+        "VIT": 2,
+        "AM": 2,
+        "MOV": 3
+      },
+      "actions": [
+        "weapon.knife",
+        "spell.heal"
+      ],
+      "counterAction": "weapon.knife",
+      "baseCost": 10,
+      "description": "Curandero resistente que combina daga y hechizo de cura.",
+      "migration": {
+        "from": [
+          "minis/minis/curandero.properties"
+        ],
+        "corrected": [
+          "clase class.mage → class.healer (DEC-018)",
+          "no estaba indexada en minis.properties: se indexa",
+          "cargable: el hechizo en la ranura secundaria ya no provoca ClassCastException"
+        ]
+      }
+    },
+    "unit.lancer": {
+      "name": "Lancero",
+      "classId": "class.lancer",
+      "baseAttrs": {
+        "ATQ": 1,
+        "DEF": 3,
+        "FUE": 1,
+        "RES": 1,
+        "INI": 1,
+        "VIT": 2,
+        "AM": 1,
+        "MOV": 3
+      },
+      "actions": [
+        "weapon.spear",
+        "weapon.knife"
+      ],
+      "counterAction": "weapon.knife",
+      "supportId": "support.shields",
+      "baseCost": 11,
+      "description": "Lancero defensivo que alcanza a dos casillas en cruz y protege a sus vecinos (+2 DEF).",
+      "migration": {
+        "from": [
+          "minis/minis/lancer.properties"
+        ],
+        "legacyKey": "Lancer"
+      }
+    },
+    "unit.mage": {
+      "name": "Mago",
+      "classId": "class.mage",
+      "baseAttrs": {
+        "ATQ": 1,
+        "DEF": 1,
+        "FUE": 1,
+        "RES": 1,
+        "INI": 1,
+        "VIT": 1,
+        "AM": 4,
+        "MOV": 3
+      },
+      "actions": [
+        "weapon.knife",
+        "weapon.knife"
+      ],
+      "supportId": "support.fire_weapons",
+      "baseCost": 20,
+      "description": "Mago que imbuye de fuego las armas de sus aliados adyacentes (+2 FUE).",
+      "migration": {
+        "from": [
+          "minis/minis/magician.properties"
+        ],
+        "legacyKey": "Magician"
+      }
+    },
+    "unit.soldier": {
+      "name": "Soldado",
+      "classId": "class.soldier",
+      "baseAttrs": {
+        "ATQ": 2,
+        "DEF": 2,
+        "FUE": 1,
+        "RES": 1,
+        "INI": 1,
+        "VIT": 2,
+        "AM": 1,
+        "MOV": 3
+      },
+      "actions": [
+        "weapon.blade",
+        "weapon.blade"
+      ],
+      "counterAction": "weapon.blade",
+      "supportId": "support.blader",
+      "baseCost": 10,
+      "description": "Infantería básica de espada; anima a los aliados adyacentes (+2 ATQ).",
+      "migration": {
+        "from": [
+          "minis/minis/simplesoldier.properties"
+        ],
+        "legacyKey": "Blader",
+        "corrected": [
+          "alias fusionados: Blader, Soldier, SoldierX"
+        ]
+      }
+    }
+  },
+  "weapons": {
+    "weapon.axe": {
+      "name": "Hacha",
+      "strength": 4,
+      "reach": {
+        "ref": "shape.close_combat"
+      },
+      "hit": {
+        "ref": "hit.simple"
+      },
+      "damage": {
+        "ref": "damage.high"
+      },
+      "preparationUt": 8,
+      "migration": {
+        "from": [
+          "minis/weapons/Axe.properties"
+        ],
+        "legacyKey": "Axe"
+      }
+    },
+    "weapon.blade": {
+      "name": "Espada",
+      "strength": 3,
+      "reach": {
+        "ref": "shape.close_combat"
+      },
+      "hit": {
+        "ref": "hit.simple"
+      },
+      "damage": {
+        "ref": "damage.simple"
+      },
+      "preparationUt": 0,
+      "migration": {
+        "from": [
+          "minis/weapons/SimpleBlade.properties"
+        ],
+        "legacyKey": "SimpleBlade"
+      }
+    },
+    "weapon.bow": {
+      "name": "Arco",
+      "strength": 1,
+      "reach": {
+        "ref": "shape.bow"
+      },
+      "hit": {
+        "ref": "hit.simple"
+      },
+      "damage": {
+        "ref": "damage.simple"
+      },
+      "preparationUt": 0,
+      "migration": {
+        "from": [
+          "minis/weapons/SimpleBow.properties"
+        ],
+        "legacyKey": "SimpleBow"
+      }
+    },
+    "weapon.cannon": {
+      "name": "Cañón",
+      "strength": 5,
+      "reach": {
+        "ref": "shape.close_combat"
+      },
+      "area": {
+        "ref": "shape.bow"
+      },
+      "hit": {
+        "ref": "hit.distance"
+      },
+      "damage": {
+        "ref": "damage.fire_ball"
+      },
+      "preparationUt": 18,
+      "migration": {
+        "from": [
+          "minis/weapons/Cannon.properties"
+        ],
+        "legacyKey": "Cannon",
+        "corrected": [
+          "cargable: área asignada (antes NPE en WeaponsFactory)",
+          "función de impacto simple → distance (antes ClassCastException)"
+        ]
+      }
+    },
+    "weapon.knife": {
+      "name": "Daga",
+      "strength": 0,
+      "reach": {
+        "ref": "shape.close_combat"
+      },
+      "hit": {
+        "ref": "hit.simple"
+      },
+      "damage": {
+        "ref": "damage.simple"
+      },
+      "preparationUt": 0,
+      "migration": {
+        "from": [
+          "minis/weapons/knift.properties"
+        ],
+        "legacyKey": "knift"
+      }
+    },
+    "weapon.paralyzing_knife": {
+      "name": "Daga paralizante",
+      "strength": 3,
+      "reach": {
+        "ref": "shape.close_combat"
+      },
+      "hit": {
+        "ref": "hit.simple"
+      },
+      "damage": {
+        "ref": "damage.simple"
+      },
+      "preparationUt": 0,
+      "onHitState": "state.paralyzed",
+      "migration": {
+        "from": [
+          "minis/weapons/paralizedKnift.properties"
+        ],
+        "legacyKey": "paralizedKnift"
+      }
+    },
+    "weapon.poisoned_knife": {
+      "name": "Daga envenenadora",
+      "strength": 3,
+      "reach": {
+        "ref": "shape.close_combat"
+      },
+      "hit": {
+        "ref": "hit.simple"
+      },
+      "damage": {
+        "ref": "damage.simple"
+      },
+      "preparationUt": 0,
+      "onHitState": "state.poisoned",
+      "migration": {
+        "from": [
+          "minis/weapons/poisonedKnift.properties"
+        ],
+        "legacyKey": "poisonedKnift"
+      }
+    },
+    "weapon.spear": {
+      "name": "Lanza",
+      "strength": 2,
+      "reach": {
+        "ref": "shape.spear"
+      },
+      "hit": {
+        "ref": "hit.simple"
+      },
+      "damage": {
+        "ref": "damage.simple"
+      },
+      "preparationUt": 0,
+      "migration": {
+        "from": [
+          "minis/weapons/Spear.properties"
+        ],
+        "legacyKey": "Spear",
+        "corrected": [
+          "alcance en cruz de radio 2 (DEC-007)"
+        ]
+      }
+    }
+  },
+  "spells": {
+    "spell.heal": {
+      "name": "Cura",
+      "pmCost": 100,
+      "failChance": 0.1,
+      "reach": {
+        "ref": "shape.close_combat"
+      },
+      "effect": {
+        "kind": "heal",
+        "attr": "AM",
+        "coef": 1
+      },
+      "failEffect": {
+        "kind": "none"
+      },
+      "migration": {
+        "from": [
+          "minis/spells/cura.properties"
+        ],
+        "legacyKey": "cura",
+        "corrected": [
+          "resuelto en el núcleo de reglas, descuenta PM y el área se centra en el objetivo (DEC-007)"
+        ]
+      }
+    },
+    "spell.magic_missile": {
+      "name": "Proyectil mágico",
+      "pmCost": 100,
+      "failChance": 0.1,
+      "reach": {
+        "ref": "shape.bow"
+      },
+      "effect": {
+        "kind": "damage",
+        "hit": {
+          "ref": "hit.simple"
+        },
+        "damage": {
+          "ref": "damage.magic"
+        },
+        "strength": 0
+      },
+      "failEffect": {
+        "kind": "none"
+      },
+      "migration": {
+        "from": [
+          "minis/spells/proyectilmagico.properties"
+        ],
+        "legacyKey": "proyectil_magico",
+        "corrected": [
+          "resuelto en el núcleo de reglas, descuenta PM y el área se centra en el objetivo (DEC-007)"
+        ]
+      }
+    }
+  },
+  "supports": {
+    "support.blader": {
+      "name": "Tormenta de espadas",
+      "description": "+2 al ataque",
+      "order": "offensive",
+      "influence": {
+        "ref": "shape.close_combat"
+      },
+      "modifiers": [
+        {
+          "attr": "ATQ",
+          "add": 2
+        }
+      ],
+      "migration": {
+        "from": [
+          "minis/supports/bladers.properties"
+        ],
+        "legacyKey": "blader"
+      }
+    },
+    "support.fire_weapons": {
+      "name": "Fuego mágico",
+      "description": "+2 a la fuerza",
+      "order": "offensive",
+      "influence": {
+        "ref": "shape.close_combat"
+      },
+      "modifiers": [
+        {
+          "attr": "FUE",
+          "add": 2
+        }
+      ],
+      "migration": {
+        "from": [
+          "minis/supports/magic_atacak.properties"
+        ],
+        "legacyKey": "fire_weapons"
+      }
+    },
+    "support.shields": {
+      "name": "Muro de escudos",
+      "description": "+2 defensa",
+      "order": "defensive",
+      "influence": {
+        "ref": "shape.close_combat"
+      },
+      "modifiers": [
+        {
+          "attr": "DEF",
+          "add": 2
+        }
+      ],
+      "migration": {
+        "from": [
+          "minis/supports/shields.properties"
+        ],
+        "legacyKey": "shields"
+      }
+    }
+  },
+  "states": {
+    "state.paralyzed": {
+      "name": "Paralizado",
+      "modifiers": [
+        {
+          "attr": "MOV",
+          "add": -3
+        }
+      ],
+      "durationUt": 20,
+      "migration": {
+        "from": [
+          "minis/states/paralized.properties"
+        ],
+        "legacyKey": "paralized"
+      }
+    },
+    "state.poisoned": {
+      "name": "Envenenado",
+      "modifiers": [],
+      "tick": {
+        "everyUt": 10,
+        "effect": {
+          "kind": "percentVitDamage",
+          "target": "self",
+          "percent": 10
+        }
+      },
+      "durationUt": 30,
+      "migration": {
+        "from": [
+          "minis/states/poisoned.properties",
+          "PoisonedState.java:25-26"
+        ],
+        "legacyKey": "poisoned",
+        "corrected": [
+          "periodo, daño y duración tomados de PoisonedState.java; se ignoran attribute/number/effect_time"
+        ]
+      }
+    }
+  },
+  "terrains": {
+    "terrain.grass": {
+      "name": "Hierba",
+      "moveCost": 1,
+      "passable": true,
+      "tags": [
+        "suelo"
+      ],
+      "migration": {
+        "from": [
+          "TypeField.java",
+          "Field.java:88-95"
+        ]
+      }
+    },
+    "terrain.rock": {
+      "name": "Roca",
+      "moveCost": 3,
+      "passable": true,
+      "tags": [
+        "roca"
+      ],
+      "migration": {
+        "from": [
+          "TypeField.java",
+          "Field.java:88-95"
+        ]
+      }
+    },
+    "terrain.tree": {
+      "name": "Árbol",
+      "moveCost": 1,
+      "passable": true,
+      "tags": [
+        "vegetacion"
+      ],
+      "migration": {
+        "from": [
+          "TypeField.java",
+          "Field.java:88-95"
+        ]
+      }
+    }
+  },
+  "ranks": [
+    {
+      "rank": 1,
+      "name": "SIMPLE_SOLDIER",
+      "attrPoints": 3,
+      "costMult": 1
+    },
+    {
+      "rank": 2,
+      "name": "SARGENT",
+      "attrPoints": 5,
+      "costMult": 1.2
+    },
+    {
+      "rank": 3,
+      "name": "CENTURION",
+      "attrPoints": 7,
+      "costMult": 1.6
+    },
+    {
+      "rank": 4,
+      "name": "CAPTAIN",
+      "attrPoints": 9,
+      "costMult": 1.8
+    },
+    {
+      "rank": 5,
+      "name": "HERO",
+      "attrPoints": 13,
+      "costMult": 2
+    },
+    {
+      "rank": 6,
+      "name": "LEGENDARY_HERO",
+      "attrPoints": 17,
+      "costMult": 2.5
+    }
+  ],
+  "rules": {
+    "costs": {
+      "move": 10,
+      "combat": 12,
+      "wait": 5,
+      "cast": 8,
+      "chargeFail": 22
+    },
+    "charge": {
+      "p0": 0.5,
+      "decay": 0.9,
+      "maxTries": 3
+    },
+    "damageScale": 100
+  },
+  "missions": {
+    "mission.defensa": {
+      "name": "Tutorial de Perfectday",
+      "description": "Partida introductoria",
+      "tooltip": "Partida introductoria",
+      "victory": "annihilation",
+      "mapId": "map.original_10x10",
+      "points": 40,
+      "armies": {
+        "A": [
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato B",
+            "x": 2,
+            "y": 4
+          },
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato A",
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "B": [
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato B",
+            "x": 8,
+            "y": 4
+          },
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato A",
+            "x": 8,
+            "y": 2
+          },
+          {
+            "unitId": "unit.soldier",
+            "rank": 2,
+            "name": "Jefe",
+            "x": 8,
+            "y": 3
+          }
+        ]
+      },
+      "migration": {
+        "from": [
+          "quest/defensa/description_defensa.properties",
+          "quest/defensa/army_defensa.properties",
+          "quest/defensa/battlefield_defensa.properties"
+        ],
+        "legacyKey": "defensa"
+      }
+    },
+    "mission.primer_contacto": {
+      "name": "Primer contacto de los buenos contra los malos",
+      "description": "Descripción del primer contacto",
+      "tooltip": "Partida introductoria",
+      "victory": "annihilation",
+      "mapId": "map.original_10x10",
+      "points": 40,
+      "armies": {
+        "A": [
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato B",
+            "x": 2,
+            "y": 4
+          },
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato A",
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "B": [
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato B",
+            "x": 8,
+            "y": 4
+          },
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato A",
+            "x": 8,
+            "y": 2
+          },
+          {
+            "unitId": "unit.soldier",
+            "rank": 2,
+            "name": "Jefe",
+            "x": 8,
+            "y": 3
+          }
+        ]
+      },
+      "migration": {
+        "from": [
+          "quest/primer_contacto/description_primer_contacto.properties",
+          "quest/primer_contacto/army_primer_contacto.properties",
+          "quest/primer_contacto/battlefield_primer_contacto.properties"
+        ],
+        "legacyKey": "primer_contacto"
+      }
+    },
+    "mission.tutorial": {
+      "name": "Defensa de un pueblo",
+      "description": "Defensa de los civiles en un pueblo atacado",
+      "tooltip": "Partida introductoria",
+      "victory": "annihilation",
+      "mapId": "map.original_10x10",
+      "points": 40,
+      "armies": {
+        "A": [
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato B",
+            "x": 2,
+            "y": 4
+          },
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato A",
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "B": [
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato B",
+            "x": 8,
+            "y": 4
+          },
+          {
+            "unitId": "unit.soldier",
+            "rank": 1,
+            "name": "Novato A",
+            "x": 8,
+            "y": 2
+          },
+          {
+            "unitId": "unit.soldier",
+            "rank": 2,
+            "name": "Jefe",
+            "x": 8,
+            "y": 3
+          }
+        ]
+      },
+      "migration": {
+        "from": [
+          "quest/tutorial/description_tutorial.properties",
+          "quest/tutorial/army_tutorial.properties",
+          "quest/tutorial/battlefield_tutorial.properties"
+        ],
+        "legacyKey": "tutorial"
+      }
+    }
+  }
+}
