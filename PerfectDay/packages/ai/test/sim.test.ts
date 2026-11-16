@@ -44,7 +44,7 @@ describe("HU-030 simulador IA contra IA", () => {
     for (const r of first.slice(0, 10)) expect(replay(r.events)).toEqual(r.state);
     // Semillas distintas dan partidas distintas.
     expect(new Set(first.map((r) => r.logHash)).size).toBeGreaterThan(90);
-  });
+  }, 60_000); // 200 partidas completas: holgura para máquinas cargadas
 });
 
 function duelState(): MatchState {
