@@ -42,6 +42,15 @@ pnpm test                                   # incluye TC-125..130, TC-137..140 (
 
 La migración valida el catálogo y los mapas antes de escribir (nunca deja un catálogo parcial) y deja el informe de diferencias en `tests/evidence/<fecha>/migracion/informe-migracion.md`. Los tests de contenido guardan sus evidencias (JSON de errores, informe, salida de la CLI) en `tests/evidence/<fecha>/<TC>/`.
 
+## F2: cliente mínimo jugable (apps/client, T2.3)
+
+```bash
+pnpm test    # TC-024: LocalConnection, registro de combate, pila visible, resaltados, proyección
+pnpm e2e     # TC-164..167 (HU-032/HU-033), TC-025 (partida completa contra la IA), TC-026 (botones)
+```
+
+Los E2E juegan en el navegador sin servidor de partida (conexión local con rules-core y la IA). Opciones por query string para que las partidas sean reproducibles y rápidas: `modo=practica|hotseat`, `semilla=N`, `anim=0..1` (0 = sin animaciones), `ia=ms` (pausa de la IA), `rechazar=Attack` (el «servidor» de prueba rechaza la siguiente intención de ese tipo, TC-167), `ejercito=soldier,archer`, `vista=iso`. El botón «Jugada de la IA» y la casilla «IA juega por mí» dejan que la IA proponga las intenciones del jugador.
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.

@@ -289,11 +289,12 @@ def unit_tc_results():
     if not os.path.exists(path):
         return []
     fixed = {tc for tc, _ in CASES}
+    e2e_tcs = {t["tc"] for t in _cache.get("e2e", (0, "", [], []))[3]}
     by_tc = {}
     for f in json.load(open(path))["testResults"]:
         for a in f["assertionResults"]:
             m = re.match(r"(TC-\d{3})\b", a["title"])
-            if m and m.group(1) not in fixed:
+            if m and m.group(1) not in fixed and m.group(1) not in e2e_tcs:
                 by_tc.setdefault(m.group(1), []).append((os.path.relpath(f["name"], ROOT), a))
     out = []
     for tc, items in sorted(by_tc.items()):
@@ -410,6 +411,13 @@ def main():
             ok, detail = False, f"excepción: {e!r}"
         results.append((tc, ok, detail))
         print(f"{tc}: {'NO EJECUTADO' if ok is None else 'PASS' if ok else 'FAIL'} — {detail}")
+    # E2E de Playwright con TC propio además de los fijos de CASES (DEC-023)
+    _, _, _, e2e_tests = _once("e2e", _e2e)
+    fixed = {tc for tc, _ in CASES}
+    for tc in sorted({t["tc"] for t in e2e_tests} - fixed):
+        ok, detail = e2e_case(tc)
+        results.append((tc, ok, detail))
+        print(f"{tc}: {'PASS' if ok else 'FAIL'} — {detail}")
     for tc, ok, detail in unit_tc_results():
         results.append((tc, ok, detail))
         print(f"{tc}: {'PASS' if ok else 'FAIL'} — {detail}")

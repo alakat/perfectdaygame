@@ -1,0 +1,150 @@
+/**
+ * Conexión local: ejecuta rules-core en el navegador (modo práctica contra la IA u hot-seat).
+ * Hace el papel del servidor autoritativo (DEC-003): valida propiedad del turno, llama a step()
+ * (decide + apply + advance) y hace jugar a la IA de packages/ai en los bandos que no son humanos.
+ */
+import type { Catalog, GameMap, Side } from "@perfectday/content";
+import { chooseIntent } from "@perfectday/ai";
+import { advance, applyAll, initMatch, step } from "@perfectday/rules-core";
+import type { ArmyInput, DomainEvent, Intent, MatchState } from "@perfectday/rules-core";
+import type {
+  ConnectionListener,
+  ConnectionUpdate,
+  GameConnection,
+  IntentResult,
+} from "./GameConnection";
+
+export type Controller = "humano" | "ia";
+
+/** Programa una tarea diferida; devuelve la cancelación (inyectable en tests). */
+export type Scheduler = (fn: () => void, ms: number) => () => void;
+
+const timeoutScheduler: Scheduler = (fn, ms) => {
+  const id = setTimeout(fn, ms);
+  return () => clearTimeout(id);
+};
+
+export interface LocalConnectionOptions {
+  readonly catalog: Catalog;
+  readonly map: GameMap;
+  readonly armies: readonly ArmyInput[];
+  readonly seed: number;
+  readonly controllers: Readonly<Record<Side, Controller>>;
+  /** Pausa antes de cada intención de la IA (ms). */
+  readonly aiDelayMs?: number;
+  /**
+   * Solo pruebas (TC-167): rechaza la próxima intención de ese tipo como lo haría el servidor,
+   * sin tocar el estado.
+   */
+  readonly rejectNext?: Intent["type"] | null;
+  readonly scheduler?: Scheduler;
+}
+
+export const RECHAZO_DE_PRUEBA = "RECHAZO_DE_PRUEBA";
+
+export class LocalConnection implements GameConnection {
+  readonly catalog: Catalog;
+  readonly controlledSides: readonly Side[];
+  /** Registro completo de eventos (incluida la creación), como el que persistiría el servidor. */
+  readonly log: DomainEvent[] = [];
+  private state: MatchState;
+  private readonly listeners = new Set<ConnectionListener>();
+  private readonly controllers: Readonly<Record<Side, Controller>>;
+  private readonly aiDelayMs: number;
+  private readonly scheduler: Scheduler;
+  private rejectNext: Intent["type"] | null;
+  private cancelAi: (() => void) | null = null;
+  private closed = false;
+
+  constructor(opts: LocalConnectionOptions) {
+    this.catalog = opts.catalog;
+    this.controllers = opts.controllers;
+    this.controlledSides = (["A", "B"] as const).filter((s) => opts.controllers[s] === "humano");
+    this.aiDelayMs = opts.aiDelayMs ?? 600;
+    this.scheduler = opts.scheduler ?? timeoutScheduler;
+    this.rejectNext = opts.rejectNext ?? null;
+    const init = initMatch(opts.catalog, opts.map, opts.armies, opts.seed);
+    const first = advance(init.state, opts.catalog);
+    this.state = applyAll(init.state, first);
+    this.log.push(...init.events, ...first);
+    this.scheduleAi();
+  }
+
+  getState(): MatchState {
+    return this.state;
+  }
+
+  subscribe(listener: ConnectionListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  send(intent: Intent): Promise<IntentResult> {
+    return Promise.resolve(this.handle(intent));
+  }
+
+  close(): void {
+    this.closed = true;
+    this.cancelAi?.();
+    this.cancelAi = null;
+    this.listeners.clear();
+  }
+
+  private handle(intent: Intent): IntentResult {
+    if (this.closed) return this.reject(intent, "CONEXION_CERRADA", "la conexión está cerrada");
+    const active = this.state.active ? this.state.units[this.state.active.unitId] : undefined;
+    // Propiedad del turno: lo comprueba el «servidor», no el núcleo (ESP-002 §3).
+    if (active && this.controllers[active.side] !== "humano") {
+      return this.reject(intent, "NO_ES_TU_TURNO", `la unidad activa ${active.id} no es tuya`);
+    }
+    if (this.rejectNext && intent.type === this.rejectNext) {
+      this.rejectNext = null;
+      return this.reject(intent, RECHAZO_DE_PRUEBA, "rechazo configurado en el servidor de prueba");
+    }
+    return this.apply(intent);
+  }
+
+  private apply(intent: Intent): IntentResult {
+    const r = step(this.state, intent, this.catalog);
+    if (!r.ok) return this.reject(intent, r.reason, r.message);
+    this.state = r.state;
+    this.log.push(...r.events);
+    this.emit({ kind: "events", events: r.events, state: r.state });
+    this.scheduleAi();
+    return { ok: true };
+  }
+
+  private reject(intent: Intent, reason: string, message: string): IntentResult {
+    this.emit({ kind: "rejected", intent, reason, message });
+    return { ok: false, reason, message };
+  }
+
+  private emit(update: ConnectionUpdate): void {
+    for (const l of [...this.listeners]) l(update);
+  }
+
+  /** Si la unidad activa es de un bando de la IA, programa su intención. */
+  private scheduleAi(): void {
+    this.cancelAi?.();
+    this.cancelAi = null;
+    if (this.closed || this.state.status !== "playing" || !this.state.active) return;
+    const active = this.state.units[this.state.active.unitId];
+    if (!active || this.controllers[active.side] !== "ia") return;
+    this.cancelAi = this.scheduler(() => {
+      this.cancelAi = null;
+      this.playAi();
+    }, this.aiDelayMs);
+  }
+
+  private playAi(): void {
+    if (this.closed || this.state.status !== "playing" || !this.state.active) return;
+    let intent: Intent;
+    try {
+      intent = chooseIntent(this.state, this.catalog);
+    } catch {
+      intent = { type: "EndActivation", unitId: this.state.active.unitId };
+    }
+    const r = this.apply(intent);
+    if (!r.ok) this.apply({ type: "EndActivation", unitId: this.state.active.unitId });
+  }
+}

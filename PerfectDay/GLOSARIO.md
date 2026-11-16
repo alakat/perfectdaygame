@@ -456,3 +456,38 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Tasa de tick
 - **Definición:** número de veces por segundo que un servidor por ticks (Nakama) procesa los mensajes de una partida; acota la latencia de cada intención a 1/tasa segundos. Colyseus, en cambio, procesa cada mensaje al llegar.
 - **Sinónimos detectados:** tickRate, ticks.
+
+## Cliente (F2, T2.3)
+
+### Conexión de partida
+- **Definición:** interfaz de transporte del cliente (`GameConnection`): estado actual, suscripción a eventos de dominio, instantáneas y rechazos, y `send(intención)` que devuelve aceptada o rechazada con motivo. La vista solo conoce esta interfaz; la implementación local y la remota (servidor autoritativo, T2.2) son intercambiables.
+- **Sinónimos detectados:** GameConnection, transporte, conexión.
+- **No confundir con:** sala (la partida en el servidor).
+
+### Conexión local
+- **Definición:** implementación de la conexión de partida que ejecuta el núcleo de reglas en el navegador (`LocalConnection`) y hace de servidor: valida el turno, aplica `step()` y hace jugar a la IA en los bandos que no son humanos. Sirve para el modo práctica, el hot-seat y los tests sin servidor.
+- **Sinónimos detectados:** LocalConnection, modo local.
+- **No confundir con:** servidor autoritativo.
+
+### Modo práctica
+- **Definición:** partida local en la que el jugador manda el bando A y la IA el bando B, sobre la conexión local.
+- **Sinónimos detectados:** práctica contra la IA.
+- **No confundir con:** partida contra la IA en el servidor ([[REQ-040]]), que llegará con la sala.
+
+### Hot-seat
+- **Definición:** partida local en la que los dos bandos se juegan desde el mismo navegador, por turnos.
+- **Sinónimos detectados:** dos jugadores en un navegador.
+
+### Resaltado
+- **Definición:** marca visual sobre casillas del campo de batalla calculada con el núcleo de reglas: alcanzables (mover), objetivos válidos (arma o hechizo) y alcance del arma seleccionada; un clic fuera de lo resaltado no envía intención ([[REQ-060]]).
+- **Sinónimos detectados:** casillas iluminadas, highlights.
+
+### Proyección de vista
+- **Definición:** módulo del cliente que traduce casillas de la rejilla lógica a coordenadas de pantalla y viceversa (cenital ahora, isométrica después) sin tocar reglas, protocolo ni mapas ([[DEC-020]]).
+- **Sinónimos detectados:** projection.
+- **No confundir con:** proyección de estado (copia sincronizada del estado de la partida).
+
+### IA juega por mí
+- **Definición:** opción del cliente (desarrollo y E2E) que deja a la IA proponer las intenciones del jugador; viajan por la conexión de partida como cualquier otra intención.
+- **Sinónimos detectados:** autoplay, jugada de la IA.
+
