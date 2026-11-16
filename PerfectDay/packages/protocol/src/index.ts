@@ -4,3 +4,4 @@ export * from "./messages";
 export * from "./match-events";
 export * from "./redact";
 export * from "./lobby";
+export * from "./army";

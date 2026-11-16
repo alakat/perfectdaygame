@@ -32,6 +32,8 @@ export const MeSchema = z.strictObject({
   id: z.string(),
   alias: AliasSchema,
   provider: z.enum(AUTH_PROVIDERS),
+  /** T3.1 (añadido): false mientras el alias sea el provisional asignado al crear la cuenta. */
+  aliasChosen: z.boolean().optional(),
 });
 export type Me = z.infer<typeof MeSchema>;
 
@@ -126,6 +128,8 @@ export const PrepStateSchema = z.strictObject({
     armyCost: z.int().nullable(),
     deployed: z.boolean(),
     ready: z.boolean(),
+    /** T3.3 (añadido): mi despliegue confirmado (una casilla por unidad, en el orden del ejército). */
+    positions: z.array(CellSchema).nullable().optional(),
   }),
   rival: z
     .strictObject({
@@ -136,6 +140,9 @@ export const PrepStateSchema = z.strictObject({
       armyReady: z.boolean(),
       deployed: z.boolean(),
       ready: z.boolean(),
+      /** T3.3 (añadido): ejército y despliegue del rival; null hasta que ambos confirman el despliegue (LISTOS). */
+      army: ArmySchema.nullable().optional(),
+      positions: z.array(CellSchema).nullable().optional(),
     })
     .nullable(),
   /** Motivo si la preparación se canceló o expiró (vuelta al lobby). */
@@ -202,3 +209,9 @@ export const F3_ERRORS = [
  *    que empiezan a llegar al entrar en EN_PARTIDA. Antes, `rejected` con códigos de F3/ARMY_ERRORS.
  *  - sala de lobby: `lobby` (LobbyState) en cada cambio, `chat` (ChatMessage) y `rejected`.
  */
+
+/** T3.2 (añadido): mensajes servidor → cliente de F3, tipados como los de F2 (ServerMessage). */
+export type F3ServerMessage =
+  | { type: "prep"; payload: PrepState }
+  | { type: "chat"; payload: ChatMessage }
+  | { type: "lobby"; payload: LobbyState };

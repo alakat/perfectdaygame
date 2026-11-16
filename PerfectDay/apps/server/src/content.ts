@@ -1,8 +1,14 @@
 // T2.2: contenido del vertical slice (catálogo migrado + mapa 10×10 original) y resolutor por hash para la repetición.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadCatalog, loadTiledMap, type Catalog, type GameMap } from "@perfectday/content";
+import {
+  loadCatalog,
+  loadTiledMap,
+  tryLoadTiledMap,
+  type Catalog,
+  type GameMap,
+} from "@perfectday/content";
 import type { ArmyInput } from "@perfectday/rules-core";
 
 /** packages/content/data (se puede sustituir con PD_CONTENT_DIR). */
@@ -23,7 +29,12 @@ export interface LoadedContent {
   readonly catalog: Catalog;
   /** Hash del catálogo resuelto (ESP-004 §4.5): se registra en cada partida. */
   readonly catalogHash: string;
+  /** Mapa por defecto (el 10×10 original): vertical slice y elección automática al expirar la fase MAPA. */
   readonly map: GameMap;
+  /** T3.3: todos los mapas válidos de maps/*.tmj por id (listado dinámico al arrancar). */
+  readonly maps: ReadonlyMap<string, GameMap>;
+  /** Mapas inválidos que se han descartado (fichero y motivo), para el log de arranque. */
+  readonly skippedMaps: readonly { file: string; reason: string }[];
 }
 
 /** Resolutor de contenido para la repetición: hash de catálogo → catálogo, id de mapa → mapa. */
@@ -41,13 +52,54 @@ export function loadContent(dir = DEFAULT_CONTENT_DIR): LoadedContent {
     JSON.parse(readFileSync(join(dir, VERTICAL_SLICE_MAP), "utf8")),
     loaded.catalog,
   );
-  return { catalog: loaded.catalog, catalogHash: loaded.hash, map };
+  // T3.3: cualquier .tmj de maps/ (el carril de cliente añade mapas nuevos sin tocar código).
+  const maps = new Map<string, GameMap>([[map.id, map]]);
+  const skippedMaps: { file: string; reason: string }[] = [];
+  const mapDir = join(dir, "maps");
+  const files = existsSync(mapDir)
+    ? readdirSync(mapDir)
+        .filter((f) => f.endsWith(".tmj"))
+        .sort()
+    : [];
+  for (const file of files) {
+    try {
+      const r = tryLoadTiledMap(
+        JSON.parse(readFileSync(join(mapDir, file), "utf8")),
+        loaded.catalog,
+        {
+          file,
+        },
+      );
+      if (!r.ok) {
+        skippedMaps.push({
+          file,
+          reason: r.errors.map((e) => `${e.code} ${e.message}`).join("; "),
+        });
+      } else if (maps.has(r.map.id) && `maps/${file}` !== VERTICAL_SLICE_MAP) {
+        skippedMaps.push({ file, reason: `id duplicado ${r.map.id}` });
+      } else {
+        maps.set(r.map.id, r.map);
+      }
+    } catch (e) {
+      skippedMaps.push({ file, reason: String(e) });
+    }
+  }
+  return { catalog: loaded.catalog, catalogHash: loaded.hash, map, maps, skippedMaps };
+}
+
+/** Lista de mapas para la preparación (id y nombre), el mapa por defecto primero y el resto por nombre. */
+export function mapList(content: LoadedContent): { id: string; name: string }[] {
+  return [...content.maps.values()]
+    .sort((a, b) =>
+      a.id === content.map.id ? -1 : b.id === content.map.id ? 1 : a.name.localeCompare(b.name),
+    )
+    .map((m) => ({ id: m.id, name: m.name }));
 }
 
 export function resolverFor(...contents: readonly LoadedContent[]): ContentResolver {
   return {
     catalog: (hash) => contents.find((c) => c.catalogHash === hash)?.catalog,
-    map: (id) => contents.find((c) => c.map.id === id)?.map,
+    map: (id) => contents.find((c) => c.maps.has(id))?.maps.get(id),
   };
 }
 

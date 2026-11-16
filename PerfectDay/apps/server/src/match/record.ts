@@ -1,9 +1,8 @@
 // T2.2 (HU-022, REQ-039, DEC-009): registro de partida y repetición.
 // El registro (semilla, hash de catálogo, ejércitos, intenciones aceptadas y eventos) es la fuente de verdad;
 // la proyección de Colyseus nunca interviene en la repetición.
-import { mkdir, rename, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { stableHash } from "@perfectday/content";
+import { eq } from "drizzle-orm";
 import {
   RoomEventSchema,
   applyMatchEvent,
@@ -22,6 +21,8 @@ import {
 } from "@perfectday/rules-core";
 import { z } from "zod";
 import type { ContentResolver } from "../content";
+import type { Db } from "../db/db";
+import { matches } from "../db/schema";
 
 export const RECORD_FORMAT = "perfectday-match-record";
 export const RECORD_FORMAT_VERSION = 1;
@@ -167,31 +168,60 @@ export function replayRecord(input: unknown, content: ContentResolver): ReplayRe
 
 class CorruptError extends Error {}
 
-/** Volcado JSON del registro a disco (T2.2; SQLite queda para F3). Escritura atómica y serie por partida. */
+/** Cuentas dueñas de cada asiento (para consultas por usuario; el registro guarda los alias). */
+export interface RecordOwners {
+  readonly A?: string | null;
+  readonly B?: string | null;
+}
+
+/**
+ * Registro de partida en SQLite (F3, sustituye al volcado JSON de T2.2; DEC-031). Una fila por partida con el JSON
+ * completo del registro; cada guardado es un UPSERT atómico (transacción implícita de SQLite), serie por partida.
+ */
 export class RecordStore {
   private chains = new Map<string, Promise<void>>();
 
-  constructor(readonly dir: string) {}
+  constructor(private readonly db: Db) {}
 
-  fileFor(matchId: string): string {
-    return join(this.dir, `${matchId.replace(/[^A-Za-z0-9_-]/g, "_")}.json`);
-  }
-
-  save(record: MatchRecord): Promise<void> {
-    const json = `${JSON.stringify(record, null, 1)}\n`;
-    const file = this.fileFor(record.matchId);
+  save(record: MatchRecord, owners: RecordOwners = {}): Promise<void> {
+    const json = JSON.stringify(record);
+    const now = new Date().toISOString();
     const prev = this.chains.get(record.matchId) ?? Promise.resolve();
+    const row = {
+      id: record.matchId,
+      createdAt: record.createdAt,
+      endedAt: record.endedAt,
+      userA: owners.A ?? null,
+      userB: owners.B ?? null,
+      winner: record.result?.winner ?? null,
+      record: json,
+      updatedAt: now,
+    };
     const next = prev.then(async () => {
-      await mkdir(this.dir, { recursive: true });
-      const tmp = `${file}.tmp`;
-      await writeFile(tmp, json);
-      await rename(tmp, file);
+      await this.db
+        .insert(matches)
+        .values(row)
+        .onConflictDoUpdate({
+          target: matches.id,
+          set: { endedAt: row.endedAt, winner: row.winner, record: row.record, updatedAt: now },
+        });
     });
     const tracked = next.catch((e: unknown) => {
-      console.error(`[registro] no se pudo guardar ${file}: ${String(e)}`);
+      console.error(`[registro] no se pudo guardar ${record.matchId}: ${String(e)}`);
     });
     this.chains.set(record.matchId, tracked);
     return tracked;
+  }
+
+  /** JSON del registro guardado (o null). Se valida al reproducir: nunca se confía en él. */
+  async load(matchId: string): Promise<string | null> {
+    await this.chains.get(matchId);
+    const r = await this.db
+      .select({ record: matches.record })
+      .from(matches)
+      .where(eq(matches.id, matchId))
+      .get();
+    return r?.record ?? null;
   }
 
   /** Espera a que terminen las escrituras pendientes (tests y apagado). */

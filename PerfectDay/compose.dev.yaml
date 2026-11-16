@@ -1,0 +1,11 @@
+# F3: override de DESARROLLO (nunca en producción). Activa el proveedor de identidad falso (DEC-017) para probar
+# con varios navegadores sin cuentas reales, permite fijar la semilla (DEC-008/DEC-032) y pone un secreto fijo.
+# Uso: docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+#      pnpm --filter @perfectday/server smoke http://localhost:8080/api
+services:
+  server:
+    environment:
+      NODE_ENV: development
+      PD_AUTH_FAKE: "1"
+      PD_ALLOW_SEED: "1"
+      PD_SESSION_SECRET: ${PD_SESSION_SECRET:-desarrollo-no-usar-en-produccion-0123456789}

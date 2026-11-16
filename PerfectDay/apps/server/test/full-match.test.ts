@@ -1,6 +1,6 @@
-// T2.2: partida completa del vertical slice con dos clientes IA y caídas/vueltas a mitad (base de TC-141/TC-146:
-// en F3 usarán el proveedor OAuth falso; hoy los jugadores entran con un nombre) y repetición del registro (TC-144).
-import { readFileSync } from "node:fs";
+// T2.2: partida completa del vertical slice con dos clientes IA y caídas/vueltas a mitad (base de TC-141/TC-146)
+// y repetición del registro (TC-144). F3: entran con el proveedor OAuth falso y pasan por la preparación (REQ-032)
+// con el ejército del vertical slice y el despliegue de mirrorArmies, así que el resultado sigue siendo == simulate().
 import { mirrorArmies, simulate } from "@perfectday/ai";
 import { stableHash } from "@perfectday/content";
 import { replayMatchEvents } from "@perfectday/protocol";
@@ -9,11 +9,12 @@ import { VERTICAL_SLICE_UNITS, resolverFor } from "../src/content";
 import { replayRecord } from "../src/match/record";
 import { evidence } from "./support/evidence";
 import { FakePlayer, sleep } from "./support/FakePlayer";
+import { playThroughPrep } from "./support/prep";
 import { startTestServer, type TestServer } from "./support/server";
 
 let ts: TestServer;
 /** Registro en disco de la partida del primer test (dato de prueba de TC-144). */
-let played: { matchId: string; file: string; serverHash: string; eventCount: number } | null = null;
+let played: { matchId: string; json: string; serverHash: string; eventCount: number } | null = null;
 
 beforeAll(async () => {
   ts = await startTestServer({ snapshotEvery: 10 });
@@ -26,8 +27,8 @@ describe("T2.2 partida completa por red", () => {
   it("TC-146 [sala; base de TC-141] dos clientes IA juegan hasta el final; Bruno recarga a mitad y Ana se reconecta sola; replay == servidor == clientes", async () => {
     const SEED = 7;
     const { catalog, map } = ts.gs.content;
-    const ana = new FakePlayer("ana", ts.url, catalog);
-    const bruno = new FakePlayer("bruno", ts.url, catalog);
+    const ana = await new FakePlayer("ana", ts.url, catalog).login();
+    const bruno = await new FakePlayer("bruno", ts.url, catalog).login();
     ana.autoplay = bruno.autoplay = true;
     let brunoDropped = false;
     let anaDropped = false;
@@ -56,8 +57,7 @@ describe("T2.2 partida completa por red", () => {
       return false;
     };
 
-    await ana.create({ seed: SEED });
-    await bruno.joinById(ana.room.roomId);
+    await playThroughPrep(ana, bruno, map, { seed: SEED });
     await ana.waitFor(
       () => ana.presence.some((x) => x.side === "B" && !x.connected),
       "Bruno desconectado",
@@ -78,8 +78,8 @@ describe("T2.2 partida completa por red", () => {
     const replayHash = stableHash(replayMatchEvents(events));
     const sim = simulate(catalog, map, mirrorArmies(map, VERTICAL_SLICE_UNITS), SEED);
     await ts.gs.store.flush();
-    const file = ts.gs.store.fileFor(ana.matchId);
-    played = { matchId: ana.matchId, file, serverHash, eventCount: events.length };
+    const json = (await ts.gs.store.load(ana.matchId)) ?? "";
+    played = { matchId: ana.matchId, json, serverHash, eventCount: events.length };
 
     evidence("TC-146", "resultado.json", {
       matchId: ana.matchId,
@@ -127,14 +127,14 @@ describe("T2.2 partida completa por red", () => {
   it("TC-144 reproducir el registro guardado de la partida completa da los mismos eventos y el mismo estado final", () => {
     expect(played).not.toBeNull();
     if (!played) return;
-    const json = readFileSync(played.file, "utf8");
+    const json = played.json;
     const t0 = performance.now();
     const r = replayRecord(json, resolverFor(ts.gs.content));
     const ms = performance.now() - t0;
     const rec = JSON.parse(json) as { seed: number; catalogHash: string; intents: unknown[] };
     evidence("TC-144", "registro-partida.json", json);
     evidence("TC-144", "resultado.json", {
-      registro: played.file,
+      registro: `SQLite matches.id=${played.matchId}`,
       semilla: rec.seed,
       catalogHash: rec.catalogHash,
       intenciones: rec.intents.length,

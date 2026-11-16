@@ -98,6 +98,15 @@ export function parseClientMessage(raw: string): ParseResult {
 const issues = (e: z.ZodError) =>
   e.issues.map((i) => `${i.path.join(".") || "(raíz)"}: ${i.message}`).join("; ");
 
+/** T3.3: detalle de un rechazo con varios motivos (ejército o despliegue). */
+export const RejectionDetailSchema = z.strictObject({
+  code: z.string(),
+  message: z.string(),
+  index: z.int().optional(),
+  cell: CellSchema.optional(),
+});
+export type RejectionDetail = z.infer<typeof RejectionDetailSchema>;
+
 /** Motivo de fin de partida: los del núcleo (p. ej. "aniquilacion") o de sala ("abandono"). */
 export type EndReason = "aniquilacion" | "abandono" | (string & {});
 
@@ -124,7 +133,11 @@ export type ServerMessage =
   | { type: "snapshot"; payload: { state: unknown; lastEventSeq: number } }
   | { type: "events"; payload: { fromSeq: number; events: unknown[] } }
   | { type: "accepted"; payload: { seq: number; lastSeq?: number; duplicate?: boolean } }
-  | { type: "rejected"; payload: { seq: number | null; code: string; message: string } }
+  | {
+      type: "rejected";
+      /** `errors` (añadido en F3): lista completa de motivos (ARMY_ERRORS o motivos de DESPLIEGUE_INVALIDO). */
+      payload: { seq: number | null; code: string; message: string; errors?: RejectionDetail[] };
+    }
   | { type: "presence"; payload: { side: "A" | "B"; connected: boolean; playerName?: string } }
   | {
       type: "ended";
@@ -164,7 +177,12 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     type: z.literal("rejected"),
-    payload: z.strictObject({ seq: z.int().nullable(), code: z.string(), message: z.string() }),
+    payload: z.strictObject({
+      seq: z.int().nullable(),
+      code: z.string(),
+      message: z.string(),
+      errors: z.array(RejectionDetailSchema).optional(),
+    }),
   }),
   z.strictObject({
     type: z.literal("presence"),

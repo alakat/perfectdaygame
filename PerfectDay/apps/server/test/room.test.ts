@@ -1,17 +1,18 @@
 // T2.2: caminos de error de la sala `match` con servidor real en memoria y clientes falsos de protocolo.
 // TC-142, TC-143 (parte sala), TC-147 y la parte servidor de TC-103, TC-105 y TC-122.
+// F3: los jugadores entran con el proveedor de identidad falso y recorren la preparación (REQ-032) antes de jugar.
 import { Client } from "@colyseus/sdk";
 import { chooseIntent } from "@perfectday/ai";
 import { stableHash } from "@perfectday/content";
 import { PROTOCOL_VERSION, replayMatchEvents } from "@perfectday/protocol";
 import { step, type Intent } from "@perfectday/rules-core";
-import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { resolverFor } from "../src/content";
 import type { MatchSession } from "../src/match/MatchSession";
 import { replayRecord } from "../src/match/record";
 import { evidence } from "./support/evidence";
 import { FakePlayer, sleep } from "./support/FakePlayer";
+import { playThroughPrep } from "./support/prep";
 import { startTestServer, type TestServer } from "./support/server";
 
 let ts: TestServer;
@@ -33,14 +34,13 @@ interface Match {
 
 async function newMatch(seed: number, tc: string): Promise<Match> {
   const { catalog } = ts.gs.content;
-  const ana = new FakePlayer("ana", ts.url, catalog);
-  const bruno = new FakePlayer("bruno", ts.url, catalog);
+  const ana = await new FakePlayer(`ana${seed}`, ts.url, catalog).login();
+  const bruno = await new FakePlayer(`bruno${seed}`, ts.url, catalog).login();
   onTestFinished(() => {
     evidence(tc, "ana.log", ana.trace.join("\n"));
     evidence(tc, "bruno.log", bruno.trace.join("\n"));
   });
-  await ana.create({ seed });
-  await bruno.joinById(ana.room.roomId);
+  await playThroughPrep(ana, bruno, ts.gs.content.map, { seed });
   await ana.waitFor(() => ana.state?.status === "playing", "inicio (Ana)");
   await bruno.waitFor(() => bruno.state?.status === "playing", "inicio (Bruno)");
   const session = ts.gs.sessions.get(ana.matchId);
@@ -307,7 +307,7 @@ describe("T2.2 sala match: caminos de error", () => {
       reconnectError = e instanceof Error ? e.message : String(e);
     }
     await ts.gs.store.flush();
-    const json = readFileSync(ts.gs.store.fileFor(m.ana.matchId), "utf8");
+    const json = (await ts.gs.store.load(m.ana.matchId)) ?? "";
     const replay = replayRecord(json, resolverFor(ts.gs.content));
     const last = m.session.events.at(-1);
     evidence("TC-147", "resultado.json", {
@@ -333,22 +333,23 @@ describe("T2.2 sala match: caminos de error", () => {
 describe("T2.2 sala match: asientos y presencia", () => {
   it("un tercer cliente no entra en una sala llena y el nombre se valida", async () => {
     const m = await newMatch(17, "T2.2-asientos");
+    const carla = await new FakePlayer("carla17", ts.url, ts.gs.content.catalog).login();
     let full = "";
     try {
-      await new Client(ts.url).joinById(m.ana.room.roomId, { playerName: "carla" });
+      await new Client(ts.url).joinById(m.ana.room.roomId, { token: carla.token });
     } catch (e) {
       full = e instanceof Error ? e.message : String(e);
     }
-    let badName = "";
+    let noToken = "";
     try {
-      await new Client(ts.url).create("match", { playerName: "<script>" });
+      await new Client(ts.url).create("match", { visibility: "publica", playerName: "<script>" });
     } catch (e) {
-      badName = e instanceof Error ? e.message : String(e);
+      noToken = e instanceof Error ? e.message : String(e);
     }
     expect(full).not.toBe("");
-    expect(badName).not.toBe("");
-    expect(m.ana.presence).toContainEqual({ side: "B", connected: true, playerName: "bruno" });
-    expect(m.bruno.welcomes[0]).toMatchObject({ side: "B", playerName: "bruno", lastSeq: -1 });
+    expect(noToken).toBe("NO_AUTENTICADO");
+    expect(m.ana.presence).toContainEqual({ side: "B", connected: true, playerName: "bruno17" });
+    expect(m.bruno.welcomes[0]).toMatchObject({ side: "B", playerName: "bruno17", lastSeq: -1 });
     await leaveAll(m);
   });
 

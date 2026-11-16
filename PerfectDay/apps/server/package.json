@@ -16,15 +16,18 @@
     "@colyseus/core": "0.18.28",
     "@colyseus/schema": "5.0.48",
     "@colyseus/ws-transport": "0.18.5",
+    "@fastify/cookie": "11.1.5",
+    "@perfectday/ai": "workspace:*",
     "@perfectday/content": "workspace:*",
     "@perfectday/protocol": "workspace:*",
     "@perfectday/rules-core": "workspace:*",
+    "arctic": "3.7.0",
+    "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
     "tsx": "4.23.15",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@colyseus/sdk": "0.18.10",
-    "@perfectday/ai": "workspace:*"
+    "@colyseus/sdk": "0.18.10"
   }
 }
