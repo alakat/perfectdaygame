@@ -398,3 +398,24 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### No ejecutado
 - **Definición:** resultado de un caso de test que no se pudo lanzar por falta de entorno (p. ej. Docker parado); no cuenta como PASS ni como FAIL ([[DEC-023]]).
 - **No confundir con:** pendiente de implementación (caso definido sin código todavía).
+
+## Núcleo de reglas (F1, carril B)
+
+### Atributos efectivos
+- **Definición:** atributos que usa una regla en un momento dado: atributos de la unidad (base + puntos de rango) más los modificadores de sus estados alterados y, en combate, de los apoyos aplicables; se calculan como capas derivadas, con suelo en 0, sin mutar nunca la base ([[DEC-007]]).
+- **Sinónimos detectados:** atributos modificados, ATQ efectivo.
+- **No confundir con:** atributos base.
+
+### Desempate total
+- **Definición:** orden estricto de la pila de activación por (UT, prioridad, secuencia de inserción); el fin de un estado alterado tiene prioridad 1 y se procesa tras los ticks del mismo UT ([[DEC-006]]).
+- **Sinónimos detectados:** orden (ut, seq), desempate estable.
+
+### Paso de carga
+- **Definición:** movimiento gratuito (0 UT) a una casilla ortogonal adyacente libre que concede cada intento con éxito de «¡A por ellos!» dentro de la activación en curso.
+- **Sinónimos detectados:** movimiento extra, casillas de «¡A por ellos!».
+- **No confundir con:** movimiento normal (coste fijo en UT, una vez por activación).
+
+### Guion de tiradas
+- **Definición:** estado del generador con una lista fija de tiradas (`scriptedRng`) para tests golden y herramientas; el servidor usa siempre el generador con semilla ([[DEC-008]]).
+- **Sinónimos detectados:** tiradas fijadas, scripted RNG.
+- **No confundir con:** semilla de partida.
