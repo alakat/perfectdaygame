@@ -38,6 +38,9 @@ importers:
 
   apps/client:
     dependencies:
+      '@colyseus/sdk':
+        specifier: 0.18.10
+        version: 0.18.10(@colyseus/core@0.18.28)(typescript@6.0.3)(zod@4.6.7)
       '@perfectday/ai':
         specifier: workspace:*
         version: link:../../packages/ai

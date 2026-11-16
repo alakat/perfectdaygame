@@ -11,6 +11,7 @@ export default defineConfig({
   webServer: [
     {
       command: "pnpm --filter @perfectday/server start",
+      env: { PD_MATCH_LOG_DIR: "../../tests/results/matches" },
       url: "http://localhost:2567/health",
       reuseExistingServer: !CI,
     },

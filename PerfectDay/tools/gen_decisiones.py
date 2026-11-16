@@ -6,11 +6,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "decisions")
 FECHA = "2026-11-07"
 # fecha de registro distinta de FECHA
-FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-15", "DEC-023": "2026-11-15", "DEC-024": "2026-11-15", "DEC-025": "2026-11-16", "DEC-026": "2026-11-16", "DEC-027": "2026-11-16", "DEC-028": "2026-11-16", "DEC-029": "2026-11-16"}
+FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-15", "DEC-023": "2026-11-15", "DEC-024": "2026-11-15", "DEC-025": "2026-11-16", "DEC-026": "2026-11-16", "DEC-027": "2026-11-16", "DEC-028": "2026-11-16", "DEC-029": "2026-11-16", "DEC-030": "2026-11-16", "DEC-031": "2026-11-16", "DEC-032": "2026-11-16"}
 # decisiones tomadas o confirmadas por Miki el 2026-11-07 sobre las preguntas abiertas
 DECIDIDAS_07 = {"DEC-007", "DEC-014", "DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019"}
 # todas vigentes desde la aprobación de Miki del 2026-11-15
-VIGENTES = {f"DEC-{n:03d}" for n in range(1, 30)}
+VIGENTES = {f"DEC-{n:03d}" for n in range(1, 33)}
 # (id, slug, nivel, área, título, decisión, razón, especificación, reqs, código, relacionadas, tags)
 D = [
 ("DEC-001","reimplementar-desde-cero","alta","estrategia","Reimplementar desde cero",
@@ -129,6 +129,18 @@ D = [
  "Tras el spike T2.0 se confirma Colyseus (DEC-002) con versiones exactas @colyseus/core 0.18.28, @colyseus/ws-transport 0.18.5, @colyseus/schema 5.0.48 y @colyseus/sdk 0.18.10 (no el metapaquete colyseus ni colyseus.js). Condiciones: los eventos de dominio viajan por mensajes y el Schema, si se usa, es solo una proyección mínima (DEC-009); validación manual con safeParse de packages/protocol y respuesta rejected (nunca la validación nativa, que desconecta con 4002); resincronización propia por índice de evento, que reenvía también el fin de partida a quien vuelve; la lógica de la partida va separada de la clase Room para testearla sin red; las actualizaciones de Colyseus solo con los E2E de reconexión en verde.",
  "Spike con prototipos reales de ambos (ESP-005): Colyseus 35/40 frente a Nakama 30/40. Los dos ejecutan rules-core y reconectan; Colyseus gana en latencia (0,2-1,5 ms por intención frente a hasta 200 ms por tick), despliegue (1 proceso de ~120 MB frente a Nakama + PostgreSQL) y velocidad de E2E; Nakama gana en cuentas, chat y matchmaker de serie, que se cubrirán con @colyseus/auth y salas propias (T3). La premisa de ESP-001 de que el runtime de Nakama impedía compartir el núcleo resultó falsa. Riesgo: API de Colyseus muy cambiante (28 versiones de 0.18 en 6 meses).",
  "okf/plan/ESP-005", ["REQ-030","REQ-035","REQ-036"], "(F2 T2.2) apps/server, spikes/colyseus/", ["DEC-002","DEC-003","DEC-004","DEC-009"], ["tecnologia","multijugador"]),
+("DEC-030","cliente-gameconnection","media","arquitectura","Cliente con transporte intercambiable y tablero Phaser",
+ "La interfaz de partida solo conoce GameConnection (getState, subscribe, send con veredicto, close). LocalConnection ejecuta rules-core en el navegador (práctica contra la IA y hot-seat) comprobando el turno igual que el servidor; RemoteConnection habla con la sala Colyseus. La vista nunca calcula reglas: resaltados y objetivos salen de rules-core. Tablero Phaser 4.2.1 que solo redibuja cuando algo cambia, teselas y fichas generadas en código hasta el carril de arte, proyección cenital e isométrica intercambiables (?vista=iso, DEC-020) y Phaser cargado solo al empezar partida. Opciones de desarrollo por query string (modo, semilla en local, anim, ia, rechazar, ejercito, vista) y botones «Jugada de la IA» / «IA juega por mí» cuyas intenciones viajan por la conexión como cualquier otra.",
+ "Permite desarrollar y testear la UI sin servidor y conectar después el servidor sin tocar la vista (T2.3 y T2.2 se hicieron en paralelo). Las opciones de desarrollo hacen los E2E deterministas y rápidos. Tomada por el agente de T2.3.",
+ "okf/plan/ESP-002 §cliente", ["REQ-060","REQ-061","REQ-064","REQ-070"], "apps/client/src/net/, apps/client/src/board/, apps/client/src/ui/", ["DEC-002","DEC-009","DEC-020","DEC-029"], ["arquitectura","cliente"]),
+("DEC-031","sala-partida-colyseus","media","multijugador","Sala de partida: puerto, sesión, abandono, registro y resincronización",
+ "Fastify y Colyseus comparten el puerto 2567 (Colyseus atiende /matchmake/* y el WebSocket). MatchSession es la lógica pura de la partida (testeable sin red) y MatchRoom solo el adaptador. Orden de validación: esquema/versión, partida, duplicado por seq (no se reaplica), estado de la sala, NO_ES_TU_UNIDAD, NO_ES_TU_TURNO y rules-core. El abandono (ventana de reconexión expirada o salida voluntaria en partida) es un evento de sala MatchAbandoned dentro del registro, con su reductor en packages/protocol (applyMatchEvents). Resincronización con fromSeq = primer evento que falta; instantánea si hay una posterior; reenvío del fin. Registro JSON por partida con escritura atómica (SQLite en F3); la repetición reejecuta las intenciones y compara evento a evento (CATALOGO_NO_DISPONIBLE, REGISTRO_CORRUPTO). Vertical slice: soldado + arquero por bando en el mapa 10×10. Nombre de jugador saneado y límite de 40 mensajes/s por cliente. En el cliente, la conexión sobrevive al doble montaje de React StrictMode y el token de reconexión se guarda en sessionStorage para volver tras recargar.",
+ "Concreta DEC-029 y ESP-002 para el vertical slice. El abandono no es una regla de juego, por eso no entra en rules-core. Tomada por el agente de T2.2 y completada al integrar el cliente (StrictMode provocaba «room is locked»).",
+ "okf/plan/ESP-002 §5, ESP-005", ["REQ-030","REQ-035","REQ-036","REQ-039"], "apps/server/src/game-server.ts, apps/server/src/match/, packages/protocol/src/match-events.ts, apps/client/src/net/RemoteConnection.ts, apps/client/src/ui/App.tsx", ["DEC-029","DEC-009","DEC-004"], ["multijugador"]),
+("DEC-032","semilla-oculta-clientes","media","reglas","La semilla y el generador no salen del servidor",
+ "Instantáneas y eventos se envían a los clientes sin semilla ni estado del generador (redactState, redactEvents de packages/protocol); los clientes replican solo las tiradas ya registradas en los eventos. La coherencia cliente/servidor se compara con publicView (estado sin seed ni rng). Elegir la semilla al crear sala solo se permite con PD_ALLOW_SEED=1 (desarrollo y tests); en producción la elige el servidor y queda en el registro.",
+ "Aplicación de DEC-008 detectada al integrar T2.2: la semilla viajaba en MatchCreated y en el estado, lo que permitía a un cliente modificado predecir todas las tiradas, y el creador de sala podía elegirla.",
+ "okf/plan/ESP-002", ["REQ-013","REQ-030","REQ-071"], "packages/protocol/src/redact.ts, apps/server/src/match/MatchSession.ts, apps/server/src/match/MatchRoom.ts, apps/server/src/config.ts", ["DEC-008","DEC-003"], ["reglas","seguridad"]),
 ]
 
 def render(d):
@@ -176,7 +188,7 @@ def main():
            "tags: [indice, decisiones]", "relations:", "  related: [OKF-INDEX]", "---", "",
            "# Registro de decisiones de PerfectDay", "",
            "Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).",
-           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2.", ""]
+           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2.", ""]
     for a in ["estrategia", "tecnologia", "arquitectura", "multijugador", "reglas", "contenido", "mapas", "documentacion"]:
         if a not in areas: continue
         idx.append(f"## {names[a]}")

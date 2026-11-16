@@ -9,10 +9,10 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 1600 },
   server: {
     port: 5173,
-    proxy: { "/api": { target: server, rewrite: (p) => p.replace(/^\/api/, "") } },
+    proxy: { "/api": { target: server, ws: true, rewrite: (p) => p.replace(/^\/api/, "") } },
   },
   preview: {
     port: 4173,
-    proxy: { "/api": { target: server, rewrite: (p) => p.replace(/^\/api/, "") } },
+    proxy: { "/api": { target: server, ws: true, rewrite: (p) => p.replace(/^\/api/, "") } },
   },
 });

@@ -25,9 +25,18 @@ Bitácora de lo que se hace sobre PerfectDay (de la más reciente a la más anti
 | ACC-NEXT-06 | Revisar las HU ([[HU-INDEX]]); Docker Compose ya probado (TC-022 PASS) | pendiente | — |
 | ACC-NEXT-07 | F1: contenido (carril A) y núcleo de reglas (carril B) en paralelo, hacia H1 | hecha (2026-11-16, H1) | — |
 | ACC-NEXT-08 | Revisar las decisiones propuestas [[DEC-026]] y [[DEC-027]] | hecho (2026-11-16, aprobadas tal cual) | — |
-| ACC-NEXT-09 | F2 vertical slice (spike Colyseus/Nakama, sala, protocolo, tablero) hacia H2 | pendiente | decisión de Miki de abrirla |
+| ACC-NEXT-09 | F2 vertical slice (spike Colyseus/Nakama, sala, protocolo, tablero) hacia H2 | hecha (2026-11-16, H2) | — |
+| ACC-NEXT-10 | Miki prueba el vertical slice en dos navegadores (instrucciones en `tests/README.md`, sección «Probarlo tú») | pendiente | — |
+| ACC-NEXT-11 | Corregir el aviso de React «Maximum update depth» con `ia=0&anim=0` | pendiente | — |
+| ACC-NEXT-12 | F3 (cuentas OAuth, lobby, chat, preparación, ejército, mapas) hacia H3 | pendiente | prueba de Miki (ACC-NEXT-10) y su decisión de abrirla |
 
 ## Historial
+
+### 2026-11-16 — F2: hito H2 (vertical slice multijugador)
+
+- **Qué:** spike T2.0 (Colyseus confirmado, [[DEC-029]]); protocolo T2.1; sala autoritativa T2.2 y cliente con tablero T2.3 hechos por subagentes en paralelo e integrados; conexión remota del cliente y E2E con dos navegadores. Decisiones [[DEC-030]], [[DEC-031]] y [[DEC-032]].
+- **Hallazgos:** la semilla viajaba a los clientes (contra DEC-008), corregido; React StrictMode abría dos conexiones y la segunda chocaba con la sala llena, corregido; el test de reconexión no comprobaba de verdad la desconexión, endurecido.
+- **Validación:** `pnpm run check` en verde (144 unitarios y de integración, 11 E2E); `python3 tests/run_tests.py` 64/64 PASS con evidencias en `tests/evidence/2026-11-16/`; partida completa a través de Docker y nginx.
 
 ### 2026-11-16 — F1: hito H1 (simulación determinista)
 

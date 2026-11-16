@@ -316,3 +316,35 @@ button[aria-pressed="true"] {
 .inicio {
   padding: 24px 0;
 }
+
+/* Partida en línea (F2) */
+.estado-online {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  margin: 2px 0 6px;
+}
+.estado-online .aviso {
+  color: #f0b429;
+  font-weight: 600;
+}
+.online {
+  margin: 12px 0 20px;
+}
+.online label {
+  margin-right: 12px;
+}
+.online input {
+  padding: 6px 8px;
+  margin: 4px 8px 4px 0;
+}
+.esperando code {
+  display: inline-block;
+  font-size: 22px;
+  padding: 8px 14px;
+  margin: 8px 0 12px;
+  border: 1px dashed currentColor;
+  border-radius: 6px;
+  user-select: all;
+}

@@ -17,6 +17,8 @@ import { BoardView } from "./BoardView";
 import { CombatLog } from "./CombatLog";
 import { EndScreen } from "./EndScreen";
 import { useMatch } from "./useMatch";
+import { OnlineStatus } from "./OnlineStatus";
+import { RemoteConnection } from "../net/RemoteConnection";
 
 interface Props {
   readonly connection: GameConnection;
@@ -91,7 +93,9 @@ export function MatchScreen({ connection, options, onExit }: Props) {
       ? connection.controlledSides.length > 1
         ? `Turno del bando ${active.side}`
         : "Tu turno"
-      : "Turno de la IA";
+      : options.modo === "online"
+        ? "Turno del rival"
+        : "Turno de la IA";
 
   return (
     <div
@@ -108,8 +112,9 @@ export function MatchScreen({ connection, options, onExit }: Props) {
           <span className="reloj" data-testid="reloj">
             UT {state.time}
           </span>
-          <span className="semilla">semilla {options.seed}</span>
+          {options.modo !== "online" && <span className="semilla">semilla {options.seed}</span>}
         </div>
+        {connection instanceof RemoteConnection && <OnlineStatus connection={connection} />}
         <BoardView
           connection={connection}
           highlights={highlights}
@@ -159,6 +164,8 @@ export function MatchScreen({ connection, options, onExit }: Props) {
           winner={state.winner}
           controlledSides={connection.controlledSides}
           time={state.time}
+          reason={state.endReason}
+          vsAi={options.modo !== "online"}
           onExit={onExit}
         />
       )}

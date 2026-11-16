@@ -18,7 +18,7 @@ export const DEFAULT_ARMY = [
   "unit.healer",
 ] as const;
 
-export type Modo = "practica" | "hotseat";
+export type Modo = "practica" | "hotseat" | "online";
 
 export interface MatchOptions {
   readonly modo: Modo;

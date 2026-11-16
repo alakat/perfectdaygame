@@ -1,7 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { connectionOptions, parseOptions, type MatchOptions, type Modo } from "../game/setup";
+import {
+  connectionOptions,
+  loadContent,
+  parseOptions,
+  type MatchOptions,
+  type Modo,
+} from "../game/setup";
 import type { GameConnection } from "../net/GameConnection";
 import { LocalConnection } from "../net/LocalConnection";
+import { RemoteConnection, savedReconnectionToken, type RemoteJoin } from "../net/RemoteConnection";
+import { OnlineLobby, type OnlineChoice } from "./OnlineLobby";
 import { ServerHealth } from "./ServerHealth";
 
 // Phaser solo se descarga al empezar una partida: la portada carga ligera.
@@ -12,8 +20,19 @@ export function App() {
     const q = new URLSearchParams(window.location.search);
     return q.has("modo") ? parseOptions(window.location.search) : null;
   });
+  // Si hay token de reconexión (p. ej. tras recargar la pestaña), se vuelve a la partida en línea.
+  const [online, setOnline] = useState<RemoteJoin | null>(() => {
+    const token = savedReconnectionToken();
+    return token ? { kind: "reconnect", token } : null;
+  });
 
   const start = (modo: Modo) => setOptions({ ...parseOptions(window.location.search), modo });
+  const startOnline = (c: OnlineChoice) =>
+    setOnline(
+      c.kind === "create"
+        ? { kind: "create", playerName: c.playerName }
+        : { kind: "join", playerName: c.playerName, roomId: c.roomId ?? "" },
+    );
 
   return (
     <div className="app">
@@ -21,11 +40,15 @@ export function App() {
         <h1>PerfectDay</h1>
         <ServerHealth />
       </header>
-      {options ? (
-        <MatchHost options={options} onExit={() => setOptions(null)} />
+      {online ? (
+        <OnlineHost join={online} onExit={() => setOnline(null)} />
+      ) : options ? (
+        <LocalHost options={options} onExit={() => setOptions(null)} />
       ) : (
         <main className="inicio" data-testid="inicio">
-          <p>Remake táctico con línea de tiempo. Elige un modo de juego local:</p>
+          <p>Remake táctico con línea de tiempo.</p>
+          <OnlineLobby onStart={startOnline} />
+          <h2>En este navegador</h2>
           <div className="botones">
             <button type="button" data-testid="iniciar-practica" onClick={() => start("practica")}>
               Práctica contra la IA
@@ -40,17 +63,112 @@ export function App() {
   );
 }
 
-/** Crea la conexión (local por ahora; remota en T2.2) y la cierra al salir. */
-function MatchHost({ options, onExit }: { options: MatchOptions; onExit: () => void }) {
+function Board({
+  conn,
+  options,
+  onExit,
+}: {
+  conn: GameConnection;
+  options: MatchOptions;
+  onExit: () => void;
+}) {
+  return (
+    <Suspense fallback={<p>Cargando tablero…</p>}>
+      <MatchScreen connection={conn} options={options} onExit={onExit} />
+    </Suspense>
+  );
+}
+
+/** Partida local (práctica u hot-seat): rules-core en el navegador. */
+function LocalHost({ options, onExit }: { options: MatchOptions; onExit: () => void }) {
   const [conn, setConn] = useState<GameConnection | null>(null);
   useEffect(() => {
     const c = new LocalConnection(connectionOptions(options));
     setConn(c);
     return () => c.close();
   }, [options]);
-  return conn ? (
-    <Suspense fallback={<p>Cargando tablero…</p>}>
-      <MatchScreen connection={conn} options={options} onExit={onExit} />
-    </Suspense>
-  ) : null;
+  return conn ? <Board conn={conn} options={options} onExit={onExit} /> : null;
+}
+
+const connections = new WeakMap<RemoteJoin, { promise: Promise<RemoteConnection>; refs: number }>();
+
+function acquire(join: RemoteJoin) {
+  let e = connections.get(join);
+  if (!e) {
+    e = { promise: RemoteConnection.connect(loadContent().catalog, join), refs: 0 };
+    connections.set(join, e);
+  }
+  e.refs += 1;
+  return e;
+}
+
+function release(join: RemoteJoin) {
+  const e = connections.get(join);
+  if (!e) return;
+  e.refs -= 1;
+  setTimeout(() => {
+    if (e.refs > 0) return; // StrictMode volvió a montar: se reutiliza
+    connections.delete(join);
+    void e.promise.then((c) => c.close()).catch(() => undefined);
+  }, 0);
+}
+
+type OnlineStage =
+  | { stage: "conectando" }
+  | { stage: "esperando"; conn: RemoteConnection }
+  | { stage: "jugando"; conn: RemoteConnection }
+  | { stage: "error"; message: string };
+
+/** Partida en línea contra el servidor autoritativo (DEC-003, DEC-029). */
+function OnlineHost({ join, onExit }: { join: RemoteJoin; onExit: () => void }) {
+  const [s, setS] = useState<OnlineStage>({ stage: "conectando" });
+  useEffect(() => {
+    // Una sola conexión por entrada aunque StrictMode monte el efecto dos veces (si no, la segunda
+    // choca con la sala ya llena: "room is locked"); se cierra solo si el desmontaje es real.
+    let cancelled = false;
+    const entry = acquire(join);
+    entry.promise
+      .then((c) => {
+        if (cancelled) return;
+        setS({ stage: "esperando", conn: c });
+        return c.ready.then(() => {
+          if (!cancelled) setS({ stage: "jugando", conn: c });
+        });
+      })
+      .catch((e: unknown) => {
+        if (!cancelled)
+          setS({ stage: "error", message: e instanceof Error ? e.message : String(e) });
+      });
+    return () => {
+      cancelled = true;
+      release(join);
+    };
+  }, [join]);
+
+  const options: MatchOptions = { ...parseOptions(window.location.search), modo: "online" };
+  switch (s.stage) {
+    case "conectando":
+      return <p data-testid="conectando">Conectando con el servidor…</p>;
+    case "error":
+      return (
+        <div className="error-online" role="alert" data-testid="error-online">
+          <p>No se pudo entrar en la partida: {s.message}</p>
+          <button type="button" onClick={onExit}>
+            Volver
+          </button>
+        </div>
+      );
+    case "esperando":
+      return (
+        <div className="esperando" data-testid="esperando-rival">
+          <p>Esperando a un rival. Comparte este código:</p>
+          <code data-testid="codigo-partida">{s.conn.roomId}</code>
+          <button type="button" onClick={onExit}>
+            Cancelar
+          </button>
+        </div>
+      );
+    case "jugando":
+      return <Board conn={s.conn} options={options} onExit={onExit} />;
+  }
 }

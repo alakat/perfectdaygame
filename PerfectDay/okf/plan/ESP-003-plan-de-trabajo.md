@@ -104,6 +104,17 @@ Estimación total: **~52,5 jornadas ideales** (±30 %), incluido el carril de ar
 
 Miki aprobó [[DEC-026]] (valores nuevos de contenido) y [[DEC-027]] (reglas de resolución) el 2026-11-16. Casos cubiertos solo en el núcleo o en parte (completan en F2/F3): TC-103, TC-105, TC-122 (parte servidor), TC-125, TC-137, TC-138, TC-139 (resto de mapas).
 
+### Estado de F2 (2026-11-16): hito H2 alcanzado
+
+| Tarea | Estado | Resultado |
+|---|---|---|
+| T2.0 | hecha | Spike con prototipos reales: Colyseus 35/40 frente a Nakama 30/40 ([[ESP-005]], [[DEC-029]]) |
+| T2.1 | hecha | Mensajes del protocolo con esquema: seis intenciones, resync, mensajes del servidor y errores |
+| T2.2 | hecha | Sala autoritativa Colyseus: cola serie, idempotencia, reconexión con derrota por abandono, registro y repetición ([[DEC-031]]); semilla oculta a los clientes ([[DEC-032]]) |
+| T2.3 | hecha | Cliente con tablero Phaser, resaltados, pila visible, registro de combate; transporte intercambiable local/remoto ([[DEC-030]]) |
+
+H2 comprobado: dos navegadores completan una partida 1v1 contra el servidor (TC-141), un jugador sale y vuelve al estado exacto mientras el rival ve el aviso de desconexión (TC-146), las intenciones inválidas se rechazan (TC-142, TC-143), la repetición es determinista (TC-144) y la partida funciona detrás de nginx en Docker. Los jugadores entran con nombre: OAuth llega en F3 (TC-141 y TC-146 se repetirán con el proveedor OAuth falso). Fallo menor conocido: aviso de React «Maximum update depth exceeded» solo con IA y animación a velocidad cero (`ia=0&anim=0`), sin efecto en el juego.
+
 ## 3. Forma de trabajo (con agentes)
 
 - **Flujo**: cada fase arranca con su plan detallado (skill `superpowers:writing-plans`) y se ejecuta con TDD (`superpowers:test-driven-development`); opcionalmente con el flujo SDD de Spec Forge (`/sf:*`) si se quieren gates con scoring.

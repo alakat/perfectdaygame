@@ -5,10 +5,14 @@ interface Props {
   readonly winner: Side | null;
   readonly controlledSides: readonly Side[];
   readonly time: number;
+  /** Motivo del fin (aniquilacion, abandono…). */
+  readonly reason?: string | null;
+  /** El rival es la IA (práctica) o una persona (en línea). */
+  readonly vsAi?: boolean;
   readonly onExit: () => void;
 }
 
-export function EndScreen({ winner, controlledSides, time, onExit }: Props) {
+export function EndScreen({ winner, controlledSides, time, reason, vsAi = true, onExit }: Props) {
   const solo = controlledSides.length === 1;
   const title = !winner
     ? "Empate"
@@ -29,9 +33,9 @@ export function EndScreen({ winner, controlledSides, time, onExit }: Props) {
         <h2>{title}</h2>
         <p data-testid="ganador">
           {winner
-            ? `Ganador: bando ${winner}${solo && !controlledSides.includes(winner) ? " (IA)" : ""}`
+            ? `Ganador: bando ${winner}${vsAi && solo && !controlledSides.includes(winner) ? " (IA)" : ""}`
             : "Sin ganador"}{" "}
-          · por aniquilación · UT {time}
+          · por {reason === "abandono" ? "abandono" : "aniquilación"} · UT {time}
         </p>
         <button type="button" data-testid="nueva-partida" onClick={onExit}>
           Volver al inicio
