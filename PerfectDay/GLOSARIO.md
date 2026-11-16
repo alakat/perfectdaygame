@@ -522,3 +522,54 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** fichero JSON por partida (`<matchId>.json` en `PD_MATCH_LOG_DIR`) con semilla, versión y hash del catálogo, mapa, ejércitos, intenciones aceptadas, eventos y resultado; es lo que reproduce la repetición (errores `CATALOGO_NO_DISPONIBLE` y `REGISTRO_CORRUPTO`). SQLite lo sustituirá en F3.
 - **Sinónimos detectados:** match record, registro en disco.
 - **No confundir con:** registro de eventos de partida (solo la secuencia de eventos; forma parte de este volcado).
+
+## Cuentas, lobby y preparación (F3, carril servidor)
+
+### Sesión
+- **Definición:** inicio de sesión vigente de un jugador en el servidor ([[REQ-038]]): cookie httpOnly firmada `pd_session` con un identificador opaco cuyo hash se guarda en SQLite junto a su caducidad (7 días por defecto). Se cierra con `POST /auth/logout`.
+- **Sinónimos detectados:** cookie de sesión, login.
+- **No confundir con:** token de juego (credencial corta para entrar en salas).
+
+### Token de juego
+- **Definición:** credencial corta (5 min por defecto) firmada con HMAC que el cliente pide con `GET /me/game-token` y envía en las opciones de entrada a las salas Colyseus (`{token}`); la sala la verifica en `onAuth` y responde `NO_AUTENTICADO` si falta, está manipulada o ha caducado.
+- **Sinónimos detectados:** game token, token de sala.
+- **No confundir con:** sesión; token de reconexión de Colyseus (vuelve al mismo asiento tras una caída).
+
+### Alias
+- **Definición:** nombre visible y único (sin distinguir mayúsculas) que elige el jugador (3-20 caracteres); al crear la cuenta se asigna uno provisional a partir del nombre del proveedor (`aliasChosen: false`) hasta que el jugador lo cambia con `PUT /me/alias`.
+- **Sinónimos detectados:** nombre de jugador, playerName (F2).
+
+### Proveedor de identidad falso
+- **Definición:** proveedor OAuth de pruebas (`POST /auth/fake/login {name}`) que solo existe con `PD_AUTH_FAKE=1`; el servidor no arranca si se combina con `NODE_ENV=production` ([[DEC-017]]). Se usa en los tests de integración, los E2E y el override de desarrollo de Docker (`compose.dev.yaml`).
+- **Sinónimos detectados:** proveedor falso, fake login, proveedor OAuth falso.
+- **No confundir con:** proveedor OAuth (Google, Discord).
+
+### Código de sala
+- **Definición:** identificador de una sala `match` (= su roomId = `matchId` del sobre) que se comparte para que el rival entre en una sala privada con `joinById(código, {token})`.
+- **Sinónimos detectados:** código de invitación, código.
+
+### Sala pública y sala privada
+- **Definición:** visibilidad de una sala `match`: la pública aparece en el lobby mientras espera rival (fase LOBBY); la privada no se lista y solo se entra por código. Las partidas contra la IA nunca se listan.
+- **Sinónimos detectados:** visibility publica/privada.
+
+### Partida activa
+- **Definición:** asiento ocupado en una sala `match` desde que se entra hasta que la preparación se cancela o la partida llega a TERMINADA; un jugador no puede tener dos ([[REQ-031]], error `YA_EN_PARTIDA`).
+- **Sinónimos detectados:** estar en partida, inMatch.
+
+### Tiempo límite de fase
+- **Definición:** plazo de cada fase de la preparación de partida (`deadline` en el mensaje `prep`, configurable con `PD_PREP_<FASE>_S`). Al vencer: LOBBY, INVITADO, EJERCITOS y DESPLIEGUE cancelan y devuelven a ambos al lobby; MAPA elige el mapa por defecto; LISTOS empieza la partida.
+- **Sinónimos detectados:** timeout, plazo.
+
+### Despliegue automático
+- **Definición:** colocación determinista que calcula el servidor (y puede previsualizar el cliente con `autoDeploy` de `packages/protocol`): casillas transitables de la zona de despliegue propia más cercanas al frente y al centro.
+- **Sinónimos detectados:** autoDeploy.
+
+### Bot de IA
+- **Definición:** cliente de sala que vive en el proceso del servidor y ocupa el asiento B en las partidas contra la IA; solo recibe los mensajes que vería un cliente y solo actúa con sobres que pasan la misma validación que los de un humano ([[DEC-003]]).
+- **Sinónimos detectados:** bot, jugador IA, AiBot.
+- **No confundir con:** IA (el algoritmo de `packages/ai` que el bot usa para decidir).
+
+### Registro de partida en SQLite
+- **Definición:** desde F3 el registro de partida (mismo JSON que el volcado de T2.2) se guarda en la tabla `matches` de SQLite junto a las cuentas de cada asiento y el ganador; la repetición lo valida igual antes de reproducirlo.
+- **Sinónimos detectados:** registro de partida, matches.
+- **No confundir con:** registro de partida (volcado), el fichero JSON por partida de T2.2.

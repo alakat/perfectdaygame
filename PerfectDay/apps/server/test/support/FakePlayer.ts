@@ -1,6 +1,7 @@
 // Cliente falso de protocolo (@colyseus/sdk en Node), heredero de spikes/colyseus/src/FakePlayer.ts (ESP-005 §6).
 // Reconstruye el estado SOLO con eventos (y la instantánea al volver), como hará RemoteConnection en el cliente.
 // Con autoplay elige sus intenciones con la IA (DEC-003: la IA es un cliente más).
+// F3: entra con el proveedor de identidad falso (cookie + token de juego) y recorre la preparación (mensajes `prep`).
 import { Client, type Room } from "@colyseus/sdk";
 import { chooseIntent } from "@perfectday/ai";
 import { stableHash, type Catalog, type Side } from "@perfectday/content";
@@ -8,10 +9,15 @@ import {
   PROTOCOL_VERSION,
   applyMatchEvents,
   publicView,
+  type Army,
+  type ChatMessage,
   type MatchEvent,
+  type PrepPhase,
+  type PrepState,
   type ServerMessage,
 } from "@perfectday/protocol";
 import { emptyState, type MatchState } from "@perfectday/rules-core";
+import { fakeLogin } from "./http";
 
 type Payload<T extends ServerMessage["type"]> = Extract<ServerMessage, { type: T }>["payload"];
 const SERVER_TYPES = [
@@ -22,6 +28,8 @@ const SERVER_TYPES = [
   "rejected",
   "presence",
   "ended",
+  "prep",
+  "chat",
 ] as const;
 
 export class FakePlayer {
@@ -44,6 +52,14 @@ export class FakePlayer {
   /** Traza de mensajes enviados (→) y recibidos (←) para las evidencias. */
   readonly trace: string[] = [];
   autoplay = false;
+  /** F3: sesión del proveedor falso y token de juego. */
+  token = "";
+  cookie = "";
+  userId = "";
+  readonly preps: PrepState[] = [];
+  /** Secuencia de fases distintas recibidas (TC-152). */
+  readonly phases: PrepPhase[] = [];
+  readonly chats: ChatMessage[] = [];
   /** Se consulta antes de jugar; si devuelve true, el jugador no juega en ese momento. */
   hook: ((p: FakePlayer) => boolean) | null = null;
   private waiters: { pred: () => boolean; resolve: () => void }[] = [];
@@ -64,14 +80,48 @@ export class FakePlayer {
     return this.baseIndex + this.tail.length;
   }
 
+  /** Inicio de sesión con el proveedor falso (DEC-017: solo en tests). */
+  async login(): Promise<this> {
+    const s = await fakeLogin(this.url, this.name, this.trace);
+    this.token = s.token;
+    this.cookie = s.cookie;
+    this.userId = s.userId;
+    return this;
+  }
+
+  get prep(): PrepState | undefined {
+    return this.preps.at(-1);
+  }
+
+  /** Crea una sala `match` (pública por defecto) con su token. */
   async create(options: Record<string, unknown> = {}) {
-    this.room = await new Client(this.url).create("match", { playerName: this.name, ...options });
+    this.room = await new Client(this.url).create("match", {
+      token: this.token,
+      visibility: "publica",
+      ...options,
+    });
     this.bind();
   }
 
   async joinById(roomId: string, options: Record<string, unknown> = {}) {
-    this.room = await new Client(this.url).joinById(roomId, { playerName: this.name, ...options });
+    this.room = await new Client(this.url).joinById(roomId, { token: this.token, ...options });
     this.bind();
+  }
+
+  // ── Preparación (REQ-032) ──────────────────────────────────────────────
+  accept = () => this.send("accept", {});
+  decline = () => this.send("decline", {});
+  cancel = () => this.send("cancel", {});
+  submitArmy = (army: Army) => this.send("submitArmy", { army });
+  chooseMap = (mapId: string) => this.send("chooseMap", { mapId });
+  submitDeployment = (positions: readonly (readonly [number, number])[]) =>
+    this.send("submitDeployment", { positions });
+  autoDeploy = () => this.send("autoDeploy", {});
+  ready = () => this.send("ready", {});
+  chat = (text: string) => this.send("chat", { text });
+
+  waitPhase(phase: PrepPhase, timeoutMs = 10_000): Promise<void> {
+    return this.waitFor(() => this.prep?.phase === phase, `fase ${phase}`, timeoutMs);
   }
 
   private bind() {
@@ -84,12 +134,27 @@ export class FakePlayer {
     }
     r.onDrop((code) => this.log(`· onDrop ${code}`));
     r.onReconnect(() => this.log("· reconexión automática del SDK"));
-    r.onLeave((code) => this.log(`· onLeave ${code}`));
+    r.onLeave((code) => {
+      this.log(`· onLeave ${code}`);
+      this.notify();
+    });
     r.onError((code, msg) => this.log(`· error ${code} ${msg ?? ""}`));
   }
 
-  private onServer(m: ServerMessage) {
+  private onServer(
+    m:
+      ServerMessage | { type: "prep"; payload: PrepState } | { type: "chat"; payload: ChatMessage },
+  ) {
     switch (m.type) {
+      case "prep":
+        this.preps.push(m.payload);
+        this.matchId = m.payload.code;
+        this.side = m.payload.me.side;
+        if (this.phases.at(-1) !== m.payload.phase) this.phases.push(m.payload.phase);
+        break;
+      case "chat":
+        this.chats.push(m.payload);
+        break;
       case "welcome":
         this.welcomes.push(m.payload);
         this.side = m.payload.side;
