@@ -456,3 +456,35 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Tasa de tick
 - **Definición:** número de veces por segundo que un servidor por ticks (Nakama) procesa los mensajes de una partida; acota la latencia de cada intención a 1/tasa segundos. Colyseus, en cambio, procesa cada mensaje al llegar.
 - **Sinónimos detectados:** tickRate, ticks.
+
+## Sala autoritativa (F2, T2.2)
+
+### Evento de sala
+- **Definición:** hecho decidido por la sala y no por el núcleo de reglas que se añade al registro de eventos de partida con su índice, como un evento de dominio más; hoy solo `MatchAbandoned` (derrota por abandono). El reductor `applyMatchEvent` de `packages/protocol` lo aplica junto a los eventos de dominio.
+- **Sinónimos detectados:** room event.
+- **No confundir con:** evento de dominio (lo produce `rules-core`).
+
+### Derrota por abandono
+- **Definición:** fin de partida que aplica la sala cuando expira la ventana de reconexión de un jugador o este sale voluntariamente con la partida en juego: gana el rival con motivo `abandono` ([[HU-023]]).
+- **Sinónimos detectados:** abandono, PartidaTerminada con motivo abandono.
+
+### Instantánea
+- **Definición:** copia del estado de la partida tras N eventos que guarda la sala para que quien vuelve no tenga que reaplicar todo el registro; en la resincronización se envía la más reciente posterior al índice del cliente y después los eventos que faltan. No sustituye al registro.
+- **Sinónimos detectados:** snapshot.
+
+### Asiento
+- **Definición:** puesto de un jugador en la sala (bando A o B) con su nombre, su último `seq` aceptado y su estado de conexión; se conserva durante la ventana de reconexión.
+- **Sinónimos detectados:** seat.
+
+### Idempotencia por seq
+- **Definición:** una intención con `seq` menor o igual que el último aceptado de su asiento no se reaplica: la sala responde `accepted {duplicate: true, lastSeq}` sin tocar el estado.
+- **Sinónimos detectados:** duplicado, mensaje repetido.
+
+### Presencia
+- **Definición:** aviso `presence {side, connected, playerName}` que la sala envía al rival cuando un jugador entra, se cae o vuelve ([[HU-023]]: «desconectado» visible para el rival).
+- **Sinónimos detectados:** estado de conexión, conectado/desconectado.
+
+### Registro de partida (volcado)
+- **Definición:** fichero JSON por partida (`<matchId>.json` en `PD_MATCH_LOG_DIR`) con semilla, versión y hash del catálogo, mapa, ejércitos, intenciones aceptadas, eventos y resultado; es lo que reproduce la repetición (errores `CATALOGO_NO_DISPONIBLE` y `REGISTRO_CORRUPTO`). SQLite lo sustituirá en F3.
+- **Sinónimos detectados:** match record, registro en disco.
+- **No confundir con:** registro de eventos de partida (solo la secuencia de eventos; forma parte de este volcado).

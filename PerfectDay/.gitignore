@@ -7,3 +7,5 @@ build/
 node_modules/
 **/dist/
 tests/e2e/.playwright/
+# T2.2: registros de partida del servidor en desarrollo (PD_MATCH_LOG_DIR por defecto)
+apps/server/data/
