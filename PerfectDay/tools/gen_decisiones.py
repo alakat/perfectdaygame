@@ -6,11 +6,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "decisions")
 FECHA = "2026-11-07"
 # fecha de registro distinta de FECHA
-FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-15", "DEC-023": "2026-11-15", "DEC-024": "2026-11-15"}
+FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-15", "DEC-023": "2026-11-15", "DEC-024": "2026-11-15", "DEC-025": "2026-11-16", "DEC-026": "2026-11-16", "DEC-027": "2026-11-16", "DEC-028": "2026-11-16"}
 # decisiones tomadas o confirmadas por Miki el 2026-11-07 sobre las preguntas abiertas
 DECIDIDAS_07 = {"DEC-007", "DEC-014", "DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019"}
 # todas vigentes desde la aprobación de Miki del 2026-11-15
-VIGENTES = {f"DEC-{n:03d}" for n in range(1, 25)}
+# DEC-026 y DEC-027: tomadas por los agentes en F1, pendientes de revisión de Miki
+VIGENTES = {f"DEC-{n:03d}" for n in range(1, 29)} - {"DEC-026", "DEC-027"}
 # (id, slug, nivel, área, título, decisión, razón, especificación, reqs, código, relacionadas, tags)
 D = [
 ("DEC-001","reimplementar-desde-cero","alta","estrategia","Reimplementar desde cero",
@@ -109,6 +110,22 @@ D = [
  "Las HU de la iteración 1 (okf/hu/) y sus casos de test (TC-100..TC-299) se generan desde tools/gen_hu.py y no se editan a mano. Cada REQ de iteración 1 tiene al menos una HU y cada HU al menos un TC de camino feliz y uno de error; los TC quedan en borrador y pendientes de implementación hasta su fase. Hitos: REQ-012 en H1 (T1.6b); REQ-041 se reparte entre H1 (IA en el simulador) y H3 (partida contra IA); crear clases de unidad desde el editor queda en H4. HU-040 agrupa REQ-072..074.",
  "Igual que requisitos y decisiones (DEC-013): un generador garantiza plantillas correctas, cobertura completa y numeración estable, comprobadas por el validador (E10) y TC-008.",
  "okf/hu/INDEX.md", ["REQ-072"], "tools/gen_hu.py, tools/validate_okf.py, tests/run_tests.py", ["DEC-013","DEC-023","DEC-012"], ["documentacion","calidad"]),
+("DEC-025","formato-autoria-catalogo","media","contenido","Formato de autoría del catálogo y mapas",
+ "El catálogo de autoría (packages/content/data/catalog.json) indexa cada registro por su id con prefijo de tipo (ids nuevos en inglés normalizado, clave original en legacyKey), admite presets reutilizables de forma, impacto y daño con {ref, override}, y marca lo migrado con migration. loadCatalog valida esquema, ids, referencias y coherencia sin lanzar nunca y devuelve el catálogo resuelto (contrato types.ts) con un hash sha256 canónico calculado en TypeScript puro. Las misiones viven en el catálogo de autoría pero fuera del resuelto. Mapas Tiled: tileset embebido con propiedad terrain, capa de tiles terrain y capa de objetos deploy con propiedad side; loadTiledMap lanza TiledMapError y tryLoadTiledMap devuelve un resultado.",
+ "Separar autoría (con referencias) y catálogo resuelto (lo que consume rules-core) permite un editor de unidades cómodo sin complicar el núcleo. El hash en TS puro funciona también en el navegador. Tomada por el carril A en F1.",
+ "okf/plan/ESP-004", ["REQ-020","REQ-021","REQ-023","REQ-025","REQ-051"], "packages/content/src/{schema,catalog,hash,tiled}.ts, packages/content/data/", ["DEC-005","DEC-010","DEC-022"], ["contenido"]),
+("DEC-026","contenido-migrado-valores-nuevos","media","contenido","Valores nuevos introducidos al migrar el contenido",
+ "Tablas de progresión nuevas: asesino INI 0.20, ATQ 0.15, resto 0.1083; sanador AM 0.25, RES 0.15, resto 0.10; mago con terciarios a 0.10 para sumar 1. Zonas de despliegue del mapa 10×10 original: bando A columnas 0-2 y bando B columnas 7-9 (el original no tenía zonas). «¡A por ellos!»: p_n = p0·decay^(n−1) con p0 = decay = 0.45 (equivale al original 0.5·p_{n−1}·0.9 con p_0 = 1: 0.45, 0.2025, 0.091).",
+ "DEC-018 pide tablas propias que sumen 1, pero no fija los valores; las zonas son necesarias para el despliegue. Valores elegidos por los agentes de F1: PENDIENTE de revisión de Miki (pueden ajustarse tras el balance por simulación).",
+ "okf/juego/ANA-006, ANA-002", ["REQ-014","REQ-012","REQ-034"], "packages/content/scripts/migrate/migrate.ts, packages/content/data/catalog.json", ["DEC-018","DEC-007"], ["contenido","balance"]),
+("DEC-027","reglas-resolucion-nucleo","media","reglas","Reglas de resolución fijadas en el núcleo",
+ "Desempate de la pila por (UT, prioridad, secuencia); el fin de estado tiene prioridad tras su tick; el despliegue intercala bandos. Reaplicar un estado a la misma víctima sustituye la instancia (refresca, no acumula). Cerrar sin actuar cuesta como esperar; atacar o lanzar hechizo cierra la activación; un movimiento normal por activación. Ataque preparado: golpe en inicio + tiempo de activación + preparación, coste combate + preparación sin iniciativa sobre la preparación, objetivo unidad enemiga, se purga si muere el atacante. «¡A por ellos!»: cada éxito da un paso gratuito adyacente; el fallo cuesta el tiempo ya acumulado + coste(22, INI); máximo de intentos por activación. Apoyos solo en combate y hechizos; estados siempre. Las áreas golpean a cualquier unidad salvo al atacante (fuego amigo). Redondeo al entero más cercano, mitades hacia arriba; PV máx = VIT × escala al desplegar. PM insuficientes rechaza la intención (HU-010) en vez de aplicar el fallo (original). Los hechizos se resuelven al instante.",
+ "Huecos o ambigüedades del análisis que el núcleo necesitaba cerrar para ser determinista. Tomadas por el carril B en F1: PENDIENTE de revisión de Miki, sobre todo el fuego amigo en áreas, apoyos solo en combate y PM insuficientes.",
+ "okf/juego/ANA-002, ANA-004, ANA-005", ["REQ-001","REQ-002","REQ-004","REQ-007","REQ-008","REQ-009","REQ-010","REQ-012"], "packages/rules-core/src/", ["DEC-006","DEC-009","DEC-018","DEC-015"], ["reglas"]),
+("DEC-028","ia-heuristica-simulador","media","arquitectura","IA heurística en paquete propio y simulador",
+ "La IA vive en packages/ai (la reutilizarán el simulador y el bot del servidor en F3). Genera intenciones candidatas, descarta las que decide() rechaza y las puntúa con evaluadores sumables (atacar al enemigo con menos PV, curar al aliado más herido, dañar con hechizos, acercarse por el camino real con Dijkstra según el coste de terreno, tratando como infranqueable una casilla cuyo coste supera el MOV). simulate() corta como ATASCADA una partida que supera el límite de eventos y devuelve semilla, motivo y hash del registro. apps/sim es la CLI.",
+ "La IA no puede hacer trampas porque solo propone intenciones que valida el núcleo (DEC-003). El acercamiento en línea recta del original dejaba partidas bloqueadas por rocas de coste 3 frente a unidades de MOV 2 (6 de 100 en la primera prueba); con Dijkstra, 100/100 terminan. Los evaluadores permiten ampliar la IA (utility/MCTS en iteración 2) sin tocar el protocolo.",
+ "okf/plan/ESP-003 (T1.7)", ["REQ-040","REQ-041","REQ-013"], "packages/ai/src/index.ts, packages/ai/src/simulate.ts, apps/sim/src/main.ts", ["DEC-003","DEC-009"], ["arquitectura","ia"]),
 ]
 
 def render(d):
@@ -156,7 +173,7 @@ def main():
            "tags: [indice, decisiones]", "relations:", "  related: [OKF-INDEX]", "---", "",
            "# Registro de decisiones de PerfectDay", "",
            "Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).",
-           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0.", ""]
+           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025 y DEC-028 en F1. **DEC-026 y DEC-027 están propuestas: pendientes de revisión de Miki.**", ""]
     for a in ["estrategia", "tecnologia", "arquitectura", "multijugador", "reglas", "contenido", "mapas", "documentacion"]:
         if a not in areas: continue
         idx.append(f"## {names[a]}")

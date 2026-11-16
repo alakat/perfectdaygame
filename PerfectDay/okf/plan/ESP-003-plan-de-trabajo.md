@@ -94,6 +94,16 @@ Estimación total: **~52,5 jornadas ideales** (±30 %), incluido el carril de ar
 | T0.3 | hecha | 40 HU en `okf/hu/` y 83 TC (TC-100..182) generados por `tools/gen_hu.py` ([[DEC-024]]) |
 | T0.4 | hecha | `compose.yaml` + `deploy/` con healthchecks; TC-022 PASS (servidor y cliente healthy, /api/health vía nginx) |
 
+### Estado de F1 (2026-11-16): hito H1 alcanzado
+
+| Tarea | Estado | Resultado |
+|---|---|---|
+| T1.1-T1.3 (carril A) | hechas | Esquema de autoría Zod y `loadCatalog`, migración del contenido original a `catalog.json` con informe de diferencias, mapa 10×10 en Tiled y cargador ([[DEC-025]], [[DEC-026]]) |
+| T1.4-T1.6b (carril B) | hechas | `rules-core` puro: RNG sfc32, pila de activación, movimiento, combate, contraataque, ataques preparados, apoyos, estados, hechizos, rangos, «¡A por ellos!», repetición ([[DEC-027]]) |
+| T1.7 | hecha | `packages/ai` (IA heurística con evaluadores) + `apps/sim`: 100 partidas IA contra IA con el catálogo migrado, todas terminadas, deterministas (48/52 victorias en espejo) ([[DEC-028]]) |
+
+Pendiente de Miki: revisar [[DEC-026]] (valores nuevos de contenido) y [[DEC-027]] (reglas de resolución). Casos cubiertos solo en el núcleo o en parte (completan en F2/F3): TC-103, TC-105, TC-122 (parte servidor), TC-125, TC-137, TC-138, TC-139 (resto de mapas).
+
 ## 3. Forma de trabajo (con agentes)
 
 - **Flujo**: cada fase arranca con su plan detallado (skill `superpowers:writing-plans`) y se ejecuta con TDD (`superpowers:test-driven-development`); opcionalmente con el flujo SDD de Spec Forge (`/sf:*`) si se quieren gates con scoring.

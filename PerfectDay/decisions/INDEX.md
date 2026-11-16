@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0.
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025 y DEC-028 en F1. **DEC-026 y DEC-027 están propuestas: pendientes de revisión de Miki.**
 
 ## Estrategia y alcance
 
@@ -29,6 +29,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 ## Arquitectura
 
 - [DEC-009 — Núcleo de reglas puro y eventos de dominio](DEC-009-nucleo-reglas-eventos.md) · nivel alta · vigente
+- [DEC-028 — IA heurística en paquete propio y simulador](DEC-028-ia-heuristica-simulador.md) · nivel media · vigente
 
 ## Multijugador
 
@@ -44,11 +45,14 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-014 — Sin línea de visión ni bloqueo por terreno](DEC-014-sin-linea-de-vision.md) · nivel media · vigente
 - [DEC-015 — Coste de movimiento fijo](DEC-015-coste-movimiento-fijo.md) · nivel media · vigente
 - [DEC-018 — Corrección de BUG-012, BUG-019 y BUG-021](DEC-018-bugs-dudosos-corregidos.md) · nivel media · vigente
+- [DEC-027 — Reglas de resolución fijadas en el núcleo](DEC-027-reglas-resolucion-nucleo.md) · nivel media · propuesta
 
 ## Contenido y unidades
 
 - [DEC-005 — Contenido 100 % data-driven con primitivas parametrizables](DEC-005-contenido-data-driven.md) · nivel alta · vigente
 - [DEC-016 — Unidades de jugador compartidas libremente](DEC-016-unidades-compartidas.md) · nivel alta · vigente
+- [DEC-025 — Formato de autoría del catálogo y mapas](DEC-025-formato-autoria-catalogo.md) · nivel media · vigente
+- [DEC-026 — Valores nuevos introducidos al migrar el contenido](DEC-026-contenido-migrado-valores-nuevos.md) · nivel media · propuesta
 
 ## Mapas
 
@@ -115,4 +119,15 @@ graph LR
   DEC024[DEC-024] --- DEC013[DEC-013]
   DEC024[DEC-024] --- DEC023[DEC-023]
   DEC024[DEC-024] --- DEC012[DEC-012]
+  DEC025[DEC-025] --- DEC005[DEC-005]
+  DEC025[DEC-025] --- DEC010[DEC-010]
+  DEC025[DEC-025] --- DEC022[DEC-022]
+  DEC026[DEC-026] --- DEC018[DEC-018]
+  DEC026[DEC-026] --- DEC007[DEC-007]
+  DEC027[DEC-027] --- DEC006[DEC-006]
+  DEC027[DEC-027] --- DEC009[DEC-009]
+  DEC027[DEC-027] --- DEC018[DEC-018]
+  DEC027[DEC-027] --- DEC015[DEC-015]
+  DEC028[DEC-028] --- DEC003[DEC-003]
+  DEC028[DEC-028] --- DEC009[DEC-009]
 ```

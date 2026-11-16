@@ -23,9 +23,17 @@ Bitácora de lo que se hace sobre PerfectDay (de la más reciente a la más anti
 | ACC-NEXT-04 | Decidir dónde vive el repositorio nuevo (repo propio frente a carpeta en `GIT/`) y regularizar el estado git de los módulos Java movidos | hecho (2026-11-15, [[DEC-021]]) | — |
 | ACC-NEXT-05 | F0 Sprint Zero: monorepo, CI, evidencias, HU de la iteración 1 | hecha (2026-11-15) | — |
 | ACC-NEXT-06 | Revisar las HU ([[HU-INDEX]]); Docker Compose ya probado (TC-022 PASS) | pendiente | — |
-| ACC-NEXT-07 | F1: contenido (carril A) y núcleo de reglas (carril B) en paralelo, hacia H1 | pendiente | decisión de Miki de abrirla |
+| ACC-NEXT-07 | F1: contenido (carril A) y núcleo de reglas (carril B) en paralelo, hacia H1 | hecha (2026-11-16, H1) | — |
+| ACC-NEXT-08 | Revisar las decisiones propuestas [[DEC-026]] y [[DEC-027]] | pendiente | — |
+| ACC-NEXT-09 | F2 vertical slice (spike Colyseus/Nakama, sala, protocolo, tablero) hacia H2 | pendiente | decisión de Miki de abrirla |
 
 ## Historial
+
+### 2026-11-16 — F1: hito H1 (simulación determinista)
+
+- **Qué:** contrato de tipos del catálogo resuelto; carril A (contenido: esquema, migración, mapas Tiled) y carril B (núcleo de reglas) con subagentes en worktrees paralelos, integrados en la rama; T1.7 IA heurística (`packages/ai`) y simulador (`apps/sim`). Corrección al integrar: parámetros de «¡A por ellos!» p0 = decay = 0.45. Decisiones [[DEC-025]]..[[DEC-028]]; [[DEC-026]] y [[DEC-027]] quedan propuestas para revisión de Miki.
+- **Hallazgo:** con acercamiento en línea recta, 6/100 partidas se bloqueaban (roca de coste 3 frente a MOV 2); con Dijkstra, 100/100 terminan.
+- **Validación:** `pnpm run check` en verde (109 unitarios, 3 E2E); `python3 tests/run_tests.py` 50/50 PASS con evidencias en `tests/evidence/2026-11-16/`; `apps/sim` 100 partidas, 0 atascadas.
 
 ### 2026-11-15 — F0 Sprint Zero
 

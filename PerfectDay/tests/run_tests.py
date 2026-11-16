@@ -282,9 +282,38 @@ CASES = [
 ]
 
 
-def pending_cases():
+def unit_tc_results():
+    """Casos de las HU implementados como tests Vitest cuyo título empieza por su TC (DEC-023).
+    Requiere que TC-023 (pnpm test) se haya ejecutado antes en esta corrida."""
+    path = os.path.join(RES, "unit.json")
+    if not os.path.exists(path):
+        return []
+    fixed = {tc for tc, _ in CASES}
+    by_tc = {}
+    for f in json.load(open(path))["testResults"]:
+        for a in f["assertionResults"]:
+            m = re.match(r"(TC-\d{3})\b", a["title"])
+            if m and m.group(1) not in fixed:
+                by_tc.setdefault(m.group(1), []).append((os.path.relpath(f["name"], ROOT), a))
+    out = []
+    for tc, items in sorted(by_tc.items()):
+        if not glob.glob(os.path.join(TESTS, "cases", tc + "-*.md")):
+            out.append((tc, False, f"test Vitest con {tc} sin definición en tests/cases"))
+            continue
+        d = os.path.join(EVID, tc); os.makedirs(d, exist_ok=True)
+        lines = [f"[{a['status']}] {a['title']}  ({file})" + ("\n    " + "\n    ".join(a.get("failureMessages") or []) if a["status"] != "passed" else "")
+                 for file, a in items]
+        log = "\n".join(lines)
+        open(os.path.join(d, "vitest.log"), "w").write(log)
+        ok = all(a["status"] == "passed" for _, a in items)
+        console_evidence(d, f"{tc} (Vitest)", ["pnpm", "test", "-t", tc], log, 0 if ok else 1)
+        out.append((tc, ok, f"{sum(a['status'] == 'passed' for _, a in items)}/{len(items)} tests Vitest en verde"))
+    return out
+
+
+def pending_cases(executed=()):
     """Casos definidos en tests/cases que aún no son ejecutables (no están en CASES)."""
-    done = {tc for tc, _ in CASES}
+    done = {tc for tc, _ in CASES} | set(executed)
     out = []
     for f in sorted(glob.glob(os.path.join(TESTS, "cases", "TC-*.md"))):
         m = fm(f)
@@ -381,7 +410,10 @@ def main():
             ok, detail = False, f"excepción: {e!r}"
         results.append((tc, ok, detail))
         print(f"{tc}: {'NO EJECUTADO' if ok is None else 'PASS' if ok else 'FAIL'} — {detail}")
-    pending = pending_cases()
+    for tc, ok, detail in unit_tc_results():
+        results.append((tc, ok, detail))
+        print(f"{tc}: {'PASS' if ok else 'FAIL'} — {detail}")
+    pending = pending_cases({tc for tc, _, _ in results})
     report(results, pending)
     passed = sum(1 for _, ok, _ in results if ok)
     failed = sum(1 for _, ok, _ in results if ok is False)

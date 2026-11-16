@@ -78,6 +78,9 @@ importers:
 
   apps/sim:
     dependencies:
+      '@perfectday/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@perfectday/content':
         specifier: workspace:*
         version: link:../../packages/content
@@ -88,6 +91,15 @@ importers:
       tsx:
         specifier: 4.23.15
         version: 4.23.15
+
+  packages/ai:
+    dependencies:
+      '@perfectday/content':
+        specifier: workspace:*
+        version: link:../content
+      '@perfectday/rules-core':
+        specifier: workspace:*
+        version: link:../rules-core
 
   packages/content:
     dependencies:

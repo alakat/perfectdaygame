@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@perfectday/rules-core": "workspace:*",
-    "@perfectday/content": "workspace:*"
+    "@perfectday/content": "workspace:*",
+    "@perfectday/ai": "workspace:*"
   },
   "devDependencies": {
     "tsx": "4.23.15"
