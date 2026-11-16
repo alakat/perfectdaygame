@@ -6,11 +6,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "decisions")
 FECHA = "2026-11-07"
 # fecha de registro distinta de FECHA
-FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-15", "DEC-023": "2026-11-15", "DEC-024": "2026-11-15", "DEC-025": "2026-11-16", "DEC-026": "2026-11-16", "DEC-027": "2026-11-16", "DEC-028": "2026-11-16"}
+FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-15", "DEC-023": "2026-11-15", "DEC-024": "2026-11-15", "DEC-025": "2026-11-16", "DEC-026": "2026-11-16", "DEC-027": "2026-11-16", "DEC-028": "2026-11-16", "DEC-029": "2026-11-16"}
 # decisiones tomadas o confirmadas por Miki el 2026-11-07 sobre las preguntas abiertas
 DECIDIDAS_07 = {"DEC-007", "DEC-014", "DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019"}
 # todas vigentes desde la aprobación de Miki del 2026-11-15
-VIGENTES = {f"DEC-{n:03d}" for n in range(1, 29)}
+VIGENTES = {f"DEC-{n:03d}" for n in range(1, 30)}
 # (id, slug, nivel, área, título, decisión, razón, especificación, reqs, código, relacionadas, tags)
 D = [
 ("DEC-001","reimplementar-desde-cero","alta","estrategia","Reimplementar desde cero",
@@ -125,6 +125,10 @@ D = [
  "La IA vive en packages/ai (la reutilizarán el simulador y el bot del servidor en F3). Genera intenciones candidatas, descarta las que decide() rechaza y las puntúa con evaluadores sumables (atacar al enemigo con menos PV, curar al aliado más herido, dañar con hechizos, acercarse por el camino real con Dijkstra según el coste de terreno, tratando como infranqueable una casilla cuyo coste supera el MOV). simulate() corta como ATASCADA una partida que supera el límite de eventos y devuelve semilla, motivo y hash del registro. apps/sim es la CLI.",
  "La IA no puede hacer trampas porque solo propone intenciones que valida el núcleo (DEC-003). El acercamiento en línea recta del original dejaba partidas bloqueadas por rocas de coste 3 frente a unidades de MOV 2 (6 de 100 en la primera prueba); con Dijkstra, 100/100 terminan. Los evaluadores permiten ampliar la IA (utility/MCTS en iteración 2) sin tocar el protocolo.",
  "okf/plan/ESP-003 (T1.7)", ["REQ-040","REQ-041","REQ-013"], "packages/ai/src/index.ts, packages/ai/src/simulate.ts, apps/sim/src/main.ts", ["DEC-003","DEC-009"], ["arquitectura","ia"]),
+("DEC-029","colyseus-confirmado","alta","tecnologia","Colyseus confirmado como servidor de partidas",
+ "Tras el spike T2.0 se confirma Colyseus (DEC-002) con versiones exactas @colyseus/core 0.18.28, @colyseus/ws-transport 0.18.5, @colyseus/schema 5.0.48 y @colyseus/sdk 0.18.10 (no el metapaquete colyseus ni colyseus.js). Condiciones: los eventos de dominio viajan por mensajes y el Schema, si se usa, es solo una proyección mínima (DEC-009); validación manual con safeParse de packages/protocol y respuesta rejected (nunca la validación nativa, que desconecta con 4002); resincronización propia por índice de evento, que reenvía también el fin de partida a quien vuelve; la lógica de la partida va separada de la clase Room para testearla sin red; las actualizaciones de Colyseus solo con los E2E de reconexión en verde.",
+ "Spike con prototipos reales de ambos (ESP-005): Colyseus 35/40 frente a Nakama 30/40. Los dos ejecutan rules-core y reconectan; Colyseus gana en latencia (0,2-1,5 ms por intención frente a hasta 200 ms por tick), despliegue (1 proceso de ~120 MB frente a Nakama + PostgreSQL) y velocidad de E2E; Nakama gana en cuentas, chat y matchmaker de serie, que se cubrirán con @colyseus/auth y salas propias (T3). La premisa de ESP-001 de que el runtime de Nakama impedía compartir el núcleo resultó falsa. Riesgo: API de Colyseus muy cambiante (28 versiones de 0.18 en 6 meses).",
+ "okf/plan/ESP-005", ["REQ-030","REQ-035","REQ-036"], "(F2 T2.2) apps/server, spikes/colyseus/", ["DEC-002","DEC-003","DEC-004","DEC-009"], ["tecnologia","multijugador"]),
 ]
 
 def render(d):
@@ -172,7 +176,7 @@ def main():
            "tags: [indice, decisiones]", "relations:", "  related: [OKF-INDEX]", "---", "",
            "# Registro de decisiones de PerfectDay", "",
            "Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).",
-           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16).", ""]
+           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2.", ""]
     for a in ["estrategia", "tecnologia", "arquitectura", "multijugador", "reglas", "contenido", "mapas", "documentacion"]:
         if a not in areas: continue
         idx.append(f"## {names[a]}")

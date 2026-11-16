@@ -39,7 +39,7 @@ Puntuación 1-10 (10 = mejor; en coste, 10 = más barato de operar). Puntuación
 | **Media** | **9,0** | **7,9** | **7,9** | **6,3** |
 
 - **B (Godot)**: la mejor curva (Miki tiene otro juego Godot con miles de tests) y la mejor opción si el juego crece en arte y animación. Pero el editor de unidades y los menús se construyen peor que en web, el backend de cuentas y persistencia es una segunda plataforma, y el E2E multijugador con capturas es más laborioso.
-- **C (Nakama)**: trae cuentas, chat, matchmaking y partidas autoritativas. Su runtime TypeScript es una VM ES5 sin módulos de Node, lo que dificulta compartir el núcleo de reglas y sus herramientas de validación (Zod).
+- **C (Nakama)**: trae cuentas, chat, matchmaking y partidas autoritativas. Su runtime TypeScript (goja) no tiene módulos de Node. **Corrección tras el spike ([[ESP-005]]):** sí ejecuta rules-core empaquetado a ES2020, incluso con Zod; lo que pesa en su contra es el coste de operación (PostgreSQL obligatorio, ticks, funciones globales de enlace).
 - **D (Unity)**: no aporta ventaja proporcional a su peso.
 
 ## 3. Recomendación: opción A

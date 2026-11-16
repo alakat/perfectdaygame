@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16).
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2.
 
 ## Estrategia y alcance
 
@@ -25,6 +25,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 
 - [DEC-002 — Pila TypeScript: Colyseus + Phaser 4 + React](DEC-002-pila-tecnologica-typescript.md) · nivel alta · vigente
 - [DEC-022 — Versiones y herramientas del monorepo (F0)](DEC-022-herramientas-f0.md) · nivel media · vigente
+- [DEC-029 — Colyseus confirmado como servidor de partidas](DEC-029-colyseus-confirmado.md) · nivel alta · vigente
 
 ## Arquitectura
 
@@ -130,4 +131,8 @@ graph LR
   DEC027[DEC-027] --- DEC015[DEC-015]
   DEC028[DEC-028] --- DEC003[DEC-003]
   DEC028[DEC-028] --- DEC009[DEC-009]
+  DEC029[DEC-029] --- DEC002[DEC-002]
+  DEC029[DEC-029] --- DEC003[DEC-003]
+  DEC029[DEC-029] --- DEC004[DEC-004]
+  DEC029[DEC-029] --- DEC009[DEC-009]
 ```
