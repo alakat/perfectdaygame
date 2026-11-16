@@ -1,10 +1,11 @@
+// Comprobación de salud del servidor (TC-020/TC-021): se mantiene en la cabecera de la aplicación.
 import { useEffect, useState } from "react";
 import { HealthSchema, type Health } from "@perfectday/protocol";
 
 type Estado =
   { kind: "cargando" } | { kind: "ok"; health: Health } | { kind: "error"; motivo: string };
 
-export function App() {
+export function ServerHealth() {
   const [estado, setEstado] = useState<Estado>({ kind: "cargando" });
 
   useEffect(() => {
@@ -20,23 +21,24 @@ export function App() {
       );
   }, []);
 
+  if (estado.kind === "cargando") {
+    return (
+      <p className="salud" data-testid="estado-servidor">
+        Conectando con el servidor…
+      </p>
+    );
+  }
+  if (estado.kind === "ok") {
+    return (
+      <p className="salud" data-testid="estado-servidor" data-estado="ok">
+        Servidor disponible · protocolo v{estado.health.protocol} · rules-core{" "}
+        {estado.health.rulesCore}
+      </p>
+    );
+  }
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: 24 }}>
-      <h1>PerfectDay</h1>
-      {estado.kind === "cargando" && (
-        <p data-testid="estado-servidor">Conectando con el servidor…</p>
-      )}
-      {estado.kind === "ok" && (
-        <p data-testid="estado-servidor" data-estado="ok">
-          Servidor disponible · protocolo v{estado.health.protocol} · rules-core{" "}
-          {estado.health.rulesCore}
-        </p>
-      )}
-      {estado.kind === "error" && (
-        <p data-testid="estado-servidor" data-estado="error" role="alert">
-          Servidor no disponible ({estado.motivo})
-        </p>
-      )}
-    </main>
+    <p className="salud" data-testid="estado-servidor" data-estado="error" role="alert">
+      Servidor no disponible ({estado.motivo})
+    </p>
   );
 }
