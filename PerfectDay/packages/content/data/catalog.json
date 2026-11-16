@@ -900,8 +900,8 @@
       "chargeFail": 22
     },
     "charge": {
-      "p0": 0.5,
-      "decay": 0.9,
+      "p0": 0.45,
+      "decay": 0.45,
       "maxTries": 3
     },
     "damageScale": 100

@@ -111,7 +111,7 @@ describe("HU-015 migrar el contenido original", () => {
     // DEC-018 y reglas.
     expect(c.rules).toEqual({
       costs: { move: 10, combat: 12, wait: 5, cast: 8, chargeFail: 22 },
-      charge: { p0: 0.5, decay: 0.9, maxTries: 3 },
+      charge: { p0: 0.45, decay: 0.45, maxTries: 3 },
       damageScale: 100,
     });
 

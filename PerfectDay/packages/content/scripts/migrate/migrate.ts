@@ -240,7 +240,8 @@ const RANKS = [
 /** Constantes de LongUnitTimeFactory y de «¡A por ellos!» (ANA-002), escala ×100 (DEC-018). */
 const RULES = {
   costs: { move: 10, combat: 12, wait: 5, cast: 8, chargeFail: 22 },
-  charge: { p0: 0.5, decay: 0.9, maxTries: 3 },
+  // p_n = p0·decay^(n−1): equivale al original p_n = 0.5·p_{n−1}·0.9 con p_0 = 1 (ANA-002) → 0.45, 0.2025, 0.091
+  charge: { p0: 0.45, decay: 0.45, maxTries: 3 },
   damageScale: 100,
 };
 

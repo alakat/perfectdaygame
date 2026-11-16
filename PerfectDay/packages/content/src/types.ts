@@ -163,6 +163,7 @@ export interface RulesConfig {
     readonly cast: number; // 8
     readonly chargeFail: number; // 22
   };
+  /** Probabilidad del intento n de «¡A por ellos!»: p0·decay^(n−1). */
   readonly charge: { readonly p0: number; readonly decay: number; readonly maxTries: number };
   /** Escala entera de daño y VIT (DEC-018): 100 → VIT 2 = 200 PV. */
   readonly damageScale: number;
