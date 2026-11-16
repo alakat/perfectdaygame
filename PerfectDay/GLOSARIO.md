@@ -522,3 +522,25 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** fichero JSON por partida (`<matchId>.json` en `PD_MATCH_LOG_DIR`) con semilla, versión y hash del catálogo, mapa, ejércitos, intenciones aceptadas, eventos y resultado; es lo que reproduce la repetición (errores `CATALOGO_NO_DISPONIBLE` y `REGISTRO_CORRUPTO`). SQLite lo sustituirá en F3.
 - **Sinónimos detectados:** match record, registro en disco.
 - **No confundir con:** registro de eventos de partida (solo la secuencia de eventos; forma parte de este volcado).
+
+## Cliente (F3, T3.4)
+
+### Conexión de lobby
+- **Definición:** interfaz de transporte del cliente para el lobby (`LobbyConnection`): estado del lobby (salas públicas y jugadores conectados), chat del lobby, crear partida y unirse por código. La implementan la conexión Colyseus (sala `lobby`) y el servidor falso.
+- **Sinónimos detectados:** LobbyConnection.
+- **No confundir con:** lobby (la pantalla y el concepto de juego).
+
+### Conexión de preparación
+- **Definición:** interfaz de transporte del cliente para una sala de partida antes y durante el juego (`PrepConnection`): estado de preparación (`PrepState`), chat de partida, rechazos y envío de los mensajes de preparación en sobres con `seq` creciente; al llegar a EN_PARTIDA entrega la conexión de partida sobre la misma sala.
+- **Sinónimos detectados:** PrepConnection, conexión de sala.
+- **No confundir con:** conexión de partida (solo el juego, F2).
+
+### Servidor falso
+- **Definición:** implementación en memoria de la API de cuentas, el lobby y la preparación (`FakeOnline`, `?falso=1`) con un rival simulado y la partida en una conexión local; sirve para desarrollar y probar la interfaz sin servidor. Imita el contrato, no es la autoridad.
+- **Sinónimos detectados:** FakeOnline, modo falso, backend falso.
+- **No confundir con:** cliente falso (cliente Node contra el servidor real) ni proveedor OAuth falso (identidad de pruebas del servidor real).
+
+### Previsualización de ejército
+- **Definición:** cálculo en el cliente del coste en puntos (coste base × multiplicador del rango, redondeado por unidad) y de los errores de composición contra las reglas de la sala; orienta al jugador, pero quien decide es el servidor (`submitArmy`). Provisional en `armyPreview.ts` hasta compartir el módulo con el servidor.
+- **Sinónimos detectados:** armyPreview, coste previsto.
+- **No confundir con:** validación de ejército en el servidor.

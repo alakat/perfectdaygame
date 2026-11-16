@@ -1,0 +1,120 @@
+/** Ficha de unidad (HU-035): la señalada (clic o hover en la pila) o, si no, la activa. */
+import type { Catalog } from "@perfectday/content";
+import type { MatchState } from "@perfectday/rules-core";
+import { fmtNum, unitSheet } from "../game/unitSheet";
+
+interface Props {
+  readonly state: MatchState;
+  readonly catalog: Catalog;
+  readonly unitId: string | null;
+  /** La unidad mostrada es la señalada por el jugador (no la activa por defecto). */
+  readonly pinned: boolean;
+  readonly onClear: () => void;
+}
+
+export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Props) {
+  if (!unitId) {
+    return (
+      <section className="panel ficha" data-testid="ficha">
+        <h2>Ficha de unidad</h2>
+        <p>Haz clic en una unidad del tablero para ver su ficha.</p>
+      </section>
+    );
+  }
+  const s = unitSheet(state, catalog, unitId);
+  const header = (
+    <h2>
+      Ficha de unidad
+      {pinned && (
+        <button type="button" className="mini" onClick={onClear} data-testid="ficha-cerrar">
+          ver la activa
+        </button>
+      )}
+    </h2>
+  );
+  if (s.kind !== "viva") {
+    return (
+      <section
+        className="panel ficha"
+        data-testid="ficha"
+        data-unidad={unitId}
+        data-estado="muerta"
+      >
+        {header}
+        <p className="ficha-muerta" data-testid="ficha-muerta">
+          {s.kind === "muerta" ? `${s.name} ${s.id}` : unitId} ha muerto: sin datos en juego.
+        </p>
+      </section>
+    );
+  }
+  return (
+    <section className="panel ficha" data-testid="ficha" data-unidad={s.id} data-estado="viva">
+      {header}
+      <p className={`ficha-nombre bando-${s.side}`}>
+        <strong>
+          {s.name} {s.id}
+        </strong>{" "}
+        · bando {s.side} · rango {s.rank} · ({s.pos[0]},{s.pos[1]})
+      </p>
+      <p>
+        <span data-testid="ficha-pv">
+          PV {s.pv}/{s.maxPv}
+        </span>{" "}
+        · <span data-testid="ficha-dano">daño {s.damage}</span> · PM {s.pm}
+      </p>
+      <table className="ficha-atributos" data-testid="ficha-atributos">
+        <thead>
+          <tr>
+            <th>Atrib.</th>
+            <th>Base</th>
+            <th>Efectivo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {s.attrs.map((a) => (
+            <tr
+              key={a.attr}
+              data-testid={`ficha-${a.attr}`}
+              data-base={a.base}
+              data-efectivo={a.effective}
+              className={a.effective !== a.base ? "modificado" : undefined}
+            >
+              <td>{a.attr}</td>
+              <td>{fmtNum(a.base)}</td>
+              <td>{fmtNum(a.effective)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <h3>Estados</h3>
+      {s.states.length === 0 ? (
+        <p>Ninguno</p>
+      ) : (
+        <ul data-testid="ficha-estados">
+          {s.states.map((st, i) => (
+            <li key={i} data-testid="ficha-estado" data-restante={st.remainingUt}>
+              {st.name}: quedan {st.remainingUt} UT (hasta UT {st.endsAt})
+              {st.effect && ` · ${st.effect}`}
+            </li>
+          ))}
+        </ul>
+      )}
+      {s.supportsReceived.length > 0 && (
+        <>
+          <h3>Apoyos recibidos</h3>
+          <ul data-testid="ficha-apoyos">
+            {s.supportsReceived.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p>
+        <strong>Acciones:</strong> {s.actions.join(", ") || "—"}
+      </p>
+      <p>
+        <strong>Apoyo que da:</strong> {s.support ?? "ninguno"}
+      </p>
+    </section>
+  );
+}

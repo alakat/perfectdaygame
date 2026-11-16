@@ -30,3 +30,36 @@ export function manualScheduler(): Scheduler & { pending: () => number; run: () 
     run: () => tasks.shift()?.(),
   });
 }
+
+/** Reloj virtual: las tareas se ejecutan en orden de tiempo al avanzar (servidor falso con plazos). */
+export function virtualClock(): {
+  scheduler: Scheduler;
+  now: () => number;
+  advance: (ms: number) => void;
+  pending: () => number;
+} {
+  let t = 1_700_000_000_000;
+  let seq = 0;
+  const tasks: { at: number; seq: number; fn: () => void }[] = [];
+  const scheduler: Scheduler = (fn, ms) => {
+    const task = { at: t + ms, seq: seq++, fn };
+    tasks.push(task);
+    return () => {
+      const i = tasks.indexOf(task);
+      if (i >= 0) tasks.splice(i, 1);
+    };
+  };
+  const advance = (ms: number) => {
+    const end = t + ms;
+    for (;;) {
+      tasks.sort((a, b) => a.at - b.at || a.seq - b.seq);
+      const next = tasks[0];
+      if (!next || next.at > end) break;
+      tasks.shift();
+      t = Math.max(t, next.at);
+      next.fn();
+    }
+    t = end;
+  };
+  return { scheduler, now: () => t, advance, pending: () => tasks.length };
+}

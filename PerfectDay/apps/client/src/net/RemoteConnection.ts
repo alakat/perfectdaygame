@@ -16,6 +16,39 @@ import {
 import { emptyState, type DomainEvent, type Intent, type MatchState } from "@perfectday/rules-core";
 import type { ConnectionListener, GameConnection, IntentResult } from "./GameConnection";
 
+/**
+ * Lo que la conexión necesita de una sala Colyseus. Permite reutilizar la sala ya abierta por la
+ * preparación de F3 (attach) y probar sin red.
+ */
+export interface RoomLike {
+  readonly roomId: string;
+  readonly reconnectionToken?: string;
+  send(type: string, payload: unknown): void;
+  onMessage(type: string, cb: (payload: unknown) => void): () => void;
+  onDrop(cb: () => void): void;
+  onReconnect(cb: () => void): void;
+  onLeave(cb: (code?: number) => void): void;
+  leave(consented?: boolean): Promise<unknown>;
+}
+
+/** Adaptador explícito de una sala del SDK de Colyseus a RoomLike. */
+export function roomLike(room: Room): RoomLike {
+  return {
+    get roomId() {
+      return room.roomId;
+    },
+    get reconnectionToken() {
+      return room.reconnectionToken;
+    },
+    send: (type, payload) => room.send(type, payload),
+    onMessage: (type, cb) => room.onMessage(type, cb),
+    onDrop: (cb) => void room.onDrop(cb),
+    onReconnect: (cb) => void room.onReconnect(cb),
+    onLeave: (cb) => void room.onLeave(cb),
+    leave: (consented) => room.leave(consented),
+  };
+}
+
 export interface PresenceInfo {
   readonly side: Side;
   readonly connected: boolean;
@@ -38,7 +71,7 @@ export function savedReconnectionToken(): string | null {
   }
 }
 
-function saveToken(token: string | null) {
+export function saveToken(token: string | null) {
   try {
     if (token) sessionStorage.setItem(TOKEN_KEY, token);
     else sessionStorage.removeItem(TOKEN_KEY);
@@ -73,11 +106,17 @@ export class RemoteConnection implements GameConnection {
   /** Se resuelve con el primer estado (cuando la partida ha empezado). */
   readonly ready: Promise<void>;
 
+  readonly roomId: string;
+
   private constructor(
     readonly catalog: Catalog,
-    readonly roomId: string,
-    private readonly room: Room,
+    private readonly room: RoomLike,
+    /** La sala es de otro (la preparación de F3): close() no la abandona. */
+    private readonly ownsRoom: boolean,
   ) {
+    this.roomId = room.roomId;
+    // La sala usa su id como matchId (DEC-031); así los sobres son válidos antes del welcome.
+    this.matchId = room.roomId;
     this.ready = new Promise((r) => (this.readyResolve = r));
     for (const type of [
       "welcome",
@@ -117,7 +156,15 @@ export class RemoteConnection implements GameConnection {
           ? await client.joinById(how.roomId, { playerName: how.playerName })
           : await client.reconnect(how.token);
     saveToken(room.reconnectionToken);
-    return new RemoteConnection(catalog, room.roomId, room);
+    return new RemoteConnection(catalog, roomLike(room), true);
+  }
+
+  /**
+   * F3: reutiliza la sala `match` ya abierta para la preparación. Debe llamarse nada más entrar en la
+   * sala para no perder welcome/snapshot/events; el estado llega al empezar la partida (EN_PARTIDA).
+   */
+  static attach(catalog: Catalog, room: RoomLike): RemoteConnection {
+    return new RemoteConnection(catalog, room, false);
   }
 
   /** Cambios de presencia o de conexión (para avisos de la UI). */
@@ -150,14 +197,17 @@ export class RemoteConnection implements GameConnection {
   }
 
   close(): void {
-    saveToken(null);
-    void this.room.leave(true);
+    if (this.ownsRoom) {
+      saveToken(null);
+      void this.room.leave(true);
+    }
     for (const p of this.pending.values())
       p.resolve({ ok: false, reason: "CERRADA", message: "conexión cerrada" });
     this.pending.clear();
   }
 
-  private post(type: string, payload: unknown): number {
+  /** Envía un sobre DEC-004 con el siguiente seq (compartido por intenciones y mensajes de F3). */
+  post(type: string, payload: unknown): number {
     const seq = ++this.seq;
     this.room.send(type, { v: PROTOCOL_VERSION, matchId: this.matchId, seq, type, payload });
     return seq;
