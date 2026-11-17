@@ -71,6 +71,15 @@ pnpm e2e     # f3-cliente.spec.ts (TC-148, 150..153, 155, 156, 158, 159) y f3-pa
 
 Los E2E de F3 del carril cliente no necesitan el servidor de F3: usan el **servidor falso** en memoria con `?falso=1` (cuentas con proveedor de pruebas, lobby con salas de Carla y Dani, rival simulado Bruno que acepta, compone, despliega y se declara listo; la partida se juega con la conexión local). Opciones: `retardo=ms` (reacción del rival), `rival=nadie|rechaza`, `plazo=s` (tiempo límite por fase), `enPartida=1` (la cuenta ya está en otra partida), además de `semilla`, `ia`, `anim` y `vista`. Los mismos casos contra el servidor real (dos navegadores con el proveedor OAuth falso) se hacen al integrar el carril S. Si el servidor no expone `/auth/providers` (servidor de F2), la portada ofrece la entrada antigua con nombre (TC-141/TC-146).
 
+## F4: editor de unidades (apps/client, carril C)
+
+```bash
+pnpm test    # TC-320..328: formulario desde el esquema Zod, catálogo en línea con recarga por hash, borradores, rejilla 9×9, calculadora de daño, biblioteca de sprites, ficha y servidor falso
+pnpm e2e -g "F4 editor"   # f4-editor.spec.ts: TC-131, TC-132, TC-329..335 con el servidor falso
+```
+
+El servidor falso (`?falso=1`) implementa la API de unidades en memoria (publicar, versiones, mis unidades, catálogo vigente con autoría), arranca con una unidad publicada por Carla, aplica un filtro de textos de servidor («idiota», «tonto», «basura») y fija la instantánea de catálogo en cada preparación; el rival simulado usa la última unidad publicada. `validacion=esquema` hace que `POST /units/validate` solo compruebe el esquema, para probar el 422 al publicar. Datos: [[DS-006]] y [[DS-320]]. Para probarlo tú: `pnpm dev`, abre `http://localhost:5173/?falso=1`, entra con el proveedor de pruebas y pulsa «Editor de unidades».
+
 ## Probarlo tú (vertical slice, H2)
 
 Opción A, en desarrollo (recarga en caliente):

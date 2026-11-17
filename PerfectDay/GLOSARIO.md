@@ -620,5 +620,27 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Límites de balance
 - **Definición:** topes en datos (`rules.balance`) que acota cualquier unidad publicada: máximo por atributo, suma de atributos, fuerza de arma, número de acciones, tamaño de alcance y área, longitud de nombre y descripción.
 
+### Editor de unidades
+- **Definición:** pantallas del cliente para crear, duplicar, editar y publicar unidades (Mis unidades, Editar unidad, armas/hechizos/apoyo nuevos con rejilla 9×9 y calculadora de daño, ficha). El formulario se genera desde el esquema Zod del paquete de unidad ([[DEC-040]]).
+- **Sinónimos detectados:** editor.
+
+### Borrador de unidad
+- **Definición:** paquete de unidad aún no publicado que edita el editor de unidades; sus armas, hechizos y apoyos nuevos llevan ids locales `draft.<slug>` que el servidor sustituye al publicar.
+- **No confundir con:** paquete de unidad publicado (versión inmutable).
+
+### Proveedor de catálogo
+- **Definición:** pieza del cliente que da el catálogo actual: el embebido en los modos locales y, en línea, el catálogo vigente de `GET /catalog`, que se vuelve a pedir si la preparación anuncia otro `catalogHash` (instantánea de catálogo).
+
+### Biblioteca de sprites procedural
+- **Definición:** sprites e iconos dibujados por código (3 variantes por clase, ids `sprite.<clase>.<n>` e `icon.<clase>.<n>`) que se eligen en el editor de unidades y usa el tablero mientras el pixel art siga aparcado ([[DEC-039]]).
+- **Sinónimos detectados:** biblioteca de arte (provisional), sprites procedurales.
+- **No confundir con:** biblioteca de arte pixel art de [[DEC-019]] (la sustituirá sin cambiar los ids).
+
+### Rejilla 9×9
+- **Definición:** previsualización del editor con la unidad en el centro que muestra el alcance de un arma, hechizo o apoyo y el área sobre el objetivo elegido.
+
+### Calculadora de daño esperado
+- **Definición:** herramienta del editor que calcula el daño medio por golpe (y mínimo, máximo, crítico, roce y golpes para derribar) de un arma o hechizo de daño frente a una unidad de referencia, con las fórmulas de rules-core.
+
 ### Carril
 - **Definición:** línea de trabajo paralela de una fase (p. ej. S servidor, C cliente), ejecutada por un agente en su propio worktree sobre un contrato común y que se integra al cerrar el hito.

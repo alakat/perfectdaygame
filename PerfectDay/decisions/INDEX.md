@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17).
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-039 y DEC-040 (F4, carril C) son propuestas pendientes de revisión de Miki.
 
 ## Estrategia y alcance
 
@@ -33,6 +33,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-028 — IA heurística en paquete propio y simulador](DEC-028-ia-heuristica-simulador.md) · nivel media · vigente
 - [DEC-030 — Cliente con transporte intercambiable y tablero Phaser](DEC-030-cliente-gameconnection.md) · nivel media · vigente
 - [DEC-035 — Cliente de F3: conexiones de lobby y preparación](DEC-035-cliente-f3-conexiones.md) · nivel media · vigente
+- [DEC-040 — Formularios del editor generados por introspección del esquema Zod](DEC-040-formularios-desde-esquema-zod.md) · nivel media · propuesta
 
 ## Multijugador
 
@@ -60,6 +61,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-016 — Unidades de jugador compartidas libremente](DEC-016-unidades-compartidas.md) · nivel alta · vigente
 - [DEC-025 — Formato de autoría del catálogo y mapas](DEC-025-formato-autoria-catalogo.md) · nivel media · vigente
 - [DEC-026 — Valores nuevos introducidos al migrar el contenido](DEC-026-contenido-migrado-valores-nuevos.md) · nivel media · vigente
+- [DEC-039 — Biblioteca de sprites procedural mientras el pixel art siga aparcado](DEC-039-biblioteca-sprites-procedural.md) · nivel media · propuesta
 
 ## Mapas
 
@@ -159,4 +161,11 @@ graph LR
   DEC035[DEC-035] --- DEC030[DEC-030]
   DEC035[DEC-035] --- DEC031[DEC-031]
   DEC035[DEC-035] --- DEC033[DEC-033]
+  DEC039[DEC-039] --- DEC019[DEC-019]
+  DEC039[DEC-039] --- DEC020[DEC-020]
+  DEC039[DEC-039] --- DEC005[DEC-005]
+  DEC039[DEC-039] --- DEC030[DEC-030]
+  DEC040[DEC-040] --- DEC004[DEC-004]
+  DEC040[DEC-040] --- DEC005[DEC-005]
+  DEC040[DEC-040] --- DEC016[DEC-016]
 ```
