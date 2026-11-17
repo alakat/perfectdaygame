@@ -61,7 +61,8 @@ describe("HU-015 migrar el contenido original", () => {
       terrenos: Object.keys(c.terrains).length,
       misiones: Object.keys(loaded.missions).length,
     };
-    expect(Object.values(counts)).toEqual([8, 8, 2, 3, 2, 3, 3, 3]);
+    // F4 (ESP-006 T4.4): + spell.paralyze, hechizo de estado de ejemplo.
+    expect(Object.values(counts)).toEqual([8, 8, 3, 3, 2, 3, 3, 3]);
 
     // Curandero y Cañón corregidos y marcados (ANA-006 §9).
     const healer = a.catalog.units["unit.healer"];
@@ -109,10 +110,19 @@ describe("HU-015 migrar el contenido original", () => {
     expect(c.units["unit.druid"]?.classId).toBe("class.healer");
     expect(c.units["unit.assassin"]?.classId).toBe("class.assassin");
     // DEC-018 y reglas.
-    expect(c.rules).toEqual({
+    expect(c.rules).toMatchObject({
       costs: { move: 10, combat: 12, wait: 5, cast: 8, chargeFail: 22 },
       charge: { p0: 0.45, decay: 0.45, maxTries: 3 },
       damageScale: 100,
+    });
+    // DEC-038: point-buy y límites de balance en datos; el mago lanza el proyectil mágico (T4.4).
+    expect(c.rules.pointBuy?.attrWeights.VIT).toBeGreaterThan(0);
+    expect(c.rules.balance?.nameMax).toBe(40);
+    expect(c.units["unit.mage"]?.actions).toEqual(["spell.magic_missile", "weapon.knife"]);
+    expect(c.units["unit.mage"]?.authorAlias).toBe("PerfectDay");
+    expect(c.spells["spell.paralyze"]).toMatchObject({
+      castUt: 10,
+      effect: { kind: "applyState" },
     });
 
     // El catálogo y los mapas versionados están al día con la migración.

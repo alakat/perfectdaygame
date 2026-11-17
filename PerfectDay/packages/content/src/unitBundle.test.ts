@@ -7,13 +7,8 @@ import { PROJECT, migratedRaw } from "../test/support";
 import { loadCatalog } from "./catalog";
 import { minUnitCost } from "./pointBuy";
 import { SpellSchema, RulesConfigSchema } from "./schema";
-import {
-  UnitBundleSchema,
-  fieldPath,
-  renameBundleIds,
-  validateUnitBundle,
-  withBundle,
-} from "./unitBundle";
+import { UnitBundleSchema, fieldPath, renameBundleIds, withBundle } from "./unitBundle";
+import { validateUnitBundle } from "./unitValidation";
 
 const dataset = (name: string): unknown =>
   JSON.parse(readFileSync(join(PROJECT, "tests/data/f4", name), "utf8")) as unknown;
@@ -33,8 +28,9 @@ describe("ESP-006 §3.1 contrato del paquete de unidad", () => {
     expect(r.resolved.unit.actions).toEqual(["draft.ballesta", "weapon.knife"]);
     expect(r.resolved.unit.supportId).toBeUndefined();
     expect(r.resolved.weapons[0]?.reach).toEqual({ kind: "manhattan", min: 2, max: 4 });
-    // Provisional hasta el carril S (DEC-038): minCost = baseCost.
-    expect(r.minCost).toBe(16);
+    // Point-buy real (DEC-038): el coste declarado del data set cubre el mínimo.
+    expect(r.minCost).toBeGreaterThan(0);
+    expect(r.minCost).toBeLessThanOrEqual(r.resolved.unit.baseCost);
     expect(r.breakdown.total).toBe(r.minCost);
     expect(minUnitCost(r.resolved.unit, withBundle(cat, r.resolved))).toBe(r.minCost);
   });

@@ -8,7 +8,7 @@
 //   LOBBY (nadie se une), INVITADO (no acepta), EJERCITOS (falta un ejército válido), DESPLIEGUE (falta un
 //   despliegue) → cancelación. MAPA → el servidor elige el mapa por defecto (el anfitrión no decidió; nada que
 //   perder). LISTOS → empieza la partida (ambos ya confirmaron ejército y despliegue).
-import type { Side } from "@perfectday/content";
+import { checkUnitBalance, type Catalog, type Side } from "@perfectday/content";
 import {
   DEFAULT_ARMY_RULES,
   autoDeploy,
@@ -61,6 +61,11 @@ export interface PrepSessionOptions {
   readonly matchId: string;
   readonly config: MatchRoomConfig;
   readonly content: LoadedContent;
+  /**
+   * DEC-036: instantánea de catálogo (catálogo vigente + hash) fijada al empezar la preparación. Ejércitos, bot y
+   * partida usan este catálogo. Si falta, el catálogo base de `content` (tests de F3).
+   */
+  readonly catalog?: { readonly catalog: Catalog; readonly hash: string };
   readonly timeoutsMs: Readonly<Record<TimedPhase, number>>;
   readonly seed: number;
   readonly snapshotEvery?: number;
@@ -100,6 +105,9 @@ export class PrepSession {
   readonly config: MatchRoomConfig;
   readonly rules: ArmyRules;
   readonly seed: number;
+  /** DEC-036: instantánea de catálogo de esta partida y su hash. */
+  readonly catalog: Catalog;
+  readonly catalogHash: string;
   private readonly content: LoadedContent;
   private readonly timeoutsMs: Readonly<Record<TimedPhase, number>>;
   private readonly snapshotEvery: number;
@@ -124,6 +132,8 @@ export class PrepSession {
     this.rules = { ...DEFAULT_ARMY_RULES, ...(o.config.budget ? { budget: o.config.budget } : {}) };
     this.seed = o.seed;
     this.content = o.content;
+    this.catalog = o.catalog?.catalog ?? o.content.catalog;
+    this.catalogHash = o.catalog?.hash ?? o.content.catalogHash;
     this.timeoutsMs = o.timeoutsMs;
     this.snapshotEvery = o.snapshotEvery ?? 50;
     this.chat = new RateLimiter(o.chatMax, o.chatWindowMs);
@@ -185,6 +195,7 @@ export class PrepSession {
           }
         : null,
       cancelled: this.cancelled,
+      catalogHash: this.catalogHash, // DEC-036: el cliente recarga GET /catalog si no coincide
     };
   }
 
@@ -289,7 +300,7 @@ export class PrepSession {
       case "submitArmy": {
         if (this.phase !== "EJERCITOS") return wrong("EJERCITOS");
         // DEC-003 / REQ-033: el cliente previsualiza con el mismo módulo; aquí se decide.
-        const v = validateArmy(this.content.catalog, m.payload.army, this.rules);
+        const v = this.checkArmy(m.payload.army);
         if (!v.ok) {
           return [
             reject(
@@ -322,7 +333,7 @@ export class PrepSession {
         if (this.phase !== "DESPLIEGUE") return wrong("DESPLIEGUE");
         const map = this.mapId ? this.content.maps.get(this.mapId) : undefined;
         if (!map || !seat.army) return wrong("DESPLIEGUE");
-        const cells = autoDeploy(this.content.catalog, map, side, seat.army.units.length);
+        const cells = autoDeploy(this.catalog, map, side, seat.army.units.length);
         return this.deploy(
           seat,
           cells.map(([x, y]) => [x, y] as Cell),
@@ -373,8 +384,7 @@ export class PrepSession {
     if (!map) return false;
     return SIDES.every(
       (s) =>
-        deployableCells(this.content.catalog, map, s).length >=
-        (this.seats[s]?.army?.units.length ?? 0),
+        deployableCells(this.catalog, map, s).length >= (this.seats[s]?.army?.units.length ?? 0),
     );
   }
 
@@ -395,13 +405,7 @@ export class PrepSession {
     const map = this.mapId ? this.content.maps.get(this.mapId) : undefined;
     if (!map || !seat.army)
       return [reject(seat.side, seq, "FASE_INCORRECTA", "sin mapa o sin ejército")];
-    const v = validateDeployment(
-      this.content.catalog,
-      map,
-      seat.side,
-      seat.army.units.length,
-      positions,
-    );
+    const v = validateDeployment(this.catalog, map, seat.side, seat.army.units.length, positions);
     if (!v.ok) {
       const errors: RejectionDetail[] = v.errors.map((e) => ({
         code: e.reason,
@@ -453,12 +457,49 @@ export class PrepSession {
     ];
   }
 
+  /**
+   * Ejército contra la instantánea de catálogo (REQ-023, DEC-036): reglas de la sala (validateArmy, compartido con el
+   * cliente) y, para las unidades publicadas, integridad (límites de balance y baseCost ≥ coste mínimo). Una unidad
+   * manipulada (p. ej. editada en la base de datos) se rechaza con UNIDAD_MANIPULADA.
+   */
+  private checkArmy(army: Army): {
+    ok: boolean;
+    cost: number;
+    errors: readonly { code: string; message: string; index?: number }[];
+  } {
+    const v = validateArmy(this.catalog, army, this.rules);
+    const errors: { code: string; message: string; index?: number }[] = v.ok ? [] : [...v.errors];
+    army.units.forEach((u, index) => {
+      const unit = this.catalog.units[u.unitId];
+      if (!unit?.authorId) return; // las originales no pasan por el point-buy (DEC-038)
+      for (const e of checkUnitBalance(unit, this.catalog)) {
+        errors.push({
+          code: "UNIDAD_MANIPULADA",
+          index,
+          message: `${u.unitId}: ${e.code} ${e.path}: ${e.message}`,
+        });
+      }
+    });
+    return { ok: errors.length === 0, cost: v.cost, errors };
+  }
+
   /** LISTOS → EN_PARTIDA: crea la partida de F2 con los ejércitos y despliegues validados. */
   private startMatch(): Out[] {
     const a = this.seats.A;
     const b = this.seats.B;
     const map = this.mapId ? this.content.maps.get(this.mapId) : undefined;
     if (!a?.army || !b?.army || !a.positions || !b.positions || !map) return [];
+    // REQ-023 / DEC-036: revalidación de ambos ejércitos contra la instantánea de catálogo al empezar.
+    for (const seat of [a, b]) {
+      const v = this.checkArmy(seat.army as Army);
+      if (!v.ok) {
+        const why = v.errors.map((e) => `${e.code}: ${e.message}`).join("; ");
+        return this.cancel(
+          seat.side,
+          `el ejército de ${seat.alias} no es válido al empezar: ${why}`,
+        );
+      }
+    }
     const armies: ArmyInput[] = [a, b].map((s) => ({
       side: s.side,
       units: (s.army as Army).units.map((u, k) => ({
@@ -469,8 +510,8 @@ export class PrepSession {
     }));
     const match = new MatchSession({
       matchId: this.matchId,
-      catalog: this.content.catalog,
-      catalogHash: this.content.catalogHash,
+      catalog: this.catalog,
+      catalogHash: this.catalogHash, // DEC-036: la partida registra el hash de la instantánea
       map,
       armies,
       seed: this.seed,

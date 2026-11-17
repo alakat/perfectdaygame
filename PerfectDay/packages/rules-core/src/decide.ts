@@ -3,7 +3,7 @@
  * Todo coste lo calcula el núcleo; cualquier coste o tirada aportada en la intención se ignora
  * (DEC-008, BUG-035/036).
  */
-import type { Catalog } from "@perfectday/content";
+import type { Catalog, Spell } from "@perfectday/content";
 import { nextAccidentId } from "./apply";
 import { effectiveAttrs } from "./attrs";
 import type { Ctx } from "./engine";
@@ -43,6 +43,20 @@ export function actionCost(
 ): number {
   const ini = effectiveAttrs(state, catalog, unit).INI;
   return initiativeCost(catalog.rules.costs[kind], ini);
+}
+
+/**
+ * Coste en UT de lanzar `spell` (ESP-006 T4.4, ESP-004 §1): `spell.castUt` si lo tiene; si no, el global
+ * `rules.costs.cast`. Misma fórmula de iniciativa que el resto de acciones (DEC-006).
+ */
+export function castCost(
+  state: MatchState,
+  catalog: Catalog,
+  unit: UnitState,
+  spell: Pick<Spell, "castUt">,
+): number {
+  const ini = effectiveAttrs(state, catalog, unit).INI;
+  return initiativeCost(spell.castUt ?? catalog.rules.costs.cast, ini);
 }
 
 export function decide(state: MatchState, intent: Intent, catalog: Catalog): DecideResult {
@@ -214,7 +228,7 @@ function decideCast(
     applySpellEffect(ctx, u.id, spell.id, spell.effect, affected, target, false);
   }
   collectDeaths(ctx, "hechizo");
-  if (!checkEnd(ctx)) endActivation(ctx, u.id, a.turnTime + actionCost(state, catalog, u, "cast"));
+  if (!checkEnd(ctx)) endActivation(ctx, u.id, a.turnTime + castCost(state, catalog, u, spell));
   return { ok: true, events: ctx.events };
 }
 

@@ -1,0 +1,57 @@
+{
+  "unit": {
+    "name": "Ballestero",
+    "classId": "class.archer",
+    "baseAttrs": {
+      "ATQ": 3,
+      "DEF": 1,
+      "FUE": 2,
+      "RES": 1,
+      "INI": 1,
+      "VIT": 2,
+      "AM": 1,
+      "MOV": 3
+    },
+    "actions": [
+      "weapon.pdeadbeef00_otra_ballesta",
+      "weapon.knife"
+    ],
+    "counterAction": "spell.heal",
+    "supportId": null,
+    "baseCost": 28,
+    "description": "Tirador lento y contundente."
+  },
+  "weapons": [
+    {
+      "id": "draft.ballesta",
+      "name": "Ballesta",
+      "strength": 3,
+      "reach": {
+        "kind": "manhattan",
+        "min": 2,
+        "max": 4
+      },
+      "hit": {
+        "base": 1,
+        "attrCoef": 0.1,
+        "attack": "ATQ",
+        "defense": "DEF",
+        "luck": 1,
+        "min": 0.1,
+        "distanceFalloff": 0
+      },
+      "damage": {
+        "source": "FUE",
+        "sourceCoef": 1,
+        "defense": "RES",
+        "min": 1,
+        "critAt": 0.9,
+        "critMult": 2.5,
+        "weakAt": 0.1,
+        "weakMult": 0.5,
+        "distanceFalloff": 0
+      },
+      "preparationUt": 6
+    }
+  ]
+}

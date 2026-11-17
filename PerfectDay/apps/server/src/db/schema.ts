@@ -53,6 +53,32 @@ export const matches = sqliteTable("matches", {
   updatedAt: text("updated_at").notNull(),
 });
 
+/**
+ * F4 (DEC-037): versiones inmutables de unidades publicadas. Una fila por versión con el paquete RESUELTO (unidad +
+ * armas/hechizos/apoyos nuevos con sus ids definitivos, autoría y versión), tal como entra en el catálogo vigente.
+ */
+export const unitVersions = sqliteTable(
+  "unit_versions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    unitId: text("unit_id").notNull(),
+    version: integer("version").notNull(),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id),
+    bundleJson: text("bundle_json").notNull(),
+    minCost: integer("min_cost").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("unit_versions_author").on(t.authorId)],
+);
+
+/** F4 (DEC-036): instantáneas de catálogo (catálogo resuelto por hash) para preparar y repetir partidas. */
+export const catalogSnapshots = sqliteTable("catalog_snapshots", {
+  hash: text("hash").primaryKey(),
+  json: text("json").notNull(),
+});
+
 /** DDL equivalente (migración 1). Se aplica con PRAGMA user_version; sin drizzle-kit en tiempo de ejecución. */
 export const MIGRATIONS: readonly string[] = [
   `CREATE TABLE users (
@@ -88,5 +114,23 @@ export const MIGRATIONS: readonly string[] = [
      winner TEXT,
      record TEXT NOT NULL,
      updated_at TEXT NOT NULL
+   );`,
+  // Migración 2 (F4, DEC-036, DEC-037): unidades publicadas (versiones inmutables) e instantáneas de catálogo.
+  `CREATE TABLE unit_versions (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     unit_id TEXT NOT NULL,
+     version INTEGER NOT NULL,
+     author_id TEXT NOT NULL REFERENCES users(id),
+     bundle_json TEXT NOT NULL,
+     min_cost INTEGER NOT NULL,
+     created_at TEXT NOT NULL,
+     UNIQUE (unit_id, version)
+   );
+   CREATE INDEX unit_versions_author ON unit_versions(author_id);
+   CREATE TRIGGER unit_versions_inmutables BEFORE UPDATE ON unit_versions
+   BEGIN SELECT RAISE(ABORT, 'las versiones de unidad son inmutables (DEC-037)'); END;
+   CREATE TABLE catalog_snapshots (
+     hash TEXT PRIMARY KEY,
+     json TEXT NOT NULL
    );`,
 ];

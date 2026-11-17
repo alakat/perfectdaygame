@@ -22,6 +22,7 @@ import { AiBot, type BotFactory, type RoomBot } from "./AiBot";
 import type { MatchSession } from "./MatchSession";
 import { PrepSession, type Out } from "./PrepSession";
 import type { RecordStore } from "./record";
+import type { CatalogService } from "../units/CatalogService";
 
 /** Proyección mínima para listados/interfaz (no es historial: DEC-009). */
 export const MatchProjection = schema({
@@ -35,6 +36,8 @@ type MatchProjectionT = InstanceType<typeof MatchProjection>;
 /** Contexto del servidor compartido por todas las salas `match`. */
 export interface MatchRoomContext {
   readonly content: LoadedContent;
+  /** F4 (DEC-036): de aquí sale la instantánea de catálogo de cada preparación. Sin él, el catálogo base. */
+  readonly catalogs?: CatalogService;
   readonly store: RecordStore;
   readonly tokens: GameTokens;
   readonly hub: LobbyHub;
@@ -107,6 +110,8 @@ export function createMatchRoom(ctx: MatchRoomContext) {
         matchId: this.roomId,
         config: { visibility, vsAi, ...(budget === undefined ? {} : { budget }) },
         content: ctx.content,
+        // DEC-036: instantánea de catálogo al empezar la preparación (se guarda en catalog_snapshots).
+        ...(ctx.catalogs ? { catalog: ctx.catalogs.snapshot() } : {}),
         timeoutsMs: ctx.prepTimeoutsMs,
         seed,
         snapshotEvery: ctx.snapshotEvery,
@@ -156,7 +161,7 @@ export function createMatchRoom(ctx: MatchRoomContext) {
       this.bot = factory({
         side: "B",
         matchId: this.roomId,
-        catalog: ctx.content.catalog,
+        catalog: this.prep.catalog, // DEC-036: la instantánea (el bot puede usar unidades publicadas)
         rand: () => {
           const [x, next] = nextFloat(rng);
           rng = next;

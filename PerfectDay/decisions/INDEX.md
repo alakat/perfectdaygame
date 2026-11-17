@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17).
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4.
 
 ## Estrategia y alcance
 
@@ -60,6 +60,9 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-016 — Unidades de jugador compartidas libremente](DEC-016-unidades-compartidas.md) · nivel alta · vigente
 - [DEC-025 — Formato de autoría del catálogo y mapas](DEC-025-formato-autoria-catalogo.md) · nivel media · vigente
 - [DEC-026 — Valores nuevos introducidos al migrar el contenido](DEC-026-contenido-migrado-valores-nuevos.md) · nivel media · vigente
+- [DEC-036 — Catálogo vigente dinámico e instantánea de catálogo por partida](DEC-036-catalogo-vigente-e-instantaneas.md) · nivel media · propuesta
+- [DEC-037 — Publicación de paquetes de unidad, ids derivados y versiones inmutables](DEC-037-publicacion-y-versiones-de-unidades.md) · nivel media · propuesta
+- [DEC-038 — Point-buy y límites de balance en datos, calibrados con duelos IA](DEC-038-point-buy-y-limites-de-balance.md) · nivel media · propuesta
 
 ## Mapas
 
@@ -159,4 +162,16 @@ graph LR
   DEC035[DEC-035] --- DEC030[DEC-030]
   DEC035[DEC-035] --- DEC031[DEC-031]
   DEC035[DEC-035] --- DEC033[DEC-033]
+  DEC036[DEC-036] --- DEC016[DEC-016]
+  DEC036[DEC-036] --- DEC025[DEC-025]
+  DEC036[DEC-036] --- DEC031[DEC-031]
+  DEC036[DEC-036] --- DEC034[DEC-034]
+  DEC037[DEC-037] --- DEC016[DEC-016]
+  DEC037[DEC-037] --- DEC033[DEC-033]
+  DEC037[DEC-037] --- DEC036[DEC-036]
+  DEC038[DEC-038] --- DEC016[DEC-016]
+  DEC038[DEC-038] --- DEC026[DEC-026]
+  DEC038[DEC-038] --- DEC028[DEC-028]
+  DEC038[DEC-038] --- DEC036[DEC-036]
+  DEC038[DEC-038] --- DEC037[DEC-037]
 ```

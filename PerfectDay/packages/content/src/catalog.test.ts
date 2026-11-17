@@ -46,7 +46,7 @@ describe("HU-014 cargar un catálogo de contenido validado", () => {
     const b = loadCatalog(structuredClone(raw), { file: FILE });
     expect(a.ok && b.ok).toBe(true);
     if (!a.ok || !b.ok) return;
-    expect(a.catalog.version).toBe("1.0.0");
+    expect(a.catalog.version).toBe("1.1.0");
     expect(a.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(a.hash).toBe(b.hash);
     expect(a.hash).toBe(catalogHash(b.catalog));

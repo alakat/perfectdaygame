@@ -1014,25 +1014,90 @@ def render_hu(h):
     return "\n".join(fm + [""] + body)
 
 
+# Casos ya implementados: la definición generada se sustituye por la real (status vigente, sin el tag
+# pendiente-implementacion, datos/pasos/resultado/evidencia de la implementación y su data set). Así gen_hu.py sigue
+# siendo idempotente (TC-006) y la fuente de verdad. F4 carril S (ESP-006, DEC-036..038): TC-119/120/133..136.
+IMPLEMENTADOS = {
+    "TC-119": {
+        "nivel_txt": "unitario (Vitest: packages/rules-core/test/spells-victory.test.ts)",
+        "datos": "Mago de prueba AM 3 (300 PM) con `spell.testBolt` (100 PM, área cruz radio 1) y dos enemigos AM 1 en el área; tiradas 0.9/0.5. Variante con `castUt: 14` en el hechizo.",
+        "pasos": "Decidir Cast sobre la casilla central; repetir con el catálogo cuyo hechizo tiene `castUt` propio y comparar con `castCost`.",
+        "esperado": "PM 200; SpellCast con 200 PV a cada enemigo; la activación cuesta `rules.costs.cast` (8) sin `castUt` y `initiativeCost(14, INI)` con `castUt: 14` (ESP-006 T4.4).",
+        "evidencia": "`tests/evidence/<fecha>/TC-119/vitest.log` (lo genera `tests/run_tests.py` a partir de `tests/results/unit.json`).",
+        "estado": "implementado en F4 (carril S, 2026-11-17).",
+    },
+    "TC-120": {
+        "nivel_txt": "unitario (Vitest: packages/rules-core/test/spells-victory.test.ts)",
+        "datos": "Mago con 50 PM; otro con PM suficientes y tirada de fallo 0.05 < 0.1; hechizo con `castUt` 0, 30 y 31.",
+        "pasos": "Decidir Cast en cada caso y avanzar la pila; validar el hechizo con `SpellSchema`.",
+        "esperado": "Rechazo PM_INSUFICIENTES sin cambios; SpellFailed con su efecto de fallo y la pila sigue; `castUt` fuera de 1..30 no pasa el esquema.",
+        "evidencia": "`tests/evidence/<fecha>/TC-120/vitest.log`.",
+        "estado": "implementado en F4 (carril S, 2026-11-17).",
+    },
+    "TC-133": {
+        "nivel_txt": "integración (Vitest: apps/server/test/units.test.ts, servidor real en memoria con proveedor OAuth falso)",
+        "depends_on": ["DS-006", "DS-007"],
+        "datos": "Usuaria `ana133` del proveedor falso; paquete válido DS-006 (`unit-bundle-valido.json`); versión 2 con fuerza de ballesta 4 y coste base 40.",
+        "pasos": "POST /units; PUT /units/:unitId con la versión 2; GET /units/:unitId/versions y GET /units/mine; intentar UPDATE de la fila de la versión 1 en SQLite.",
+        "esperado": "201 versión 1 con id `unit.p<autor>_ballestero_ana` y arma `weapon.p<autor>_ballestero_ana_ballesta`; 201 versión 2 con el mismo id; el catálogo vigente trae el arma de la versión 2; versiones 1 y 2 con autor `ana133`; la fila de la versión 1 no cambia y el UPDATE falla (versiones inmutables, DEC-037).",
+        "evidencia": "`tests/evidence/<fecha>/TC-133/` (`http.log` con peticiones y respuestas, `versiones.json`).",
+        "estado": "implementado en F4 (carril S, 2026-11-17); la parte E2E del editor la cubre el carril C.",
+    },
+    "TC-134": {
+        "nivel_txt": "integración (Vitest: apps/server/test/units.test.ts)",
+        "depends_on": ["DS-006", "DS-007"],
+        "datos": "Paquetes manipulados enviados directamente a la API: coste base 10 < mínimo (`unit-bundle-coste-insuficiente.json`), ATQ 8 y suma 24 (`unit-bundle-fuera-de-balance.json`), ATQ 15 y fuerza 12 (`unit-bundle-invalido.json`).",
+        "pasos": "POST /units con cada paquete y contar las unidades de la autora.",
+        "esperado": "422 UNIDAD_INVALIDA con errores por campo (`unit.baseCost` COSTE_INSUFICIENTE, `unit.baseAttrs.ATQ` LIMITE_BALANCE, `unit.baseAttrs.ATQ` ESQUEMA); no se guarda nada. La unidad manipulada en la base de datos la cubre TC-310.",
+        "evidencia": "`tests/evidence/<fecha>/TC-134/` (`http.log`, `rechazos.json`).",
+        "estado": "implementado en F4 (carril S, 2026-11-17).",
+    },
+    "TC-135": {
+        "nivel_txt": "unitario + integración (Vitest: packages/content/src/pointBuy.test.ts y apps/server/test/units.test.ts)",
+        "depends_on": ["DS-006", "DS-007"],
+        "datos": "Las 8 unidades originales del catálogo migrado; catálogo serializado como lo recibe el cliente (GET /catalog); paquete `unit-bundle-hechicera.json`.",
+        "pasos": "Calcular `costBreakdown` en el catálogo y en su copia JSON; POST /units/validate y `validateUnitBundle` en el cliente con el catálogo de GET /catalog.",
+        "esperado": "El desglose suma exactamente el total; mismo mínimo y mismo desglose en cliente y servidor (una sola implementación, DEC-038); sin `rules.pointBuy` el cálculo falla con error claro; un hechizo inservible no abarata la unidad. El coste final por rango (base × multiplicador) lo cubre `unitCost` de protocol (F3).",
+        "evidencia": "`tests/evidence/<fecha>/TC-135/` (`desgloses.json`, `servidor-vs-cliente.json`, `http.log`).",
+        "estado": "implementado en F4 (carril S, 2026-11-17).",
+    },
+    "TC-136": {
+        "nivel_txt": "unitario + calibración (Vitest: packages/content/src/pointBuy.test.ts; `pnpm --filter @perfectday/sim calibrate`)",
+        "depends_on": ["DS-006", "DS-007"],
+        "datos": "Las 8 unidades originales; `unit-bundle-coste-insuficiente.json` (coste base 10 con mínimo 25).",
+        "pasos": "Calcular el mínimo de las originales; validar el paquete con coste insuficiente; ejecutar el script de calibración (duelos asimétricos).",
+        "esperado": "Las 8 originales a ±15 % de su coste (−13,3 % … +13,3 %); el paquete se rechaza con COSTE_INSUFICIENTE en `unit.baseCost` y el mínimo en el mensaje; `tests/results/pointbuy-calibration.json` con la tabla y las tasas de victoria.",
+        "evidencia": "`tests/evidence/<fecha>/TC-136/` (`originales-point-buy.json`, `coste-insuficiente.json`) y `tests/results/pointbuy-calibration.json`.",
+        "estado": "implementado en F4 (carril S, 2026-11-17).",
+    },
+}
+
+
 def render_tc(h, t):
     camino = "happy-path" if t["camino"] == "h" else "error-path"
     nivel_tag, nivel_txt, evid = NIVELES[t["nivel"]]
     hname, fase = HITOS[h["hito"]]
+    imp = IMPLEMENTADOS.get(t["id"])
+    rels = [f"  traces_to: [{', '.join([h['id']] + h['reqs'])}]"]
+    if imp and imp.get("depends_on"):
+        rels.append(f"  depends_on: [{', '.join(imp['depends_on'])}]")
     fm = ["---", f"id: {t['id']}", "type: test", f"title: {json.dumps(t['titulo'], ensure_ascii=False)}",
-          "status: borrador",
-          f"tags: [test, hu, {camino}, nivel-{nivel_tag}, hito-{h['hito']}, pendiente-implementacion]",
-          "relations:", f"  traces_to: [{', '.join([h['id']] + h['reqs'])}]", "---"]
+          "status: vigente" if imp else "status: borrador",
+          f"tags: [test, hu, {camino}, nivel-{nivel_tag}, hito-{h['hito']}{'' if imp else ', pendiente-implementacion'}]",
+          "relations:", *rels, "---"]
     body = [f"# {t['id']} — {t['titulo']}", "",
             f"- **Tipo:** {'camino feliz' if t['camino'] == 'h' else 'camino de error'}",
-            f"- **Nivel:** {nivel_txt}",
+            f"- **Nivel:** {imp['nivel_txt'] if imp else nivel_txt}",
             f"- **Historia de usuario:** [[{h['id']}]] — {h['titulo']}",
             f"- **Requisitos:** {', '.join('[[' + r + ']]' for r in h['reqs'])}",
             f"- **Hito:** {h['hito']} — {hname} (se implementa en la fase {fase})",
-            f"- **Datos de prueba:** {t['datos']}",
-            f"- **Pasos:** {t['pasos']}",
-            f"- **Resultado esperado:** {t['esperado']}",
-            f"- **Evidencia:** se guardará en `tests/evidence/<fecha>/{t['id']}/` ({evid}).",
-            f"- **Estado:** pendiente de implementación (definición de la fase F0; `tests/run_tests.py` no lo ejecuta todavía).",
+            f"- **Datos de prueba:** {imp['datos'] if imp else t['datos']}",
+            f"- **Pasos:** {imp['pasos'] if imp else t['pasos']}",
+            f"- **Resultado esperado:** {imp['esperado'] if imp else t['esperado']}",
+            (f"- **Evidencia:** {imp['evidencia']}" if imp
+             else f"- **Evidencia:** se guardará en `tests/evidence/<fecha>/{t['id']}/` ({evid})."),
+            (f"- **Estado:** {imp['estado']}" if imp
+             else f"- **Estado:** pendiente de implementación (definición de la fase F0; `tests/run_tests.py` no lo ejecuta todavía)."),
             ""]
     return "\n".join(fm + [""] + body)
 

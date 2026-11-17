@@ -1,0 +1,104 @@
+{
+  "unit": {
+    "name": "Hechicera",
+    "classId": "class.mage",
+    "baseAttrs": {
+      "ATQ": 1,
+      "DEF": 1,
+      "FUE": 1,
+      "RES": 1,
+      "INI": 2,
+      "VIT": 1,
+      "AM": 4,
+      "MOV": 3
+    },
+    "actions": [
+      "draft.rayo",
+      "draft.escarcha"
+    ],
+    "counterAction": "weapon.knife",
+    "supportId": "draft.aura",
+    "baseCost": 40,
+    "description": "Lanza rayos a media distancia y ralentiza con escarcha."
+  },
+  "spells": [
+    {
+      "id": "draft.rayo",
+      "name": "Rayo",
+      "pmCost": 100,
+      "castUt": 10,
+      "failChance": 0.1,
+      "reach": {
+        "kind": "manhattan",
+        "min": 1,
+        "max": 3
+      },
+      "effect": {
+        "kind": "damage",
+        "hit": {
+          "base": 1,
+          "attrCoef": 0.1,
+          "attack": "ATQ",
+          "defense": "DEF",
+          "luck": 1,
+          "min": 0.1,
+          "distanceFalloff": 0
+        },
+        "damage": {
+          "source": "AM",
+          "sourceCoef": 1,
+          "defense": "AM",
+          "min": 1,
+          "critAt": 1,
+          "critMult": 1,
+          "weakAt": 0,
+          "weakMult": 1,
+          "distanceFalloff": 0
+        },
+        "strength": 0
+      },
+      "failEffect": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "draft.escarcha",
+      "name": "Escarcha",
+      "pmCost": 80,
+      "castUt": 6,
+      "failChance": 0.2,
+      "reach": {
+        "kind": "cross",
+        "min": 1,
+        "max": 2
+      },
+      "effect": {
+        "kind": "applyState",
+        "target": "target",
+        "stateId": "state.paralyzed"
+      },
+      "failEffect": {
+        "kind": "none"
+      }
+    }
+  ],
+  "supports": [
+    {
+      "id": "draft.aura",
+      "name": "Aura arcana",
+      "description": "+1 a la afinidad mágica de los aliados adyacentes",
+      "order": "offensive",
+      "influence": {
+        "kind": "cross",
+        "min": 1,
+        "max": 1
+      },
+      "modifiers": [
+        {
+          "attr": "AM",
+          "add": 1
+        }
+      ]
+    }
+  ]
+}

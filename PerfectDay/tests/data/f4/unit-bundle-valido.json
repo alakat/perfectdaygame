@@ -6,7 +6,7 @@
     "actions": ["draft.ballesta", "weapon.knife"],
     "counterAction": "weapon.knife",
     "supportId": null,
-    "baseCost": 16,
+    "baseCost": 28,
     "description": "Tirador lento y contundente."
   },
   "weapons": [

@@ -49,7 +49,8 @@ const UNIT_DESCRIPTIONS: Readonly<Record<string, string>> = {
     "Lancero defensivo que alcanza a dos casillas en cruz y protege a sus vecinos (+2 DEF).",
   "unit.archer": "Tirador a distancia (2-3 casillas) frágil en el cuerpo a cuerpo.",
   "unit.goliath": "Defensor pesado con hacha de golpe preparado y gran vitalidad.",
-  "unit.mage": "Mago que imbuye de fuego las armas de sus aliados adyacentes (+2 FUE).",
+  "unit.mage":
+    "Mago que lanza proyectiles mágicos a distancia e imbuye de fuego las armas de sus aliados adyacentes (+2 FUE).",
   "unit.assassin": "Asesino rápido con dagas envenenadora y paralizante.",
   "unit.druid": "Druida sanador que cura a los aliados adyacentes.",
   "unit.healer": "Curandero resistente que combina daga y hechizo de cura.",
@@ -243,7 +244,81 @@ const RULES = {
   // p_n = p0·decay^(n−1): equivale al original p_n = 0.5·p_{n−1}·0.9 con p_0 = 1 (ANA-002) → 0.45, 0.2025, 0.091
   charge: { p0: 0.45, decay: 0.45, maxTries: 3 },
   damageScale: 100,
+  // DEC-038 (F4, carril S): coeficientes del point-buy calibrados para que las 8 unidades originales queden a
+  // ±15 % de su coste (TC-136; calibración en tests/results/pointbuy-calibration.json). No vienen del original.
+  pointBuy: {
+    base: 0,
+    attrWeights: {
+      ATQ: 1.05,
+      DEF: 0.3,
+      FUE: 0.6,
+      RES: 0.4,
+      INI: 0.25,
+      VIT: 0.8,
+      AM: 0.3,
+      MOV: 0.3,
+    },
+    weapon: {
+      base: -2.4,
+      strength: 0.3,
+      reachCell: 0.4,
+      areaCell: 0.3,
+      hit: 2,
+      damage: 0.35,
+      preparationUt: -0.05,
+      onHitState: 1.4,
+    },
+    spell: {
+      base: 0,
+      effect: {
+        none: 0,
+        damage: 1.1,
+        flatDamage: 2,
+        percentVitDamage: 2,
+        heal: 2,
+        applyState: 1.5,
+        death: 3,
+      },
+      effectPower: 0.5,
+      pm: -0.015,
+      reachCell: 0.9,
+      areaCell: 0.3,
+      castUt: -0.05,
+      failChance: 1,
+    },
+    support: { base: 0.1, influenceCell: 0.05, modifierAdd: 0.2, modifierMult: 1 },
+  },
+  // DEC-038: límites de balance que valida el servidor al publicar una unidad (ESP-006 §3.1).
+  balance: {
+    attrMax: { ATQ: 6, DEF: 6, FUE: 6, RES: 6, INI: 6, VIT: 6, AM: 6, MOV: 6 },
+    attrSumMax: 20,
+    weaponStrengthMax: 6,
+    actionsMax: 4,
+    nameMax: 40,
+    descriptionMax: 500,
+    areaCellsMax: 24,
+    reachCellsMax: 40,
+  },
 };
+
+/**
+ * F4 (ESP-006 T4.4, DEC-038): contenido nuevo que no viene del original. El mago lanza el proyectil mágico (en el
+ * original tenía dos dagas y ninguna unidad usaba un hechizo de daño) y se añade un hechizo de estado de ejemplo.
+ */
+const F4_UNIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
+  "unit.mage": ["spell.magic_missile", "weapon.knife"],
+};
+const F4_SPELLS = {
+  "spell.paralyze": {
+    name: "Parálisis",
+    pmCost: 100,
+    castUt: 10,
+    failChance: 0.2,
+    reach: { ref: "shape.bow" },
+    effect: { kind: "applyState", target: "target", stateId: "state.paralyzed" },
+    failEffect: { kind: "none" },
+  },
+} as const;
 
 /** Terrenos (enum TypeField, ANA-003 §3): sin bloqueo ni línea de visión (DEC-014). */
 const TERRAINS = {
@@ -546,6 +621,10 @@ export function migrateOriginal(dataDir: string): MigrationResult {
   corrections.push(
     "Hechizos: descuentan PM, el área se centra en el objetivo y se resuelven en el núcleo (DEC-007).",
   );
+  for (const [id, spell] of Object.entries(F4_SPELLS)) {
+    spells[id] = spell as unknown as Json;
+    notes.push(`\`${id}\` es nuevo (F4, ESP-006 T4.4): hechizo de estado de ejemplo.`);
+  }
   notes.push("`spell_type` y `spell_element` no se migran (no tenían uso en reglas).");
 
   // Apoyos
@@ -629,9 +708,10 @@ export function migrateOriginal(dataDir: string): MigrationResult {
       AM: r.int("magic_afinity"),
       MOV: r.int("skill"),
     };
-    const actions = [r.str("primary_atack"), r.str("secondary_atack")].map((a) =>
+    const original = [r.str("primary_atack"), r.str("secondary_atack")].map((a) =>
       resolveAction(r.file, a),
     );
+    const actions = [...(F4_UNIT_ACTIONS[meta.id] ?? original)];
     const counterKey = r.str("conter_atack");
     const supportKey = r.str("support");
     const corrected: string[] = [];
@@ -646,6 +726,10 @@ export function migrateOriginal(dataDir: string): MigrationResult {
       );
     }
     if (keys.length > 1) corrected.push(`alias fusionados: ${keys.join(", ")}`);
+    if (F4_UNIT_ACTIONS[meta.id])
+      corrected.push(
+        `acciones ${original.join(", ")} → ${actions.join(", ")} (F4, ESP-006 T4.4, DEC-038)`,
+      );
     if (meta.id === "unit.druid")
       corrections.push("`unit.druid` (Druida): clase sanador en lugar de SOLDIER (DEC-018).");
     units[meta.id] = {
@@ -661,6 +745,7 @@ export function migrateOriginal(dataDir: string): MigrationResult {
         : {}),
       baseCost: r.int("cost"),
       description: UNIT_DESCRIPTIONS[meta.id] ?? "",
+      authorAlias: "PerfectDay", // DEC-016, ESP-006 §3.2: autoría visible de las originales
       migration: {
         from: [r.file],
         ...(keys[0] !== undefined ? { legacyKey: keys[0] } : {}),
@@ -801,7 +886,7 @@ export function migrateOriginal(dataDir: string): MigrationResult {
     Object.fromEntries(Object.entries(r).sort(([a], [b]) => a.localeCompare(b)));
   const catalog = {
     schemaVersion: 1,
-    version: "1.0.0",
+    version: "1.1.0", // F4: point-buy, balance, autoría y hechizos (DEC-038)
     presets: { shapes: sortRec(shapes), hit: sortRec(hit), damage: sortRec(damage) },
     classes: sortRec(classes),
     units: sortRec(units),

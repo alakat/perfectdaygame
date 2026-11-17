@@ -47,7 +47,10 @@ export const castSpells: Evaluator = ({ state, catalog, self }, i) => {
   if (spell.effect.kind === "heal") {
     return t.side === self.side && t.damage > 0 ? 9_000 + t.damage : -Infinity;
   }
-  return t.side !== self.side ? 9_999 - remaining(t) : -Infinity;
+  if (t.side === self.side) return -Infinity;
+  // F4 (ESP-006 T4.4): un hechizo de daño se prefiere a un arma sobre el mismo objetivo (el mago ya no lleva dos
+  // dagas); uno de estado o de otro tipo, solo si no hay a quién golpear.
+  return spell.effect.kind === "damage" ? 10_001 - remaining(t) : 5_000 - remaining(t);
 };
 
 /**
@@ -58,8 +61,13 @@ export const castSpells: Evaluator = ({ state, catalog, self }, i) => {
 function travelMap(state: MatchState, catalog: Catalog, self: UnitState): Map<string, number> {
   const key = (c: Cell) => `${c[0]},${c[1]}`;
   const enemies = alive(state).filter((u) => u.side !== self.side);
+  // Alcances desde los que puede golpear: armas y hechizos de daño que puede pagar (F4, ESP-006 T4.4).
   const weapons = (catalog.units[self.unitId]?.actions ?? [])
-    .map((a) => catalog.weapons[a])
+    .map((a) => {
+      const sp = catalog.spells[a];
+      if (sp) return sp.effect.kind === "damage" && self.pm >= sp.pmCost ? sp : undefined;
+      return catalog.weapons[a];
+    })
     .filter((w) => !!w);
   const mov = self.attrs.MOV;
   const cost = (c: Cell) => {
@@ -175,3 +183,4 @@ export function chooseIntent(
 }
 
 export * from "./simulate";
+export * from "./duel"; // ESP-006 T4.2, DEC-038

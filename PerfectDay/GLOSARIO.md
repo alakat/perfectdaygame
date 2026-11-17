@@ -622,3 +622,21 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 
 ### Carril
 - **Definición:** línea de trabajo paralela de una fase (p. ej. S servidor, C cliente), ejecutada por un agente en su propio worktree sobre un contrato común y que se integra al cerrar el hito.
+
+### Borrador
+- **Definición:** arma, hechizo o apoyo nuevo dentro de un paquete de unidad, con id local `draft.<slug>` y primitivas en línea. Al publicar, el servidor le asigna el id definitivo derivado de su unidad (`weapon.p<autor>_<unidad>_<slug>`) y lo versiona con ella ([[DEC-037]]).
+- **Sinónimos detectados:** draft.
+- **No confundir con:** borrador local del editor (unidad aún no publicada).
+
+### Clave de autor
+- **Definición:** fragmento `p` + 10 hexadecimales del id del jugador que prefija los ids de sus unidades publicadas y de sus borradores (`unit.p<autor>_<slug>`), para que no choquen con el catálogo base ni entre autores ([[DEC-037]]).
+
+### Unidad manipulada
+- **Definición:** unidad publicada que, en la instantánea de catálogo, ya no supera la revalidación (límites de balance o coste base inferior al coste mínimo), p. ej. por una edición directa de la base de datos. El servidor rechaza el ejército que la usa con `UNIDAD_MANIPULADA`, al enviarlo y al empezar la partida ([[DEC-036]]).
+
+### Filtro de nombres
+- **Definición:** lista de palabras en datos (`packages/content/data/name-filter.json`) con la que se rechazan nombres y descripciones de un paquete de unidad (`TEXTO_NO_PERMITIDO`); compara el texto normalizado (minúsculas, sin tildes, cifras como letras) ([[DEC-037]]).
+
+### Duelo asimétrico
+- **Definición:** enfrentamiento IA contra IA de dos ejércitos distintos con varias semillas, jugando cada semilla en los dos bandos, que devuelve tasas de victoria agregadas (`duel()` de `packages/ai`). Se usa para calibrar el point-buy ([[DEC-038]]).
+- **No confundir con:** simulación en espejo (`simulate` con `mirrorArmies`).

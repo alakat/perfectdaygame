@@ -3,11 +3,11 @@
  * Unidad + armas/apoyos/hechizos NUEVOS que use, con ids locales `draft.<slug>` que el servidor
  * sustituye por los definitivos (DEC-037, carril S). Los borradores llevan las primitivas EN LÍNEA
  * (sin presets `{ref, override}`): el catálogo resuelto no contiene presets.
- * Contrato del paso 0: `validateUnitBundle` solo valida el esquema; el carril S añade referencias,
- * límites de `rules.balance`, `baseCost ≥ minCost` y filtro de nombres.
+ * La validación completa (`validateUnitBundle`: esquema, referencias, límites de `rules.balance`,
+ * `baseCost ≥ minCost` y filtro de nombres) vive en unitValidation.ts (DEC-037, DEC-038).
  */
 import { z } from "zod";
-import { costBreakdown, minUnitCost, type CostBreakdown } from "./pointBuy";
+import type { CostBreakdown } from "./pointBuy";
 import {
   DamageFnSchema,
   HitFnSchema,
@@ -84,6 +84,10 @@ export const UNIT_BUNDLE_ERROR_CODES = [
   "LIMITE_BALANCE",
   "COSTE_INSUFICIENTE", // baseCost < minCost
   "TEXTO_NO_PERMITIDO", // filtro de nombres y descripciones
+  // Añadidos por el carril S (DEC-037): ampliación, no ruptura del contrato.
+  "BORRADOR_SIN_USO", // arma, hechizo o apoyo nuevo que la unidad no usa
+  "FORMA_INVALIDA", // forma con min > max
+  "MODIFICADOR_VACIO", // modificador sin add ni mult
 ] as const;
 export type UnitBundleErrorCode = (typeof UNIT_BUNDLE_ERROR_CODES)[number];
 
@@ -124,7 +128,13 @@ export type ValidateUnitBundleResult =
       readonly minCost: number;
       readonly breakdown: CostBreakdown;
     }
-  | { readonly ok: false; readonly errors: readonly FieldError[] };
+  | {
+      readonly ok: false;
+      readonly errors: readonly FieldError[];
+      /** Carril S (añadido): coste mínimo y desglose si las referencias resuelven (p. ej. COSTE_INSUFICIENTE). */
+      readonly minCost?: number;
+      readonly breakdown?: CostBreakdown;
+    };
 
 /** Elimina las claves con valor undefined (exactOptionalPropertyTypes). */
 function compact<T>(obj: object): T {
@@ -211,34 +221,5 @@ export function renameBundleIds(
     weapons: r.weapons.map((w) => ({ ...w, id: ren(w.id) })),
     spells: r.spells.map((s) => ({ ...s, id: ren(s.id) })),
     supports: r.supports.map((s) => ({ ...s, id: ren(s.id) })),
-  };
-}
-
-/**
- * Valida un paquete de unidad contra el catálogo vigente. Nunca lanza.
- * Contrato (ESP-006 §3.1): solo esquema Zod → FieldError con ruta del campo.
- */
-export function validateUnitBundle(bundle: unknown, catalog: Catalog): ValidateUnitBundleResult {
-  const parsed = UnitBundleSchema.safeParse(bundle);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      errors: parsed.error.issues.map((i) => ({
-        path: fieldPath(i.path),
-        code: "ESQUEMA",
-        message: i.message,
-      })),
-    };
-  }
-  // TODO carril S (DEC-037, DEC-038): referencias, ids duplicados, límites de rules.balance,
-  // baseCost ≥ minCost (COSTE_INSUFICIENTE) y filtro de nombres y descripciones.
-  const resolved = resolveBundle(parsed.data);
-  const full = withBundle(catalog, resolved);
-  return {
-    ok: true,
-    bundle: parsed.data,
-    resolved,
-    minCost: minUnitCost(resolved.unit, full),
-    breakdown: costBreakdown(resolved.unit, full),
   };
 }
