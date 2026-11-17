@@ -75,6 +75,19 @@ async function hastaDespliegue(page: Page, mapa = "map.vado_12x9") {
 }
 
 test.describe("F3 cliente con servidor falso", () => {
+  test("TC-300 [cliente, servidor falso] la portada avisa si el servidor no ofrece proveedores", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.goto("/?falso=1&proveedores=ninguno");
+    await expect(page.getByTestId("login")).toBeVisible();
+    await expect(page.getByTestId("login-sin-proveedores")).toContainText(".env");
+    await expect(page.getByTestId("login-google")).toHaveCount(0);
+    await expect(page.getByTestId("login-discord")).toHaveCount(0);
+    await expect(page.getByTestId("iniciar-practica")).toBeVisible();
+    await evidencia(page, "portada-sin-proveedores");
+  });
+
   test("TC-148 [cliente, servidor falso] inicio de sesión con el proveedor de pruebas, alias y lobby", async ({
     page,
     evidencia,

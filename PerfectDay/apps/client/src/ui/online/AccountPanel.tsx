@@ -75,6 +75,14 @@ export function AccountPanel({ api, providers, me, onMe, onEnterLobby }: Props) 
               </button>
             ))}
         </div>
+        {providers.length === 0 && (
+          <p className="aviso-error" role="alert" data-testid="login-sin-proveedores">
+            El servidor no tiene ningún proveedor de inicio de sesión configurado. Define las
+            credenciales de Google o Discord en <code>.env</code> (plantilla{" "}
+            <code>.env.example</code>) o arranca en desarrollo con <code>PD_AUTH_FAKE=1</code>, y
+            reinicia el servidor.
+          </p>
+        )}
         {providers.includes("fake") && (
           <form
             className="botones login-falso"

@@ -16,7 +16,7 @@ export type OnlineSetup =
   | { readonly kind: "f2" }
   | { readonly kind: "error"; readonly message: string };
 
-/** Opciones del servidor falso por query string: ?falso=1&rival=nadie|rechaza&plazo=5&enPartida=1 */
+/** Opciones del servidor falso por query string: ?falso=1&rival=nadie|rechaza&plazo=5&enPartida=1&proveedores=ninguno */
 export function fakeFromQuery(search: string): FakeOnline | null {
   const q = new URLSearchParams(search);
   if (q.get("falso") !== "1") return null;
@@ -36,6 +36,7 @@ export function fakeFromQuery(search: string): FakeOnline | null {
     rival:
       (["bruno", "nadie", "rechaza"] as const).find((r): r is FakeRival => r === rival) ?? "bruno",
     alreadyInMatch: q.get("enPartida") === "1",
+    ...(q.get("proveedores") === "ninguno" ? { providers: [] } : {}),
     ...(plazo !== undefined ? { phaseMs: plazo * 1000 } : {}),
     ...(seed !== undefined ? { seed: Math.trunc(seed) } : {}),
     ...(ia !== undefined ? { aiDelayMs: ia } : {}),

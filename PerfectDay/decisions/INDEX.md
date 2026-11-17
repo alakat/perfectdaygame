@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (**DEC-034 propuesta: pendiente de revisión de Miki**).
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17).
 
 ## Estrategia y alcance
 
@@ -41,7 +41,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-017 — Identidad con OAuth desde el MVP](DEC-017-identidad-oauth.md) · nivel media · vigente
 - [DEC-031 — Sala de partida: puerto, sesión, abandono, registro y resincronización](DEC-031-sala-partida-colyseus.md) · nivel media · vigente
 - [DEC-033 — Cuentas OAuth, sesión y persistencia SQLite](DEC-033-cuentas-y-persistencia.md) · nivel media · vigente
-- [DEC-034 — Reglas del lobby y de la preparación de partida](DEC-034-reglas-preparacion-lobby.md) · nivel media · propuesta
+- [DEC-034 — Reglas del lobby y de la preparación de partida](DEC-034-reglas-preparacion-lobby.md) · nivel media · vigente
 
 ## Reglas de juego
 
