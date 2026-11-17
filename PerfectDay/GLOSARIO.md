@@ -258,8 +258,9 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** guía de estilo, art bible.
 
 ### Editor de unidades
-- **Definición:** herramienta del juego para crear y editar unidades (y sus armas/apoyos) sobre el esquema de contenido, con validación en servidor.
-- **Sinónimos detectados:** creador de unidades.
+- **Definición:** herramienta del juego para crear y editar unidades (y sus armas, apoyos y hechizos) sobre el esquema de contenido, con validación en servidor. En el cliente son las pantallas Mis unidades, Editar unidad, armas/hechizos/apoyo nuevos con rejilla 9×9 y calculadora de daño, y ficha; el formulario se genera desde el esquema Zod del paquete de unidad ([[DEC-040]]).
+- **Sinónimos detectados:** editor.
+- **No confundir con:** creador de unidades (el rol del jugador que lo usa).
 
 ### IA
 - **Definición:** jugador automático que se conecta al servidor como un cliente más y envía intenciones (`Brain` en el original: Game/Motion/Action brain).
@@ -619,10 +620,6 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 
 ### Límites de balance
 - **Definición:** topes en datos (`rules.balance`) que acota cualquier unidad publicada: máximo por atributo, suma de atributos, fuerza de arma, número de acciones, tamaño de alcance y área, longitud de nombre y descripción.
-
-### Editor de unidades
-- **Definición:** pantallas del cliente para crear, duplicar, editar y publicar unidades (Mis unidades, Editar unidad, armas/hechizos/apoyo nuevos con rejilla 9×9 y calculadora de daño, ficha). El formulario se genera desde el esquema Zod del paquete de unidad ([[DEC-040]]).
-- **Sinónimos detectados:** editor.
 
 ### Borrador de unidad
 - **Definición:** paquete de unidad aún no publicado que edita el editor de unidades; sus armas, hechizos y apoyos nuevos llevan ids locales `draft.<slug>` que el servidor sustituye al publicar.

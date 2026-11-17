@@ -325,13 +325,13 @@ describe("TC-325 biblioteca de sprites procedural (DEC-039)", () => {
 describe("TC-326 servidor falso: catálogo con autoría e instantánea de catálogo en la preparación", () => {
   const catalog: Catalog = loadContent().catalog;
 
-  it("el catálogo falso trae una unidad de Carla con autor y versión, y las originales sin autor", async () => {
+  it("el catálogo falso trae una unidad de Carla con autor y versión, y las originales con autor «PerfectDay» (ESP-006 §3.2)", async () => {
     const s = new FakeOnline({ catalog, maps: [...bundledMaps().values()] });
     const { catalog: cat } = await s.api.catalog();
     const carla = Object.values(cat.units).filter((u) => u.authorAlias === "Carla");
     expect(carla).toHaveLength(1);
     expect(carla[0]?.version).toBeGreaterThanOrEqual(1);
-    expect(cat.units["unit.archer"]?.authorAlias).toBeUndefined();
+    expect(cat.units["unit.archer"]?.authorAlias).toBe("PerfectDay");
   });
 
   it("la preparación fija el catalogHash y el rival usa la unidad publicada por el jugador", async () => {
