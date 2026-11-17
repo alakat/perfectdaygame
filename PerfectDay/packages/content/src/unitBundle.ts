@@ -128,7 +128,13 @@ export type ValidateUnitBundleResult =
       readonly minCost: number;
       readonly breakdown: CostBreakdown;
     }
-  | { readonly ok: false; readonly errors: readonly FieldError[] };
+  | {
+      readonly ok: false;
+      readonly errors: readonly FieldError[];
+      /** Carril S (añadido): coste mínimo y desglose si las referencias resuelven (p. ej. COSTE_INSUFICIENTE). */
+      readonly minCost?: number;
+      readonly breakdown?: CostBreakdown;
+    };
 
 /** Elimina las claves con valor undefined (exactOptionalPropertyTypes). */
 function compact<T>(obj: object): T {

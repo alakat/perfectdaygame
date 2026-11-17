@@ -21,6 +21,7 @@ import { createMatchRoom } from "./match/MatchRoom";
 import type { MatchSession } from "./match/MatchSession";
 import type { PrepSession } from "./match/PrepSession";
 import { RecordStore } from "./match/record";
+import { CatalogService } from "./units/CatalogService";
 
 export const MATCH_ROOM = "match";
 export { LOBBY_ROOM };
@@ -29,6 +30,8 @@ export interface GameServer {
   readonly app: FastifyInstance;
   readonly colyseus: Server;
   readonly content: LoadedContent;
+  /** F4 (DEC-036): catálogo vigente, unidades publicadas e instantáneas de catálogo. */
+  readonly catalogs: CatalogService;
   readonly database: Database;
   readonly accounts: Accounts;
   readonly tokens: GameTokens;
@@ -80,11 +83,18 @@ export async function createGameServer(
     `proveedores OAuth: ${[...providers.map((p) => p.name), ...(auth.fake ? ["fake"] : [])].join(", ") || "ninguno"}`,
   );
   const store = new RecordStore(database.db);
+  // DEC-036: catálogo vigente = base + unidades publicadas (recalculado al publicar, sin reiniciar).
+  const catalogs = new CatalogService(
+    database.raw,
+    { catalog: content.catalog, hash: content.catalogHash },
+    log,
+  );
+  log(`catálogo vigente ${catalogs.vigente().hash.slice(0, 20)}…`);
   const hub = new LobbyHub();
   const sessions = new Map<string, MatchSession>();
   const preps = new Map<string, PrepSession>();
   const bots = new Map<string, RoomBot>();
-  const app = buildApp({ config: auth, accounts, tokens, providers, log });
+  const app = buildApp({ config: auth, accounts, tokens, providers, log }, { catalogs, log });
   await app.ready();
   const httpServer = app.server;
   const fastifyListeners = httpServer.listeners("request") as Listener[];
@@ -110,6 +120,7 @@ export async function createGameServer(
     MATCH_ROOM,
     createMatchRoom({
       content,
+      catalogs,
       store,
       tokens,
       hub,
@@ -148,6 +159,7 @@ export async function createGameServer(
     app,
     colyseus,
     content,
+    catalogs,
     database,
     accounts,
     tokens,

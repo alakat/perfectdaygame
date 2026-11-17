@@ -86,6 +86,14 @@ export const UNIT_ERRORS = [
 ] as const;
 export type UnitErrorCode = (typeof UNIT_ERRORS)[number];
 
+/**
+ * Carril S (añadido, DEC-036, REQ-023): códigos de rechazo de la preparación de partida por unidades publicadas.
+ * UNIDAD_MANIPULADA: una unidad publicada del ejército no supera la revalidación contra la instantánea de catálogo
+ * (límites de balance o baseCost < coste mínimo), al enviar el ejército o al empezar la partida.
+ */
+export const F4_PREP_ERRORS = ["UNIDAD_MANIPULADA"] as const;
+export type F4PrepErrorCode = (typeof F4_PREP_ERRORS)[number];
+
 /** 422 de POST/PUT /units. */
 export const UnitErrorResponseSchema = z.strictObject({
   code: z.literal("UNIDAD_INVALIDA"),

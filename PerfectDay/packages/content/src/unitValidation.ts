@@ -337,8 +337,15 @@ export function validateUnitBundle(bundle: unknown, catalog: Catalog): ValidateU
   );
   const full = withBundle(catalog, resolved);
   if (refsOk) errors.push(...checkUnitBalance(u, full));
-  if (errors.length > 0) return { ok: false, errors };
-  const breakdown = costBreakdown(u, full);
+  const breakdown = refsOk && catalog.rules.pointBuy ? costBreakdown(u, full) : undefined;
+  if (errors.length > 0) {
+    return breakdown
+      ? { ok: false, errors, minCost: breakdown.total, breakdown }
+      : { ok: false, errors };
+  }
+  if (!breakdown) {
+    return { ok: false, errors: [err("", "ESQUEMA", "el catálogo no define rules.pointBuy")] };
+  }
   return { ok: true, bundle: b, resolved, minCost: breakdown.total, breakdown };
 }
 

@@ -2,12 +2,14 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { HealthSchema, PROTOCOL_VERSION, type Health } from "@perfectday/protocol";
 import { RULES_CORE_VERSION } from "@perfectday/rules-core";
 import { authRoutes, type AuthDeps } from "./auth/routes";
+import { unitRoutes, type UnitDeps } from "./units/routes";
 
 /**
  * Aplicación HTTP sin escuchar (testeable con inject). Colyseus comparte su http.Server: ver game-server.ts (DEC-029).
- * Con `auth` se montan las rutas de cuentas de T3.1 (DEC-017).
+ * Con `auth` se montan las rutas de cuentas de T3.1 (DEC-017); con `units`, las de unidades y catálogo de F4 (DEC-036,
+ * DEC-037).
  */
-export function buildApp(auth?: AuthDeps): FastifyInstance {
+export function buildApp(auth?: AuthDeps, units?: Omit<UnitDeps, "accounts">): FastifyInstance {
   const app = Fastify({ logger: false, bodyLimit: 16 * 1024 });
   app.get("/health", async (): Promise<Health> =>
     HealthSchema.parse({
@@ -17,6 +19,17 @@ export function buildApp(auth?: AuthDeps): FastifyInstance {
       rulesCore: RULES_CORE_VERSION,
     }),
   );
-  if (auth) void app.register(async (scope) => authRoutes(scope, auth));
+  if (auth) {
+    void app.register(async (scope) => {
+      await authRoutes(scope, auth);
+      // F4 (ESP-006 T4.1): rutas de unidades y catálogo en un ámbito hijo (hereda las cookies de sesión; su
+      // manejador de errores no afecta a las cuentas). Mismo prefijo que las cuentas.
+      if (units) {
+        await scope.register(async (child) =>
+          unitRoutes(child, { ...units, accounts: auth.accounts }),
+        );
+      }
+    });
+  }
   return app;
 }

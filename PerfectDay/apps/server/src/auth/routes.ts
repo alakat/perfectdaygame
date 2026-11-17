@@ -30,6 +30,43 @@ const toMe = (u: SessionUser): Me => ({
   aliasChosen: u.aliasChosen,
 });
 
+declare module "fastify" {
+  interface FastifyRequest {
+    /** Usuario de la sesión; lo rellena el preHandler `requireUser` (F4, DEC-037). */
+    sessionUser?: SessionUser;
+  }
+}
+
+/**
+ * Usuario de la sesión de una petición (cookie firmada `pd_session`), o null. Requiere el plugin de cookies
+ * registrado con el secreto de sesión en el mismo ámbito (lo hace authRoutes).
+ */
+export function sessionUserOf(accounts: Accounts) {
+  return async (req: FastifyRequest): Promise<SessionUser | null> => {
+    const raw = req.cookies[SESSION_COOKIE];
+    if (!raw) return null;
+    const un = req.unsignCookie(raw);
+    if (!un.valid || !un.value) return null;
+    return accounts.sessionUser(un.value);
+  };
+}
+
+/**
+ * preHandler reutilizable (F4, ESP-006 T4.1): 401 `{ code: "NO_AUTENTICADO" }` sin sesión válida; con sesión,
+ * deja el usuario en `req.sessionUser`. Las rutas de unidades lo usan con el cuerpo de error `{ code, message }`.
+ */
+export function requireUser(accounts: Accounts) {
+  const current = sessionUserOf(accounts);
+  return async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
+    const u = await current(req);
+    if (!u) {
+      await reply.code(401).send({ code: "NO_AUTENTICADO", message: "sin sesión válida" });
+      return;
+    }
+    req.sessionUser = u;
+  };
+}
+
 export async function authRoutes(app: FastifyInstance, deps: AuthDeps): Promise<void> {
   const { config, accounts, tokens } = deps;
   const secure = config.publicUrl.startsWith("https://");
@@ -39,13 +76,7 @@ export async function authRoutes(app: FastifyInstance, deps: AuthDeps): Promise<
   const providers = new Map(deps.providers.map((p) => [p.name, p]));
   const baseCookie = { path: "/", httpOnly: true, sameSite: "lax" as const, secure, signed: true };
 
-  const currentUser = async (req: FastifyRequest): Promise<SessionUser | null> => {
-    const raw = req.cookies[SESSION_COOKIE];
-    if (!raw) return null;
-    const un = req.unsignCookie(raw);
-    if (!un.valid || !un.value) return null;
-    return accounts.sessionUser(un.value);
-  };
+  const currentUser = sessionUserOf(accounts);
   const unauthorized = (reply: FastifyReply) =>
     reply.code(401).send({ error: "NO_AUTENTICADO", message: "sin sesión válida" });
 
