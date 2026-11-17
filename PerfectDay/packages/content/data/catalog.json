@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "presets": {
     "shapes": {
       "shape.bow": {
@@ -268,6 +268,7 @@
       ],
       "baseCost": 18,
       "description": "Tirador a distancia (2-3 casillas) frágil en el cuerpo a cuerpo.",
+      "authorAlias": "PerfectDay",
       "migration": {
         "from": [
           "minis/minis/archer.properties"
@@ -295,6 +296,7 @@
       "counterAction": "weapon.knife",
       "baseCost": 15,
       "description": "Asesino rápido con dagas envenenadora y paralizante.",
+      "authorAlias": "PerfectDay",
       "migration": {
         "from": [
           "minis/minis/asassain.properties"
@@ -321,6 +323,7 @@
       ],
       "baseCost": 10,
       "description": "Druida sanador que cura a los aliados adyacentes.",
+      "authorAlias": "PerfectDay",
       "migration": {
         "from": [
           "minis/minis/druid.properties"
@@ -350,6 +353,7 @@
       ],
       "baseCost": 15,
       "description": "Defensor pesado con hacha de golpe preparado y gran vitalidad.",
+      "authorAlias": "PerfectDay",
       "migration": {
         "from": [
           "minis/minis/goliath.properties"
@@ -377,6 +381,7 @@
       "counterAction": "weapon.knife",
       "baseCost": 10,
       "description": "Curandero resistente que combina daga y hechizo de cura.",
+      "authorAlias": "PerfectDay",
       "migration": {
         "from": [
           "minis/minis/curandero.properties"
@@ -409,6 +414,7 @@
       "supportId": "support.shields",
       "baseCost": 11,
       "description": "Lancero defensivo que alcanza a dos casillas en cruz y protege a sus vecinos (+2 DEF).",
+      "authorAlias": "PerfectDay",
       "migration": {
         "from": [
           "minis/minis/lancer.properties"
@@ -430,17 +436,21 @@
         "MOV": 3
       },
       "actions": [
-        "weapon.knife",
+        "spell.magic_missile",
         "weapon.knife"
       ],
       "supportId": "support.fire_weapons",
       "baseCost": 20,
-      "description": "Mago que imbuye de fuego las armas de sus aliados adyacentes (+2 FUE).",
+      "description": "Mago que lanza proyectiles mágicos a distancia e imbuye de fuego las armas de sus aliados adyacentes (+2 FUE).",
+      "authorAlias": "PerfectDay",
       "migration": {
         "from": [
           "minis/minis/magician.properties"
         ],
-        "legacyKey": "Magician"
+        "legacyKey": "Magician",
+        "corrected": [
+          "acciones weapon.knife, weapon.knife → spell.magic_missile, weapon.knife (F4, ESP-006 T4.4, DEC-038)"
+        ]
       }
     },
     "unit.soldier": {
@@ -464,6 +474,7 @@
       "supportId": "support.blader",
       "baseCost": 10,
       "description": "Infantería básica de espada; anima a los aliados adyacentes (+2 ATQ).",
+      "authorAlias": "PerfectDay",
       "migration": {
         "from": [
           "minis/minis/simplesoldier.properties"
@@ -704,6 +715,23 @@
           "resuelto en el núcleo de reglas, descuenta PM y el área se centra en el objetivo (DEC-007)"
         ]
       }
+    },
+    "spell.paralyze": {
+      "name": "Parálisis",
+      "pmCost": 100,
+      "castUt": 10,
+      "failChance": 0.2,
+      "reach": {
+        "ref": "shape.bow"
+      },
+      "effect": {
+        "kind": "applyState",
+        "target": "target",
+        "stateId": "state.paralyzed"
+      },
+      "failEffect": {
+        "kind": "none"
+      }
     }
   },
   "supports": {
@@ -904,7 +932,73 @@
       "decay": 0.45,
       "maxTries": 3
     },
-    "damageScale": 100
+    "damageScale": 100,
+    "pointBuy": {
+      "base": 0,
+      "attrWeights": {
+        "ATQ": 1.05,
+        "DEF": 0.3,
+        "FUE": 0.6,
+        "RES": 0.4,
+        "INI": 0.25,
+        "VIT": 0.8,
+        "AM": 0.3,
+        "MOV": 0.3
+      },
+      "weapon": {
+        "base": -2.4,
+        "strength": 0.3,
+        "reachCell": 0.4,
+        "areaCell": 0.3,
+        "hit": 2,
+        "damage": 0.35,
+        "preparationUt": -0.05,
+        "onHitState": 1.4
+      },
+      "spell": {
+        "base": 0,
+        "effect": {
+          "none": 0,
+          "damage": 1.1,
+          "flatDamage": 2,
+          "percentVitDamage": 2,
+          "heal": 2,
+          "applyState": 1.5,
+          "death": 3
+        },
+        "effectPower": 0.5,
+        "pm": -0.015,
+        "reachCell": 0.9,
+        "areaCell": 0.3,
+        "castUt": -0.05,
+        "failChance": 1
+      },
+      "support": {
+        "base": 0.1,
+        "influenceCell": 0.05,
+        "modifierAdd": 0.2,
+        "modifierMult": 1
+      }
+    },
+    "balance": {
+      "attrMax": {
+        "ATQ": 6,
+        "DEF": 6,
+        "FUE": 6,
+        "RES": 6,
+        "INI": 6,
+        "VIT": 6,
+        "AM": 6,
+        "MOV": 6
+      },
+      "attrSumMax": 20,
+      "weaponStrengthMax": 6,
+      "actionsMax": 4,
+      "nameMax": 40,
+      "descriptionMax": 500,
+      "areaCellsMax": 24,
+      "reachCellsMax": 40
+    }
   },
   "missions": {
     "mission.defensa": {

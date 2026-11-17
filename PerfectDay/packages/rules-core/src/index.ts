@@ -12,6 +12,6 @@ export * from "./attrs";
 export * from "./progression";
 export * from "./movement";
 export { apply, applyAll, emptyState, nextAccidentId } from "./apply";
-export { decide, actionCost, attackTargets } from "./decide";
+export { decide, actionCost, castCost, attackTargets } from "./decide";
 export { initMatch, advance, step, replay, MatchSetupError, PM_PER_AM } from "./match";
 export type { ArmyInput, ArmyUnitInput } from "./match";

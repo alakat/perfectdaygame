@@ -1,6 +1,7 @@
 /** HU-010 hechizos (DEC-007: PM, área centrada en el objetivo) y HU-011 aniquilación. */
 import { describe, expect, it } from "vitest";
-import { advance, compareAccidents, decide } from "../src";
+import { SpellSchema } from "@perfectday/content";
+import { advance, castCost, compareAccidents, decide, initiativeCost } from "../src";
 import { applyStateTo, newCtx } from "../src/engine";
 import { CATALOG } from "./fixtures/catalog";
 import { act, adv, first, only, patchUnit, setup, types, withRolls } from "./helpers";
@@ -53,6 +54,46 @@ describe("HU-010 hechizos", () => {
     // Druida AM 2: cura 200, pero solo había 150 de daño.
     expect(first(r.events, "SpellEffectResolved").damageDelta).toBe(-150);
     expect(r.state.units.A2?.damage).toBe(0);
+  });
+
+  it("TC-119 castUt por hechizo (ESP-006 T4.4): el lanzamiento cuesta spell.castUt con la fórmula de iniciativa", () => {
+    // spell.testBolt sin castUt → rules.costs.cast (8); con castUt 14 → initiativeCost(14, INI).
+    const bolt = CATALOG.spells["spell.testBolt"];
+    if (!bolt) throw new Error("falta spell.testBolt");
+    const slow = {
+      ...CATALOG,
+      spells: { ...CATALOG.spells, "spell.testBolt": { ...bolt, castUt: 14 } },
+    };
+    const state = withRolls(mageScenario(), [0.9, 0.5, 0.5, 0.5, 0.5]);
+    const caster = state.units.A1;
+    if (!caster) throw new Error("falta A1");
+    const ini = CATALOG.units[caster.unitId]?.baseAttrs.INI ?? 0;
+    expect(castCost(state, CATALOG, caster, bolt)).toBe(initiativeCost(8, ini));
+    expect(castCost(state, slow, caster, { ...bolt, castUt: 14 })).toBe(initiativeCost(14, ini));
+    const r = decide(
+      state,
+      { type: "Cast", unitId: "A1", spellId: "spell.testBolt", target: [4, 4] },
+      slow,
+    );
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.events.find((e) => e.type === "ActivationEnded")).toMatchObject({
+      turnTime: initiativeCost(14, ini),
+    });
+    expect(initiativeCost(14, ini)).not.toBe(initiativeCost(8, ini));
+  });
+
+  it("TC-120 castUt fuera de 1..30 no pasa el esquema del hechizo (camino de error)", () => {
+    const base = {
+      name: "X",
+      pmCost: 10,
+      failChance: 0,
+      reach: { kind: "cross", min: 1, max: 1 },
+      effect: { kind: "none" },
+      failEffect: { kind: "none" },
+    };
+    expect(SpellSchema.safeParse({ ...base, castUt: 0 }).success).toBe(false);
+    expect(SpellSchema.safeParse({ ...base, castUt: 31 }).success).toBe(false);
+    expect(SpellSchema.safeParse({ ...base, castUt: 30 }).success).toBe(true);
   });
 
   it("TC-120 lanzar sin PM suficientes se rechaza sin cambios", () => {
