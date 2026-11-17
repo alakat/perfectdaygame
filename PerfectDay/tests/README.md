@@ -91,6 +91,14 @@ pnpm e2e -g "F4 editor"   # f4-editor.spec.ts: TC-131, TC-132, TC-329..335 con e
 
 El servidor falso (`?falso=1`) implementa la API de unidades en memoria (publicar, versiones, mis unidades, catálogo vigente con autoría), arranca con una unidad publicada por Carla, aplica un filtro de textos de servidor («idiota», «tonto», «basura») y fija la instantánea de catálogo en cada preparación; el rival simulado usa la última unidad publicada. `validacion=esquema` hace que `POST /units/validate` solo compruebe el esquema, para probar el 422 al publicar. Datos: [[DS-006]] y [[DS-320]]. Para probarlo tú: `pnpm dev`, abre `http://localhost:5173/?falso=1`, entra con el proveedor de pruebas y pulsa «Editor de unidades».
 
+## F4: integración (H4 contra el servidor real)
+
+```bash
+pnpm e2e -g "TC-34"   # f4-online.spec.ts: TC-340 (crear, publicar y jugar con dos cuentas), TC-341 (inválida), TC-342 (API manipulada y no autor)
+```
+
+Dos navegadores con el proveedor de identidad falso contra el servidor real que levanta Playwright (cuentas Elena, Fede y Gael, distintas de las de `f3-online.spec.ts` para poder correr en paralelo). La base de datos de E2E (`tests/results/e2e.sqlite`) persiste entre ejecuciones, así que cada unidad lleva un sufijo único por ejecución. TC-342 llama a la API con `page.request` (cookie de sesión del navegador) y guarda `http.json` con cada petición y respuesta junto a las capturas. Datos: [[DS-340]] y [[DS-006]].
+
 ## Probarlo tú (vertical slice, H2)
 
 Opción A, en desarrollo (recarga en caliente):
@@ -126,6 +134,23 @@ PD_AUTH_FAKE=1 pnpm dev       # http://localhost:5173
 Abre dos ventanas (una en incógnito). En cada una: «Proveedor de pruebas» con un nombre → alias → «Entrar al lobby». En la primera crea una partida privada y copia el código; en la segunda pégalo y únete. Acepta la invitación, compón el ejército (presupuesto 100), el anfitrión elige mapa, despliega (a mano o automático), pulsa «Listo» en ambas y juega. También puedes crear una partida «contra la IA».
 
 Credenciales reales (Google y Discord): copia `.env.example` a `.env` (en la raíz) y sigue sus comentarios; `pnpm dev` lo carga al arrancar (con `pnpm dev`, `PD_PUBLIC_URL=http://localhost:5173`; con Docker, `http://localhost:8080`). Si no hay ningún proveedor configurado, la portada lo avisa (TC-300). Google: console.cloud.google.com → APIs y servicios → pantalla de consentimiento (externa, ámbitos `openid` y `profile`) → Credenciales → ID de cliente OAuth (aplicación web) con URI de redirección `<PD_PUBLIC_URL>/api/auth/google/callback`. Discord: discord.com/developers/applications → New Application → OAuth2 → Client ID y Reset Secret, redirección `<PD_PUBLIC_URL>/api/auth/discord/callback`. Genera `PD_SESSION_SECRET` con `openssl rand -base64 48`.
+
+## Probarlo tú (F4: editor de unidades)
+
+Con el servidor real y el proveedor de identidad de pruebas:
+
+```bash
+cd PerfectDay
+PD_AUTH_FAKE=1 pnpm dev       # servidor en :2567 y cliente en http://localhost:5173
+```
+
+1. Abre `http://localhost:5173` en dos ventanas (una en incógnito, para tener dos sesiones). En la primera, «Proveedor de pruebas» con el nombre **Elena** y confirma el alias; en la segunda, **Fede**.
+2. **Crear la unidad (ventana de Elena):** pulsa «Editor de unidades» → en «Crear» elige la clase *Soldado* → «Unidad nueva». Ponle nombre (p. ej. «Falangista»).
+3. **Arma nueva:** «+ Arma nueva», nombre «Sarisa», alcance forma `cross`, mínimo 1, máximo 2. Mira la rejilla 9×9 y la calculadora de daño. En «Acciones», elige «Sarisa (nueva)» como acción 1. Elige un sprite.
+4. **Coste mínimo:** el panel «Coste mínimo» muestra el desglose y el mínimo que calcula el servidor. Si el coste base declarado es menor, pulsa «Ajustar al mínimo». Cuando «Validación» diga «El servidor acepta la unidad», pulsa **Publicar unidad** (debe decir «versión 1»).
+5. **Usarla desde la otra cuenta:** Elena vuelve («Volver a mis unidades» → «Volver») y entra al lobby, crea una partida privada y copia el código. Fede entra al lobby, pega el código y se une, acepta. En la creación de ejército, Fede ve la unidad de Elena con «Elena · v1»: la añade con un arquero y envía el ejército; Elena compone el suyo. Elena elige mapa, los dos despliegan («Despliegue automático»), «Listo», y jugad (o marcad «IA juega por mí»). La unidad de Fede aparece en el tablero con el sprite elegido.
+6. **Probar una inválida:** en el editor de Elena, unidad nueva de arquero con ATQ 8 (el formulario admite 0–10, pero el límite de balance es 6) y coste base 1: aparecen junto a cada campo «ATQ 8 supera el máximo 6» y «el coste declarado (1) es inferior al coste mínimo», y «Publicar» queda deshabilitado. Con ATQ 15 el error sale ya en el formulario (esquema), sin preguntar al servidor.
+7. **Versiones:** en «Mis unidades», «Editar» la unidad publicada, cambia algo y «Publicar versión nueva» (versión 2); «Versiones» muestra el historial. Fede no puede publicar versiones de la unidad de Elena (lo comprueba TC-342 contra la API: 403).
 
 ## Iteración 1 (desarrollo)
 

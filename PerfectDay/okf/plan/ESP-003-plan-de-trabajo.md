@@ -132,6 +132,24 @@ E2E contra el servidor real estables (TC-141, TC-146, TC-162, 4/4 ejecuciones). 
 
 **2026-11-17:** Miki probó F3 jugando (cuenta, lobby, chat, salas pública y privada, cancelación, tiempos límite, validación de ejército, 3 mapas, despliegue manual y automático, partida contra la IA, interfaz): todo correcto. [[DEC-034]] aprobada el mismo día. Login real con Google y Discord probado por Miki (2026-11-17; arreglo: `pnpm dev` carga `.env` y la portada avisa sin proveedores, TC-300). Batería completa con la máquina descargada (`pnpm check`, 2026-11-17): 202/202 tests unitarios y de integración, 28/28 E2E (TC-164 y TC-158 pasan al reintento, marcados flaky). **Hito H3 cerrado.** Tras el cierre se corrige el aviso de React «Maximum update depth exceeded» de F2 (causa: reinicio de la selección en un `useEffect` en cada activación; TC-301); segunda batería: 202/202 y 29/29 E2E sin inestables.
 
+### Estado de F4 (2026-11-17)
+
+Plan detallado en [[ESP-006]]. Dos carriles en paralelo (S: servidor y reglas; C: cliente y editor) e integración.
+
+| Tarea | Estado | Resultado |
+|---|---|---|
+| T4.1 | hecha | API de unidades (`/catalog`, `/units/validate`, `/units`, `/units/:id`, `/units/mine`, versiones) con sesión, validación completa del paquete de unidad, límite de tamaño y versiones inmutables en `unit_versions` ([[DEC-037]]) |
+| T4.2 | hecha | Point-buy en datos con coste mínimo y desglose compartidos por servidor y editor; límites de balance; calibración con duelos IA asimétricos: las 8 originales a ±15 % ([[DEC-038]]) |
+| T4.3 | hecha | Editor de unidades: formularios generados del esquema Zod ([[DEC-040]]), armas/hechizos/apoyos nuevos, rejilla 9×9, calculadora de daño, coste mínimo en vivo, errores del servidor por campo, versiones; biblioteca de sprites procedural ([[DEC-039]]) |
+| T4.4 | hecha | `castUt` por hechizo en el núcleo y en la barra de coste en UT; el mago lanza `spell.magic_missile`; la IA usa hechizos de daño y de estado |
+| T4.5 | hecha | Catálogo vigente con hash y ETag, recálculo al publicar sin reiniciar, instantánea de catálogo por preparación, revalidación del ejército al empezar y repetición por hash ([[DEC-036]]) |
+
+**Integración (2026-11-17).** H4 contra el servidor real con dos navegadores y el proveedor de identidad falso: una cuenta crea una unidad con un arma nueva, la publica y la otra la usa en una partida completa (TC-340); unidad inválida rechazada con los motivos del servidor junto a su campo (TC-341); paquetes manipulados enviados a la API → 422 con motivos y versión de un no autor → 403 (TC-342). Arreglos al integrar: la barra de coste en UT usa `castCost` (respeta `castUt`); el editor mostraba «Corrige los campos» en vez del coste mínimo justo cuando el coste declarado era insuficiente, y «Ajustar al mínimo» no llegaba a aparecer (el carril S añadió el mínimo al resultado con errores y el editor lo ignoraba); la ficha de unidad cambiaba de alto al señalar en la pila y desplazaba la pila bajo el ratón (TC-164); TC-131 y TC-335 ajustados al point-buy real (límite de alcance 40 casillas y coste ajustado al mínimo); TC-150 robustecido (la sala tarda ~1 s en pintarse en el servidor de desarrollo). Herramientas OKF: `gen_decisiones.py` incluye en el índice las decisiones escritas a mano y respeta la aprobación de [[DEC-034]]; `gen_hu.py` conserva TC-131/TC-132 implementados (TC-006 vuelve a pasar); el sitio HTML del OKF ya no excluye los descriptores de data sets (TC-007).
+
+Batería (`pnpm check`, 2026-11-17): 259/259 tests unitarios y de integración, 41/41 E2E sin inestables; `python3 tests/run_tests.py`: 114/115 PASS, 0 FAIL (TC-022 no ejecutado: Docker parado), informe en `tests/results/report.html`. 41 casos de F4 con evidencia en `tests/evidence/2026-11-17/`: TC-119, TC-120, TC-131..TC-136, TC-168 (castUt), TC-302..TC-312, TC-314, TC-315, TC-320..TC-335 y TC-340..TC-342.
+
+**H4 pendiente de la prueba de Miki y de su revisión de [[DEC-036]]..[[DEC-040]]** (guía en `tests/README.md`, «Probarlo tú (F4: editor de unidades)»).
+
 ## 3. Forma de trabajo (con agentes)
 
 - **Flujo**: cada fase arranca con su plan detallado (skill `superpowers:writing-plans`) y se ejecuta con TDD (`superpowers:test-driven-development`); opcionalmente con el flujo SDD de Spec Forge (`/sf:*`) si se quieren gates con scoring.
