@@ -147,6 +147,11 @@ export const PrepStateSchema = z.strictObject({
     .nullable(),
   /** Motivo si la preparación se canceló o expiró (vuelta al lobby). */
   cancelled: z.strictObject({ by: z.enum(["A", "B", "tiempo"]), reason: z.string() }).nullable(),
+  /**
+   * ESP-006 §3.2 (añadido, DEC-036): hash de la instantánea de catálogo de la partida. Si difiere del
+   * que tiene el cliente, este vuelve a pedir GET /catalog antes de componer el ejército.
+   */
+  catalogHash: z.string().optional(),
 });
 export type PrepState = z.infer<typeof PrepStateSchema>;
 

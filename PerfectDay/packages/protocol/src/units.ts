@@ -1,0 +1,125 @@
+/**
+ * Contrato de F4 (ESP-006 §3.2) entre el carril servidor y el carril cliente: catálogo vigente y
+ * API HTTP de unidades (DEC-016). Cambios aquí = cambio de contrato entre carriles: añadir, no romper.
+ *
+ * Rutas (detrás de nginx/Vite cuelgan de /api, como las de cuentas de lobby.ts):
+ * GET  /catalog                 → CatalogResponse (cabecera ETag = hash). Sin sesión.
+ * POST /units/validate          UnitBundle → ValidateUnitResponse (no guarda). Con sesión.
+ * POST /units                   UnitBundle → 201 PublishUnitResponse | 422 UnitErrorResponse. Con sesión.
+ * PUT  /units/:unitId           UnitBundle → igual que POST: crea la versión siguiente. Solo el autor.
+ * GET  /units/mine              → MyUnitsResponse. Con sesión.
+ * GET  /units/:unitId/versions  → UnitVersionsResponse. Sin sesión.
+ * Errores (salvo 422) con cuerpo { code, message } y código de UNIT_ERRORS o NO_AUTENTICADO.
+ */
+import {
+  CostBreakdownSchema,
+  FieldErrorSchema,
+  UnitBundleSchema,
+  type Catalog,
+} from "@perfectday/content";
+import { z } from "zod";
+
+export const UNIT_ROUTES = {
+  catalog: "/catalog",
+  validate: "/units/validate",
+  publish: "/units",
+  publishVersion: (unitId: string) => `/units/${encodeURIComponent(unitId)}`,
+  mine: "/units/mine",
+  versions: (unitId: string) => `/units/${encodeURIComponent(unitId)}/versions`,
+} as const;
+
+/** Id definitivo de unidad publicada (DEC-037: `unit.p<idAutor>_<slug>`); compatible con ArmyEntrySchema. */
+export const UnitIdSchema = z.string().regex(/^unit\.[a-z0-9_]{1,48}$/);
+
+/** Hash del catálogo resuelto (catalogHash de packages/content). */
+export const CatalogHashSchema = z.string().regex(/^sha256:[0-9a-f]{64}$/);
+
+/**
+ * Catálogo resuelto vigente (DEC-036). Solo se comprueba la forma superficial; el cliente debe
+ * comprobar `catalogHash(catalog) === hash` antes de usarlo.
+ */
+const ResolvedCatalogSchema = z.custom<Catalog>(
+  (v) =>
+    typeof v === "object" &&
+    v !== null &&
+    ["version", "classes", "units", "weapons", "spells", "supports", "states", "terrains"].every(
+      (k) => k in v,
+    ) &&
+    "ranks" in v &&
+    "rules" in v,
+  "catálogo resuelto mal formado",
+);
+
+export const CatalogResponseSchema = z.strictObject({
+  hash: CatalogHashSchema,
+  catalog: ResolvedCatalogSchema,
+});
+export type CatalogResponse = z.infer<typeof CatalogResponseSchema>;
+
+/** Cuerpo de POST /units/validate, POST /units y PUT /units/:unitId. */
+export const UnitBundleRequestSchema = UnitBundleSchema;
+
+export const ValidateUnitResponseSchema = z.strictObject({
+  ok: z.boolean(),
+  /** Coste mínimo point-buy; null si el paquete no pasa el esquema. */
+  minCost: z.int().nullable(),
+  breakdown: CostBreakdownSchema.optional(),
+  errors: z.array(FieldErrorSchema),
+});
+export type ValidateUnitResponse = z.infer<typeof ValidateUnitResponseSchema>;
+
+export const PublishUnitResponseSchema = z.strictObject({
+  unitId: UnitIdSchema,
+  version: z.int().min(1),
+  minCost: z.int(),
+  /** Hash del catálogo vigente tras publicar. */
+  catalogHash: CatalogHashSchema,
+});
+export type PublishUnitResponse = z.infer<typeof PublishUnitResponseSchema>;
+
+export const UNIT_ERRORS = [
+  "UNIDAD_INVALIDA", // 422: errors[] por campo
+  "UNIDAD_DESCONOCIDA", // 404: unitId inexistente
+  "NO_ES_AUTOR", // 403: PUT de una unidad ajena
+  "CUERPO_DEMASIADO_GRANDE", // 413
+  "CATALOGO_DESACTUALIZADO", // el catalogHash del cliente no es el de la instantánea de catálogo
+] as const;
+export type UnitErrorCode = (typeof UNIT_ERRORS)[number];
+
+/** 422 de POST/PUT /units. */
+export const UnitErrorResponseSchema = z.strictObject({
+  code: z.literal("UNIDAD_INVALIDA"),
+  message: z.string(),
+  errors: z.array(FieldErrorSchema).min(1),
+});
+export type UnitErrorResponse = z.infer<typeof UnitErrorResponseSchema>;
+
+const IsoDate = z.string();
+
+export const MyUnitSummarySchema = z.strictObject({
+  unitId: UnitIdSchema,
+  name: z.string(),
+  classId: z.string(),
+  /** Última versión. */
+  version: z.int().min(1),
+  minCost: z.int(),
+  baseCost: z.int(),
+  createdAt: IsoDate,
+});
+export type MyUnitSummary = z.infer<typeof MyUnitSummarySchema>;
+export const MyUnitsResponseSchema = z.array(MyUnitSummarySchema);
+
+export const UnitVersionSummarySchema = z.strictObject({
+  unitId: UnitIdSchema,
+  version: z.int().min(1),
+  name: z.string(),
+  authorId: z.string(),
+  /** Autoría visible (DEC-016). */
+  authorAlias: z.string(),
+  minCost: z.int(),
+  baseCost: z.int(),
+  createdAt: IsoDate,
+});
+export type UnitVersionSummary = z.infer<typeof UnitVersionSummarySchema>;
+/** Ordenadas de la versión 1 a la última. */
+export const UnitVersionsResponseSchema = z.array(UnitVersionSummarySchema);

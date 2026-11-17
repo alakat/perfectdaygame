@@ -6,10 +6,25 @@
  *    válido, despliega en automático y se declara listo; en la partida juega la IA de packages/ai.
  *  - Escenarios por opción: rival «nadie» (nadie entra), «rechaza» (el rival rechaza en INVITADO),
  *    plazo por fase corto (tiempo límite), cuenta «ya en partida» (YA_EN_PARTIDA).
+ *  - ESP-006 §3.3: API de catálogo vigente y de unidades en memoria (mínima; la completa el carril C).
  */
-import type { Catalog, GameMap, Side } from "@perfectday/content";
+import {
+  catalogHash,
+  renameBundleIds,
+  validateUnitBundle,
+  type Catalog,
+  type GameMap,
+  type Side,
+  type Unit,
+  type UnitBundleInput,
+} from "@perfectday/content";
 import {
   AliasSchema,
+  type CatalogResponse,
+  type MyUnitSummary,
+  type PublishUnitResponse,
+  type UnitVersionSummary,
+  type ValidateUnitResponse,
   DEFAULT_ARMY_RULES,
   PrepPayloads,
   type Army,
@@ -97,9 +112,32 @@ function rivalArmy(catalog: Catalog, rules: ArmyRules): Army {
   return { units };
 }
 
+/** Versión publicada en el servidor falso (ESP-006 §3.3). */
+interface FakeUnitVersion {
+  readonly unit: Unit;
+  readonly authorId: string;
+  readonly authorAlias: string;
+  readonly minCost: number;
+  readonly createdAt: string;
+}
+
+/** Fragmento de id a partir de un texto: minúsculas, dígitos y _ (DEC-037: `unit.p<autor>_<slug>`). */
+function slugOf(text: string, max: number): string {
+  const s = text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return (s || "x").slice(0, max);
+}
+
 export class FakeOnline implements OnlineBackend {
   readonly api: AccountApi;
-  readonly catalog: Catalog;
+  /** Catálogo vigente: el embebido + las unidades publicadas en memoria (DEC-036). */
+  catalog: Catalog;
+  /** Versiones publicadas por id de unidad, de la 1 a la última. */
+  readonly unitVersions = new Map<string, FakeUnitVersion[]>();
   readonly maps: readonly GameMap[];
   readonly opts: Required<Omit<FakeOptions, "catalog" | "maps">>;
   me: Me | null = null;
@@ -240,6 +278,99 @@ export class FakeOnline implements OnlineBackend {
     const i = this.rooms.findIndex((r) => r.roomId === roomId);
     if (i >= 0) this.rooms.splice(i, 1);
   }
+
+  // ── Catálogo vigente y unidades (ESP-006 §3.3; mínimo, lo completa el carril C) ──
+
+  catalogResponse(): CatalogResponse {
+    return { hash: catalogHash(this.catalog), catalog: this.catalog };
+  }
+
+  validateUnit(bundle: UnitBundleInput): ValidateUnitResponse {
+    const r = validateUnitBundle(bundle, this.catalog);
+    return r.ok
+      ? { ok: true, minCost: r.minCost, breakdown: r.breakdown, errors: [] }
+      : { ok: false, minCost: null, errors: [...r.errors] };
+  }
+
+  /** Publica la versión 1 (unitId null) o la siguiente de una unidad propia. */
+  publishUnit(unitId: string | null, bundle: UnitBundleInput): PublishUnitResponse {
+    const me = this.me;
+    if (!me) throw new ApiError("NO_AUTENTICADO", "sin sesión", 401);
+    const prev = unitId === null ? undefined : this.unitVersions.get(unitId);
+    if (unitId !== null && !prev)
+      throw new ApiError("UNIDAD_DESCONOCIDA", `no existe la unidad ${unitId}`, 404);
+    if (prev && prev[0]?.authorId !== me.id)
+      throw new ApiError("NO_ES_AUTOR", "solo el autor puede publicar versiones", 403);
+    const r = validateUnitBundle(bundle, this.catalog);
+    if (!r.ok) throw new ApiError("UNIDAD_INVALIDA", "la unidad no es válida", 422, [...r.errors]);
+    const author = `p${slugOf(me.id, 8)}`;
+    const named = renameBundleIds(r.resolved, (draft, kind) =>
+      kind === "unit" && unitId !== null
+        ? unitId
+        : `${kind}.${author}_${slugOf(draft.slice("draft.".length), 30)}`,
+    );
+    const version = (prev?.length ?? 0) + 1;
+    const unit: Unit = { ...named.unit, version, authorId: me.id, authorAlias: me.alias };
+    const byId = <T extends { id: string }>(xs: readonly T[]) =>
+      Object.fromEntries(xs.map((x) => [x.id, x]));
+    this.catalog = {
+      ...this.catalog,
+      units: { ...this.catalog.units, [unit.id]: unit },
+      weapons: { ...this.catalog.weapons, ...byId(named.weapons) },
+      spells: { ...this.catalog.spells, ...byId(named.spells) },
+      supports: { ...this.catalog.supports, ...byId(named.supports) },
+    };
+    const entry: FakeUnitVersion = {
+      unit,
+      authorId: me.id,
+      authorAlias: me.alias,
+      minCost: r.minCost,
+      createdAt: new Date(this.opts.now()).toISOString(),
+    };
+    this.unitVersions.set(unit.id, [...(prev ?? []), entry]);
+    return { unitId: unit.id, version, minCost: r.minCost, catalogHash: catalogHash(this.catalog) };
+  }
+
+  myUnits(): MyUnitSummary[] {
+    const me = this.me;
+    if (!me) throw new ApiError("NO_AUTENTICADO", "sin sesión", 401);
+    return [...this.unitVersions.values()]
+      .map((vs) => vs[vs.length - 1])
+      .filter((v): v is FakeUnitVersion => v !== undefined && v.authorId === me.id)
+      .map((v) => ({
+        unitId: v.unit.id,
+        name: v.unit.name,
+        classId: v.unit.classId,
+        version: v.unit.version,
+        minCost: v.minCost,
+        baseCost: v.unit.baseCost,
+        createdAt: v.createdAt,
+      }));
+  }
+
+  versionsOf(unitId: string): UnitVersionSummary[] {
+    const vs = this.unitVersions.get(unitId);
+    if (!vs) throw new ApiError("UNIDAD_DESCONOCIDA", `no existe la unidad ${unitId}`, 404);
+    return vs.map((v) => ({
+      unitId,
+      version: v.unit.version,
+      name: v.unit.name,
+      authorId: v.authorId,
+      authorAlias: v.authorAlias,
+      minCost: v.minCost,
+      baseCost: v.unit.baseCost,
+      createdAt: v.createdAt,
+    }));
+  }
+}
+
+/** Ejecuta `fn` y convierte su resultado o su excepción en promesa. */
+function attempt<T>(fn: () => T): Promise<T> {
+  try {
+    return Promise.resolve(fn());
+  } catch (e) {
+    return Promise.reject(e instanceof Error ? e : new Error(String(e)));
+  }
 }
 
 // ── Cuentas ─────────────────────────────────────────────────────────────────────────────────────
@@ -301,6 +432,32 @@ class FakeAccountApi implements AccountApi {
       token: "token-falso-0123456789",
       expiresAt: new Date(this.s.opts.now() + 60_000).toISOString(),
     });
+  }
+
+  // ── Unidades y catálogo (ESP-006 §3.3) ──
+  catalog(): Promise<CatalogResponse> {
+    return attempt(() => this.s.catalogResponse());
+  }
+
+  validateUnit(bundle: UnitBundleInput): Promise<ValidateUnitResponse> {
+    if (!this.s.me) return Promise.reject(new ApiError("NO_AUTENTICADO", "sin sesión", 401));
+    return attempt(() => this.s.validateUnit(bundle));
+  }
+
+  publishUnit(bundle: UnitBundleInput): Promise<PublishUnitResponse> {
+    return attempt(() => this.s.publishUnit(null, bundle));
+  }
+
+  publishUnitVersion(unitId: string, bundle: UnitBundleInput): Promise<PublishUnitResponse> {
+    return attempt(() => this.s.publishUnit(unitId, bundle));
+  }
+
+  myUnits(): Promise<MyUnitSummary[]> {
+    return attempt(() => this.s.myUnits());
+  }
+
+  unitVersions(unitId: string): Promise<UnitVersionSummary[]> {
+    return attempt(() => this.s.versionsOf(unitId));
   }
 }
 

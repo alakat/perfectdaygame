@@ -3,14 +3,26 @@
  * packages/protocol/src/lobby.ts, detrás de /api. Toda respuesta se valida con su esquema (DEC-004):
  * lo que no cumple el contrato es un error FUERA_DE_PROTOCOLO, nunca un dato.
  */
+import { FieldErrorSchema, type FieldError, type UnitBundleInput } from "@perfectday/content";
 import {
   AliasSchema,
   AuthProvidersSchema,
+  CatalogResponseSchema,
   GameTokenSchema,
   MeSchema,
+  MyUnitsResponseSchema,
+  PublishUnitResponseSchema,
+  UNIT_ROUTES,
+  UnitVersionsResponseSchema,
+  ValidateUnitResponseSchema,
   type AuthProviders,
+  type CatalogResponse,
   type GameToken,
   type Me,
+  type MyUnitSummary,
+  type PublishUnitResponse,
+  type UnitVersionSummary,
+  type ValidateUnitResponse,
 } from "@perfectday/protocol";
 
 export type Provider = AuthProviders["providers"][number];
@@ -20,14 +32,35 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly status: number | null = null,
+    /** ESP-006: errores por campo de una unidad rechazada (422 UNIDAD_INVALIDA). */
+    readonly fieldErrors: readonly FieldError[] = [],
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
 
+/**
+ * API de catálogo vigente y de unidades (ESP-006 §3.2, DEC-016). Rutas de UNIT_ROUTES.
+ * Una unidad rechazada lanza ApiError("UNIDAD_INVALIDA", …, 422, fieldErrors).
+ */
+export interface UnitsApi {
+  /** GET /catalog: catálogo resuelto vigente y su hash (DEC-036). */
+  catalog(): Promise<CatalogResponse>;
+  /** POST /units/validate: valida sin guardar (coste mínimo y errores por campo). */
+  validateUnit(bundle: UnitBundleInput): Promise<ValidateUnitResponse>;
+  /** POST /units: publica una unidad nueva (versión 1). */
+  publishUnit(bundle: UnitBundleInput): Promise<PublishUnitResponse>;
+  /** PUT /units/:unitId: publica la versión siguiente de una unidad propia. */
+  publishUnitVersion(unitId: string, bundle: UnitBundleInput): Promise<PublishUnitResponse>;
+  /** GET /units/mine: unidades publicadas por el jugador con sesión. */
+  myUnits(): Promise<MyUnitSummary[]>;
+  /** GET /units/:unitId/versions: versiones con autor y fecha. */
+  unitVersions(unitId: string): Promise<UnitVersionSummary[]>;
+}
+
 /** Operaciones de cuenta que usa la interfaz (la implementación HTTP o la falsa en memoria). */
-export interface AccountApi {
+export interface AccountApi extends UnitsApi {
   /** Proveedores habilitados en este servidor (`fake` solo en test). */
   providers(): Promise<Provider[]>;
   /** Jugador con sesión, o null si no hay sesión (401). */
@@ -71,7 +104,8 @@ function errorFrom(res: Response, body: unknown): ApiError {
           ? "NO_AUTENTICADO"
           : `HTTP_${res.status}`;
   const message = typeof b.message === "string" ? b.message : `${res.status} ${res.statusText}`;
-  return new ApiError(code, message, res.status);
+  const fieldErrors = FieldErrorSchema.array().safeParse(b.errors);
+  return new ApiError(code, message, res.status, fieldErrors.success ? fieldErrors.data : []);
 }
 
 export class HttpAccountApi implements AccountApi {
@@ -156,6 +190,40 @@ export class HttpAccountApi implements AccountApi {
 
   gameToken(): Promise<GameToken> {
     return this.call("/me/game-token", GameTokenSchema);
+  }
+
+  // ── Unidades y catálogo (ESP-006 §3.2) ──
+  catalog(): Promise<CatalogResponse> {
+    return this.call(UNIT_ROUTES.catalog, CatalogResponseSchema);
+  }
+
+  validateUnit(bundle: UnitBundleInput): Promise<ValidateUnitResponse> {
+    return this.call(UNIT_ROUTES.validate, ValidateUnitResponseSchema, {
+      method: "POST",
+      body: JSON.stringify(bundle),
+    });
+  }
+
+  publishUnit(bundle: UnitBundleInput): Promise<PublishUnitResponse> {
+    return this.call(UNIT_ROUTES.publish, PublishUnitResponseSchema, {
+      method: "POST",
+      body: JSON.stringify(bundle),
+    });
+  }
+
+  publishUnitVersion(unitId: string, bundle: UnitBundleInput): Promise<PublishUnitResponse> {
+    return this.call(UNIT_ROUTES.publishVersion(unitId), PublishUnitResponseSchema, {
+      method: "PUT",
+      body: JSON.stringify(bundle),
+    });
+  }
+
+  myUnits(): Promise<MyUnitSummary[]> {
+    return this.call(UNIT_ROUTES.mine, MyUnitsResponseSchema);
+  }
+
+  unitVersions(unitId: string): Promise<UnitVersionSummary[]> {
+    return this.call(UNIT_ROUTES.versions(unitId), UnitVersionsResponseSchema);
   }
 }
 

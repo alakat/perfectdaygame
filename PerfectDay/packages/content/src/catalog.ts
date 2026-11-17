@@ -309,6 +309,7 @@ export function loadCatalog(raw: unknown, options: LoadCatalogOptions = {}): Loa
         id,
         name: s.name,
         pmCost: s.pmCost,
+        castUt: s.castUt, // ESP-006 §3.1
         failChance: s.failChance,
         reach,
         area,
@@ -381,6 +382,7 @@ export function loadCatalog(raw: unknown, options: LoadCatalogOptions = {}): Loa
       iconId: u.iconId,
       description: u.description,
       authorId: u.authorId,
+      authorAlias: u.authorAlias, // DEC-016: autoría visible
     });
   }
 
@@ -443,7 +445,7 @@ export function loadCatalog(raw: unknown, options: LoadCatalogOptions = {}): Loa
     states,
     terrains,
     ranks,
-    rules: src.rules,
+    rules: compact<Catalog["rules"]>({ ...src.rules }), // ESP-006: pointBuy y balance opcionales
   };
   return { ok: true, catalog, hash: catalogHash(catalog), missions };
 }

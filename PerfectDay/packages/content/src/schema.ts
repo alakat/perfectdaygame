@@ -85,30 +85,49 @@ export const ModifierSchema = z.strictObject({
 
 const target = z.enum(["self", "target"]);
 
-export const EffectSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("none") }),
-  z.strictObject({
-    kind: z.literal("damage"),
-    hit: HitRefSchema,
-    damage: DamageRefSchema,
-    strength: z.number().int().min(0).max(10),
-  }),
-  z.strictObject({
-    kind: z.literal("flatDamage"),
-    target,
-    attr,
-    coef: z.number().min(0).max(10),
-  }),
-  z.strictObject({
-    kind: z.literal("percentVitDamage"),
-    target,
-    /** Porcentaje de la VIT (10 = 10 %). */
-    percent: z.number().min(0).max(100),
-  }),
-  z.strictObject({ kind: z.literal("heal"), attr, coef: z.number().min(0).max(10) }),
-  z.strictObject({ kind: z.literal("applyState"), target, stateId: idRef }),
-  z.strictObject({ kind: z.literal("death"), target }),
-]);
+/**
+ * Efecto de hechizo o de estado. Fábrica para reutilizar la misma forma con referencias {ref, override}
+ * (autoría) o con primitivas en línea (borradores del editor, ESP-006 §3.1).
+ */
+function effectSchema<H extends z.ZodType, D extends z.ZodType>(hit: H, damage: D) {
+  return z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("none") }),
+    z.strictObject({
+      kind: z.literal("damage"),
+      hit,
+      damage,
+      strength: z.number().int().min(0).max(10),
+    }),
+    z.strictObject({
+      kind: z.literal("flatDamage"),
+      target,
+      attr,
+      coef: z.number().min(0).max(10),
+    }),
+    z.strictObject({
+      kind: z.literal("percentVitDamage"),
+      target,
+      /** Porcentaje de la VIT (10 = 10 %). */
+      percent: z.number().min(0).max(100),
+    }),
+    z.strictObject({ kind: z.literal("heal"), attr, coef: z.number().min(0).max(10) }),
+    z.strictObject({ kind: z.literal("applyState"), target, stateId: idRef }),
+    z.strictObject({ kind: z.literal("death"), target }),
+  ]);
+}
+
+export const EffectSchema = effectSchema(HitRefSchema, DamageRefSchema);
+/** Efecto con funciones de impacto y daño en línea (sin presets): borradores del editor (ESP-006). */
+export const InlineEffectSchema = effectSchema(HitFnSchema, DamageFnSchema);
+export const EFFECT_KINDS = [
+  "none",
+  "damage",
+  "flatDamage",
+  "percentVitDamage",
+  "heal",
+  "applyState",
+  "death",
+] as const;
 
 /** Marca de migración: de qué fichero viene la definición y qué se corrigió (HU-015). */
 export const MigrationMarkSchema = z.strictObject({
@@ -143,6 +162,8 @@ export const UnitSchema = z.strictObject({
   iconId: idRef.optional(),
   description,
   authorId: z.string().max(80).optional(),
+  /** Autoría visible (DEC-016, ESP-006 §3.2); la pone el servidor al construir el catálogo vigente. */
+  authorAlias: z.string().max(40).optional(),
   migration: MigrationMarkSchema.optional(),
 });
 
@@ -163,6 +184,8 @@ export const SpellSchema = z.strictObject({
   id: optionalId,
   name,
   pmCost: z.number().int().min(0).max(1000),
+  /** Tiempo de lanzamiento en UT (ESP-004 §1, ESP-006 §3.1); si falta, `rules.costs.cast`. */
+  castUt: z.number().int().min(1).max(30).optional(),
   failChance: prob,
   reach: ShapeRefSchema,
   area: ShapeRefSchema.optional(),
@@ -210,6 +233,90 @@ export const RankSchema = z.strictObject({
 });
 
 const utCost = z.number().int().min(1).max(1000);
+/** Coeficiente del point-buy: admite negativos (descuentos, p. ej. por UT de preparación o PM). */
+const coef = z.number().min(-1000).max(1000);
+const attrCoefShape = Object.fromEntries(ATTRS.map((a) => [a, coef])) as Record<
+  (typeof ATTRS)[number],
+  typeof coef
+>;
+
+/**
+ * Fórmula point-buy en datos (ESP-006 §3.1, DEC-038 la registra el carril S). Coste mínimo:
+ * `base + Σ attrWeights[a]·attr + Σ valor(acción) + valor(apoyo)`, redondeado a entero.
+ * La fórmula exacta de cada valor la fija el carril S en pointBuy.ts; aquí, sus coeficientes.
+ */
+export const PointBuySchema = z.strictObject({
+  /** Coste fijo de toda unidad. */
+  base: coef,
+  /** Coste por punto de cada atributo base. */
+  attrWeights: z.strictObject(attrCoefShape),
+  /** Valor de un arma (cada acción y el contraataque, si es un arma distinta de las acciones). */
+  weapon: z.strictObject({
+    /** Valor fijo por arma. */
+    base: coef,
+    /** Por punto de fuerza (`strength`). */
+    strength: coef,
+    /** Por casilla del alcance (`reach`) a partir de la primera. */
+    reachCell: coef,
+    /** Por casilla del área (`area`) además de la casilla objetivo. */
+    areaCell: coef,
+    /** Por punto de impacto base (`hit.base`) y de multiplicador de daño (`damage.sourceCoef`). */
+    hit: coef,
+    damage: coef,
+    /** Por UT de preparación (`preparationUt`); normalmente negativo (descuento). */
+    preparationUt: coef,
+    /** Valor añadido si aplica un estado al impactar (`onHitState`). */
+    onHitState: coef,
+  }),
+  /** Valor de un hechizo. */
+  spell: z.strictObject({
+    /** Valor fijo por hechizo. */
+    base: coef,
+    /** Valor del efecto según su tipo (`effect.kind`); un tipo ausente vale 0. */
+    effect: z.partialRecord(z.enum(EFFECT_KINDS), coef),
+    /** Por punto de fuerza o coeficiente del efecto (`strength`, `coef`, `percent`/10). */
+    effectPower: coef,
+    /** Por PM de coste (`pmCost`); normalmente negativo. */
+    pm: coef,
+    /** Por casilla del alcance y del área (como en armas). */
+    reachCell: coef,
+    areaCell: coef,
+    /** Por UT de lanzamiento (`castUt`); normalmente negativo. */
+    castUt: coef,
+    /** El valor del hechizo se multiplica por (1 − failChance·failChance_coef). */
+    failChance: coef,
+  }),
+  /** Valor del apoyo. */
+  support: z.strictObject({
+    /** Valor fijo por apoyo. */
+    base: coef,
+    /** Por casilla de influencia. */
+    influenceCell: coef,
+    /** Por punto de `add` de cada modificador y por punto de (mult − 1). */
+    modifierAdd: coef,
+    modifierMult: coef,
+  }),
+});
+
+const cells = z.number().int().min(1).max(441); // rejilla 21×21 como máximo (formas hasta 10)
+/** Límites de balance que valida el servidor al publicar (ESP-006 §3.1, DEC-016, DEC-038). */
+export const BalanceSchema = z.strictObject({
+  /** Máximo de cada atributo base. */
+  attrMax: AttrsSchema,
+  /** Máximo de la suma de atributos base. */
+  attrSumMax: z.number().int().min(1).max(80),
+  /** Fuerza máxima de un arma. */
+  weaponStrengthMax: z.number().int().min(0).max(10),
+  /** Máximo de acciones por unidad. */
+  actionsMax: z.number().int().min(1).max(4),
+  /** Longitud máxima de nombres (40) y descripciones (500). */
+  nameMax: z.number().int().min(1).max(40),
+  descriptionMax: z.number().int().min(0).max(500),
+  /** Máximo de casillas de un área y de un alcance. */
+  areaCellsMax: cells,
+  reachCellsMax: cells,
+});
+
 export const RulesConfigSchema = z.strictObject({
   costs: z.strictObject({
     move: utCost,
@@ -220,6 +327,9 @@ export const RulesConfigSchema = z.strictObject({
   }),
   charge: z.strictObject({ p0: prob, decay: prob, maxTries: z.number().int().min(1).max(10) }),
   damageScale: z.number().int().min(1).max(10000),
+  /** ESP-006: opcionales en el esquema; el carril S los rellena en catalog.json (DEC-038). */
+  pointBuy: PointBuySchema.optional(),
+  balance: BalanceSchema.optional(),
 });
 
 export const MissionUnitSchema = z.strictObject({

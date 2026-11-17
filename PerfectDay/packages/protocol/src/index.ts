@@ -5,3 +5,4 @@ export * from "./match-events";
 export * from "./redact";
 export * from "./lobby";
 export * from "./army";
+export * from "./units"; // ESP-006 §3.2

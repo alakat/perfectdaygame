@@ -100,6 +100,8 @@ export interface Spell {
   readonly id: Id;
   readonly name: string;
   readonly pmCost: number;
+  /** Tiempo de lanzamiento en UT (ESP-006 §3.1); si falta, `rules.costs.cast`. */
+  readonly castUt?: number;
   readonly failChance: number;
   readonly reach: Shape;
   readonly area?: Shape;
@@ -138,6 +140,8 @@ export interface Unit {
   readonly iconId?: Id;
   readonly description: string;
   readonly authorId?: string;
+  /** Autoría visible (DEC-016, ESP-006 §3.2); las originales, "PerfectDay". */
+  readonly authorAlias?: string;
 }
 
 export interface Terrain {
@@ -167,6 +171,56 @@ export interface RulesConfig {
   readonly charge: { readonly p0: number; readonly decay: number; readonly maxTries: number };
   /** Escala entera de daño y VIT (DEC-018): 100 → VIT 2 = 200 PV. */
   readonly damageScale: number;
+  /** Coeficientes del point-buy (ESP-006 §3.1, DEC-038); ver PointBuySchema. */
+  readonly pointBuy?: PointBuyConfig;
+  /** Límites de balance al publicar (ESP-006 §3.1, DEC-016); ver BalanceSchema. */
+  readonly balance?: BalanceConfig;
+}
+
+export type EffectKind = Effect["kind"];
+
+/** Coeficientes del point-buy (ESP-006 §3.1); documentación de cada campo en schema.ts (PointBuySchema). */
+export interface PointBuyConfig {
+  readonly base: number;
+  readonly attrWeights: Readonly<Record<Attr, number>>;
+  readonly weapon: {
+    readonly base: number;
+    readonly strength: number;
+    readonly reachCell: number;
+    readonly areaCell: number;
+    readonly hit: number;
+    readonly damage: number;
+    readonly preparationUt: number;
+    readonly onHitState: number;
+  };
+  readonly spell: {
+    readonly base: number;
+    readonly effect: Readonly<Partial<Record<EffectKind, number>>>;
+    readonly effectPower: number;
+    readonly pm: number;
+    readonly reachCell: number;
+    readonly areaCell: number;
+    readonly castUt: number;
+    readonly failChance: number;
+  };
+  readonly support: {
+    readonly base: number;
+    readonly influenceCell: number;
+    readonly modifierAdd: number;
+    readonly modifierMult: number;
+  };
+}
+
+/** Límites de balance (ESP-006 §3.1); documentación de cada campo en schema.ts (BalanceSchema). */
+export interface BalanceConfig {
+  readonly attrMax: Attrs;
+  readonly attrSumMax: number;
+  readonly weaponStrengthMax: number;
+  readonly actionsMax: number;
+  readonly nameMax: number;
+  readonly descriptionMax: number;
+  readonly areaCellsMax: number;
+  readonly reachCellsMax: number;
 }
 
 export interface GameMap {
