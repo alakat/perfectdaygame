@@ -89,8 +89,13 @@ def tc006():
     return ok, f"hashes {'iguales' if before == after else 'DISTINTOS'}"
 
 
+# Las carpetas de los data sets del validador (tests/data/DS-NNN-*/) contienen OKF inválido a propósito y se excluyen;
+# sus descriptores DS-NNN-*.md sí se publican. Un patrón genérico «tests/data/DS-*/*» excluía también los descriptores
+# (fnmatch: «*» cruza «/» y build_site prueba «ruta + /»), dejando rotos los [[DS-006]], [[DS-320]]… de F4.
 SITE_EXCLUDES = ["MapGenerator/*", "PerfectDayGame/*", "PerfectDay_Client/*", "PerfectDay_MinisDatabase/*",
-                 "perfectday-google-web/*", "tests/data/DS-*/*", "build/*", "tests/evidence/*", "tests/results/*"]
+                 "perfectday-google-web/*", "build/*", "tests/evidence/*", "tests/results/*"] + sorted(
+    f"tests/data/{d}/*" for d in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
+    if d.startswith("DS-") and os.path.isdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", d)))
 
 
 def tc007():
@@ -239,13 +244,23 @@ def _e2e():
 def e2e_case(tc):
     code, out, cmd, tests = _once("e2e", _e2e)
     d = os.path.join(EVID, tc); os.makedirs(d, exist_ok=True)
-    mine = [t for t in tests if t["tc"] == tc]
-    open(os.path.join(d, "playwright.json"), "w").write(json.dumps(mine, ensure_ascii=False, indent=2))
-    if not mine:
+    intentos = [t for t in tests if t["tc"] == tc]
+    open(os.path.join(d, "playwright.json"), "w").write(json.dumps(intentos, ensure_ascii=False, indent=2))
+    if not intentos:
         return False, f"sin tests de Playwright para {tc} (exit {code})"
+    # Con reintentos (playwright.config.ts: retries 1) cada intento es una fila: cuenta el último de cada test;
+    # si pasó tras fallar, es «inestable» (flaky para Playwright), no FAIL.
+    ultimo, fallos = {}, {}
+    for t in intentos:
+        ultimo[t["titulo"]] = t
+        if t["estado"] != "passed":
+            fallos[t["titulo"]] = fallos.get(t["titulo"], 0) + 1
+    mine = list(ultimo.values())
     ok = all(t["estado"] == "passed" for t in mine)
     fotos = sum(len(t["evidencias"]) for t in mine)
-    return ok, "; ".join(f"{t['titulo'][7:]}: {t['estado']}" for t in mine) + f" · {fotos} capturas"
+    def estado(t):
+        return "passed (inestable: pasó al reintentar)" if t["estado"] == "passed" and fallos.get(t["titulo"]) else t["estado"]
+    return ok, "; ".join(f"{t['titulo'][7:]}: {estado(t)}" for t in mine) + f" · {fotos} capturas"
 
 
 def tc022():

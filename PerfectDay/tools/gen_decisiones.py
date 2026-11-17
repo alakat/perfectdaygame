@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Genera decisions/DEC-*.md e INDEX.md (fuente de verdad de las decisiones de la iteración 1).
-Las decisiones nuevas posteriores pueden escribirse a mano siguiendo el mismo formato."""
+Las decisiones nuevas posteriores (DEC-036 en adelante) se escriben a mano siguiendo el mismo formato: este script
+no las toca y el índice las incluye leyendo su frontmatter (área en AREAS_MANUALES)."""
 import json, os, re, textwrap
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "decisions")
@@ -10,8 +11,10 @@ FECHAS = {"DEC-020": "2026-11-15", "DEC-021": "2026-11-15", "DEC-022": "2026-11-
 # decisiones tomadas o confirmadas por Miki el 2026-11-07 sobre las preguntas abiertas
 DECIDIDAS_07 = {"DEC-007", "DEC-014", "DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019"}
 # todas vigentes desde la aprobación de Miki del 2026-11-15
-# DEC-034: reglas de preparación propuestas por el agente de F3, pendientes de revisión de Miki
-VIGENTES = {f"DEC-{n:03d}" for n in range(1, 36)} - {"DEC-034"}
+# DEC-034: reglas de preparación propuestas por el agente de F3, aprobadas por Miki el 2026-11-17 (héroe opcional)
+VIGENTES = {f"DEC-{n:03d}" for n in range(1, 36)}
+# texto literal de «Estado:» cuando no sirve el genérico
+ESTADOS = {"DEC-034": "vigente"}
 # (id, slug, nivel, área, título, decisión, razón, especificación, reqs, código, relacionadas, tags)
 D = [
 ("DEC-001","reimplementar-desde-cero","alta","estrategia","Reimplementar desde cero",
@@ -147,8 +150,8 @@ D = [
  "Concreta DEC-017 sin custodiar contraseñas. node:sqlite evita compilar módulos nativos en la imagen alpine. @colyseus/auth se descartó por depender de Express. Tomada por el agente de F3 (carril S).",
  "okf/plan/ESP-003 (T3.1)", ["REQ-038","REQ-071","REQ-039"], "apps/server/src/auth/, apps/server/src/db/, compose.yaml, compose.dev.yaml, .env.example", ["DEC-017","DEC-031","DEC-022"], ["multijugador","seguridad"]),
 ("DEC-034","reglas-preparacion-lobby","media","multijugador","Reglas del lobby y de la preparación de partida",
- "Lobby: una sala única creada al arrancar, con salas públicas que esperan rival, jugadores conectados y chat (200 caracteres, máximo 5 mensajes en 10 s). Preparación: el anfitrión acepta implícitamente y el invitado acepta o rechaza; solo el anfitrión elige mapa; tiempos límite por defecto LOBBY 600 s, INVITADO 60 s, EJERCITOS 180 s, MAPA 60 s (al vencer se elige el mapa por defecto), DESPLIEGUE 120 s, LISTOS 60 s (al vencer empieza la partida); el resto de vencimientos y cualquier cancelación devuelven a ambos al lobby y cierran la sala. Ejército: coste por unidad redondeado al entero más cercano; reglas por defecto presupuesto 100, 2-8 unidades, un héroe (rango ≥ 5), máximo 3 por clase. Despliegue automático determinista que prioriza el frente y el centro; el despliegue del rival se revela en LISTOS. Bot de IA dentro del servidor con su propio generador derivado de la semilla, sin acceso a las tiradas futuras.",
- "Huecos de REQ-031..034 que había que cerrar para implementar la máquina de estados. Propuestas por el agente de F3: PENDIENTE de revisión de Miki (sobre todo los tiempos límite, quién acepta y quién elige mapa).",
+ "Lobby: una sala única creada al arrancar, con salas públicas que esperan rival, jugadores conectados y chat (200 caracteres, máximo 5 mensajes en 10 s). Preparación: el anfitrión acepta implícitamente y el invitado acepta o rechaza; solo el anfitrión elige mapa; tiempos límite por defecto LOBBY 600 s, INVITADO 60 s, EJERCITOS 180 s, MAPA 60 s (al vencer se elige el mapa por defecto), DESPLIEGUE 120 s, LISTOS 60 s (al vencer empieza la partida); el resto de vencimientos y cualquier cancelación devuelven a ambos al lobby y cierran la sala. Ejército: coste por unidad redondeado al entero más cercano; reglas por defecto presupuesto 100, 2-8 unidades, como máximo un héroe (rango ≥ 5; no es obligatorio llevarlo), máximo 3 por clase. Despliegue automático determinista que prioriza el frente y el centro; el despliegue del rival se revela en LISTOS. Bot de IA dentro del servidor con su propio generador derivado de la semilla, sin acceso a las tiradas futuras.",
+ "Huecos de REQ-031..034 que había que cerrar para implementar la máquina de estados. Propuestas por el agente de F3; revisadas y aprobadas por Miki el 2026-11-17 sin cambios, tras probarlas jugando en H3 (se aclara que el héroe es opcional, como ya aplicaba el código).",
  "okf/plan/ESP-003 (T3.2, T3.3, T3.5)", ["REQ-031","REQ-032","REQ-033","REQ-034","REQ-037","REQ-040"], "apps/server/src/lobby/, apps/server/src/match/PrepSession.ts, apps/server/src/match/AiBot.ts, packages/protocol/src/army.ts", ["DEC-016","DEC-031","DEC-026"], ["multijugador","reglas"]),
 ("DEC-035","cliente-f3-conexiones","media","arquitectura","Cliente de F3: conexiones de lobby y preparación",
  "El cliente habla con el lobby y la preparación mediante las interfaces LobbyConnection y PrepConnection, con implementación Colyseus y una falsa en memoria (?falso=1) para desarrollar y testear sin servidor. Al empezar la partida, RemoteConnection reutiliza la misma sala (attach). La vuelta tras recargar es una única reconexión compartida (el token de reconexión es de un solo uso y React StrictMode monta los efectos dos veces) y el registro de combate se reconstruye con el historial de eventos. El coste del ejército se previsualiza con el mismo módulo que usa el servidor (packages/protocol/src/army.ts). La entrada antigua de F2 (nombre sin cuenta) solo aparece si el servidor no expone /auth/providers. E2E con 2 workers y un reintento por la sensibilidad a la carga de los tests con Phaser.",
@@ -179,10 +182,40 @@ def render(d):
     b.append(pad + f"Código: {code}")
     if rel:
         b.append(f"{'Relacionadas:':<15}" + ", ".join(f"[[{x}]]" for x in rel))
-    b.append(f"{'Estado:':<15}" + ("vigente (decidida o confirmada por Miki el 2026-11-07)" if did in DECIDIDAS_07 else "vigente (aprobada por Miki el 2026-11-15)" if did in VIGENTES else "propuesta (pendiente de aprobación de Miki; pasa a vigente al aprobarse)"))
+    b.append(f"{'Estado:':<15}" + ESTADOS[did] if did in ESTADOS else f"{'Estado:':<15}" + ("vigente (decidida o confirmada por Miki el 2026-11-07)" if did in DECIDIDAS_07 else "vigente (aprobada por Miki el 2026-11-15)" if did in VIGENTES else "propuesta (pendiente de aprobación de Miki; pasa a vigente al aprobarse)"))
     b.append("```")
     b.append("")
     return "\n".join(fm + [""] + b)
+
+# Decisiones escritas a mano (DEC-036 en adelante, F4): el script no las genera ni las toca, pero el índice las
+# incluye leyendo su frontmatter. Área del índice explícita; si falta, la primera etiqueta que sea un área.
+AREAS_MANUALES = {"DEC-036": "contenido", "DEC-037": "contenido", "DEC-038": "contenido", "DEC-039": "contenido",
+                  "DEC-040": "arquitectura"}
+INTRO = ("Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 "
+         "(DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en "
+         "F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 "
+         "al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el "
+         "carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el "
+         "carril C de F4, también pendientes.")
+
+
+def manuales(generated, areas_validas):
+    """(id, slug, nivel, área, título, estado, relacionadas) de las decisiones escritas a mano, por id."""
+    import yaml  # PyYAML: ya lo exige tools/validate_okf.py
+    out = []
+    for f in sorted(os.listdir(OUT)):
+        m = re.match(r"(DEC-\d{3})-(.*)\.md$", f)
+        if not m or m.group(1) in generated:
+            continue
+        text = open(os.path.join(OUT, f), encoding="utf-8").read()
+        fm = yaml.safe_load(re.match(r"^---\n(.*?)\n---\n", text, re.S).group(1))
+        tags = fm.get("tags") or []
+        nivel = next((t[len("nivel-"):] for t in tags if str(t).startswith("nivel-")), "media")
+        area = AREAS_MANUALES.get(fm["id"]) or next((t for t in tags if t in areas_validas), "contenido")
+        rel = (fm.get("relations") or {}).get("related") or []
+        out.append((fm["id"], m.group(2), nivel, area, fm["title"], fm.get("status"), rel))
+    return out
+
 
 def main():
     # Solo se borran las decisiones que genera este script: las posteriores escritas a mano (DEC-036 en adelante,
@@ -204,22 +237,29 @@ def main():
            "tags: [indice, decisiones]", "relations:", "  related: [OKF-INDEX]", "---", "",
            "# Registro de decisiones de PerfectDay", "",
            "Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).",
-           "Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (**DEC-034 propuesta: pendiente de revisión de Miki**).", ""]
+           INTRO, ""]
+    extra = manuales(generated, names)
     for a in ["estrategia", "tecnologia", "arquitectura", "multijugador", "reglas", "contenido", "mapas", "documentacion"]:
-        if a not in areas: continue
+        extra_a = [e for e in extra if e[3] == a]
+        if a not in areas and not extra_a: continue
         idx.append(f"## {names[a]}")
         idx.append("")
-        for d in areas[a]:
+        for d in areas.get(a, []):
             idx.append(f"- [{d[0]} — {d[4]}]({d[0]}-{d[1]}.md) · nivel {d[2]} · {'vigente' if d[0] in VIGENTES else 'propuesta'}")
+        for e in extra_a:
+            idx.append(f"- [{e[0]} — {e[4]}]({e[0]}-{e[1]}.md) · nivel {e[2]} · {'vigente' if e[5] == 'vigente' else 'sustituida' if e[5] == 'sustituida' else 'propuesta'}")
         idx.append("")
     idx += ["## Grafo", "", "```mermaid", "graph LR"]
     for d in D:
         for r in d[10]:
             idx.append(f"  {d[0].replace('-', '')}[{d[0]}] --- {r.replace('-', '')}[{r}]")
+    for e in extra:
+        for r in e[6]:
+            idx.append(f"  {e[0].replace('-', '')}[{e[0]}] --- {r.replace('-', '')}[{r}]")
     idx += ["```", ""]
     with open(os.path.join(OUT, "INDEX.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(idx))
-    print(f"{len(D)} decisiones generadas")
+    print(f"{len(D)} decisiones generadas; {len(extra)} escritas a mano incluidas en el índice")
 
 if __name__ == "__main__":
     main()
