@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import { chooseIntent } from "@perfectday/ai";
 import type { Army, PrepState } from "@perfectday/protocol";
 import {
+  actionCost,
   advance,
   applyAll,
   attackTargets,
+  castCost,
   cellKey,
   initMatch,
   reachableCells,
@@ -816,6 +818,71 @@ describe("TC-168/TC-169 barra de coste en UT", () => {
     expect(attackTargets(s, catalog, "A1", "weapon.knife")).toEqual([]);
     expect(costBar(s, catalog, { kind: "arma", actionId: "weapon.knife" })?.preview).toBeNull();
     expect(costBar({ ...s, active: null }, catalog, { kind: "mover" })).toBeNull();
+  });
+});
+
+describe("TC-168 barra de coste con castUt por hechizo (F4 integración, ESP-006 T4.4)", () => {
+  /** Mago (A1) activo frente a un soldado a tiro de «Proyectil mágico» (y un lancero lejos: sin victoria). */
+  function mageDuel(cat: typeof catalog): MatchState {
+    const map = mapById("map.original_10x10");
+    if (!map) throw new Error("falta el mapa");
+    const init = initMatch(
+      cat,
+      map,
+      [
+        { side: "A", units: [{ unitId: "unit.mage", rank: 1, pos: [2, 3] }] },
+        {
+          side: "B",
+          units: [
+            { unitId: "unit.soldier", rank: 1, pos: [4, 3] },
+            { unitId: "unit.lancer", rank: 1, pos: [7, 7] },
+          ],
+        },
+      ],
+      5,
+    );
+    let state = applyAll(init.state, advance(init.state, cat));
+    for (let i = 0; i < 40; i++) {
+      const u = activeUnit(state);
+      if (u?.id === "A1") return state;
+      const r = step(state, { type: "Wait", unitId: u?.id ?? "" }, cat);
+      if (!r.ok) throw new Error(r.reason);
+      state = r.state;
+    }
+    throw new Error("el mago nunca se activó");
+  }
+
+  it("TC-168 la previsualización de un hechizo usa castCost (castUt del hechizo) y coincide con el núcleo", () => {
+    const spellId = "spell.magic_missile";
+    const base = catalog.spells[spellId];
+    if (!base) throw new Error("falta el proyectil mágico");
+    // Variante con castUt propio (25 UT), muy distinto del global rules.costs.cast.
+    const slow = { ...catalog, spells: { ...catalog.spells, [spellId]: { ...base, castUt: 25 } } };
+    const resultados: Record<string, unknown> = {};
+    for (const [nombre, cat] of [
+      ["global", catalog],
+      ["castUt25", slow],
+    ] as const) {
+      const s = mageDuel(cat);
+      const u = activeUnit(s);
+      if (!u) throw new Error("sin unidad activa");
+      const spell = cat.spells[spellId];
+      if (!spell) throw new Error("sin hechizo");
+      const bar = costBar(s, cat, { kind: "hechizo", spellId });
+      expect(bar?.preview).toBe(castCost(s, cat, u, spell));
+      const r = step(s, { type: "Cast", unitId: "A1", spellId, target: [4, 3] }, cat);
+      if (!r.ok) throw new Error(r.reason);
+      const ended = r.events.find((e) => e.type === "ActivationEnded");
+      expect(ended).toMatchObject({ unitId: "A1", turnTime: bar?.preview });
+      expect(bar?.max).toBeGreaterThanOrEqual(bar?.preview ?? Infinity);
+      resultados[nombre] = { barra: bar, globalCast: actionCost(s, cat, u, "cast"), ended };
+    }
+    const g = resultados.global as { barra: { preview: number }; globalCast: number };
+    const lento = resultados.castUt25 as { barra: { preview: number }; globalCast: number };
+    // Sin castUt, el coste es el global; con castUt 25, la barra lo refleja (antes usaba el global).
+    expect(g.barra.preview).toBe(g.globalCast);
+    expect(lento.barra.preview).toBeGreaterThan(lento.globalCast);
+    evidence("TC-168", "barra-coste-castUt.json", resultados);
   });
 });
 

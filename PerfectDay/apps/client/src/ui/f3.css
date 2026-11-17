@@ -240,7 +240,12 @@ button.mini {
   font-size: 12px;
 }
 
-/* Ficha de unidad (HU-035) */
+/* Ficha de unidad (HU-035). Alto fijo con desplazamiento interno: al señalar en la pila otra unidad
+   con más o menos líneas (apoyos, estados), la pila de debajo no se mueve bajo el ratón (TC-164). */
+.panel.ficha {
+  height: 400px;
+  overflow-y: auto;
+}
 .ficha p {
   margin: 2px 0;
 }

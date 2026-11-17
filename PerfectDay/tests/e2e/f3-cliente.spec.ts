@@ -126,7 +126,9 @@ test.describe("F3 cliente con servidor falso", () => {
     page,
     evidencia,
   }) => {
-    await entrar(page, `${FALSO.replace("retardo=300", "retardo=1500")}`);
+    // El rival simulado entra a los 3 s: deja ver la fase LOBBY aunque la sala (pantalla con carga diferida, más
+    // pesada desde F4 por el catálogo en línea) tarde ~1 s en pintarse en el servidor de desarrollo de Vite.
+    await entrar(page, `${FALSO.replace("retardo=300", "retardo=3000")}`);
     await expect(page.getByTestId("sala")).toHaveCount(0);
     const salas = page.getByTestId("salas");
     await expect(salas).toContainText("Carla");

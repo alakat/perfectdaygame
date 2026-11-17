@@ -8,6 +8,7 @@ import {
   costBreakdown,
   UnitBundleSchema,
   UnitDraftSchema,
+  validateUnitBundle,
   WeaponDraftSchema,
   SpellDraftSchema,
   type Catalog,
@@ -205,6 +206,22 @@ describe("TC-322 borradores: crear, duplicar y armas propias", () => {
     }
     expect(editorCost(catalog, dataset("unit-bundle-invalido.json")).ok).toBe(false);
     void costBreakdown;
+  });
+
+  it("con el coste declarado por debajo del mínimo el editor sigue mostrando el mínimo (integración F4)", () => {
+    const b = newBundle(catalog, "class.archer");
+    const w1 = newWeaponDraft(b, "Arco largo");
+    const corto = { ...b, weapons: [w1], unit: { ...b.unit, actions: [w1.id], baseCost: 1 } };
+    const r = validateUnitBundle(corto, catalog);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.map((e) => e.code)).toContain("COSTE_INSUFICIENTE");
+    const cost = editorCost(catalog, corto);
+    expect(cost.ok).toBe(true);
+    if (cost.ok) expect(cost.minCost).toBeGreaterThan(1);
+    evidence("TC-322", "coste-minimo-con-coste-insuficiente.json", {
+      errores: r.ok ? [] : r.errors,
+      cost,
+    });
   });
 });
 

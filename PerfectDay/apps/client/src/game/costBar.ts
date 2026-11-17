@@ -1,10 +1,11 @@
 /**
  * Barra de coste en UT (HU-034, REQ-062): tiempo de activación gastado, previsualización de la acción
  * seleccionada o señalada y máximo de referencia. Los costes salen de rules-core (actionCost: fórmula
- * de iniciativa con la INI efectiva de la unidad), los mismos que aplica el servidor.
+ * de iniciativa con la INI efectiva de la unidad; castCost para hechizos, que respeta castUt por hechizo),
+ * los mismos que aplica el servidor.
  */
 import type { Catalog } from "@perfectday/content";
-import { actionCost, attackTargets, reachableCells } from "@perfectday/rules-core";
+import { actionCost, attackTargets, castCost, reachableCells } from "@perfectday/rules-core";
 import type { MatchState, UnitState } from "@perfectday/rules-core";
 import { activeUnit, unitActions } from "./selection";
 
@@ -33,6 +34,11 @@ export interface CostBarView {
   readonly max: number;
 }
 
+function spellCost(state: MatchState, catalog: Catalog, u: UnitState, spellId: string): number {
+  const s = catalog.spells[spellId];
+  return s ? castCost(state, catalog, u, s) : actionCost(state, catalog, u, "cast");
+}
+
 function weaponCost(state: MatchState, catalog: Catalog, u: UnitState, weaponId: string): number {
   const w = catalog.weapons[weaponId];
   return actionCost(state, catalog, u, "combat") + (w?.preparationUt ?? 0);
@@ -41,7 +47,7 @@ function weaponCost(state: MatchState, catalog: Catalog, u: UnitState, weaponId:
 /** Máximo de referencia de una activación: mover + la acción final más cara de la unidad. */
 export function referenceMax(state: MatchState, catalog: Catalog, u: UnitState): number {
   const finals = unitActions(catalog, u).map((a) =>
-    a.kind === "arma" ? weaponCost(state, catalog, u, a.id) : actionCost(state, catalog, u, "cast"),
+    a.kind === "arma" ? weaponCost(state, catalog, u, a.id) : spellCost(state, catalog, u, a.id),
   );
   finals.push(actionCost(state, catalog, u, "wait"));
   return actionCost(state, catalog, u, "move") + Math.max(...finals);
@@ -69,7 +75,7 @@ function previewOf(
     case "hechizo": {
       const s = catalog.spells[action.spellId];
       if (!s || u.pm < s.pmCost) return null;
-      return { ut: actionCost(state, catalog, u, "cast"), ends: true, label: s.name };
+      return { ut: castCost(state, catalog, u, s), ends: true, label: s.name };
     }
     case "esperar":
       return { ut: actionCost(state, catalog, u, "wait"), ends: true, label: "Esperar" };

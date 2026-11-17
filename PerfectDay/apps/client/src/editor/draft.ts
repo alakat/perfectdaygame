@@ -281,10 +281,19 @@ export type EditorCost =
     }
   | { readonly ok: false; readonly errors: readonly FieldError[] };
 
-/** Coste mínimo en vivo con validateUnitBundle/costBreakdown de packages/content (DEC-038). */
+/**
+ * Coste mínimo en vivo con validateUnitBundle/costBreakdown de packages/content (DEC-038). Si el paquete
+ * tiene errores pero las referencias resuelven (p. ej. COSTE_INSUFICIENTE o un límite de balance), el
+ * validador ya devuelve el mínimo y su desglose: se muestran igualmente, para que el autor vea cuánto
+ * declarar y pueda «Ajustar al mínimo». Solo sin coste calculable (esquema o referencias) es `ok: false`.
+ */
 export function editorCost(catalog: Catalog, bundle: UnitBundleInput): EditorCost {
   const r = validateUnitBundle(bundle, catalog);
-  return r.ok ? { ok: true, minCost: r.minCost, breakdown: r.breakdown } : r;
+  if (r.ok) return { ok: true, minCost: r.minCost, breakdown: r.breakdown };
+  if (r.minCost !== undefined && r.breakdown) {
+    return { ok: true, minCost: r.minCost, breakdown: r.breakdown };
+  }
+  return { ok: false, errors: r.errors };
 }
 
 /** Nombre legible de una acción (arma o hechizo) del catálogo o del paquete. */

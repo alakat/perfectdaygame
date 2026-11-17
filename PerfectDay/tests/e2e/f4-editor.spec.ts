@@ -57,6 +57,14 @@ async function armaNueva(
   await campo(page, `weapons[${i}].reach.min`).fill(String(alcance.min));
 }
 
+/** Si el coste base declarado queda por debajo del mínimo en vivo, lo ajusta con «Ajustar al mínimo». */
+async function declararCosteMinimo(page: Page): Promise<void> {
+  await expect(page.getByTestId("coste-minimo")).not.toHaveAttribute("data-valor", "");
+  const ajustar = page.getByTestId("ajustar-coste");
+  if (await ajustar.isVisible()) await ajustar.click();
+  await expect(page.getByTestId("coste-insuficiente")).toHaveCount(0);
+}
+
 async function hastaFase(page: Page, f: string, timeout = 10_000) {
   await expect(page.getByTestId("sala")).toHaveAttribute("data-fase", f, { timeout });
 }
@@ -74,11 +82,15 @@ test.describe("F4 editor de unidades con servidor falso", () => {
     await page.getByTestId("duplicar-unidad").click();
     await expect(campo(page, "unit.name")).toHaveValue("Arquero (copia)");
     await campo(page, "unit.name").fill("Arquero largo");
-    await armaNueva(page, 0, "Arco largo", { kind: "manhattan", min: 2, max: 5 });
+    // manhattan 2–4 = 36 casillas (2–5 serían 56, por encima del límite de balance de 40, DEC-038).
+    await armaNueva(page, 0, "Arco largo", { kind: "manhattan", min: 2, max: 4 });
     await campo(page, "unit.actions[0]").selectOption("draft.arma_1");
-    await expect(page.getByTestId("rejilla-weapons[0]")).toHaveAttribute("data-alcance", "52");
+    await expect(page.getByTestId("rejilla-weapons[0]")).toHaveAttribute("data-alcance", "36");
     await page.getByTestId("arte-sprite.archer.2").click();
     await expect(page.getByTestId("arte-sprite.archer.2")).toHaveAttribute("aria-checked", "true");
+    // Con el point-buy real (DEC-038) el arco largo sube el coste mínimo por encima del declarado del
+    // arquero: el editor lo marca y el autor declara al menos el mínimo.
+    await declararCosteMinimo(page);
     await expect(validacion(page)).toHaveAttribute("data-estado", "valida");
     await expect(page.getByTestId("coste-minimo")).toBeVisible();
     await expect(page.getByTestId("ficha-editor")).toContainText("Arco largo");
@@ -311,6 +323,7 @@ test.describe("F4 editor de unidades con servidor falso", () => {
     // El arma propia vuelve como borrador de la unidad.
     await expect(campo(page, "weapons[0].name")).toHaveValue("Sarisa");
     await campo(page, "unit.baseAttrs.DEF").fill("3");
+    await declararCosteMinimo(page); // más DEF sube el coste mínimo (point-buy real, DEC-038)
     await expect(validacion(page)).toHaveAttribute("data-estado", "valida");
     await page.getByTestId("publicar-unidad").click();
     await expect(page.getByTestId("aviso-editor")).toContainText("versión 2");
