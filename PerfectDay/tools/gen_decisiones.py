@@ -185,8 +185,11 @@ def render(d):
     return "\n".join(fm + [""] + b)
 
 def main():
+    # Solo se borran las decisiones que genera este script: las posteriores escritas a mano (DEC-036 en adelante,
+    # F4) no se tocan.
+    generated = {d[0] for d in D}
     for f in os.listdir(OUT):
-        if re.match(r"DEC-\d{3}-.*\.md$", f):
+        if re.match(r"DEC-\d{3}-.*\.md$", f) and f[:7] in generated:
             os.remove(os.path.join(OUT, f))
     for d in D:
         with open(os.path.join(OUT, f"{d[0]}-{d[1]}.md"), "w", encoding="utf-8") as fh:

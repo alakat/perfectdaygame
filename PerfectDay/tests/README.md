@@ -71,6 +71,17 @@ pnpm e2e     # f3-cliente.spec.ts (TC-148, 150..153, 155, 156, 158, 159) y f3-pa
 
 Los E2E de F3 del carril cliente no necesitan el servidor de F3: usan el **servidor falso** en memoria con `?falso=1` (cuentas con proveedor de pruebas, lobby con salas de Carla y Dani, rival simulado Bruno que acepta, compone, despliega y se declara listo; la partida se juega con la conexión local). Opciones: `retardo=ms` (reacción del rival), `rival=nadie|rechaza`, `plazo=s` (tiempo límite por fase), `enPartida=1` (la cuenta ya está en otra partida), además de `semilla`, `ia`, `anim` y `vista`. Los mismos casos contra el servidor real (dos navegadores con el proveedor OAuth falso) se hacen al integrar el carril S. Si el servidor no expone `/auth/providers` (servidor de F2), la portada ofrece la entrada antigua con nombre (TC-141/TC-146).
 
+## F4: creación de unidades, carril S (servidor y reglas)
+
+```bash
+pnpm test                                      # TC-119/120 (castUt), TC-133..136, TC-302..312, TC-314, TC-315
+pnpm --filter @perfectday/sim calibrate 10 60  # calibración del point-buy → tests/results/pointbuy-calibration.json (TC-136, TC-312)
+```
+
+- Unitarios: `packages/content/src/pointBuy.test.ts` (point-buy, filtro de nombres, referencias, límites de balance), `packages/rules-core/test/spells-victory.test.ts` (castUt), `packages/ai/test/duel.test.ts` (duelo asimétrico e IA con hechizos).
+- Integración: `apps/server/test/units.test.ts` (API de unidades, catálogo vigente, instantánea, repetición por hash, 403/401/413, unidad manipulada, bot) y `apps/server/test/prep-snapshot.test.ts` (PrepSession con instantánea y revalidación al empezar). Evidencias: `http.log` con cada petición y respuesta, logs de clientes falsos y JSON en `tests/evidence/<fecha>/<TC>/`.
+- Data sets: [[DS-006]] y [[DS-007]] en `tests/data/f4/`.
+
 ## Probarlo tú (vertical slice, H2)
 
 Opción A, en desarrollo (recarga en caliente):

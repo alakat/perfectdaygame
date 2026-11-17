@@ -313,7 +313,7 @@ describe("DEC-037 publicación, versiones inmutables y autoría", () => {
 });
 
 describe("DEC-036 instantánea de catálogo, partida y repetición por hash", () => {
-  it("TC-303/TC-304/TC-131 [servidor] Bruno juega con la unidad publicada de Ana; la instantánea se guarda y la repetición resuelve por hash", async () => {
+  it("TC-303 Bruno juega con la unidad publicada de Ana; la instantánea se guarda y la repetición resuelve por hash", async () => {
     const trace = traced("TC-303");
     const anaS = await fakeLogin(ts.url, "ana303", trace);
     const pub = await publishValid(anaS.cookie, trace, "Ballestero 303");

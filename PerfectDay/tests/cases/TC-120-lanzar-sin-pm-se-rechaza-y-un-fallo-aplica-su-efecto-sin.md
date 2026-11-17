@@ -2,8 +2,8 @@
 id: TC-120
 type: test
 title: "Lanzar sin PM se rechaza y un fallo aplica su efecto sin bloquear"
-status: borrador
-tags: [test, hu, error-path, nivel-unitario, hito-H4, pendiente-implementacion]
+status: vigente
+tags: [test, hu, error-path, nivel-unitario, hito-H4]
 relations:
   traces_to: [HU-010, REQ-010]
 ---
@@ -11,12 +11,12 @@ relations:
 # TC-120 — Lanzar sin PM se rechaza y un fallo aplica su efecto sin bloquear
 
 - **Tipo:** camino de error
-- **Nivel:** unitario (Vitest sobre el paquete afectado, sin red ni UI)
+- **Nivel:** unitario (Vitest: packages/rules-core/test/spells-victory.test.ts)
 - **Historia de usuario:** [[HU-010]] — Lanzar un hechizo
 - **Requisitos:** [[REQ-010]]
 - **Hito:** H4 — Creación de unidades (se implementa en la fase F4)
-- **Datos de prueba:** Mago con 50 PM; otro con PM suficientes y tirada de fallo 0.05 < 0.1.
-- **Pasos:** Decidir Cast en ambos casos y avanzar la pila.
-- **Resultado esperado:** Rechazo PM_INSUFICIENTES sin cambios; en el segundo, SpellFailed con su efecto de fallo y la pila sigue avanzando.
-- **Evidencia:** se guardará en `tests/evidence/<fecha>/TC-120/` (log y JSON de Vitest con las aserciones del caso).
-- **Estado:** pendiente de implementación (definición de la fase F0; `tests/run_tests.py` no lo ejecuta todavía).
+- **Datos de prueba:** Mago con 50 PM; otro con PM suficientes y tirada de fallo 0.05 < 0.1; hechizo con `castUt` 0, 30 y 31.
+- **Pasos:** Decidir Cast en cada caso y avanzar la pila; validar el hechizo con `SpellSchema`.
+- **Resultado esperado:** Rechazo PM_INSUFICIENTES sin cambios; SpellFailed con su efecto de fallo y la pila sigue; `castUt` fuera de 1..30 no pasa el esquema.
+- **Evidencia:** `tests/evidence/<fecha>/TC-120/vitest.log`.
+- **Estado:** implementado en F4 (carril S, 2026-11-17).
