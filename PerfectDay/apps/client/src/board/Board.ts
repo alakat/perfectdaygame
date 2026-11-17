@@ -2,12 +2,16 @@
  * Tablero Phaser 4 (DEC-002, DEC-020): dibuja el estado que le dan y anima los eventos de dominio en
  * cola. No calcula reglas: los resaltados le llegan ya calculados con rules-core (selection.ts).
  * Teselas y fichas sencillas generadas en código; el pixel art llega con el carril de arte (DEC-019).
+ * Si la unidad declara `spriteId` de la biblioteca de sprites procedural, la ficha lleva ese sprite
+ * sobre el disco del bando en vez de la inicial (DEC-039).
  */
 import * as Phaser from "phaser";
 import type { Catalog } from "@perfectday/content";
 import type { Cell, DomainEvent, MatchState, UnitState } from "@perfectday/rules-core";
+import { artFor } from "../art/library";
 import type { Highlights } from "../game/selection";
 import { AnimationQueue } from "./animationQueue";
+import { drawArt } from "./artPhaser";
 import type { Point, Projection } from "./projection";
 
 export interface BoardOptions {
@@ -42,6 +46,8 @@ interface Token {
   readonly pvText: Phaser.GameObjects.Text;
   readonly pvBar: Phaser.GameObjects.Rectangle;
   readonly barWidth: number;
+  /** Sprite de la biblioteca procedural, o null si se dibuja la inicial (DEC-039). */
+  readonly sprite: string | null;
   maxPv: number;
 }
 
@@ -139,14 +145,25 @@ class BoardScene extends Phaser.Scene {
     const shadow = this.add.ellipse(0, cy + r * 0.85, r * 1.8, r * 0.6, 0x000000, 0.25);
     const body = this.add.circle(0, cy, r, color).setStrokeStyle(2, 0xffffff, 0.9);
     const flash = this.add.circle(0, cy, r, 0xffffff).setAlpha(0);
-    const letter = this.add
-      .text(0, cy - 1, unit.name.charAt(0).toUpperCase(), {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: `${Math.round(r * 1.15)}px`,
-        fontStyle: "bold",
-        color: "#ffffff",
-      })
-      .setOrigin(0.5);
+    // DEC-039: sprite de la biblioteca procedural si la unidad lo declara; si no, la inicial.
+    const def = this.opts.catalog.units[unit.unitId];
+    const art = def ? artFor(def) : undefined;
+    let letter: Phaser.GameObjects.GameObject;
+    if (art) {
+      const g = this.add.graphics();
+      drawArt(g, art.ops, 0, cy, r * 0.95);
+      g.setData("sprite", art.id);
+      letter = g;
+    } else {
+      letter = this.add
+        .text(0, cy - 1, unit.name.charAt(0).toUpperCase(), {
+          fontFamily: "system-ui, sans-serif",
+          fontSize: `${Math.round(r * 1.15)}px`,
+          fontStyle: "bold",
+          color: "#ffffff",
+        })
+        .setOrigin(0.5);
+    }
     const idText = this.add
       .text(r * 1.05, cy - r * 0.85, unit.id, {
         fontFamily: "system-ui, sans-serif",
@@ -181,9 +198,22 @@ class BoardScene extends Phaser.Scene {
       pvText,
     ]);
     container.setDepth(10 + this.opts.projection.depth(unit.pos) / 1000);
-    const token: Token = { container, flash, pvText, pvBar, barWidth, maxPv: unit.maxPv };
+    const token: Token = {
+      container,
+      flash,
+      pvText,
+      pvBar,
+      barWidth,
+      sprite: art?.id ?? null,
+      maxPv: unit.maxPv,
+    };
     this.setPv(token, unit.maxPv - unit.damage);
     return token;
+  }
+
+  /** Sprite con el que se dibuja cada unidad viva (E2E y depuración). */
+  sprites(): Record<string, string | null> {
+    return Object.fromEntries([...this.tokens].map(([id, t]) => [id, t.sprite]));
   }
 
   private setPv(t: Token, pv: number): void {
@@ -480,6 +510,11 @@ export class Board {
       this.scene.setHoverUnit(id);
       this.kick();
     });
+  }
+
+  /** Sprite de cada unidad del tablero (null = inicial por defecto); para E2E (DEC-039). */
+  sprites(): Record<string, string | null> {
+    return this.scene.sprites();
   }
 
   /** Coordenadas de cliente (px de página) del centro de una casilla; útil para E2E y tooltips. */

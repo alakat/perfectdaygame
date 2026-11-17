@@ -23,13 +23,15 @@ interface Props {
   readonly me: Me;
   readonly onEnterRoom: (prep: PrepConnection) => void;
   readonly onExit: () => void;
+  /** F4: abre el editor de unidades. */
+  readonly onOpenEditor?: () => void;
   /** Aviso con el que se vuelve al lobby (preparación cancelada, partida terminada…). */
   readonly notice: string | null;
 }
 
 type Mode = "publica" | "privada" | "ia";
 
-export function LobbyScreen({ backend, me, onEnterRoom, onExit, notice }: Props) {
+export function LobbyScreen({ backend, me, onEnterRoom, onExit, onOpenEditor, notice }: Props) {
   const [lobby, setLobby] = useState<LobbyConnection | null>(null);
   const [state, setState] = useState<LobbyState | null>(null);
   const [chat, setChat] = useState<readonly ChatMessage[]>([]);
@@ -114,6 +116,11 @@ export function LobbyScreen({ backend, me, onEnterRoom, onExit, notice }: Props)
         <span>
           Jugando como <strong data-testid="lobby-alias">{me.alias}</strong>
         </span>
+        {onOpenEditor && (
+          <button type="button" data-testid="lobby-editor" onClick={onOpenEditor}>
+            Editor de unidades
+          </button>
+        )}
         <button type="button" data-testid="salir-lobby" onClick={onExit}>
           Volver a la portada
         </button>

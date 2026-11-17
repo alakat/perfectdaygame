@@ -1,6 +1,7 @@
 /**
  * Composición del ejército (HU-027): catálogo, rangos, coste en puntos previsualizado y errores de
- * composición con armyPreview (el servidor decide al recibir submitArmy).
+ * composición con armyPreview (el servidor decide al recibir submitArmy). En F4 el catálogo es el
+ * vigente del servidor y cada unidad muestra su autor y su versión (DEC-016, ESP-006 §4).
  */
 import { useMemo, useState } from "react";
 import type { Catalog } from "@perfectday/content";
@@ -70,7 +71,15 @@ export function ArmyBuilder({ catalog, rules, submitted, submittedCost, onSubmit
                 >
                   + {u.name}
                 </button>{" "}
-                <span className="coste">{unitCost(catalog, u.id, rank) ?? "?"} pts</span>
+                <span className="coste">{unitCost(catalog, u.id, rank) ?? "?"} pts</span>{" "}
+                <span
+                  className="autoria"
+                  data-testid={`autor-${u.id}`}
+                  data-autor={u.authorAlias ?? "PerfectDay"}
+                  data-version={u.version}
+                >
+                  {u.authorAlias ?? "PerfectDay"} · v{u.version}
+                </span>
               </li>
             ))}
           </ul>

@@ -110,12 +110,20 @@ export class RemoteConnection implements GameConnection {
 
   readonly roomId: string;
 
+  /** Catálogo de la partida: fijo o, en F4, el del proveedor de catálogo (instantánea de catálogo). */
+  private readonly catalogSource: () => Catalog;
+
+  get catalog(): Catalog {
+    return this.catalogSource();
+  }
+
   private constructor(
-    readonly catalog: Catalog,
+    catalog: Catalog | (() => Catalog),
     private readonly room: RoomLike,
     /** La sala es de otro (la preparación de F3): close() no la abandona. */
     private readonly ownsRoom: boolean,
   ) {
+    this.catalogSource = typeof catalog === "function" ? catalog : () => catalog;
     this.roomId = room.roomId;
     // La sala usa su id como matchId (DEC-031); así los sobres son válidos antes del welcome.
     this.matchId = room.roomId;
@@ -165,7 +173,7 @@ export class RemoteConnection implements GameConnection {
    * F3: reutiliza la sala `match` ya abierta para la preparación. Debe llamarse nada más entrar en la
    * sala para no perder welcome/snapshot/events; el estado llega al empezar la partida (EN_PARTIDA).
    */
-  static attach(catalog: Catalog, room: RoomLike): RemoteConnection {
+  static attach(catalog: Catalog | (() => Catalog), room: RoomLike): RemoteConnection {
     return new RemoteConnection(catalog, room, false);
   }
 

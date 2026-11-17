@@ -1,0 +1,322 @@
+/**
+ * Biblioteca de sprites e iconos PROCEDURAL (DEC-039) mientras el pixel art siga aparcado (DEC-019).
+ * Cada entrada es una receta de dibujo en datos (lista de primitivas en una caja [-1, 1]²) con id
+ * estable `sprite.<clase>.<n>` / `icon.<clase>.<n>` (3 variantes por clase). La vista la pinta con
+ * SVG (editor) o con Graphics de Phaser (tablero). Cuando llegue el pixel art, esta biblioteca cambia
+ * de implementación (las mismas ids apuntarán a imágenes) sin tocar los datos de las unidades.
+ */
+import type { Unit } from "@perfectday/content";
+
+/** Primitiva de dibujo; coordenadas en [-1, 1] (x a la derecha, y hacia abajo), colores 0xRRGGBB. */
+export type DrawOp =
+  | {
+      readonly op: "circle";
+      readonly x: number;
+      readonly y: number;
+      readonly r: number;
+      readonly fill: number;
+    }
+  | {
+      readonly op: "rect";
+      readonly x: number;
+      readonly y: number;
+      readonly w: number;
+      readonly h: number;
+      readonly fill: number;
+    }
+  | {
+      readonly op: "poly";
+      readonly pts: readonly (readonly [number, number])[];
+      readonly fill: number;
+    }
+  | {
+      readonly op: "line";
+      readonly x1: number;
+      readonly y1: number;
+      readonly x2: number;
+      readonly y2: number;
+      readonly width: number;
+      readonly color: number;
+    };
+
+export type ArtKind = "sprite" | "icon";
+
+export interface ArtEntry {
+  readonly id: string;
+  readonly kind: ArtKind;
+  /** Clave de clase (`archer` para `class.archer`). */
+  readonly classKey: string;
+  readonly variant: number;
+  readonly name: string;
+  readonly ops: readonly DrawOp[];
+}
+
+/** Clases con figura propia; cualquier otra usa la figura genérica. */
+export const ART_CLASSES = [
+  "archer",
+  "assassin",
+  "goliath",
+  "healer",
+  "lancer",
+  "mage",
+  "soldier",
+] as const;
+export const ART_VARIANTS = 3;
+
+const CLASS_NAME: Readonly<Record<string, string>> = {
+  archer: "Arquero",
+  assassin: "Asesino",
+  goliath: "Goliat",
+  healer: "Sanador",
+  lancer: "Lancero",
+  mage: "Mago",
+  soldier: "Soldado",
+};
+
+interface Palette {
+  readonly name: string;
+  readonly cloth: number;
+  readonly trim: number;
+  readonly metal: number;
+  readonly wood: number;
+}
+
+const PALETTES: readonly Palette[] = [
+  { name: "veterano", cloth: 0x8c5a2b, trim: 0xd9b45a, metal: 0xc8ccd2, wood: 0x6b4423 },
+  { name: "bosque", cloth: 0x3f7d3a, trim: 0xe7d9a8, metal: 0x9fa7b0, wood: 0x5a3a1c },
+  { name: "noble", cloth: 0x5b3d8f, trim: 0xf2c94c, metal: 0xe6e6e6, wood: 0x7a4b26 },
+];
+
+const SKIN = 0xf1c9a0;
+const DARK = 0x2b2b2b;
+
+const circle = (x: number, y: number, r: number, fill: number): DrawOp => ({
+  op: "circle",
+  x,
+  y,
+  r,
+  fill,
+});
+const rect = (x: number, y: number, w: number, h: number, fill: number): DrawOp => ({
+  op: "rect",
+  x,
+  y,
+  w,
+  h,
+  fill,
+});
+const poly = (fill: number, ...pts: (readonly [number, number])[]): DrawOp => ({
+  op: "poly",
+  pts,
+  fill,
+});
+const line = (x1: number, y1: number, x2: number, y2: number, width: number, color: number) =>
+  ({ op: "line", x1, y1, x2, y2, width, color }) as const satisfies DrawOp;
+
+/** Cuerpo común: torso, cabeza y tocado según la variante. */
+function body(p: Palette, v: number, bulk = 1): DrawOp[] {
+  const w = 0.42 * bulk;
+  const ops: DrawOp[] = [
+    poly(p.cloth, [-w, 0.75], [w, 0.75], [w * 0.7, -0.05], [-w * 0.7, -0.05]),
+    rect(-w * 0.75, 0.3, w * 1.5, 0.08, p.trim),
+    circle(0, -0.32, 0.24 * Math.sqrt(bulk), SKIN),
+  ];
+  // Tocado: 1 capucha, 2 casco, 3 cinta.
+  if (v === 1) ops.push(poly(p.cloth, [-0.27, -0.3], [0, -0.66], [0.27, -0.3], [0.2, -0.42]));
+  else if (v === 2)
+    ops.push(poly(p.metal, [-0.26, -0.34], [-0.2, -0.56], [0.2, -0.56], [0.26, -0.34]));
+  else ops.push(rect(-0.25, -0.46, 0.5, 0.07, p.trim));
+  ops.push(circle(-0.08, -0.32, 0.03, DARK), circle(0.08, -0.32, 0.03, DARK));
+  return ops;
+}
+
+function figure(cls: string, p: Palette, v: number): DrawOp[] {
+  switch (cls) {
+    case "soldier": {
+      const shield =
+        v === 1
+          ? [circle(-0.45, 0.25, 0.25, p.metal), circle(-0.45, 0.25, 0.1, p.trim)]
+          : v === 2
+            ? [rect(-0.7, 0.0, 0.42, 0.5, p.metal), rect(-0.52, 0.0, 0.06, 0.5, p.trim)]
+            : [poly(p.metal, [-0.72, 0.0], [-0.2, 0.0], [-0.3, 0.45], [-0.46, 0.6], [-0.62, 0.45])];
+      return [
+        ...body(p, v),
+        line(0.45, 0.4, 0.75, -0.4, 0.08, p.metal),
+        line(0.36, 0.22, 0.6, 0.32, 0.06, p.wood),
+        ...shield,
+      ];
+    }
+    case "archer": {
+      const bend = [0.35, 0.5, 0.65][v - 1] ?? 0.5;
+      return [
+        ...body(p, v),
+        rect(-0.55, -0.1, 0.16, 0.5, p.wood),
+        line(-0.55, -0.12, -0.5, -0.3, 0.04, p.trim),
+        line(0.5, -0.55, 0.5 + bend * 0.4, 0.05, 0.06, p.wood),
+        line(0.5 + bend * 0.4, 0.05, 0.5, 0.65, 0.06, p.wood),
+        line(0.5, -0.55, 0.5, 0.65, 0.02, 0xeeeeee),
+      ];
+    }
+    case "lancer": {
+      const tip = v === 3 ? 0.22 : 0.16;
+      return [
+        ...body(p, v),
+        line(0.5, 0.85, 0.5, -0.65, 0.06, p.wood),
+        poly(p.metal, [0.5 - tip / 2, -0.62], [0.5, -0.62 - tip * 1.6], [0.5 + tip / 2, -0.62]),
+        ...(v === 2 ? [rect(-0.68, 0.0, 0.38, 0.55, p.trim)] : [circle(-0.45, 0.25, 0.22, p.trim)]),
+      ];
+    }
+    case "goliath": {
+      const head = v === 2 ? 0.3 : 0.24;
+      return [
+        ...body(p, v, 1.35),
+        line(0.6, 0.75, 0.6, -0.45, 0.08, p.wood),
+        poly(p.metal, [0.6, -0.5], [0.95, -0.35], [0.95, 0.0], [0.6, -0.15]),
+        ...(v !== 1 ? [poly(p.metal, [0.6, -0.5], [0.3, -0.35], [0.3, 0.0], [0.6, -0.15])] : []),
+        circle(-0.55, 0.15, 0.12 + head / 4, SKIN),
+      ];
+    }
+    case "healer": {
+      const cross = v === 2 ? 0x2f9e44 : v === 3 ? 0x1c7ed6 : 0xe03131;
+      return [
+        ...body(p, v),
+        poly(0xf8f9fa, [-0.3, 0.75], [0.3, 0.75], [0.2, 0.05], [-0.2, 0.05]),
+        rect(-0.05, 0.25, 0.1, 0.3, cross),
+        rect(-0.15, 0.35, 0.3, 0.1, cross),
+        line(0.55, 0.8, 0.55, -0.5, 0.05, p.wood),
+        circle(0.55, -0.55, 0.1, cross),
+      ];
+    }
+    case "mage": {
+      const orb = v === 1 ? 0x4dabf7 : v === 2 ? 0xff6b6b : 0xb197fc;
+      return [
+        ...body(p, v),
+        poly(p.cloth, [-0.32, -0.42], [0.32, -0.42], [0.05 * v, -0.98]),
+        rect(-0.34, -0.45, 0.68, 0.07, p.trim),
+        line(0.55, 0.8, 0.55, -0.35, 0.05, p.wood),
+        circle(0.55, -0.45, 0.14, orb),
+        circle(0.5, -0.5, 0.05, 0xffffff),
+      ];
+    }
+    case "assassin": {
+      const mask = v === 2 ? 0x862e9c : DARK;
+      return [
+        ...body(p, v),
+        rect(-0.24, -0.3, 0.48, 0.12, mask),
+        line(0.4, 0.4, 0.7, 0.05, 0.05, p.metal),
+        line(-0.4, 0.4, -0.7, 0.05, 0.05, p.metal),
+        ...(v === 3 ? [poly(p.cloth, [-0.5, -0.05], [0.5, -0.05], [0.7, 0.8], [-0.7, 0.8])] : []),
+      ];
+    }
+    default:
+      return [...body(p, v), circle(0.5, 0.2, 0.12, p.trim)];
+  }
+}
+
+/** Icono: emblema de la clase sobre un escudo (variante: círculo, rombo, cuadrado). */
+function icon(cls: string, p: Palette, v: number): DrawOp[] {
+  const bg: DrawOp =
+    v === 1
+      ? circle(0, 0, 0.95, p.cloth)
+      : v === 2
+        ? poly(p.cloth, [0, -0.98], [0.98, 0], [0, 0.98], [-0.98, 0])
+        : rect(-0.88, -0.88, 1.76, 1.76, p.cloth);
+  const sym: DrawOp[] = (() => {
+    switch (cls) {
+      case "soldier":
+        return [
+          line(-0.4, 0.5, 0.45, -0.5, 0.14, p.metal),
+          line(-0.25, 0.1, 0.05, 0.4, 0.1, p.trim),
+        ];
+      case "archer":
+        return [
+          line(-0.2, -0.6, 0.25, 0, 0.1, p.wood),
+          line(0.25, 0, -0.2, 0.6, 0.1, p.wood),
+          line(-0.2, -0.6, -0.2, 0.6, 0.04, 0xffffff),
+          line(-0.5, 0, 0.55, 0, 0.06, p.trim),
+        ];
+      case "lancer":
+        return [
+          line(0, 0.7, 0, -0.4, 0.1, p.wood),
+          poly(p.metal, [-0.15, -0.4], [0, -0.75], [0.15, -0.4]),
+        ];
+      case "goliath":
+        return [
+          line(0, 0.7, 0, -0.5, 0.12, p.wood),
+          poly(p.metal, [0, -0.55], [0.5, -0.35], [0.5, 0.05], [0, -0.15]),
+        ];
+      case "healer":
+        return [rect(-0.12, -0.5, 0.24, 1.0, 0xffffff), rect(-0.5, -0.12, 1.0, 0.24, 0xffffff)];
+      case "mage":
+        return [
+          poly(p.trim, [-0.45, 0.45], [0.45, 0.45], [0, -0.7]),
+          circle(0, 0.15, 0.12, 0xffffff),
+        ];
+      case "assassin":
+        return [
+          line(-0.45, 0.45, 0.45, -0.45, 0.1, p.metal),
+          line(-0.45, -0.45, 0.45, 0.45, 0.1, p.metal),
+        ];
+      default:
+        return [circle(0, 0, 0.35, p.trim)];
+    }
+  })();
+  return [bg, ...sym];
+}
+
+function build(): Map<string, ArtEntry> {
+  const m = new Map<string, ArtEntry>();
+  for (const cls of ART_CLASSES) {
+    for (let v = 1; v <= ART_VARIANTS; v++) {
+      const p = PALETTES[v - 1] ?? PALETTES[0];
+      if (!p) continue;
+      const label = `${CLASS_NAME[cls] ?? cls} ${v} (${p.name})`;
+      const sprite: ArtEntry = {
+        id: `sprite.${cls}.${v}`,
+        kind: "sprite",
+        classKey: cls,
+        variant: v,
+        name: label,
+        ops: figure(cls, p, v),
+      };
+      const ic: ArtEntry = {
+        id: `icon.${cls}.${v}`,
+        kind: "icon",
+        classKey: cls,
+        variant: v,
+        name: label,
+        ops: icon(cls, p, v),
+      };
+      m.set(sprite.id, sprite);
+      m.set(ic.id, ic);
+    }
+  }
+  return m;
+}
+
+const LIBRARY = build();
+
+/** Clave de clase a partir del id de clase del catálogo. */
+export const classKeyOf = (classId: string): string => classId.replace(/^class\./, "");
+
+export function artById(id: string): ArtEntry | undefined {
+  return LIBRARY.get(id);
+}
+
+function forClass(kind: ArtKind, classId: string): ArtEntry[] {
+  const key = classKeyOf(classId);
+  return [...LIBRARY.values()].filter((e) => e.kind === kind && e.classKey === key);
+}
+
+export const spritesForClass = (classId: string) => forClass("sprite", classId);
+export const iconsForClass = (classId: string) => forClass("icon", classId);
+
+/** Variante 1 de la clase, o undefined si la clase no tiene figura. */
+export function defaultArtId(kind: ArtKind, classId: string): string | undefined {
+  return forClass(kind, classId)[0]?.id;
+}
+
+/** Sprite de una unidad si lo declara y existe; si no, el tablero dibuja la ficha por defecto. */
+export function artFor(unit: Pick<Unit, "spriteId">): ArtEntry | undefined {
+  return unit.spriteId ? artById(unit.spriteId) : undefined;
+}

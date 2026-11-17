@@ -18,7 +18,9 @@ import {
 import { mapById } from "../../game/maps";
 import { parseOptions, type MatchOptions } from "../../game/setup";
 import type { GameConnection } from "../../net/GameConnection";
+import type { CatalogProvider } from "../../game/catalogProvider";
 import type { PrepConnection, RoomRejection } from "../../net/LobbyConnection";
+import { useCatalog } from "../useCatalog";
 import { MatchScreen } from "../MatchScreen";
 import { ArmyBuilder } from "./ArmyBuilder";
 import { ChatPanel } from "./ChatPanel";
@@ -47,7 +49,8 @@ const STEPS: readonly PrepState["phase"][] = [
 
 interface Props {
   readonly prep: PrepConnection;
-  readonly catalog: Catalog;
+  /** Catálogo vigente; se recarga si la preparación anuncia otro `catalogHash` (DEC-036). */
+  readonly catalogs: CatalogProvider;
   /** Vuelve al lobby con un aviso (cancelación, fin de partida…). */
   readonly onExit: (notice: string | null) => void;
 }
@@ -77,8 +80,14 @@ function Countdown({ deadline }: { readonly deadline: string | null }) {
   );
 }
 
-export function RoomScreen({ prep, catalog, onExit }: Props) {
+export function RoomScreen({ prep, catalogs, onExit }: Props) {
   const [state, setState] = useState<PrepState | null>(() => prep.getState());
+  // ESP-006: el catálogo de la instantánea de catálogo de la preparación (recarga si cambia el hash).
+  const {
+    catalog,
+    hash: catalogHashNow,
+    error: catalogError,
+  } = useCatalog(catalogs, state?.catalogHash);
   const [chat, setChat] = useState<readonly ChatMessage[]>(() => [...prep.getChat()]);
   const [chatRejection, setChatRejection] = useState<RoomRejection | null>(null);
   const [rejection, setRejection] = useState<RoomRejection | null>(null);
@@ -158,7 +167,13 @@ export function RoomScreen({ prep, catalog, onExit }: Props) {
   const stepIndex = STEPS.indexOf(state.phase === "ACEPTADO" ? "INVITADO" : state.phase);
 
   return (
-    <main className="sala" data-testid="sala" data-fase={state.phase} data-codigo={state.code}>
+    <main
+      className="sala"
+      data-testid="sala"
+      data-fase={state.phase}
+      data-codigo={state.code}
+      data-catalogo={catalogHashNow}
+    >
       <div className="sala-cabecera">
         <h2>
           Preparación · <span data-testid="fase">{PHASE_TEXT[state.phase]}</span>
@@ -185,6 +200,11 @@ export function RoomScreen({ prep, catalog, onExit }: Props) {
         </p>
       )}
       <Players state={state} />
+      {catalogError && (
+        <p className="aviso-error" role="alert" data-testid="error-catalogo">
+          {catalogError}
+        </p>
+      )}
       {rejection && (
         <div
           className="aviso-rechazo"

@@ -6,13 +6,18 @@
  *    válido, despliega en automático y se declara listo; en la partida juega la IA de packages/ai.
  *  - Escenarios por opción: rival «nadie» (nadie entra), «rechaza» (el rival rechaza en INVITADO),
  *    plazo por fase corto (tiempo límite), cuenta «ya en partida» (YA_EN_PARTIDA).
- *  - ESP-006 §3.3: API de catálogo vigente y de unidades en memoria (mínima; la completa el carril C).
+ *  - ESP-006 §3.3: API de catálogo vigente y de unidades en memoria: publicar (versión 1 o siguiente),
+ *    versiones, mis unidades y catálogo vigente con autoría. Arranca con una unidad publicada por
+ *    Carla (autoría visible en la creación de ejército). Cada preparación fija una instantánea de
+ *    catálogo (`catalogHash` en el estado) y el rival simulado usa en su ejército la última unidad
+ *    publicada durante la sesión (la ve en el catálogo compartido, DEC-016).
  */
 import {
   catalogHash,
   renameBundleIds,
   validateUnitBundle,
   type Catalog,
+  type FieldError,
   type GameMap,
   type Side,
   type Unit,
@@ -73,7 +78,90 @@ export interface FakeOptions {
   readonly chatWindowMs?: number;
   readonly scheduler?: Scheduler;
   readonly now?: () => number;
+  /** Publicar al arrancar la unidad de ejemplo de Carla (por defecto, sí). */
+  readonly seedUnits?: boolean;
+  /**
+   * POST /units/validate aplica también las comprobaciones de servidor (filtro de nombres). Con
+   * false solo valida el esquema, como un validador desactualizado: la publicación es la que
+   * rechaza con 422 (para probar los errores del servidor por campo al publicar).
+   */
+  readonly serverChecksOnValidate?: boolean;
 }
+
+/** Palabras que el filtro de nombres y descripciones del servidor falso rechaza (DEC-016). */
+export const FAKE_BLOCKED_WORDS = ["idiota", "tonto", "basura"] as const;
+
+/** Comprobaciones que solo hace el servidor (aquí, el filtro de textos) sobre un paquete válido. */
+function serverChecks(bundle: UnitBundleInput): FieldError[] {
+  const errors: FieldError[] = [];
+  const check = (path: string, text: string | undefined) => {
+    const t = (text ?? "").toLowerCase();
+    const bad = FAKE_BLOCKED_WORDS.find((w) => t.includes(w));
+    if (bad)
+      errors.push({
+        path,
+        code: "TEXTO_NO_PERMITIDO",
+        message: `El texto contiene una palabra no permitida («${bad}»).`,
+      });
+  };
+  check("unit.name", bundle.unit.name);
+  check("unit.description", bundle.unit.description);
+  (bundle.weapons ?? []).forEach((w, i) => check(`weapons[${i}].name`, w.name));
+  (bundle.spells ?? []).forEach((w, i) => check(`spells[${i}].name`, w.name));
+  (bundle.supports ?? []).forEach((w, i) => check(`supports[${i}].name`, w.name));
+  return errors;
+}
+
+/** Autor de una publicación en el servidor falso. */
+interface FakeAuthor {
+  readonly id: string;
+  readonly alias: string;
+}
+
+/** Unidad de ejemplo de otra jugadora (Carla) con un arma propia: autoría visible (DEC-016). */
+const CARLA_BUNDLE: UnitBundleInput = {
+  unit: {
+    name: "Guardia de Carla",
+    classId: "class.soldier",
+    baseAttrs: { ATQ: 2, DEF: 3, FUE: 2, RES: 2, INI: 1, VIT: 2, AM: 1, MOV: 3 },
+    actions: ["draft.alabarda", "weapon.knife"],
+    counterAction: "draft.alabarda",
+    supportId: null,
+    baseCost: 14,
+    spriteId: "sprite.soldier.3",
+    iconId: "icon.soldier.3",
+    description: "Guardia con alabarda: alcance 1-2 en cruz.",
+  },
+  weapons: [
+    {
+      id: "draft.alabarda",
+      name: "Alabarda",
+      strength: 3,
+      reach: { kind: "cross", min: 1, max: 2 },
+      hit: {
+        base: 1,
+        attrCoef: 0.1,
+        attack: "ATQ",
+        defense: "DEF",
+        luck: 1,
+        min: 0.1,
+        distanceFalloff: 0,
+      },
+      damage: {
+        source: "FUE",
+        sourceCoef: 1,
+        defense: "RES",
+        min: 1,
+        critAt: 0.9,
+        critMult: 2,
+        weakAt: 0.1,
+        weakMult: 0.5,
+        distanceFalloff: 0,
+      },
+      preparationUt: 0,
+    },
+  ],
+};
 
 const timeoutScheduler: Scheduler = (fn, ms) => {
   const id = setTimeout(fn, ms);
@@ -100,9 +188,19 @@ interface WaitingRoom {
   mine: boolean;
 }
 
-/** Ejército válido del rival simulado (cabe en cualquier presupuesto ≥ 20). */
-function rivalArmy(catalog: Catalog, rules: ArmyRules): Army {
-  const wanted = ["unit.soldier", "unit.archer", "unit.lancer", "unit.goliath", "unit.healer"];
+/**
+ * Ejército válido del rival simulado (cabe en cualquier presupuesto ≥ 20). Con `preferred`, empieza
+ * por esas unidades (las publicadas durante la sesión: el rival las ve en el catálogo compartido).
+ */
+function rivalArmy(catalog: Catalog, rules: ArmyRules, preferred: readonly string[] = []): Army {
+  const wanted = [
+    ...preferred.filter((id) => catalog.units[id]),
+    "unit.soldier",
+    "unit.archer",
+    "unit.lancer",
+    "unit.goliath",
+    "unit.healer",
+  ];
   const units: Army["units"][number][] = [];
   for (const unitId of wanted) {
     const next = { units: [...units, { unitId, rank: 1 }] };
@@ -140,6 +238,8 @@ export class FakeOnline implements OnlineBackend {
   readonly unitVersions = new Map<string, FakeUnitVersion[]>();
   readonly maps: readonly GameMap[];
   readonly opts: Required<Omit<FakeOptions, "catalog" | "maps">>;
+  /** Unidades publicadas durante la sesión (sin la de ejemplo), de la más reciente a la más antigua. */
+  readonly sessionPublished: string[] = [];
   me: Me | null = null;
   readonly rooms: WaitingRoom[] = [
     { roomId: "SALA-CARLA", host: "Carla", budget: 100, visibility: "publica", mine: false },
@@ -166,8 +266,17 @@ export class FakeOnline implements OnlineBackend {
       chatWindowMs: o.chatWindowMs ?? 10_000,
       scheduler: o.scheduler ?? timeoutScheduler,
       now: o.now ?? (() => Date.now()),
+      seedUnits: o.seedUnits ?? true,
+      serverChecksOnValidate: o.serverChecksOnValidate ?? true,
     };
     this.api = new FakeAccountApi(this);
+    if (this.opts.seedUnits)
+      this.publishAs({ id: "fake-carla", alias: "Carla" }, null, CARLA_BUNDLE);
+  }
+
+  /** Solo pruebas: ejército del rival simulado en una sala de este servidor. */
+  rivalArmyOf(prep: PrepConnection): Army | null {
+    return prep instanceof FakePrepConnection ? prep.rivalArmy() : null;
   }
 
   later(fn: () => void, ms: number): () => void {
@@ -287,15 +396,25 @@ export class FakeOnline implements OnlineBackend {
 
   validateUnit(bundle: UnitBundleInput): ValidateUnitResponse {
     const r = validateUnitBundle(bundle, this.catalog);
-    return r.ok
-      ? { ok: true, minCost: r.minCost, breakdown: r.breakdown, errors: [] }
-      : { ok: false, minCost: null, errors: [...r.errors] };
+    if (!r.ok) return { ok: false, minCost: null, errors: [...r.errors] };
+    const extra = this.opts.serverChecksOnValidate ? serverChecks(bundle) : [];
+    return { ok: extra.length === 0, minCost: r.minCost, breakdown: r.breakdown, errors: extra };
   }
 
   /** Publica la versión 1 (unitId null) o la siguiente de una unidad propia. */
   publishUnit(unitId: string | null, bundle: UnitBundleInput): PublishUnitResponse {
     const me = this.me;
     if (!me) throw new ApiError("NO_AUTENTICADO", "sin sesión", 401);
+    const r = this.publishAs(me, unitId, bundle);
+    this.sessionPublished.unshift(r.unitId);
+    return r;
+  }
+
+  private publishAs(
+    me: FakeAuthor,
+    unitId: string | null,
+    bundle: UnitBundleInput,
+  ): PublishUnitResponse {
     const prev = unitId === null ? undefined : this.unitVersions.get(unitId);
     if (unitId !== null && !prev)
       throw new ApiError("UNIDAD_DESCONOCIDA", `no existe la unidad ${unitId}`, 404);
@@ -303,11 +422,20 @@ export class FakeOnline implements OnlineBackend {
       throw new ApiError("NO_ES_AUTOR", "solo el autor puede publicar versiones", 403);
     const r = validateUnitBundle(bundle, this.catalog);
     if (!r.ok) throw new ApiError("UNIDAD_INVALIDA", "la unidad no es válida", 422, [...r.errors]);
-    const author = `p${slugOf(me.id, 8)}`;
+    const extra = serverChecks(bundle);
+    if (extra.length > 0)
+      throw new ApiError("UNIDAD_INVALIDA", "la unidad no es válida", 422, extra);
+    // Ids como DEC-037: `unit.p<autor>_<slug>`; armas, apoyos y hechizos nuevos derivan de la unidad.
+    const newId = (): string => {
+      const base = `unit.p${slugOf(me.id, 8)}_${slugOf(r.resolved.unit.name, 24)}`;
+      let id = base;
+      for (let n = 2; this.unitVersions.has(id) || this.catalog.units[id]; n++) id = `${base}_${n}`;
+      return id;
+    };
+    const finalUnitId = unitId ?? newId();
+    const tail = finalUnitId.slice("unit.".length);
     const named = renameBundleIds(r.resolved, (draft, kind) =>
-      kind === "unit" && unitId !== null
-        ? unitId
-        : `${kind}.${author}_${slugOf(draft.slice("draft.".length), 30)}`,
+      kind === "unit" ? finalUnitId : `${kind}.${tail}_${slugOf(draft.slice("draft.".length), 30)}`,
     );
     const version = (prev?.length ?? 0) + 1;
     const unit: Unit = { ...named.unit, version, authorId: me.id, authorAlias: me.alias };
@@ -557,12 +685,15 @@ export class FakePrepConnection implements PrepConnection {
   private cancelDeadline: (() => void) | null = null;
   private readonly timers = new Set<() => void>();
   private left = false;
+  /** Instantánea de catálogo de esta preparación (DEC-036): la partida la usa aunque se publique más. */
+  private readonly catalog: Catalog;
 
   constructor(
     private readonly s: FakeOnline,
     private readonly setup: RoomSetup,
   ) {
     this.code = setup.roomId;
+    this.catalog = s.catalog;
     this.state = {
       phase: "LOBBY",
       deadline: null,
@@ -583,6 +714,7 @@ export class FakePrepConnection implements PrepConnection {
       },
       rival: null,
       cancelled: null,
+      catalogHash: catalogHash(this.catalog),
     };
     // Estado inicial al entrar (como el mensaje `prep` del servidor).
     this.after(0, () => this.publish());
@@ -713,7 +845,7 @@ export class FakePrepConnection implements PrepConnection {
     switch (phase) {
       case "EJERCITOS":
         this.after(d, () => {
-          this.rivalArmyValue = rivalArmy(this.s.catalog, this.state.rules);
+          this.rivalArmyValue = rivalArmy(this.catalog, this.state.rules, this.s.sessionPublished);
           this.patchRival({ armyReady: true });
           this.publish();
           this.maybeArmies();
@@ -774,7 +906,7 @@ export class FakePrepConnection implements PrepConnection {
     if (!map || !myArmy || !this.rivalArmyValue) return;
     const rivalPos = autoPlacement(
       map,
-      this.s.catalog,
+      this.catalog,
       this.rivalSide,
       this.rivalArmyValue.units.length,
     );
@@ -790,7 +922,7 @@ export class FakePrepConnection implements PrepConnection {
     ];
     armies.sort((a, b) => a.side.localeCompare(b.side));
     this.game = new LocalConnection({
-      catalog: this.s.catalog,
+      catalog: this.catalog,
       map,
       armies,
       seed: this.s.opts.seed,
@@ -899,7 +1031,7 @@ export class FakePrepConnection implements PrepConnection {
       case "submitArmy": {
         if (phase !== "EJERCITOS") return wrong();
         const army = (payload as PrepPayload<"submitArmy">).army;
-        const p = previewArmy(army, this.state.rules, this.s.catalog);
+        const p = previewArmy(army, this.state.rules, this.catalog);
         if (!p.valid) {
           this.reject(
             type,
@@ -938,7 +1070,7 @@ export class FakePrepConnection implements PrepConnection {
             "DESPLIEGUE_INVALIDO",
             `hacen falta ${army.units.length} posiciones y llegaron ${positions.length}`,
           );
-        const problem = deploymentProblem(map, this.s.catalog, this.setup.side, positions);
+        const problem = deploymentProblem(map, this.catalog, this.setup.side, positions);
         if (problem) return this.reject(type, seq, "DESPLIEGUE_INVALIDO", problem);
         this.myPositions = positions.map((c) => [c[0], c[1]] as const);
         this.patchMe({ deployed: true });
@@ -951,7 +1083,7 @@ export class FakePrepConnection implements PrepConnection {
         const map = this.map();
         const army = this.state.me.army;
         if (!map || !army) return wrong();
-        this.myPositions = autoPlacement(map, this.s.catalog, this.setup.side, army.units.length);
+        this.myPositions = autoPlacement(map, this.catalog, this.setup.side, army.units.length);
         this.patchMe({ deployed: true });
         this.publish();
         this.maybeDeployed();
@@ -964,6 +1096,11 @@ export class FakePrepConnection implements PrepConnection {
         this.maybeReady();
         return;
     }
+  }
+
+  /** Solo pruebas: ejército del rival simulado (null hasta que lo compone). */
+  rivalArmy(): Army | null {
+    return this.rivalArmyValue;
   }
 
   /** Solo pruebas: posiciones propias aceptadas. */

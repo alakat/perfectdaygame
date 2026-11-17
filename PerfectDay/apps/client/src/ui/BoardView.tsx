@@ -10,6 +10,8 @@ declare global {
   interface Window {
     /** Gancho para E2E y depuración: dónde está cada casilla en la página. */
     __pdTablero?: { cellToClient(x: number, y: number): { x: number; y: number } };
+    /** DEC-039: sprite con el que se dibuja cada unidad (E2E). */
+    __pdSprites?: () => Record<string, string | null>;
   }
 }
 
@@ -49,6 +51,7 @@ export function BoardView(props: Props) {
     });
     board.current = b;
     window.__pdTablero = { cellToClient: (x, y) => b.cellToClient([x, y]) };
+    window.__pdSprites = () => b.sprites();
     const off = connection.subscribe((u) => {
       if (u.kind === "events") b.playEvents(u.events, u.state);
       else if (u.kind === "snapshot") b.showState(u.state);
@@ -56,6 +59,7 @@ export function BoardView(props: Props) {
     return () => {
       off();
       delete window.__pdTablero;
+      delete window.__pdSprites;
       b.destroy();
       board.current = null;
     };
