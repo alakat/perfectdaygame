@@ -505,6 +505,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Instantánea
 - **Definición:** copia del estado de la partida tras N eventos que guarda la sala para que quien vuelve no tenga que reaplicar todo el registro; en la resincronización se envía la más reciente posterior al índice del cliente y después los eventos que faltan. No sustituye al registro.
 - **Sinónimos detectados:** snapshot.
+- **No confundir con:** instantánea de catálogo (F4).
 
 ### Asiento
 - **Definición:** puesto de un jugador en la sala (bando A o B) con su nombre, su último `seq` aceptado y su estado de conexión; se conserva durante la ventana de reconexión.
@@ -595,3 +596,29 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** cálculo en el cliente del coste en puntos (coste base × multiplicador del rango, redondeado por unidad) y de los errores de composición contra las reglas de la sala; orienta al jugador, pero quien decide es el servidor (`submitArmy`). Provisional en `armyPreview.ts` hasta compartir el módulo con el servidor.
 - **Sinónimos detectados:** armyPreview, coste previsto.
 - **No confundir con:** validación de ejército en el servidor.
+
+## Creación de unidades (F4)
+
+### Catálogo vigente
+- **Definición:** catálogo resuelto que el servidor ofrece en cada momento: catálogo base más la última versión de cada unidad publicada en el catálogo compartido. Se recalcula al publicar, sin reiniciar ([[DEC-036]]).
+- **Sinónimos detectados:** catálogo dinámico.
+- **No confundir con:** catálogo de autoría (fichero `catalog.json`); instantánea de catálogo.
+
+### Instantánea de catálogo
+- **Definición:** copia del catálogo vigente (resuelto + hash) que fija una preparación de partida al empezar; la partida y su repetición usan siempre esa copia aunque después se publiquen versiones nuevas. Se guarda en `catalog_snapshots`.
+- **No confundir con:** instantánea (copia del estado de la partida para la resincronización).
+
+### Paquete de unidad
+- **Definición:** lo que publica un creador de unidades: la unidad y las armas, apoyos y hechizos nuevos que usa, validados y versionados juntos. Los ids definitivos los asigna el servidor ([[DEC-037]]).
+- **Sinónimos detectados:** bundle, UnitBundle.
+
+### Coste mínimo
+- **Definición:** coste base más bajo que puede declarar una unidad, calculado por la fórmula point-buy con coeficientes en datos; el servidor rechaza `baseCost` menor ([[DEC-038]]).
+- **Sinónimos detectados:** minCost, coste mínimo point-buy.
+- **No confundir con:** coste en puntos (coste base × multiplicador del rango).
+
+### Límites de balance
+- **Definición:** topes en datos (`rules.balance`) que acota cualquier unidad publicada: máximo por atributo, suma de atributos, fuerza de arma, número de acciones, tamaño de alcance y área, longitud de nombre y descripción.
+
+### Carril
+- **Definición:** línea de trabajo paralela de una fase (p. ej. S servidor, C cliente), ejecutada por un agente en su propio worktree sobre un contrato común y que se integra al cerrar el hito.

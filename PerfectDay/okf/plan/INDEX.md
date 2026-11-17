@@ -14,4 +14,5 @@ relations:
    1. [ESP-002 — Arquitectura objetivo y protocolo multijugador](ESP-002-arquitectura-objetivo.md): monorepo, núcleo de reglas, flujo de intenciones, protocolo, preparación, reconexión, IA.
       1. [ESP-004 — Esquema de contenido y editor de unidades](ESP-004-esquema-contenido-y-editor.md): primitivas parametrizables, ejemplo de unidad nueva, validación, editor, migración.
    2. [ESP-005 — Spike de servidor autoritativo (Colyseus frente a Nakama)](ESP-005-spike-servidor.md): prototipos con rules-core en el servidor, reconexión y determinismo medidos; recomienda confirmar Colyseus (T2.0).
+   3. [ESP-006 — Plan de F4: creación de unidades](ESP-006-plan-f4-creacion-unidades.md): contrato entre carriles (catálogo dinámico, API de unidades, point-buy), carriles S y C, casos de test de H4.
    3. [ESP-003 — Plan de trabajo](ESP-003-plan-de-trabajo.md): fases F0-F5, hitos H1-H5, tareas, carril de arte, forma de trabajo con agentes y decisiones de Miki (§4).

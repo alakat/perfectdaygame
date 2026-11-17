@@ -26,7 +26,7 @@ PerfectDay es un juego táctico por turnos de unidades sobre rejilla, escrito en
 | El juego original | [juego/INDEX.md](juego/INDEX.md) | ANA-000 (visión general) a ANA-011 (deuda y riesgos) + 4 informes fuente (ANA-A..D) |
 | Requisitos y features | [requisitos/INDEX.md](requisitos/INDEX.md) | 48 requisitos REQ con MoSCoW e iteración; [[FEAT-001]] catálogo de features y capacidades |
 | Historias de usuario | [hu/INDEX.md](hu/INDEX.md) | 40 HU de la iteración 1 por épica e hito (H1..H5), matriz REQ ↔ HU, grafo de dependencias y casos de test TC-100..TC-182 ([[HU-INDEX]]) |
-| Plan | [plan/INDEX.md](plan/INDEX.md) | ESP-001 pila, ESP-002 arquitectura, ESP-003 plan de trabajo, ESP-004 esquema de contenido y editor, ESP-005 spike de servidor (Colyseus frente a Nakama) |
+| Plan | [plan/INDEX.md](plan/INDEX.md) | ESP-001 pila, ESP-002 arquitectura, ESP-003 plan de trabajo, ESP-004 esquema de contenido y editor, ESP-005 spike de servidor (Colyseus frente a Nakama), ESP-006 plan de F4 |
 | Decisiones | [../decisions/INDEX.md](../decisions/INDEX.md) | DEC-001..021 (todas vigentes desde 2026-11-15) |
 | Acciones | [acciones/INDEX.md](acciones/INDEX.md) | Registro de acciones y próximos pasos |
 
