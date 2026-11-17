@@ -1016,7 +1016,8 @@ def render_hu(h):
 
 # Casos ya implementados: la definición generada se sustituye por la real (status vigente, sin el tag
 # pendiente-implementacion, datos/pasos/resultado/evidencia de la implementación y su data set). Así gen_hu.py sigue
-# siendo idempotente (TC-006) y la fuente de verdad. F4 carril S (ESP-006, DEC-036..038): TC-119/120/133..136.
+# siendo idempotente (TC-006) y la fuente de verdad. F4 carril S (ESP-006, DEC-036..038): TC-119/120/133..136;
+# F4 carril C: TC-131/132. Claves opcionales: tags (extra), depends_on, implemented_by, related.
 IMPLEMENTADOS = {
     "TC-119": {
         "nivel_txt": "unitario (Vitest: packages/rules-core/test/spells-victory.test.ts)",
@@ -1070,6 +1071,31 @@ IMPLEMENTADOS = {
         "evidencia": "`tests/evidence/<fecha>/TC-136/` (`originales-point-buy.json`, `coste-insuficiente.json`) y `tests/results/pointbuy-calibration.json`.",
         "estado": "implementado en F4 (carril S, 2026-11-17).",
     },
+    # F4 carril C (editor con el servidor falso) + integración F4 (variantes contra el servidor real: TC-340/341).
+    "TC-131": {
+        "nivel_txt": "E2E (Playwright; servidor falso del cliente en F4 carril C, servidor real en la integración)",
+        "tags": ["f4"],
+        "depends_on": ["DS-320"],
+        "implemented_by": ["tests/e2e/f4-editor.spec.ts"],
+        "related": ["DEC-039", "DEC-040"],
+        "datos": "Servidor falso del cliente (`?falso=1`, [[DS-320]]): jugadora «Ana» con el proveedor de pruebas; catálogo migrado; arquero original como base. Contra el servidor real (dos navegadores, «Elena» y «Fede») en [[TC-340]].",
+        "pasos": "Ana abre el editor desde la portada, duplica el arquero, crea el arma nueva «Arco largo» (manhattan 2–4: con 2–5 serían 56 casillas, por encima del límite de balance de 40, [[DEC-038]]) y la pone como acción 1, elige el sprite `sprite.archer.2`, declara el coste mínimo con «Ajustar al mínimo», espera la validación y publica; vuelve al lobby, crea partida contra la IA y compone su ejército con la unidad publicada; juega.",
+        "esperado": "Validación en vivo sin errores, coste mínimo y ficha visibles; publicación aceptada (versión 1, id `unit.p…`); la unidad aparece en la creación de ejército con «Ana · v1» sin reiniciar nada; el rival la usa también y el tablero la dibuja con `sprite.archer.2` (las originales, con la inicial).",
+        "evidencia": "`tests/evidence/<fecha>/TC-131/` (capturas: mis unidades vacía, editor válido, publicada, ejército, partida con sprite). E2E: `tests/e2e/f4-editor.spec.ts`.",
+        "estado": "implementado (F4 carril C, 2026-11-17) con el servidor falso; la variante contra el servidor real es [[TC-340]] (integración F4).",
+    },
+    "TC-132": {
+        "nivel_txt": "E2E (Playwright; servidor falso del cliente en F4 carril C, servidor real en la integración)",
+        "tags": ["f4"],
+        "depends_on": ["DS-320"],
+        "implemented_by": ["tests/e2e/f4-editor.spec.ts"],
+        "related": ["DEC-039", "DEC-040"],
+        "datos": "Servidor falso ([[DS-320]]): unidad nueva con ATQ 15 (fuera de 0–10) y nombre vacío.",
+        "pasos": "Rellenar el formulario e intentar publicar; corregir los dos campos. El rechazo de la API por campo se cubre en TC-332/TC-333 (servidor falso) y, contra el servidor real, en [[TC-341]] y [[TC-342]].",
+        "esperado": "Mensajes «Como máximo 10.» en ATQ y «Al menos 1 carácter.» en el nombre, dos errores en el resumen, sin ficha y botón de publicar deshabilitado; al corregir, validación «válida» y botón habilitado.",
+        "evidencia": "`tests/evidence/<fecha>/TC-132/` (capturas de errores por campo y de la unidad corregida). E2E: `tests/e2e/f4-editor.spec.ts`.",
+        "estado": "implementado (F4 carril C, 2026-11-17) con el servidor falso; la variante contra el servidor real es [[TC-341]] (integración F4).",
+    },
 }
 
 
@@ -1079,11 +1105,13 @@ def render_tc(h, t):
     hname, fase = HITOS[h["hito"]]
     imp = IMPLEMENTADOS.get(t["id"])
     rels = [f"  traces_to: [{', '.join([h['id']] + h['reqs'])}]"]
-    if imp and imp.get("depends_on"):
-        rels.append(f"  depends_on: [{', '.join(imp['depends_on'])}]")
+    for key in ("depends_on", "implemented_by", "related"):
+        if imp and imp.get(key):
+            rels.append(f"  {key}: [{', '.join(imp[key])}]")
+    extra_tags = "".join(f", {x}" for x in (imp.get("tags", []) if imp else []))
     fm = ["---", f"id: {t['id']}", "type: test", f"title: {json.dumps(t['titulo'], ensure_ascii=False)}",
           "status: vigente" if imp else "status: borrador",
-          f"tags: [test, hu, {camino}, nivel-{nivel_tag}, hito-{h['hito']}{'' if imp else ', pendiente-implementacion'}]",
+          f"tags: [test, hu, {camino}, nivel-{nivel_tag}, hito-{h['hito']}{extra_tags if imp else ', pendiente-implementacion'}]",
           "relations:", *rels, "---"]
     body = [f"# {t['id']} — {t['titulo']}", "",
             f"- **Tipo:** {'camino feliz' if t['camino'] == 'h' else 'camino de error'}",

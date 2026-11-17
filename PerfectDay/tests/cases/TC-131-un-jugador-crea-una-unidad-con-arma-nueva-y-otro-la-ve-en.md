@@ -18,8 +18,8 @@ relations:
 - **Historia de usuario:** [[HU-016]] — Crear una unidad en el editor de unidades
 - **Requisitos:** [[REQ-022]]
 - **Hito:** H4 — Creación de unidades (se implementa en la fase F4)
-- **Datos de prueba:** Servidor falso del cliente (`?falso=1`, [[DS-320]]): jugadora «Ana» con el proveedor de pruebas; catálogo migrado; arquero original como base. Contra el servidor real (dos navegadores, «ana» y «bruno») en la integración con el carril S.
-- **Pasos:** Ana abre el editor desde la portada, duplica el arquero, crea el arma nueva «Arco largo» (manhattan 2–5) y la pone como acción 1, elige el sprite `sprite.archer.2`, espera la validación y publica; vuelve al lobby, crea partida contra la IA y compone su ejército con la unidad publicada; juega.
+- **Datos de prueba:** Servidor falso del cliente (`?falso=1`, [[DS-320]]): jugadora «Ana» con el proveedor de pruebas; catálogo migrado; arquero original como base. Contra el servidor real (dos navegadores, «Elena» y «Fede») en [[TC-340]].
+- **Pasos:** Ana abre el editor desde la portada, duplica el arquero, crea el arma nueva «Arco largo» (manhattan 2–4: con 2–5 serían 56 casillas, por encima del límite de balance de 40, [[DEC-038]]) y la pone como acción 1, elige el sprite `sprite.archer.2`, declara el coste mínimo con «Ajustar al mínimo», espera la validación y publica; vuelve al lobby, crea partida contra la IA y compone su ejército con la unidad publicada; juega.
 - **Resultado esperado:** Validación en vivo sin errores, coste mínimo y ficha visibles; publicación aceptada (versión 1, id `unit.p…`); la unidad aparece en la creación de ejército con «Ana · v1» sin reiniciar nada; el rival la usa también y el tablero la dibuja con `sprite.archer.2` (las originales, con la inicial).
 - **Evidencia:** `tests/evidence/<fecha>/TC-131/` (capturas: mis unidades vacía, editor válido, publicada, ejército, partida con sprite). E2E: `tests/e2e/f4-editor.spec.ts`.
-- **Estado:** implementado (F4 carril C, 2026-11-17) con el servidor falso; pendiente la variante contra el servidor real (integración H4).
+- **Estado:** implementado (F4 carril C, 2026-11-17) con el servidor falso; la variante contra el servidor real es [[TC-340]] (integración F4).

@@ -19,7 +19,7 @@ relations:
 - **Requisitos:** [[REQ-022]]
 - **Hito:** H4 — Creación de unidades (se implementa en la fase F4)
 - **Datos de prueba:** Servidor falso ([[DS-320]]): unidad nueva con ATQ 15 (fuera de 0–10) y nombre vacío.
-- **Pasos:** Rellenar el formulario e intentar publicar; corregir los dos campos. El rechazo de la API por campo se cubre en TC-332/TC-333 (servidor falso) y, contra el servidor real, en la integración.
+- **Pasos:** Rellenar el formulario e intentar publicar; corregir los dos campos. El rechazo de la API por campo se cubre en TC-332/TC-333 (servidor falso) y, contra el servidor real, en [[TC-341]] y [[TC-342]].
 - **Resultado esperado:** Mensajes «Como máximo 10.» en ATQ y «Al menos 1 carácter.» en el nombre, dos errores en el resumen, sin ficha y botón de publicar deshabilitado; al corregir, validación «válida» y botón habilitado.
 - **Evidencia:** `tests/evidence/<fecha>/TC-132/` (capturas de errores por campo y de la unidad corregida). E2E: `tests/e2e/f4-editor.spec.ts`.
-- **Estado:** implementado (F4 carril C, 2026-11-17) con el servidor falso; pendiente la variante contra el servidor real (integración H4).
+- **Estado:** implementado (F4 carril C, 2026-11-17) con el servidor falso; la variante contra el servidor real es [[TC-341]] (integración F4).
