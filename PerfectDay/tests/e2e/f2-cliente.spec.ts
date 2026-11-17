@@ -303,6 +303,24 @@ test.describe("T2.3 partida de práctica", () => {
     await expect(page.getByTestId("inicio")).toBeVisible();
   });
 
+  test("TC-301 la IA encadenada a velocidad 0 no provoca el aviso de React «Maximum update depth exceeded»", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(150_000);
+    const avisos: string[] = [];
+    page.on("console", (m) => {
+      if (m.type() === "error" && m.text().includes("Maximum update depth")) avisos.push(m.text());
+    });
+    await page.goto("/?semilla=11&anim=0&ia=0");
+    await page.getByTestId("iniciar-practica").click();
+    await esperarMiTurno(page);
+    await page.getByTestId("ia-por-mi").check();
+    await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 120_000 });
+    await evidencia(page, "fin-sin-avisos");
+    expect(avisos).toEqual([]);
+  });
+
   test("TC-026 Esperar, Terminar y «¡A por ellos!» envían su intención y se reflejan en el registro", async ({
     page,
     evidencia,

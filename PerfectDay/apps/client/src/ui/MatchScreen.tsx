@@ -65,11 +65,16 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
   const activeId = active?.id ?? null;
   const moved = state.active?.moved ?? false;
 
-  // Nueva activación o movimiento hecho: la selección anterior deja de tener sentido.
-  useEffect(() => {
+  // Nueva activación o movimiento hecho: la selección anterior deja de tener sentido. Se ajusta
+  // durante el render y no en un useEffect: con la IA a velocidad 0 las activaciones se encadenan y el
+  // setState tras cada commit superaba el límite de actualizaciones anidadas de React (TC-301).
+  const activationKey = `${activeId ?? ""}|${moved ? 1 : 0}`;
+  const [selectionKey, setSelectionKey] = useState(activationKey);
+  if (selectionKey !== activationKey) {
+    setSelectionKey(activationKey);
     setSelection(NINGUNA);
     setPreviewAction(null);
-  }, [activeId, moved]);
+  }
 
   const highlights = useMemo(
     () =>
