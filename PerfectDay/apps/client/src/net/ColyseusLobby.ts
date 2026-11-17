@@ -88,7 +88,7 @@ export class ColyseusPrepConnection implements PrepConnection {
   private left = false;
 
   constructor(
-    catalog: Catalog,
+    catalog: Catalog | (() => Catalog),
     private readonly room: RoomLike,
   ) {
     this.code = room.roomId;
@@ -265,7 +265,8 @@ export class ColyseusBackend implements OnlineBackend {
 
   constructor(
     readonly api: AccountApi,
-    private readonly catalog: Catalog,
+    /** F4: catálogo vigente del proveedor de catálogo (se lee al empezar la partida). */
+    private readonly catalog: Catalog | (() => Catalog),
     endpoint = defaultEndpoint(),
   ) {
     this.client = new Client(endpoint);

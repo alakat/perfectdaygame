@@ -24,10 +24,14 @@ const LobbyScreen = lazy(() =>
 const RoomScreen = lazy(() =>
   import("./online/RoomScreen").then((m) => ({ default: m.RoomScreen })),
 );
+const UnitEditorScreen = lazy(() =>
+  import("./editor/UnitEditorScreen").then((m) => ({ default: m.UnitEditorScreen })),
+);
 
-/** Pantalla en línea de F3 (con cuenta). */
+/** Pantalla en línea de F3 (con cuenta); F4 añade el editor de unidades. */
 type OnlineScreen =
   | { readonly kind: "portada" }
+  | { readonly kind: "editor"; readonly from: "portada" | "lobby" }
   | { readonly kind: "lobby"; readonly notice: string | null }
   | { readonly kind: "sala"; readonly prep: PrepConnection };
 
@@ -84,7 +88,6 @@ export function App() {
 
   const setup = account.kind === "listo" ? account.setup : null;
   const me = account.kind === "listo" ? account.me : null;
-  const catalog = loadContent().catalog;
 
   let body;
   if (legacy) {
@@ -100,13 +103,28 @@ export function App() {
           notice={screen.notice}
           onEnterRoom={(prep) => setScreen({ kind: "sala", prep })}
           onExit={() => setScreen({ kind: "portada" })}
+          onOpenEditor={() => setScreen({ kind: "editor", from: "lobby" })}
+        />
+      </Suspense>
+    );
+  } else if (setup?.kind === "f3" && me && screen.kind === "editor") {
+    const from = screen.from;
+    body = (
+      <Suspense fallback={<p>Cargando editor…</p>}>
+        <UnitEditorScreen
+          api={setup.backend.api}
+          catalogs={setup.catalogs}
+          me={me}
+          onExit={() =>
+            setScreen(from === "lobby" ? { kind: "lobby", notice: null } : { kind: "portada" })
+          }
         />
       </Suspense>
     );
   } else if (setup?.kind === "f3" && screen.kind === "sala") {
     body = (
       <Suspense fallback={<p>Cargando sala…</p>}>
-        <RoomScreen prep={screen.prep} catalog={catalog} onExit={backToLobby} />
+        <RoomScreen prep={screen.prep} catalogs={setup.catalogs} onExit={backToLobby} />
       </Suspense>
     );
   } else {
@@ -121,6 +139,7 @@ export function App() {
             me={me}
             onMe={(m) => setAccount({ kind: "listo", setup, me: m })}
             onEnterLobby={() => setScreen({ kind: "lobby", notice: null })}
+            onOpenEditor={() => setScreen({ kind: "editor", from: "portada" })}
           />
         )}
         {setup?.kind === "f2" && <OnlineLobby onStart={startLegacy} />}

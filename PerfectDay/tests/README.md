@@ -82,6 +82,15 @@ pnpm --filter @perfectday/sim calibrate 10 60  # calibración del point-buy → 
 - Integración: `apps/server/test/units.test.ts` (API de unidades, catálogo vigente, instantánea, repetición por hash, 403/401/413, unidad manipulada, bot) y `apps/server/test/prep-snapshot.test.ts` (PrepSession con instantánea y revalidación al empezar). Evidencias: `http.log` con cada petición y respuesta, logs de clientes falsos y JSON en `tests/evidence/<fecha>/<TC>/`.
 - Data sets: [[DS-006]] y [[DS-007]] en `tests/data/f4/`.
 
+## F4: editor de unidades (apps/client, carril C)
+
+```bash
+pnpm test    # TC-320..328: formulario desde el esquema Zod, catálogo en línea con recarga por hash, borradores, rejilla 9×9, calculadora de daño, biblioteca de sprites, ficha y servidor falso
+pnpm e2e -g "F4 editor"   # f4-editor.spec.ts: TC-131, TC-132, TC-329..335 con el servidor falso
+```
+
+El servidor falso (`?falso=1`) implementa la API de unidades en memoria (publicar, versiones, mis unidades, catálogo vigente con autoría), arranca con una unidad publicada por Carla, aplica un filtro de textos de servidor («idiota», «tonto», «basura») y fija la instantánea de catálogo en cada preparación; el rival simulado usa la última unidad publicada. `validacion=esquema` hace que `POST /units/validate` solo compruebe el esquema, para probar el 422 al publicar. Datos: [[DS-006]] y [[DS-320]]. Para probarlo tú: `pnpm dev`, abre `http://localhost:5173/?falso=1`, entra con el proveedor de pruebas y pulsa «Editor de unidades».
+
 ## Probarlo tú (vertical slice, H2)
 
 Opción A, en desarrollo (recarga en caliente):

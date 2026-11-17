@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4.
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes.
 
 ## Estrategia y alcance
 
@@ -33,6 +33,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-028 — IA heurística en paquete propio y simulador](DEC-028-ia-heuristica-simulador.md) · nivel media · vigente
 - [DEC-030 — Cliente con transporte intercambiable y tablero Phaser](DEC-030-cliente-gameconnection.md) · nivel media · vigente
 - [DEC-035 — Cliente de F3: conexiones de lobby y preparación](DEC-035-cliente-f3-conexiones.md) · nivel media · vigente
+- [DEC-040 — Formularios del editor generados por introspección del esquema Zod](DEC-040-formularios-desde-esquema-zod.md) · nivel media · propuesta
 
 ## Multijugador
 
@@ -63,6 +64,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-036 — Catálogo vigente dinámico e instantánea de catálogo por partida](DEC-036-catalogo-vigente-e-instantaneas.md) · nivel media · propuesta
 - [DEC-037 — Publicación de paquetes de unidad, ids derivados y versiones inmutables](DEC-037-publicacion-y-versiones-de-unidades.md) · nivel media · propuesta
 - [DEC-038 — Point-buy y límites de balance en datos, calibrados con duelos IA](DEC-038-point-buy-y-limites-de-balance.md) · nivel media · propuesta
+- [DEC-039 — Biblioteca de sprites procedural mientras el pixel art siga aparcado](DEC-039-biblioteca-sprites-procedural.md) · nivel media · propuesta
 
 ## Mapas
 
@@ -174,4 +176,11 @@ graph LR
   DEC038[DEC-038] --- DEC028[DEC-028]
   DEC038[DEC-038] --- DEC036[DEC-036]
   DEC038[DEC-038] --- DEC037[DEC-037]
+  DEC039[DEC-039] --- DEC019[DEC-019]
+  DEC039[DEC-039] --- DEC020[DEC-020]
+  DEC039[DEC-039] --- DEC005[DEC-005]
+  DEC039[DEC-039] --- DEC030[DEC-030]
+  DEC040[DEC-040] --- DEC004[DEC-004]
+  DEC040[DEC-040] --- DEC005[DEC-005]
+  DEC040[DEC-040] --- DEC016[DEC-016]
 ```

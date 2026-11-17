@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./ui/App";
 import "./ui/styles.css";
 import "./ui/f3.css";
+import "./ui/f4.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("falta #root");

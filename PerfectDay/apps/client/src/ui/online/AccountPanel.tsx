@@ -24,12 +24,14 @@ interface Props {
   readonly me: Me | null;
   readonly onMe: (me: Me | null) => void;
   readonly onEnterLobby: () => void;
+  /** F4: abre el editor de unidades (requiere sesión). */
+  readonly onOpenEditor?: () => void;
 }
 
 const errText = (e: unknown) =>
   e instanceof ApiError ? `${e.message} (${e.code})` : e instanceof Error ? e.message : String(e);
 
-export function AccountPanel({ api, providers, me, onMe, onEnterLobby }: Props) {
+export function AccountPanel({ api, providers, me, onMe, onEnterLobby, onOpenEditor }: Props) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -147,6 +149,11 @@ export function AccountPanel({ api, providers, me, onMe, onEnterLobby }: Props) 
         <button type="button" data-testid="entrar-lobby" onClick={onEnterLobby}>
           Entrar al lobby
         </button>
+        {onOpenEditor && (
+          <button type="button" data-testid="abrir-editor" onClick={onOpenEditor}>
+            Editor de unidades
+          </button>
+        )}
         <button
           type="button"
           data-testid="cerrar-sesion"
