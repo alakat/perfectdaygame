@@ -32,7 +32,8 @@ interface Props {
   readonly threat: ThreatZone | null;
   readonly animSpeed: number;
   readonly vista: ProjectionKind;
-  readonly onCellClick: (cell: Cell, boardIdle: boolean) => void;
+  /** DEC-053: `pointerType` («touch», «mouse»…) para el doble toque del pronóstico en táctil. */
+  readonly onCellClick: (cell: Cell, boardIdle: boolean, pointerType?: string) => void;
   /** DEC-048: casilla bajo el puntero, para el pronóstico de combate. */
   readonly onCellHover?: (cell: Cell | null) => void;
   readonly onIdleChange: (idle: boolean) => void;
@@ -72,7 +73,7 @@ export function BoardView(props: Props) {
         });
         if (id) sound.play(id);
       },
-      onCellClick: (c) => handlers.current.onCellClick(c, b.idle),
+      onCellClick: (c, pt) => handlers.current.onCellClick(c, b.idle, pt),
       onCellHover: (c) => handlers.current.onCellHover?.(c),
       onIdleChange: (i) => {
         setIdle(i);
@@ -119,6 +120,7 @@ export function BoardView(props: Props) {
       data-animando={idle ? "false" : "true"}
       data-resaltados-mover={JSON.stringify(highlights.move)}
       data-resaltados-objetivo={JSON.stringify(highlights.target)}
+      data-resaltados-alcance={JSON.stringify(highlights.reach)}
       data-hover={hoverUnit ?? ""}
       data-guia-celdas={JSON.stringify(guideCells)}
       data-zona-peligro={threat ? "true" : "false"}

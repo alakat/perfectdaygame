@@ -7,7 +7,7 @@ tags: [decision, cliente, combate, linea-de-tiempo, nivel-media]
 relations:
   traces_to: [ESP-007, HU-033, HU-032, HU-034]
   implemented_by: [apps/client/src/game/forecast.ts, apps/client/src/ui/ForecastPanel.tsx, apps/client/src/ui/ActivationStack.tsx, apps/client/src/ui/MatchScreen.tsx, apps/client/src/ui/BoardView.tsx, apps/client/src/board/Board.ts, apps/client/src/ui/ola2-pronostico.css]
-  related: [DEC-003, DEC-006, DEC-008, DEC-009, DEC-015, DEC-018, DEC-030, DEC-042, DEC-049]
+  related: [DEC-003, DEC-006, DEC-008, DEC-009, DEC-015, DEC-018, DEC-030, DEC-042, DEC-049, DEC-053]
 ---
 
 # DEC-048 — Pronóstico de combate y línea de tiempo predictiva
@@ -49,6 +49,11 @@ Decisión:      (1) Pronóstico de combate: con un arma o hechizo elegido, al
                (4) El tablero expone la casilla bajo el puntero (onCellHover,
                leído del DOM como el clic); no cambia el clic: confirmar
                sigue siendo un clic en el objetivo.
+               (5) Pulido ([[DEC-053]]): el panel se superpone (capa sin
+               altura) y la pila reserva el hueco de la fila fantasma, así
+               que no desplazan los paneles de abajo; en táctil, el primer
+               toque sobre un objetivo muestra el pronóstico y el segundo
+               confirma.
 Razón:         La mecánica diferencial del juego (cada acción cuesta UT y
                reordena la pila, DEC-006) no se veía antes de actuar: ESP-007
                O2-2 y O2-3 piden enseñarla en cada acción. Reutilizar decide()
@@ -71,8 +76,8 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-2 y O2-3)
                Código: apps/client/src/game/forecast.ts, ui/ForecastPanel.tsx,
                ui/ActivationStack.tsx, ui/MatchScreen.tsx, ui/BoardView.tsx,
                board/Board.ts, ui/ola2-pronostico.css, main.tsx
-               Tests: TC-380..TC-386
+               Tests: TC-380..TC-386, TC-437, TC-438
 Relacionadas:  [[DEC-003]], [[DEC-006]], [[DEC-008]], [[DEC-009]], [[DEC-015]],
-               [[DEC-030]], [[DEC-042]], [[DEC-049]]
+               [[DEC-030]], [[DEC-042]], [[DEC-049]], [[DEC-053]]
 Estado:        propuesta (pendiente de revisión de Miki)
 ```
