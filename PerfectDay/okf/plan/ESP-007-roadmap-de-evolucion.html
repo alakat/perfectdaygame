@@ -200,7 +200,7 @@
       <div class="cifras">
         <div class="cifra"><b>5</b><span>olas de evolución</span></div>
         <div class="cifra"><b>8</b><span>mejoras propuestas para la Ola 1</span></div>
-        <div class="cifra"><b id="cifra-hechas">–</b><span>implementadas en la rama</span></div>
+        <div class="cifra"><b id="cifra-hechas">–</b><span>implementadas y con tests en la rama</span></div>
         <div class="cifra"><b>0</b><span>reglas del juego tocadas</span></div>
       </div>
     </div>
@@ -380,14 +380,14 @@ git merge perfectday/fable-c             # solo «Competir y presumir»</pre>
 <script>
   // Estado real de la Ola 1 en la rama (lo actualiza el orquestador al integrar): hecha | parcial | fuera | pendiente.
   const OLA1 = [
-    { id: "O1-1", nombre: "Zona de peligro", pilar: "Leer", estado: "pendiente", nota: "" },
-    { id: "O1-2", nombre: "Golpes que se sienten", pilar: "Sentir", estado: "pendiente", nota: "" },
-    { id: "O1-3", nombre: "Sonido procedural", pilar: "Sentir", estado: "pendiente", nota: "" },
-    { id: "O1-4", nombre: "Reto diario con racha", pilar: "Volver", estado: "pendiente", nota: "" },
-    { id: "O1-5", nombre: "Informe de batalla", pilar: "Sentir", estado: "pendiente", nota: "" },
-    { id: "O1-6", nombre: "Rivales con personalidad", pilar: "Volver", estado: "pendiente", nota: "" },
-    { id: "O1-7", nombre: "Clasificación Elo", pilar: "Competir", estado: "pendiente", nota: "" },
-    { id: "O1-8", nombre: "Unidades más usadas", pilar: "Crear", estado: "pendiente", nota: "" },
+    { id: "O1-1", nombre: "Zona de peligro", pilar: "Leer", estado: "hecha", nota: "Botón y tecla P en la partida. Dos intensidades: ahora y tras mover." },
+    { id: "O1-2", nombre: "Golpes que se sienten", pilar: "Sentir", estado: "hecha", nota: "Números flotantes, destello y sacudida en crítico y muerte." },
+    { id: "O1-3", nombre: "Sonido procedural", pilar: "Sentir", estado: "hecha", nota: "Diez recetas sintetizadas. Falta ajustar volúmenes a oído." },
+    { id: "O1-4", nombre: "Reto diario con racha", pilar: "Volver", estado: "hecha", nota: "En la portada. Puntuación, racha y texto para compartir; marca solo local." },
+    { id: "O1-5", nombre: "Informe de batalla", pilar: "Sentir", estado: "hecha", nota: "Al terminar cualquier partida, con la unidad más valiosa de cada bando." },
+    { id: "O1-6", nombre: "Rivales con personalidad", pilar: "Volver", estado: "hecha", nota: "Cuatro perfiles con nombre y el rival del día; la IA por defecto no cambia." },
+    { id: "O1-7", nombre: "Clasificación Elo", pilar: "Competir", estado: "hecha", nota: "Panel en el lobby; la variación se ve al volver de la partida." },
+    { id: "O1-8", nombre: "Unidades más usadas", pilar: "Crear", estado: "hecha", nota: "Panel en el lobby junto al historial de publicaciones." },
   ];
   const ETIQUETA = { hecha: "Implementada", parcial: "Parcial", fuera: "No ha entrado", pendiente: "En curso" };
 

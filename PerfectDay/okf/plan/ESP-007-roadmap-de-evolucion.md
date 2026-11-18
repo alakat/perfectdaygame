@@ -7,7 +7,7 @@ tags: [plan, roadmap, evolucion, ola-1, experimento-fable]
 relations:
   refines: [ESP-003]
   traces_to: [REQ-026, REQ-042, REQ-052]
-  related: [DEC-008, DEC-012, DEC-016, DEC-019, DEC-020, DEC-028, DEC-038, DEC-039, DEC-041, ESP-006]
+  related: [DEC-008, DEC-012, DEC-014, DEC-016, DEC-019, DEC-020, DEC-028, DEC-036, DEC-037, DEC-038, DEC-039, DEC-041, DEC-042, DEC-043, DEC-044, DEC-045, DEC-046, DEC-047, ESP-006]
 ---
 
 # ESP-007 — Roadmap de evolución de PerfectDay
@@ -142,7 +142,22 @@ El resultado real de cada una (hecha, parcial o fuera) está en §8.
 
 ## 8. Resultado de la Ola 1 en esta rama
 
-_Se rellena al integrar los carriles (ver el informe de la sesión y `git log perfectday/fable-creatividad`)._
+Las ocho mejoras de la Ola 1 están implementadas e integradas en `perfectday/fable-creatividad` (2026-11-18), con 30 casos de test nuevos con evidencia (TC-350..TC-379 en `tests/evidence/2026-11-18/`).
+
+| ID | Mejora | Estado | Dónde verlo | Notas |
+|---|---|---|---|---|
+| O1-1 | Zona de peligro | Hecha | Partida: botón «Zona de peligro» o tecla P | Alcance geométrico: incluye casillas intransitables; no descuenta PM ni UT del enemigo |
+| O1-2 | Golpes que se sienten | Hecha | Partida: números flotantes, destello, sacudida en crítico y muerte | Con `anim=0` no se muestra nada; respeta `prefers-reduced-motion` |
+| O1-3 | Sonido procedural | Hecha | Partida: botón «Sonido» | Diez recetas; **nadie las ha escuchado aún**: falta ajustar volúmenes y timbres a oído |
+| O1-4 | Reto diario | Hecha | Portada: «Reto diario»; `?modo=reto&dia=AAAA-MM-DD` | Marca y racha solo locales (sin validar en servidor); dificultad sin calibrar con juego humano |
+| O1-5 | Informe de batalla | Hecha | Fin de cualquier partida | En línea, tras una reconexión solo cubre los eventos desde el último estado completo |
+| O1-6 | Rivales con personalidad | Hecha | `?modo=practica&rival=agresiva` (también `prudente`, `cazadora`, `hechicera`) y rival del día | La IA por defecto no cambia (mismo registro, mismo hash) |
+| O1-7 | Clasificación Elo | Hecha | Lobby: «Clasificación» | Adelanta el ranking que [[DEC-012]] dejó fuera del MVP; la variación se ve al volver al lobby, no en el fin de partida |
+| O1-8 | Unidades más usadas | Hecha | Lobby: «Unidades más usadas» | Las partidas contra la IA cuentan como uso (a revisar) |
+
+Verificación al integrar: formato, lint y tipos limpios; 295 de 295 tests unitarios y de integración; build correcto. E2E: en la primera pasada completa, 55 de 57 pasaron a la primera; TC-150 falló por una fragilidad de tiempos anterior a la Ola (corregida en esta rama) y TC-368 pasó al reintento. Una segunda pasada completa coincidió con la máquina saturada por procesos ajenos y no es representativa; repetidos en serie, los casos afectados pasan, salvo TC-167, que necesitó un reintento: queda **pendiente de repetir con la máquina libre** (su duración roza el límite de 120 s).
+
+Decisiones propuestas: [[DEC-042]] a [[DEC-047]]. Cómo probarlo: `tests/README.md`, sección «Probarlo tú (Ola 1 del roadmap, rama experimental)».
 
 ## 9. Cómo incorporarlo (o no)
 
