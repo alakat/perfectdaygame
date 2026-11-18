@@ -1,0 +1,51 @@
+/* DEC-048: pronóstico de combate y fila fantasma de la línea de tiempo predictiva (Ola 2, carril D). */
+.pronostico h2 small {
+  font-weight: normal;
+  opacity: 0.75;
+}
+
+.pronostico-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.pronostico-tabla th {
+  text-align: left;
+  font-weight: normal;
+  opacity: 0.8;
+  padding: 0.1rem 0.5rem 0.1rem 0;
+  white-space: nowrap;
+}
+
+.pronostico-tabla td {
+  padding: 0.1rem 0;
+}
+
+.pronostico-letal {
+  color: #ff8a80;
+  font-weight: bold;
+}
+
+.pronostico-contra {
+  color: #ffcc80;
+}
+
+.pronostico-otros,
+.pronostico-linea,
+.pronostico-vacio {
+  font-size: 0.85rem;
+  margin: 0.35rem 0 0;
+}
+
+.pronostico-linea {
+  font-style: italic;
+}
+
+.pila-entrada.pila-fantasma {
+  opacity: 0.7;
+  border-style: dashed;
+  outline: 1px dashed currentColor;
+  outline-offset: -2px;
+  font-style: italic;
+}

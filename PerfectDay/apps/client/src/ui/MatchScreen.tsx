@@ -10,6 +10,7 @@ import {
 import { chooseIntent } from "@perfectday/ai";
 import { unitAt, type Cell, type Intent } from "@perfectday/rules-core";
 import { costBar, type CostAction } from "../game/costBar";
+import { combatForecast, timelineFromCost, type Forecast } from "../game/forecast"; // DEC-048
 import {
   activeUnit,
   highlightsFor,
@@ -30,6 +31,7 @@ import { useMatch } from "./useMatch";
 import { OnlineStatus } from "./OnlineStatus";
 import { RemoteConnection } from "../net/RemoteConnection";
 import { CostBar } from "./CostBar";
+import { ForecastPanel } from "./ForecastPanel";
 import { Notifications } from "./Notifications";
 import { UnitSheetPanel } from "./UnitSheetPanel";
 import { battleReport } from "../game/battleReport"; // DEC-044
@@ -69,6 +71,8 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
   const [sent, setSent] = useState(0);
   const [previewAction, setPreviewAction] = useState<CostAction | null>(null);
   const [inspected, setInspected] = useState<string | null>(null);
+  // DEC-048: casilla bajo el puntero (pronóstico de combate antes de confirmar).
+  const [hoverCell, setHoverCell] = useState<Cell | null>(null);
 
   // DEC-042: zona de peligro (conmutador y atajo «P») y silencio del sonido procedural.
   const [showThreat, setShowThreat] = useState(false);
@@ -123,6 +127,31 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
       myTurn ? highlightsFor(state, catalog, selection) : highlightsFor(state, catalog, NINGUNA),
     [state, catalog, selection, myTurn],
   );
+
+  // DEC-048: pronóstico de la acción elegida sobre la casilla señalada. Con un arma, si no se señala
+  // ninguna, se pronostica el objetivo más cercano (también sirve sin ratón). La intención sale de
+  // intentForClick: es exactamente la que se enviaría con el clic.
+  const targeting = myTurn && (selection.kind === "arma" || selection.kind === "hechizo");
+  const forecast = useMemo<Forecast | null>(() => {
+    if (!myTurn || !boardIdle) return null;
+    const onTarget =
+      hoverCell && highlights.target.some((c) => c[0] === hoverCell[0] && c[1] === hoverCell[1]);
+    const cell = onTarget ? hoverCell : selection.kind === "arma" ? highlights.target[0] : null;
+    if (!cell) return null;
+    const intent = intentForClick(state, catalog, selection, cell);
+    if (intent?.type === "Attack")
+      return combatForecast(state, catalog, { kind: "arma", actionId: intent.actionId }, cell);
+    if (intent?.type === "Cast")
+      return combatForecast(state, catalog, { kind: "hechizo", spellId: intent.spellId }, cell);
+    return null;
+  }, [myTurn, boardIdle, hoverCell, highlights, selection, state, catalog]);
+  const costView = costBar(
+    state,
+    catalog,
+    previewAction ?? (myTurn ? selectionAction(selection) : null),
+  );
+  // Línea de tiempo predictiva: en el modo «unidad» manda la acción pronosticada.
+  const ghost = myTurn ? (timelineFromCost(state, costView) ?? forecast?.timeline ?? null) : null;
 
   const send = useCallback(
     (intent: Intent) => {
@@ -230,6 +259,7 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
           animSpeed={options.animSpeed}
           vista={options.vista}
           onCellClick={onCellClick}
+          onCellHover={setHoverCell}
           onIdleChange={setBoardIdle}
         />
         <Notifications lines={log} />
@@ -272,13 +302,17 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
           onAiStep={playAiStep}
           onPreview={setPreviewAction}
         />
-        <CostBar
-          view={costBar(
-            state,
-            catalog,
-            previewAction ?? (myTurn ? selectionAction(selection) : null),
-          )}
-        />
+        <CostBar view={costView} />
+        {(forecast || targeting) && (
+          <ForecastPanel
+            forecast={forecast}
+            hint={
+              highlights.target.length === 0
+                ? "No hay ningún objetivo al alcance."
+                : "Pasa el ratón por una casilla objetivo para ver el pronóstico."
+            }
+          />
+        )}
         <UnitSheetPanel
           state={state}
           catalog={catalog}
@@ -286,7 +320,13 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
           pinned={inspected !== null}
           onClear={() => setInspected(null)}
         />
-        <ActivationStack state={state} catalog={catalog} onHover={setHoverUnit} />
+        <ActivationStack
+          state={state}
+          catalog={catalog}
+          onHover={setHoverUnit}
+          ghost={ghost}
+          ghostLabel={costView?.label ?? forecast?.actionName ?? null}
+        />
         <CombatLog lines={log} />
         {extraPanel}
       </aside>

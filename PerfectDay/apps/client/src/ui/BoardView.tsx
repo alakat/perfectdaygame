@@ -33,6 +33,8 @@ interface Props {
   readonly animSpeed: number;
   readonly vista: ProjectionKind;
   readonly onCellClick: (cell: Cell, boardIdle: boolean) => void;
+  /** DEC-048: casilla bajo el puntero, para el pronóstico de combate. */
+  readonly onCellHover?: (cell: Cell | null) => void;
   readonly onIdleChange: (idle: boolean) => void;
 }
 
@@ -66,6 +68,7 @@ export function BoardView(props: Props) {
         if (id) sound.play(id);
       },
       onCellClick: (c) => handlers.current.onCellClick(c, b.idle),
+      onCellHover: (c) => handlers.current.onCellHover?.(c),
       onIdleChange: (i) => {
         setIdle(i);
         handlers.current.onIdleChange(i);

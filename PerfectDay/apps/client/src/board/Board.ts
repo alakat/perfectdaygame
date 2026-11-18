@@ -24,6 +24,8 @@ export interface BoardOptions {
   /** Factor de duración de animaciones; 0 = sin animación. */
   readonly animSpeed: number;
   readonly onCellClick: (cell: Cell) => void;
+  /** DEC-048: casilla bajo el puntero (null al salir del tablero); la usa el pronóstico de combate. */
+  readonly onCellHover?: (cell: Cell | null) => void;
   readonly onIdleChange: (idle: boolean) => void;
   /** DEC-042: sin sacudidas ni desplazamientos decorativos (`prefers-reduced-motion`). */
   readonly reducedMotion?: boolean;
@@ -485,6 +487,23 @@ export class Board {
     });
     if (cell) this.opts.onCellClick(cell);
   };
+  // DEC-048: casilla señalada, leída del DOM como el clic; solo avisa cuando cambia.
+  private hoverKey = "";
+  private readonly onPointerMove = (ev: PointerEvent) => {
+    const canvas = this.game.canvas as HTMLCanvasElement | undefined;
+    let cell: Cell | null = null;
+    if (canvas && ev.target === canvas && ev.type !== "pointerleave") {
+      const rect = canvas.getBoundingClientRect();
+      cell = this.opts.projection.worldToCell({
+        x: ((ev.clientX - rect.left) * canvas.width) / rect.width,
+        y: ((ev.clientY - rect.top) * canvas.height) / rect.height,
+      });
+    }
+    const key = cell ? `${cell[0]},${cell[1]}` : "";
+    if (key === this.hoverKey) return;
+    this.hoverKey = key;
+    this.opts.onCellHover?.(cell);
+  };
 
   constructor(
     private readonly parent: HTMLElement,
@@ -504,6 +523,8 @@ export class Board {
     });
     // Clic leído del DOM: funciona aunque el bucle de Phaser esté dormido.
     parent.addEventListener("pointerdown", this.onPointerDown);
+    parent.addEventListener("pointermove", this.onPointerMove);
+    parent.addEventListener("pointerleave", this.onPointerMove);
     this.offIdle = this.queue.onIdleChange((idle) => {
       this.kick();
       opts.onIdleChange(idle);
@@ -603,6 +624,8 @@ export class Board {
   destroy(): void {
     if (this.sleepTimer) clearTimeout(this.sleepTimer);
     this.parent.removeEventListener("pointerdown", this.onPointerDown);
+    this.parent.removeEventListener("pointermove", this.onPointerMove);
+    this.parent.removeEventListener("pointerleave", this.onPointerMove);
     this.offIdle();
     this.queue.clear();
     this.game.destroy(true);
