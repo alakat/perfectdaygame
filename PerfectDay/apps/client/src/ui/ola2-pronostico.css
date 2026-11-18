@@ -49,3 +49,39 @@
   outline-offset: -2px;
   font-style: italic;
 }
+
+/* DEC-053: el pronóstico se superpone (capa sin altura) en vez de empujar los paneles de abajo. */
+.pronostico-capa {
+  position: relative;
+  height: 0;
+  z-index: 20;
+}
+
+.pronostico-capa > .pronostico {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* DEC-053: hueco invisible del tamaño de la fila fantasma (mismo estilo de letra: misma altura). */
+.pila-entrada.pila-hueco {
+  visibility: hidden;
+  font-style: italic;
+}
+
+/* Fila fantasma y hueco con la misma altura fija: la pila mide lo mismo con o sin fila fantasma. */
+.pila-entrada.pila-fantasma,
+.pila-entrada.pila-hueco {
+  box-sizing: border-box;
+  height: 42px;
+  overflow: hidden;
+}
+
+.pila-entrada.pila-fantasma .pila-detalle,
+.pila-entrada.pila-hueco .pila-detalle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

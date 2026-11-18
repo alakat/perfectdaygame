@@ -94,6 +94,15 @@ export function ActivationStack({ state, catalog, onHover, ghost, ghostLabel }: 
           ];
         })}
         {ghostAt === entries.length ? ghostRow : null}
+        {/* DEC-053: hueco de la fila fantasma: la pila mide lo mismo con o sin ella. */}
+        {!ghost && entries.length > 0 && (
+          <li className="pila-entrada pila-hueco" data-testid="pila-hueco" aria-hidden="true">
+            <span className="pila-icono">▷</span>
+            <span className="pila-nombre">—</span>
+            <span className="pila-detalle">—</span>
+            <span className="pila-ut">UT 0</span>
+          </li>
+        )}
       </ol>
       {entries.length === 0 && !ghost && <p>No hay sucesos pendientes.</p>}
     </section>
