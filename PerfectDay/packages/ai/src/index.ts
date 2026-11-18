@@ -185,3 +185,4 @@ export function chooseIntent(
 export * from "./simulate";
 export * from "./duel"; // ESP-006 T4.2, DEC-038
 export * from "./profiles"; // DEC-045
+export * from "./puzzle"; // DEC-050

@@ -18,6 +18,7 @@ import { OnlineLobby, type OnlineChoice } from "./OnlineLobby";
 import { RetoPortada, RivalBanner } from "./RetoDiario"; // DEC-043, DEC-045
 import { learnScreenFromSearch, type LearnScreen } from "../game/learn"; // DEC-051
 import { GuiaTutorial, TutorialMenu } from "./Tutorial"; // DEC-052
+import { PuzlesScreen } from "./Puzles"; // DEC-050
 import { ServerHealth } from "./ServerHealth";
 
 // Phaser solo se descarga al empezar una partida o el despliegue: la portada carga ligera.
@@ -105,6 +106,8 @@ export function App() {
   let body;
   if (legacy) {
     body = <OnlineHost join={legacy} onExit={() => setLegacy(null)} />;
+  } else if (options?.modo === "puzle") {
+    body = <PuzlesScreen options={options} onExit={() => setOptions(null)} />; // DEC-050
   } else if (options) {
     body = <LocalHost options={options} onExit={() => setOptions(null)} />;
   } else if (learn?.kind === "tutorial") {
@@ -200,6 +203,9 @@ export function App() {
           </button>
           <button type="button" data-testid="iniciar-hotseat" onClick={() => start("hotseat")}>
             Hot-seat (dos jugadores en este navegador)
+          </button>
+          <button type="button" data-testid="puzles" onClick={() => start("puzle")}>
+            Puzles tácticos
           </button>
         </div>
         <h2>Aprender</h2>

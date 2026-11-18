@@ -40,6 +40,11 @@ export interface LocalConnectionOptions {
    */
   readonly rejectNext?: Intent["type"] | null;
   readonly scheduler?: Scheduler;
+  /**
+   * DEC-050 (puzles): ajusta el estado recién creado antes de la primera activación (PV iniciales fijos).
+   * Sin indicar, la partida empieza exactamente como siempre.
+   */
+  readonly prepare?: (state: MatchState) => MatchState;
 }
 
 export const RECHAZO_DE_PRUEBA = "RECHAZO_DE_PRUEBA";
@@ -68,8 +73,9 @@ export class LocalConnection implements GameConnection {
     this.scheduler = opts.scheduler ?? timeoutScheduler;
     this.rejectNext = opts.rejectNext ?? null;
     const init = initMatch(opts.catalog, opts.map, opts.armies, opts.seed);
-    const first = advance(init.state, opts.catalog);
-    this.state = applyAll(init.state, first);
+    const prepared = opts.prepare ? opts.prepare(init.state) : init.state; // DEC-050
+    const first = advance(prepared, opts.catalog);
+    this.state = applyAll(prepared, first);
     this.log.push(...init.events, ...first);
     this.scheduleAi();
   }
