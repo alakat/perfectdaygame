@@ -2,7 +2,7 @@
 id: DEC-051
 type: decision
 title: "Enciclopedia autogenerada desde el catálogo vigente"
-status: borrador
+status: vigente
 tags: [decision, cliente, enciclopedia, catalogo, nivel-media]
 relations:
   traces_to: [ESP-007, REQ-026]
@@ -53,5 +53,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-5)
                apps/client/src/ui/Enciclopedia.tsx, App.tsx, ola2-aprender.css
                Tests: TC-400, TC-401, TC-402, TC-403, TC-404
 Relacionadas:  [[DEC-005]], [[DEC-016]], [[DEC-036]], [[DEC-039]], [[DEC-043]], [[DEC-052]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```

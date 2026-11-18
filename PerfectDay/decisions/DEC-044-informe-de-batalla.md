@@ -2,7 +2,7 @@
 id: DEC-044
 type: decision
 title: "Informe de batalla derivado del registro de eventos"
-status: borrador
+status: vigente
 tags: [decision, cliente, informe-de-batalla, nivel-media]
 relations:
   traces_to: [ESP-007]
@@ -49,5 +49,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 1, carril B)
                apps/client/src/net/GameConnection.ts, LocalConnection.ts
                Tests: TC-363, TC-369, TC-365
 Relacionadas:  [[DEC-009]], [[DEC-030]], [[DEC-043]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```

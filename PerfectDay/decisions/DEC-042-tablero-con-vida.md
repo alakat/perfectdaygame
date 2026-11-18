@@ -2,7 +2,7 @@
 id: DEC-042
 type: decision
 title: "Tablero con vida: zona de peligro, golpes que se sienten y sonido procedural"
-status: borrador
+status: vigente
 tags: [decision, cliente, tablero, sonido, nivel-media]
 relations:
   traces_to: [ESP-007, HU-033]
@@ -66,5 +66,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (roadmap de la Ola 1)
                ui/MatchScreen.tsx, ui/ola1-tablero.css, main.tsx
                Tests: TC-350..TC-359
 Relacionadas:  [[DEC-020]], [[DEC-030]], [[DEC-039]], [[DEC-009]], [[DEC-014]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```

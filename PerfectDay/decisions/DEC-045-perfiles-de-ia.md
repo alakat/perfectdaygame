@@ -2,7 +2,7 @@
 id: DEC-045
 type: decision
 title: "Perfiles de IA con nombre como combinaciones de evaluadores"
-status: borrador
+status: vigente
 tags: [decision, ia, perfil-de-ia, nivel-media]
 relations:
   traces_to: [ESP-007]
@@ -50,5 +50,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 1, carril B)
                (RivalBanner)
                Tests: TC-364, TC-369, TC-360
 Relacionadas:  [[DEC-028]], [[DEC-038]], [[DEC-043]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```

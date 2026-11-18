@@ -2,7 +2,7 @@
 id: DEC-043
 type: decision
 title: "Reto diario local con semilla de la fecha, puntuación y racha"
-status: borrador
+status: vigente
 tags: [decision, cliente, reto-diario, nivel-media]
 relations:
   traces_to: [ESP-007]
@@ -61,5 +61,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 1, carril B)
                apps/client/src/ui/RetoDiario.tsx, App.tsx, MatchScreen.tsx, ola1-reto.css
                Tests: TC-360, TC-361, TC-362, TC-365, TC-366, TC-367, TC-368
 Relacionadas:  [[DEC-008]], [[DEC-030]], [[DEC-034]], [[DEC-044]], [[DEC-045]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```

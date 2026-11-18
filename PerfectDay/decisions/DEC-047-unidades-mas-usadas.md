@@ -2,7 +2,7 @@
 id: DEC-047
 type: decision
 title: "Unidades más usadas: recuento de usos de unidades publicadas en partidas en línea"
-status: borrador
+status: vigente
 tags: [decision, servidor, cliente, lobby, editor, ola-1, nivel-media]
 relations:
   traces_to: [ESP-007]
@@ -61,5 +61,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (hoja de ruta de la Ola 1)
                apps/client/src/ui/ola1-competir.css
                Tests: TC-375, TC-376, TC-377, TC-378
 Relacionadas:  [[DEC-016]], [[DEC-036]], [[DEC-037]], [[DEC-041]], [[DEC-046]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```

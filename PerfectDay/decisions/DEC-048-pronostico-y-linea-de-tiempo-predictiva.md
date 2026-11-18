@@ -2,7 +2,7 @@
 id: DEC-048
 type: decision
 title: "Pronóstico de combate y línea de tiempo predictiva"
-status: borrador
+status: vigente
 tags: [decision, cliente, combate, linea-de-tiempo, nivel-media]
 relations:
   traces_to: [ESP-007, HU-033, HU-032, HU-034]
@@ -79,5 +79,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-2 y O2-3)
                Tests: TC-380..TC-386, TC-437, TC-438
 Relacionadas:  [[DEC-003]], [[DEC-006]], [[DEC-008]], [[DEC-009]], [[DEC-015]],
                [[DEC-030]], [[DEC-042]], [[DEC-049]], [[DEC-053]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```

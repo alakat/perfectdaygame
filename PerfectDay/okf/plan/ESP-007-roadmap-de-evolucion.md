@@ -2,7 +2,7 @@
 id: ESP-007
 type: especificacion
 title: Roadmap de evolución de PerfectDay — del motor al juego que apetece abrir cada día
-status: borrador
+status: vigente
 tags: [plan, roadmap, evolucion, ola-1, experimento-fable]
 relations:
   refines: [ESP-003]

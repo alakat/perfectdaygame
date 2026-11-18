@@ -2,7 +2,7 @@
 id: DEC-053
 type: decision
 title: "Movimiento en borrador con «Deshacer» (solo cliente)"
-status: borrador
+status: vigente
 tags: [decision, cliente, movimiento, nivel-media]
 relations:
   supersedes: [DEC-049]
@@ -83,5 +83,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-4; pulido O2-2)
                Tests: TC-430..TC-438
 Sustituye a:   DEC-049
 Relacionadas:  [[DEC-003]], [[DEC-042]], [[DEC-048]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```

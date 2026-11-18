@@ -2,7 +2,7 @@
 id: DEC-046
 type: decision
 title: "Clasificación por puntuación Elo de las partidas en línea"
-status: borrador
+status: vigente
 tags: [decision, servidor, cliente, lobby, clasificacion, ola-1, nivel-media]
 relations:
   traces_to: [ESP-007]
@@ -79,5 +79,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (hoja de ruta de la Ola 1)
                TC-379
 Relacionadas:  [[DEC-003]], [[DEC-012]], [[DEC-016]], [[DEC-031]], [[DEC-033]],
                [[DEC-041]], [[DEC-047]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```

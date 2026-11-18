@@ -2,7 +2,7 @@
 id: DEC-050
 type: decision
 title: "Puzles tácticos «gana en N activaciones» con solución comprobada por búsqueda exhaustiva"
-status: borrador
+status: vigente
 tags: [decision, cliente, ia, puzles, nivel-media]
 relations:
   traces_to: [ESP-007]
@@ -115,5 +115,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-6, carril E)
                Tests: TC-390, TC-391, TC-392, TC-393, TC-394, TC-395, TC-396, TC-397, TC-398,
                TC-420, TC-421, TC-422, TC-423, TC-424, TC-425, TC-426
 Relacionadas:  [[DEC-008]], [[DEC-009]], [[DEC-028]], [[DEC-043]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```

@@ -2,7 +2,7 @@
 id: DEC-052
 type: decision
 title: "Tutorial jugable: lecciones como datos sobre el motor real"
-status: borrador
+status: vigente
 tags: [decision, cliente, tutorial, nivel-media]
 relations:
   traces_to: [ESP-007]
@@ -84,5 +84,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-1)
                de guía), ola2-aprender.css
                Tests: TC-405 a TC-409; carril G: TC-410 a TC-418
 Relacionadas:  [[DEC-005]], [[DEC-006]], [[DEC-007]], [[DEC-009]], [[DEC-043]], [[DEC-048]], [[DEC-050]], [[DEC-051]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
 ```
