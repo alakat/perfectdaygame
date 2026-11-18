@@ -5,6 +5,7 @@ import "./ui/styles.css";
 import "./ui/f3.css";
 import "./ui/f4.css";
 import "./ui/ola1-competir.css";
+import "./ui/ola1-tablero.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("falta #root");
