@@ -18,11 +18,13 @@ import type { StorageLike } from "../src/game/dailyChallenge";
 import { bundledMaps } from "../src/game/maps";
 import { connectionOptions, loadContent, parseOptions, withChallengeSeed } from "../src/game/setup";
 import {
+  guideCells,
   lessonByNumber,
   LESSONS,
   loadCompleted,
   parseLesson,
   saveCompleted,
+  stepMatches,
   TUTORIAL_STORAGE_KEY,
   tutorialProgress,
 } from "../src/game/tutorial";
@@ -234,7 +236,7 @@ describe("DEC-052 tutorial jugable: motor de pasos y progreso", () => {
   });
 
   it("TC-405 lecciones como datos, URL y progreso guardado con y sin almacenamiento", () => {
-    expect(LESSONS.map((l) => l.n)).toEqual([1, 2]);
+    expect(LESSONS.map((l) => l.n)).toEqual([1, 2, 3, 4, 5]);
     for (const l of LESSONS) {
       expect(l.pasos.length).toBeGreaterThanOrEqual(3);
       for (const side of ["A", "B"] as const)
@@ -286,5 +288,174 @@ describe("DEC-052 tutorial jugable: motor de pasos y progreso", () => {
     expect(loadCompleted(storage)).toEqual([]);
     data.set(TUTORIAL_STORAGE_KEY, JSON.stringify({ version: 1, completadas: [2, 77, "x", 2] }));
     expect(loadCompleted(storage)).toEqual([2]);
+  });
+
+  // --- Carril G: lecciones 3 a 5 y casillas resaltadas (DEC-052) ---
+
+  /** Unidad activa ahora (la lección pide que actúe el jugador). */
+  const activa = (conn: LocalConnection) => conn.getState().active?.unitId ?? null;
+
+  it("TC-410 lección 3 la línea de tiempo: esperar, actuar caro, el rival se adelanta y vuelves", async () => {
+    const { lesson, options, conn, paso, rival } = partida(3);
+    expect(options.seed).toBe(303);
+    expect(activa(conn)).toBe("A1");
+    // Mover y terminar no es «espera»: el paso 1 sigue pendiente.
+    const a1 = () => {
+      const u = conn.getState().units.A1;
+      if (!u) throw new Error("A1");
+      return u;
+    };
+    expect((await conn.send({ type: "Wait", unitId: "A1" })).ok).toBe(true);
+    expect(paso()).toBe(1);
+    for (let i = 0; i < 20 && activa(conn) !== "A1"; i++) rival();
+    // Esperar con el paso 2 en curso NO lo cumple (gasta poco).
+    expect((await conn.send({ type: "Wait", unitId: "A1" })).ok).toBe(true);
+    expect(paso()).toBe(1);
+    for (let i = 0; i < 20 && activa(conn) !== "A1"; i++) rival();
+    const p = a1().pos;
+    expect((await conn.send({ type: "Move", unitId: "A1", to: [p[0], p[1] + 1] })).ok).toBe(true);
+    expect((await conn.send({ type: "EndActivation", unitId: "A1" })).ok).toBe(true);
+    // Actuar caro cumple el paso 2 y, como el Goliath queda antes en la línea de tiempo, se activa
+    // él a continuación (paso 3); después el jugador recupera el mando (paso 4).
+    expect(conn.getState().active?.unitId).toBe("B1");
+    expect(paso()).toBe(3);
+    for (let i = 0; i < 20 && activa(conn) !== "A1"; i++) rival();
+    expect(tutorialProgress(lesson, conn.eventLog())).toEqual({ paso: 4, completa: true });
+    evidence(
+      "TC-410",
+      "leccion-3-activaciones.json",
+      conn
+        .eventLog()
+        .filter((e) => e.type === "ActivationEnded" || e.type === "ActivationStarted")
+        .map((e) =>
+          e.type === "ActivationEnded"
+            ? `fin ${e.unitId} +${e.turnTime}`
+            : `inicio ${e.unitId} UT ${e.ut}`,
+        ),
+    );
+    conn.close();
+  });
+
+  it("TC-411 lección 4 apoyos: entrar en el aura del Soldado y atacar con +2 ATQ", async () => {
+    const { lesson, conn, paso, rival } = partida(4);
+    const s0 = conn.getState();
+    expect(
+      Object.values(s0.units)
+        .map((u) => [u.id, u.unitId, u.pos])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    ).toEqual([
+      ["A1", "unit.lancer", [2, 2]],
+      ["A2", "unit.soldier", [5, 1]],
+      ["B1", "unit.goliath", [6, 2]],
+    ]);
+    // Actúa primero el Lancero (INI 3).
+    expect(activa(conn)).toBe("A1");
+    // Paso 1: las casillas resaltadas son el aura del Soldado.
+    expect(guideCells(lesson, 0, s0)).toEqual([
+      [5, 2],
+      [6, 1],
+      [4, 1],
+      [5, 0],
+    ]);
+    expect((await conn.send({ type: "Move", unitId: "A1", to: [5, 2] })).ok).toBe(true);
+    expect(paso()).toBe(1);
+    // Paso 2: el objetivo resaltado es el Goliath.
+    expect(guideCells(lesson, 1, conn.getState())).toEqual([[6, 2]]);
+    expect(
+      (await conn.send({ type: "Attack", unitId: "A1", actionId: "weapon.spear", target: [6, 2] }))
+        .ok,
+    ).toBe(true);
+    const golpe = conn.eventLog().find((e) => e.type === "AttackResolved");
+    if (golpe?.type !== "AttackResolved") throw new Error("sin ataque");
+    // Base ATQ 2 + «Tormenta de espadas» (+2).
+    expect(golpe.attacker.ATQ).toBe(4);
+    expect(tutorialProgress(lesson, conn.eventLog())).toEqual({ paso: 3, completa: true });
+    expect(guideCells(lesson, 3, conn.getState())).toEqual([]);
+    rival();
+    evidence("TC-411", "leccion-4-ataque-con-apoyo.json", {
+      desde: golpe.from,
+      atq: golpe.attacker.ATQ,
+      danio: golpe.damage,
+    });
+    conn.close();
+  });
+
+  it("TC-412 lección 4 sin aura no avanza: mover fuera del aura y atacar a distancia no cuenta", async () => {
+    const { lesson, conn, paso } = partida(4);
+    // [4, 2] no está pegada al Soldado: la lanza llega igual (2 casillas), pero sin apoyo.
+    expect((await conn.send({ type: "Move", unitId: "A1", to: [4, 2] })).ok).toBe(true);
+    expect(paso()).toBe(0);
+    expect(
+      (await conn.send({ type: "Attack", unitId: "A1", actionId: "weapon.spear", target: [6, 2] }))
+        .ok,
+    ).toBe(true);
+    const golpe = conn.eventLog().find((e) => e.type === "AttackResolved");
+    if (golpe?.type !== "AttackResolved") throw new Error("sin ataque");
+    expect(golpe.attacker.ATQ).toBe(2);
+    expect(paso()).toBe(0);
+    // La condición del paso 2 rechaza un ataque sin el +2 aunque el paso estuviera en curso.
+    const actors = new Map([["A1", { side: "A" as const, unitId: "unit.lancer" }]]);
+    const cond = lesson.pasos[1]?.avanza;
+    if (!cond) throw new Error("paso 2");
+    expect(stepMatches(cond, golpe, actors)).toBe(false);
+    expect(stepMatches(cond, { ...golpe, attacker: { ...golpe.attacker, ATQ: 4 } }, actors)).toBe(
+      true,
+    );
+    conn.close();
+  });
+
+  it("TC-413 lección 5 hechizos: proyectil del Mago, cura del Curandero y los PM gastados", async () => {
+    const { lesson, conn, paso, rival } = partida(5);
+    expect(activa(conn)).toBe("A1");
+    expect(conn.getState().units.A1?.pm).toBe(200);
+    // Un hechizo fuera de alcance se rechaza y no avanza.
+    expect(
+      (
+        await conn.send({
+          type: "Cast",
+          unitId: "A1",
+          spellId: "spell.magic_missile",
+          target: [9, 9],
+        })
+      ).ok,
+    ).toBe(false);
+    expect(paso()).toBe(0);
+    expect(guideCells(lesson, 0, conn.getState())).toEqual([[5, 2]]);
+    expect(
+      (
+        await conn.send({
+          type: "Cast",
+          unitId: "A1",
+          spellId: "spell.magic_missile",
+          target: [5, 2],
+        })
+      ).ok,
+    ).toBe(true);
+    expect(paso()).toBe(1);
+    expect(conn.getState().units.A1?.pm).toBe(100);
+    expect(activa(conn)).toBe("A2");
+    expect(guideCells(lesson, 1, conn.getState())).toEqual([[2, 2]]);
+    expect(
+      (await conn.send({ type: "Cast", unitId: "A2", spellId: "spell.heal", target: [2, 2] })).ok,
+    ).toBe(true);
+    expect(paso()).toBe(2);
+    expect(conn.getState().units.A2?.pm).toBe(0);
+    for (let i = 0; i < 20 && activa(conn) !== "A1"; i++) {
+      if (activa(conn) === "A2") await conn.send({ type: "Wait", unitId: "A2" });
+      else rival();
+    }
+    expect(tutorialProgress(lesson, conn.eventLog())).toEqual({ paso: 3, completa: true });
+    // Con 100 PM el Curandero ya no puede curar otra vez (0 PM).
+    const hechizos = conn
+      .eventLog()
+      .filter((e) => e.type === "SpellCast" || e.type === "SpellFailed")
+      .map((e) =>
+        e.type === "SpellCast" || e.type === "SpellFailed"
+          ? [e.type, e.spellId, e.pmCost, e.failChance]
+          : [],
+      );
+    expect(hechizos).toHaveLength(2);
+    evidence("TC-413", "leccion-5-hechizos.json", hechizos);
+    conn.close();
   });
 });

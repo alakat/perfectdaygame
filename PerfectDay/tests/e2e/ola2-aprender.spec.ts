@@ -46,6 +46,23 @@ async function mover(page: Page, a: Cell): Promise<void> {
   await clicCelda(page, a);
 }
 
+/** Casillas con marco de guía del tutorial en el tablero (DEC-052). */
+async function guiaCeldas(page: Page): Promise<Cell[]> {
+  return JSON.parse((await tablero(page).getAttribute("data-guia-celdas")) ?? "[]") as Cell[];
+}
+
+/** Bloquea localStorage (acceso denegado) antes de cargar la página. */
+async function sinAlmacenamiento(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("almacenamiento denegado", "SecurityError");
+      },
+    });
+  });
+}
+
 test.describe("DEC-051 enciclopedia autogenerada", () => {
   test("TC-401 enciclopedia desde la portada: secciones generadas del catálogo, buscador y rejilla de alcance", async ({
     page,
@@ -310,7 +327,163 @@ test.describe("DEC-052 tutorial jugable", () => {
     await expect(guia(page)).toHaveAttribute("data-completa", "true", CARGA);
     await expect(page.getByTestId("guia-completada")).toBeVisible();
     await expect(page.getByTestId("tutorial-sin-almacenamiento")).toBeVisible();
-    await expect(page.getByTestId("guia-siguiente")).toHaveCount(0);
+    // Carril G (DEC-052): ya no es la última lección; ofrece la 3.
+    await expect(page.getByTestId("guia-siguiente")).toHaveAttribute("href", /leccion=3/);
     await evidencia(page, "completada-sin-guardar");
+  });
+});
+
+test.describe("DEC-052 tutorial jugable: lecciones 3 a 5 y casillas resaltadas (carril G)", () => {
+  test("TC-414 lección 3 sin localStorage: fila fantasma al señalar, esperar, actuar caro, el rival se adelanta y vuelves", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(180_000);
+    await sinAlmacenamiento(page);
+    await page.goto(`/?modo=tutorial&leccion=3&${RAPIDO}`);
+    await expect(guia(page)).toHaveAttribute("data-leccion", "3", CARGA);
+    await expect(guia(page)).toHaveAttribute("data-pasos", "4");
+    await miTurno(page);
+    await page.getByTestId("accion-esperar").hover();
+    await expect(page.getByTestId("pila-fantasma")).toHaveCount(1);
+    await evidencia(page, "paso-1-fila-fantasma-de-esperar");
+    await page.getByTestId("accion-esperar").click();
+    await expect(guia(page)).toHaveAttribute("data-paso", "2");
+    await miTurno(page);
+    await page.getByTestId("accion-mover").click();
+    await expect.poll(async () => (await celdas(page, "mover")).length).toBeGreaterThan(0);
+    await clicCelda(page, (await celdas(page, "mover"))[0] as Cell);
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    await expect(guia(page)).toHaveAttribute("data-paso", "2");
+    await evidencia(page, "paso-2-tras-mover");
+    await page.getByTestId("accion-terminar").click();
+    // Pasos 3 y 4: el Goliath se activa antes y después el jugador recupera el mando.
+    await expect(guia(page)).toHaveAttribute("data-completa", "true", CARGA);
+    await expect(page.getByTestId("tutorial-sin-almacenamiento")).toBeVisible();
+    await expect(page.getByTestId("guia-siguiente")).toHaveAttribute("href", /leccion=4/);
+    await expect.poll(() => guiaCeldas(page)).toEqual([]);
+    await evidencia(page, "leccion-3-completada-sin-guardar");
+  });
+
+  test("TC-415 lección 4: el marco señala el aura del Soldado, entrar en ella y atacar con +2 ATQ completa la lección", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(180_000);
+    await page.goto(`/?modo=tutorial&leccion=4&${RAPIDO}`);
+    await expect(guia(page)).toHaveAttribute("data-leccion", "4", CARGA);
+    await miTurno(page);
+    await expect(page.getByTestId("unidad-activa")).toContainText("Lancero");
+    await expect
+      .poll(() => guiaCeldas(page))
+      .toEqual([
+        [5, 2],
+        [6, 1],
+        [4, 1],
+        [5, 0],
+      ]);
+    await evidencia(page, "paso-1-aura-resaltada");
+    await mover(page, [5, 2]);
+    await expect(guia(page)).toHaveAttribute("data-paso", "2");
+    await expect.poll(() => guiaCeldas(page)).toEqual([[6, 2]]);
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    await page.getByTestId("accion-weapon.spear").first().click();
+    await expect.poll(async () => await celdas(page, "objetivo")).toContainEqual([6, 2]);
+    const p = await page.evaluate(() => window.__pdTablero?.cellToClient(6, 2));
+    if (p) await page.mouse.move(p.x, p.y);
+    await expect(page.getByTestId("pronostico")).toHaveAttribute("data-casilla", "6,2");
+    await evidencia(page, "paso-2-objetivo-resaltado-y-pronostico");
+    await clicCelda(page, [6, 2]);
+    await expect(guia(page)).toHaveAttribute("data-completa", "true");
+    await expect.poll(() => guiaCeldas(page)).toEqual([]);
+    const guardado = await page.evaluate((k) => window.localStorage.getItem(k), CLAVE_TUTORIAL);
+    expect(JSON.parse(guardado ?? "{}")).toEqual({ version: 1, completadas: [4] });
+    await evidencia(page, "leccion-4-completada");
+  });
+
+  test("TC-416 lección 4 fuera del aura no avanza: mover a una casilla sin apoyo deja la guía en el paso 1", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(180_000);
+    await page.goto(`/?modo=tutorial&leccion=4&${RAPIDO}`);
+    await expect(guia(page)).toHaveAttribute("data-paso", "1", CARGA);
+    await miTurno(page);
+    await mover(page, [4, 2]);
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    await expect(guia(page)).toHaveAttribute("data-paso", "1");
+    await expect(page.getByTestId("guia-paso")).toContainText("Entra en el aura");
+    // El marco sigue señalando el aura.
+    expect(await guiaCeldas(page)).toContainEqual([5, 2]);
+    await evidencia(page, "fuera-del-aura-sigue-en-el-paso-1");
+  });
+
+  test("TC-417 lección 5: proyectil con su coste en PM y probabilidad de fallo, cura y pantalla de tutorial completado", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(180_000);
+    await page.goto(`/?modo=tutorial&leccion=5&${RAPIDO}`);
+    await expect(guia(page)).toHaveAttribute("data-leccion", "5", CARGA);
+    await miTurno(page);
+    await expect(page.getByTestId("unidad-activa")).toContainText("Mago");
+    await expect.poll(() => guiaCeldas(page)).toEqual([[5, 2]]);
+    await page.getByTestId("accion-spell.magic_missile").click();
+    await expect.poll(async () => await celdas(page, "objetivo")).toContainEqual([5, 2]);
+    const p = await page.evaluate(() => window.__pdTablero?.cellToClient(5, 2));
+    if (p) await page.mouse.move(p.x, p.y);
+    await expect(page.getByTestId("pronostico")).toHaveAttribute("data-tipo", "hechizo");
+    await expect(page.getByTestId("pronostico")).toHaveAttribute("data-fallo-hechizo", "0.100");
+    await evidencia(page, "paso-1-pronostico-del-hechizo");
+    await clicCelda(page, [5, 2]);
+    await expect(guia(page)).toHaveAttribute("data-paso", "2");
+    await miTurno(page);
+    await expect(page.getByTestId("unidad-activa")).toContainText("Curandero");
+    await expect.poll(() => guiaCeldas(page)).toEqual([[2, 2]]);
+    await page.getByTestId("accion-spell.heal").click();
+    await expect.poll(async () => await celdas(page, "objetivo")).toContainEqual([2, 2]);
+    await evidencia(page, "paso-2-cura-al-mago");
+    await clicCelda(page, [2, 2]);
+    await expect(guia(page)).toHaveAttribute("data-paso", "3");
+    // Paso 3: cuando el Mago vuelve a actuar.
+    for (let i = 0; i < 10; i++) {
+      if ((await guia(page).getAttribute("data-completa")) === "true") break;
+      await miTurno(page);
+      if ((await guia(page).getAttribute("data-completa")) === "true") break;
+      if ((await page.getByTestId("unidad-activa").textContent())?.includes("Curandero"))
+        await page.getByTestId("accion-esperar").click();
+      else await page.waitForTimeout(200);
+    }
+    await expect(guia(page)).toHaveAttribute("data-completa", "true", CARGA);
+    await expect(page.getByTestId("guia-siguiente")).toHaveCount(0);
+    await expect(page.getByTestId("tutorial-completado")).toContainText("Tutorial completado");
+    await expect(page.getByTestId("tutorial-ir-reto")).toHaveAttribute("href", /modo=reto/);
+    await evidencia(page, "tutorial-completado");
+    await page.getByTestId("tutorial-ir-puzles").click();
+    await expect(page.getByTestId("puzles-lista")).toBeVisible(CARGA);
+    await expect(page).toHaveURL(/modo=puzle/);
+    await evidencia(page, "puzles-desde-el-tutorial");
+  });
+
+  test("TC-418 casilla resaltada de la lección 1: el marco sigue al paso y no aparece fuera del tutorial", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(180_000);
+    await page.goto(`/?modo=tutorial&leccion=1&${RAPIDO}`);
+    await expect(guia(page)).toHaveAttribute("data-paso", "1", CARGA);
+    await miTurno(page);
+    await expect.poll(() => guiaCeldas(page)).toEqual([[6, 2]]);
+    await evidencia(page, "paso-1-casilla-junto-al-goliath");
+    await mover(page, [6, 2]);
+    await expect(guia(page)).toHaveAttribute("data-paso", "2");
+    // Paso 2: se resalta la posición actual del Goliath.
+    await expect.poll(() => guiaCeldas(page)).toEqual([[7, 2]]);
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    await evidencia(page, "paso-2-goliath-resaltado");
+    // Fuera del tutorial no hay marco de guía.
+    await page.goto(`/?modo=practica&${RAPIDO}`);
+    await expect(tablero(page)).toHaveAttribute("data-guia-celdas", "[]", CARGA);
+    await evidencia(page, "practica-sin-marco");
   });
 });

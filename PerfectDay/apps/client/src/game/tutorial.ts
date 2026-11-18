@@ -3,24 +3,35 @@
  * con una condición de avance sobre los eventos de dominio de la partida) y se juega sobre el motor
  * real. El motor de pasos es una función pura del registro de eventos: no guarda estado propio.
  */
-import type { Attrs, Side } from "@perfectday/content";
-import type { DomainEvent, DomainEventType } from "@perfectday/rules-core";
+import type { Attr, Attrs, Id, Side } from "@perfectday/content";
+import type { Cell, DomainEvent, DomainEventType, MatchState } from "@perfectday/rules-core";
 import type { StorageLike } from "./dailyChallenge";
 
 /** Condición de avance de un paso: un evento de dominio (de un bando y con el tiempo gastado pedido). */
 export interface StepCondition {
-  readonly evento: DomainEventType;
+  /** Tipo de evento (o cualquiera de varios: p. ej. hechizo lanzado o fallido). */
+  readonly evento: DomainEventType | readonly DomainEventType[];
   /** Bando de la unidad que lo protagoniza (quien mueve, ataca, lanza o termina). */
   readonly bando?: Side;
+  /** Unidad del catálogo que lo protagoniza (p. ej. «unit.lancer»). DEC-052 */
+  readonly unidad?: Id;
   /** Solo «ActivationEnded»: UT gastadas en la activación, mínimo y máximo. */
   readonly utMin?: number;
   readonly utMax?: number;
+  /** Solo «UnitMoved»: casillas de destino válidas. DEC-052 */
+  readonly destino?: readonly Cell[];
+  /** Solo «AttackResolved»: mínimos de los atributos efectivos del atacante (apoyos incluidos). */
+  readonly atacanteMin?: Partial<Readonly<Record<Attr, number>>>;
 }
 
 export interface TutorialStep {
   readonly titulo: string;
   readonly texto: string;
   readonly avanza: StepCondition;
+  /** Casillas que el tablero resalta mientras el paso está en curso (DEC-052). */
+  readonly casillas?: readonly Cell[];
+  /** Unidades del catálogo cuya posición actual se resalta (p. ej. el objetivo del paso). */
+  readonly resaltaUnidades?: readonly Id[];
 }
 
 export interface LessonUnit {
@@ -47,6 +58,18 @@ export interface Lesson {
 // Los dos son deliberadamente resistentes (DEF, RES y VIT altas): la partida no acaba durante la lección.
 const SOLDADO: Attrs = { ATQ: 3, DEF: 4, FUE: 2, RES: 4, INI: 2, VIT: 8, AM: 1, MOV: 3 };
 const GOLIATH: Attrs = { ATQ: 1, DEF: 4, FUE: 1, RES: 4, INI: 1, VIT: 20, AM: 1, MOV: 2 };
+// DEC-052, lecciones 4 y 5: el Lancero (INI 3) y el Mago (INI 3) actúan antes que su compañero
+// (INI 2) y que el Goliath (INI 1). El Mago tiene AM 2 = 200 PM (dos proyectiles); el Curandero, uno.
+const LANCERO: Attrs = { ATQ: 2, DEF: 4, FUE: 2, RES: 4, INI: 3, VIT: 8, AM: 1, MOV: 3 };
+const MAGO: Attrs = { ATQ: 1, DEF: 4, FUE: 1, RES: 4, INI: 3, VIT: 8, AM: 2, MOV: 3 };
+const CURANDERO: Attrs = { ATQ: 1, DEF: 4, FUE: 1, RES: 4, INI: 2, VIT: 8, AM: 1, MOV: 3 };
+/** Casillas pegadas al Soldado de la lección 4 en [5, 1]: el aura de «Tormenta de espadas». */
+const AURA_SOLDADO: readonly Cell[] = [
+  [5, 2],
+  [6, 1],
+  [4, 1],
+  [5, 0],
+];
 
 export const LESSONS: readonly Lesson[] = [
   {
@@ -66,12 +89,14 @@ export const LESSONS: readonly Lesson[] = [
         texto:
           "Pulsa «Mover» y haz clic en una casilla resaltada en azul. Acércate hasta quedar junto al Goliath.",
         avanza: { evento: "UnitMoved", bando: "A" },
+        casillas: [[6, 2]],
       },
       {
         titulo: "Ataca",
         texto:
           "Pulsa «Espada» y haz clic en el enemigo resaltado en rojo. Si aún no llegas, termina la activación y acércate en la siguiente.",
         avanza: { evento: "AttackResolved", bando: "A" },
+        resaltaUnidades: ["unit.goliath"],
       },
       {
         titulo: "Fin de la activación",
@@ -122,6 +147,124 @@ export const LESSONS: readonly Lesson[] = [
     cierre:
       "Cada UT que gastas retrasa tu próxima activación: elegir cuánto gastar es la decisión central del juego.",
   },
+  // DEC-052: lecciones 3 a 5 (línea de tiempo, apoyos y hechizos), con el mismo motor de pasos.
+  {
+    n: 3,
+    titulo: "La línea de tiempo",
+    texto:
+      "La pila de activación es la línea de tiempo: quién actúa y en qué UT. Antes de decidir, la fila fantasma de la pila te enseña dónde quedarás según lo que elijas.",
+    mapId: "map.original_10x10",
+    semilla: 303,
+    ejercitos: {
+      A: [{ unitId: "unit.soldier", pos: [3, 2], attrs: SOLDADO }],
+      B: [{ unitId: "unit.goliath", pos: [7, 2], attrs: GOLIATH }],
+    },
+    pasos: [
+      {
+        titulo: "Mira antes de decidir: espera",
+        texto:
+          "Pasa el ratón por «Esperar»: en la pila aparece una fila fantasma con la UT a la que volverías. Esperar cuesta poco y te deja cerca del principio. Pulsa «Esperar».",
+        avanza: { evento: "ActivationEnded", bando: "A", utMax: 4 },
+      },
+      {
+        titulo: "Actúa y gasta",
+        texto:
+          "Ahora pulsa «Mover» y avanza por una casilla resaltada; después «Terminar». Mover cuesta muchas más UT: la fila fantasma te lo enseña antes de confirmar.",
+        avanza: { evento: "ActivationEnded", bando: "A", utMin: 8 },
+      },
+      {
+        titulo: "El rival se adelanta",
+        texto:
+          "Has quedado más lejos en la línea de tiempo: el Goliath actúa antes que tú. Mira cómo la pila le pone delante.",
+        avanza: { evento: "ActivationStarted", bando: "B" },
+      },
+      {
+        titulo: "Recuperas el mando",
+        texto: "Cuando la línea de tiempo llegue a tu UT, vuelves a actuar.",
+        avanza: { evento: "ActivationStarted", bando: "A" },
+      },
+    ],
+    cierre:
+      "Quien gasta menos UT vuelve antes: la pila y su fila fantasma te dicen quién actuará después de cada decisión.",
+  },
+  {
+    n: 4,
+    titulo: "Apoyos",
+    texto:
+      "Algunas unidades dan un apoyo a los aliados de su alrededor. El Soldado da «Tormenta de espadas» (+2 al ataque) a quien ataca desde una casilla pegada a él (arriba, abajo, izquierda o derecha). Mandas un Lancero y un Soldado.",
+    mapId: "map.original_10x10",
+    semilla: 404,
+    ejercitos: {
+      A: [
+        { unitId: "unit.lancer", pos: [2, 2], attrs: LANCERO },
+        { unitId: "unit.soldier", pos: [5, 1], attrs: SOLDADO },
+      ],
+      B: [{ unitId: "unit.goliath", pos: [6, 2], attrs: GOLIATH }],
+    },
+    pasos: [
+      {
+        titulo: "Entra en el aura",
+        texto:
+          "Actúa primero el Lancero. Las casillas con marco pulsante son el aura del Soldado. Pulsa «Mover» y colócate en la que queda junto al Goliath.",
+        avanza: { evento: "UnitMoved", unidad: "unit.lancer", destino: AURA_SOLDADO },
+        casillas: AURA_SOLDADO,
+      },
+      {
+        titulo: "Ataca con el apoyo",
+        texto:
+          "Pulsa «Lanza» y apunta al Goliath: el pronóstico de combate muestra tu ataque con el +2 de «Tormenta de espadas». Ataca.",
+        avanza: { evento: "AttackResolved", unidad: "unit.lancer", atacanteMin: { ATQ: 4 } },
+        resaltaUnidades: ["unit.goliath"],
+      },
+      {
+        titulo: "Fin de la activación",
+        texto:
+          "Atacar cierra la activación del Lancero. El registro muestra el ataque con el apoyo aplicado.",
+        avanza: { evento: "ActivationEnded", unidad: "unit.lancer" },
+      },
+    ],
+    cierre:
+      "Los apoyos dependen de la posición: colocarte junto al aliado adecuado antes de atacar suma sin gastar más UT.",
+  },
+  {
+    n: 5,
+    titulo: "Hechizos",
+    texto:
+      "Los hechizos gastan puntos de magia (PM) y pueden fallar. Mandas un Mago (proyectil mágico a 2 o 3 casillas) y un Curandero (cura a un aliado pegado a él).",
+    mapId: "map.original_10x10",
+    semilla: 505,
+    ejercitos: {
+      A: [
+        { unitId: "unit.mage", pos: [2, 2], attrs: MAGO },
+        { unitId: "unit.healer", pos: [2, 3], attrs: CURANDERO },
+      ],
+      B: [{ unitId: "unit.goliath", pos: [5, 2], attrs: GOLIATH }],
+    },
+    pasos: [
+      {
+        titulo: "Lanza un proyectil",
+        texto:
+          "Actúa el Mago. Pulsa «Proyectil mágico» y pasa el ratón por el Goliath: el pronóstico muestra el coste (100 PM) y la probabilidad de fallo. Haz clic para lanzarlo.",
+        avanza: { evento: ["SpellCast", "SpellFailed"], unidad: "unit.mage" },
+        resaltaUnidades: ["unit.goliath"],
+      },
+      {
+        titulo: "Cura a un aliado",
+        texto:
+          "Ahora el Curandero. Pulsa «Cura» y haz clic en el Mago, que está a su lado. Si el hechizo falla, igualmente gasta los PM.",
+        avanza: { evento: ["SpellCast", "SpellFailed"], unidad: "unit.healer" },
+        resaltaUnidades: ["unit.mage"],
+      },
+      {
+        titulo: "Los PM no vuelven",
+        texto:
+          "Cuando el Mago vuelva a actuar, mira su ficha: le quedan 100 PM, un proyectil más. Sin PM suficientes no puede lanzar.",
+        avanza: { evento: "ActivationStarted", unidad: "unit.mage" },
+      },
+    ],
+    cierre:
+      "Un hechizo cuesta PM aunque falle: el pronóstico te dice el coste y el riesgo antes de lanzarlo.",
+  },
 ];
 
 export function lessonByNumber(n: number): Lesson | null {
@@ -143,6 +286,7 @@ function actorOf(e: DomainEvent): string | null {
       return e.attackerId;
     case "SpellCast":
     case "SpellFailed":
+    case "SpellEffectResolved":
       return e.casterId;
     case "UnitMoved":
     case "ChargeAttempted":
@@ -155,19 +299,31 @@ function actorOf(e: DomainEvent): string | null {
   }
 }
 
-export function stepMatches(
-  cond: StepCondition,
-  e: DomainEvent,
-  sideOf: ReadonlyMap<string, Side>,
-): boolean {
-  if (e.type !== cond.evento) return false;
-  if (cond.bando !== undefined) {
+/** Bando y unidad del catálogo de cada unidad desplegada (sale de los eventos «UnitDeployed»). */
+export type ActorInfo = ReadonlyMap<string, { readonly side: Side; readonly unitId: Id }>;
+
+const sameCell = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
+
+export function stepMatches(cond: StepCondition, e: DomainEvent, actors: ActorInfo): boolean {
+  const tipos: readonly DomainEventType[] =
+    typeof cond.evento === "string" ? [cond.evento] : cond.evento;
+  if (!tipos.includes(e.type)) return false;
+  if (cond.bando !== undefined || cond.unidad !== undefined) {
     const actor = actorOf(e);
-    if (actor === null || sideOf.get(actor) !== cond.bando) return false;
+    const info = actor === null ? undefined : actors.get(actor);
+    if (!info) return false;
+    if (cond.bando !== undefined && info.side !== cond.bando) return false;
+    if (cond.unidad !== undefined && info.unitId !== cond.unidad) return false;
   }
   if (e.type === "ActivationEnded") {
     if (cond.utMin !== undefined && e.turnTime < cond.utMin) return false;
     if (cond.utMax !== undefined && e.turnTime > cond.utMax) return false;
+  }
+  if (e.type === "UnitMoved" && cond.destino && !cond.destino.some((c) => sameCell(c, e.to)))
+    return false;
+  if (e.type === "AttackResolved" && cond.atacanteMin) {
+    for (const [attr, min] of Object.entries(cond.atacanteMin) as [Attr, number][])
+      if (e.attacker[attr] < min) return false;
   }
   return true;
 }
@@ -183,15 +339,30 @@ export interface TutorialProgress {
  * posterior al paso anterior que cumple su condición. Cualquier otro evento no hace avanzar.
  */
 export function tutorialProgress(lesson: Lesson, events: readonly DomainEvent[]): TutorialProgress {
-  const sideOf = new Map<string, Side>();
+  const actors = new Map<string, { side: Side; unitId: Id }>();
   let paso = 0;
   for (const e of events) {
-    if (e.type === "UnitDeployed") sideOf.set(e.unit.id, e.unit.side);
+    if (e.type === "UnitDeployed")
+      actors.set(e.unit.id, { side: e.unit.side, unitId: e.unit.unitId });
     const step = lesson.pasos[paso];
     if (!step) break;
-    if (stepMatches(step.avanza, e, sideOf)) paso += 1;
+    if (stepMatches(step.avanza, e, actors)) paso += 1;
   }
   return { paso, completa: paso >= lesson.pasos.length };
+}
+
+/**
+ * Casillas que el tablero resalta para el paso en curso (DEC-052): las fijas del paso más la posición
+ * actual de las unidades vivas que el paso señala. Vacío con la lección completa.
+ */
+export function guideCells(lesson: Lesson, paso: number, state: MatchState): Cell[] {
+  const step = lesson.pasos[paso];
+  if (!step) return [];
+  const out: Cell[] = [...(step.casillas ?? [])];
+  const ids = step.resaltaUnidades ?? [];
+  for (const u of Object.values(state.units))
+    if (u.alive && ids.includes(u.unitId) && !out.some((c) => sameCell(c, u.pos))) out.push(u.pos);
+  return out;
 }
 
 // --- Progreso guardado (localStorage, con try/catch) ---
