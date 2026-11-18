@@ -1,0 +1,60 @@
+/* Ola 2, carril E: puzles tácticos (DEC-050). */
+.puzles-lista {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+
+.puzles-lista li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.puzles-lista li > div {
+  flex: 1;
+}
+
+.puzles-lista li[data-estado="resuelto"] {
+  border-color: var(--activa);
+}
+
+.puzle-cabecera {
+  border: 1px solid var(--activa);
+  border-radius: 10px;
+  padding: 8px 16px;
+  margin: 8px 0;
+}
+
+.puzle-cabecera h2,
+.puzle-cabecera p {
+  margin: 4px 0;
+}
+
+.puzle-solucion {
+  text-align: left;
+  margin: 8px 0;
+}
+
+/* Por encima de la pantalla de fin de la partida (.fin-fondo). */
+.puzle-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 70%);
+  display: grid;
+  place-items: center;
+}
+
+.puzle-resultado {
+  background: var(--panel);
+  border: 2px solid var(--activa);
+  border-radius: 12px;
+  padding: 24px 32px;
+  max-width: 560px;
+  text-align: center;
+}

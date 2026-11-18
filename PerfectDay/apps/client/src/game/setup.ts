@@ -27,7 +27,7 @@ export const DEFAULT_ARMY = [
 ] as const;
 
 /** «reto» es el reto diario (DEC-043): local contra la IA, con mapa, ejércitos y rival fijados por la fecha. */
-export type Modo = "practica" | "hotseat" | "online" | "reto";
+export type Modo = "practica" | "hotseat" | "online" | "reto" | "puzle"; // «puzle»: DEC-050
 
 export interface MatchOptions {
   readonly modo: Modo;
@@ -42,6 +42,8 @@ export interface MatchOptions {
   readonly dia?: string | null;
   /** Perfil de la IA rival en práctica (?rival=<perfil>); null = el de siempre (DEC-045). */
   readonly rival?: ProfileId | null;
+  /** Puzle táctico pedido por URL (?modo=puzle&id=<id>, sin validar); null = la lista (DEC-050). */
+  readonly puzleId?: string | null;
 }
 
 const INTENT_TYPES: readonly Intent["type"][] = [
@@ -73,7 +75,14 @@ export function parseOptions(search: string): MatchOptions {
   const modo = q.get("modo");
   const rival = q.get("rival");
   return {
-    modo: modo === "hotseat" ? "hotseat" : modo === "reto" ? "reto" : "practica",
+    modo:
+      modo === "hotseat"
+        ? "hotseat"
+        : modo === "reto"
+          ? "reto"
+          : modo === "puzle"
+            ? "puzle"
+            : "practica",
     seed: Math.trunc(num("semilla", Math.floor(Math.random() * 1_000_000))),
     army: ejercito && ejercito.length > 0 ? ejercito : DEFAULT_ARMY,
     animSpeed: num("anim", 1),
@@ -82,6 +91,7 @@ export function parseOptions(search: string): MatchOptions {
     vista: q.get("vista") === "iso" ? "isometrica" : "cenital",
     dia: q.get("dia"),
     rival: isProfileId(rival) ? rival : null,
+    puzleId: q.get("id"),
   };
 }
 

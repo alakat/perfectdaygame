@@ -16,6 +16,7 @@ import { RemoteConnection, savedReconnectionToken, type RemoteJoin } from "../ne
 import { AccountPanel } from "./online/AccountPanel";
 import { OnlineLobby, type OnlineChoice } from "./OnlineLobby";
 import { RetoPortada, RivalBanner } from "./RetoDiario"; // DEC-043, DEC-045
+import { PuzlesScreen } from "./Puzles"; // DEC-050
 import { ServerHealth } from "./ServerHealth";
 
 // Phaser solo se descarga al empezar una partida o el despliegue: la portada carga ligera.
@@ -95,6 +96,8 @@ export function App() {
   let body;
   if (legacy) {
     body = <OnlineHost join={legacy} onExit={() => setLegacy(null)} />;
+  } else if (options?.modo === "puzle") {
+    body = <PuzlesScreen options={options} onExit={() => setOptions(null)} />; // DEC-050
   } else if (options) {
     body = <LocalHost options={options} onExit={() => setOptions(null)} />;
   } else if (setup?.kind === "f3" && me && screen.kind === "lobby") {
@@ -163,6 +166,9 @@ export function App() {
           </button>
           <button type="button" data-testid="iniciar-hotseat" onClick={() => start("hotseat")}>
             Hot-seat (dos jugadores en este navegador)
+          </button>
+          <button type="button" data-testid="puzles" onClick={() => start("puzle")}>
+            Puzles tácticos
           </button>
         </div>
       </main>

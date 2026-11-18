@@ -7,6 +7,7 @@ import "./ui/f4.css";
 import "./ui/ola1-competir.css";
 import "./ui/ola1-tablero.css";
 import "./ui/ola1-reto.css";
+import "./ui/ola2-puzles.css"; // DEC-050
 
 const root = document.getElementById("root");
 if (!root) throw new Error("falta #root");
