@@ -59,9 +59,11 @@ interface Props {
   readonly extraPanel?: ReactNode;
   /** El rival es una persona (partida en línea) o la IA. */
   readonly vsAi?: boolean;
+  /** Panel de guía sobre los demás paneles (tutorial jugable, DEC-052). */
+  readonly guide?: ReactNode;
 }
 
-export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: Props) {
+export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, guide }: Props) {
   const { state, log, rejection, dismissRejection } = useMatch(connection);
   const catalog = connection.catalog;
   const [selection, setSelection] = useState<Selection>(NINGUNA);
@@ -288,6 +290,7 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
         )}
       </div>
       <aside className="columna-paneles">
+        {guide}
         <ActionPanel
           state={state}
           catalog={catalog}

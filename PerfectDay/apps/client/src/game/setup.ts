@@ -17,6 +17,7 @@ import {
   type DailyChallenge,
 } from "./dailyChallenge";
 import { bundledMaps } from "./maps";
+import { lessonByNumber, parseLesson } from "./tutorial"; // DEC-052
 
 export const DEFAULT_ARMY = [
   "unit.soldier",
@@ -27,7 +28,7 @@ export const DEFAULT_ARMY = [
 ] as const;
 
 /** «reto» es el reto diario (DEC-043): local contra la IA, con mapa, ejércitos y rival fijados por la fecha. */
-export type Modo = "practica" | "hotseat" | "online" | "reto";
+export type Modo = "practica" | "hotseat" | "online" | "reto" | "tutorial"; // «tutorial»: DEC-052
 
 export interface MatchOptions {
   readonly modo: Modo;
@@ -42,6 +43,8 @@ export interface MatchOptions {
   readonly dia?: string | null;
   /** Perfil de la IA rival en práctica (?rival=<perfil>); null = el de siempre (DEC-045). */
   readonly rival?: ProfileId | null;
+  /** Número de la lección del tutorial (?modo=tutorial&leccion=N, ya validado); DEC-052. */
+  readonly leccion?: number | null;
 }
 
 const INTENT_TYPES: readonly Intent["type"][] = [
@@ -72,6 +75,9 @@ export function parseOptions(search: string): MatchOptions {
     .map((s) => (s.startsWith("unit.") ? s : `unit.${s}`));
   const modo = q.get("modo");
   const rival = q.get("rival");
+  const leccion = parseLesson(q.get("leccion")); // DEC-052
+  if (modo === "tutorial" && leccion !== null && leccion !== "desconocida")
+    return { ...parseOptions(withoutMode(q)), modo: "tutorial", leccion: leccion.n };
   return {
     modo: modo === "hotseat" ? "hotseat" : modo === "reto" ? "reto" : "practica",
     seed: Math.trunc(num("semilla", Math.floor(Math.random() * 1_000_000))),
@@ -83,6 +89,13 @@ export function parseOptions(search: string): MatchOptions {
     dia: q.get("dia"),
     rival: isProfileId(rival) ? rival : null,
   };
+}
+
+/** La misma query string sin `modo` (DEC-052: el tutorial reutiliza el resto de opciones). */
+function withoutMode(q: URLSearchParams): string {
+  const rest = new URLSearchParams(q);
+  rest.delete("modo");
+  return rest.toString();
 }
 
 let cached: { catalog: Catalog; map: GameMap } | null = null;
@@ -120,6 +133,9 @@ export function challengeFor(
  * la muestre. El resto de modos no cambia.
  */
 export function withChallengeSeed(opts: MatchOptions, now: Date = new Date()): MatchOptions {
+  // DEC-052: en el tutorial la semilla es la de la lección.
+  const lesson = opts.modo === "tutorial" ? lessonByNumber(opts.leccion ?? 0) : null;
+  if (lesson) return { ...opts, seed: lesson.semilla };
   return opts.modo === "reto"
     ? { ...opts, seed: challengeFor(opts.dia, now).challenge.seed }
     : opts;
@@ -142,6 +158,22 @@ export function connectionOptions(
       controllers: { A: "humano", B: "ia" },
       aiDelayMs: opts.aiDelayMs,
       aiEvaluators: profileById(challenge.rivalProfile).evaluators,
+      rejectNext: opts.rejectNext,
+    };
+  }
+  const lesson = opts.modo === "tutorial" ? lessonByNumber(opts.leccion ?? 0) : null;
+  if (lesson) {
+    // DEC-052: mapa, ejércitos (con atributos fijos) y semilla salen de los datos de la lección.
+    return {
+      catalog,
+      map: bundledMaps().get(lesson.mapId) ?? map,
+      armies: (["A", "B"] as const).map((side) => ({
+        side,
+        units: lesson.ejercitos[side].map((u) => ({ ...u, rank: 1 })),
+      })),
+      seed: lesson.semilla,
+      controllers: { A: "humano", B: "ia" },
+      aiDelayMs: opts.aiDelayMs,
       rejectNext: opts.rejectNext,
     };
   }
