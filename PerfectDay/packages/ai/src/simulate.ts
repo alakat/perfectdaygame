@@ -8,6 +8,8 @@ export interface SimOptions {
   /** Límite de eventos antes de declarar la partida ATASCADA. */
   readonly maxEvents?: number;
   readonly evaluators?: readonly Evaluator[];
+  /** Evaluadores propios de un bando (DEC-045: perfiles de IA); el que falte usa `evaluators`. */
+  readonly evaluatorsBySide?: Partial<Record<"A" | "B", readonly Evaluator[]>>;
 }
 
 export interface SimResult {
@@ -46,7 +48,12 @@ export function simulate(
     }
     let intent;
     try {
-      intent = chooseIntent(state, catalog, evaluators);
+      const side = state.active ? state.units[state.active.unitId]?.side : undefined;
+      intent = chooseIntent(
+        state,
+        catalog,
+        (side && options.evaluatorsBySide?.[side]) ?? evaluators,
+      );
     } catch (e) {
       reason = e instanceof Error ? e.message : String(e);
       break;

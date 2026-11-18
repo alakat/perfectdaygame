@@ -32,6 +32,8 @@ import { RemoteConnection } from "../net/RemoteConnection";
 import { CostBar } from "./CostBar";
 import { Notifications } from "./Notifications";
 import { UnitSheetPanel } from "./UnitSheetPanel";
+import { battleReport } from "../game/battleReport"; // DEC-044
+import { RetoResultado } from "./RetoDiario"; // DEC-043
 
 /** Acción de la selección actual para la barra de coste (la selección «unidad» no tiene coste único). */
 function selectionAction(sel: Selection): CostAction | null {
@@ -296,7 +298,10 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
           reason={state.endReason}
           vsAi={vsAi ?? options.modo !== "online"}
           onExit={onExit}
-        />
+          report={battleReport(connection.eventLog?.() ?? connection.history?.() ?? [], state)}
+        >
+          {options.modo === "reto" && <RetoResultado dia={options.dia} state={state} />}
+        </EndScreen>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import {
   parseOptions,
   type MatchOptions,
   type Modo,
+  withChallengeSeed,
 } from "../game/setup";
 import { detectOnline, type OnlineSetup } from "../net/backend";
 import type { GameConnection } from "../net/GameConnection";
@@ -14,6 +15,7 @@ import { LocalConnection } from "../net/LocalConnection";
 import { RemoteConnection, savedReconnectionToken, type RemoteJoin } from "../net/RemoteConnection";
 import { AccountPanel } from "./online/AccountPanel";
 import { OnlineLobby, type OnlineChoice } from "./OnlineLobby";
+import { RetoPortada, RivalBanner } from "./RetoDiario"; // DEC-043, DEC-045
 import { ServerHealth } from "./ServerHealth";
 
 // Phaser solo se descarga al empezar una partida o el despliegue: la portada carga ligera.
@@ -42,7 +44,7 @@ type Account =
 export function App() {
   const [options, setOptions] = useState<MatchOptions | null>(() => {
     const q = new URLSearchParams(window.location.search);
-    return q.has("modo") ? parseOptions(window.location.search) : null;
+    return q.has("modo") ? withChallengeSeed(parseOptions(window.location.search)) : null;
   });
   const [account, setAccount] = useState<Account>({ kind: "cargando" });
   const [screen, setScreen] = useState<OnlineScreen>({ kind: "portada" });
@@ -74,7 +76,8 @@ export function App() {
     };
   }, []);
 
-  const start = (modo: Modo) => setOptions({ ...parseOptions(window.location.search), modo });
+  const start = (modo: Modo) =>
+    setOptions(withChallengeSeed({ ...parseOptions(window.location.search), modo }));
   const startLegacy = (c: OnlineChoice) =>
     setLegacy(
       c.kind === "create"
@@ -149,6 +152,10 @@ export function App() {
             Juego en línea no disponible: {setup.message}
           </p>
         )}
+        <RetoPortada
+          dia={new URLSearchParams(window.location.search).get("dia")}
+          onStart={() => start("reto")}
+        />
         <h2>En este navegador (sin cuenta)</h2>
         <div className="botones">
           <button type="button" data-testid="iniciar-practica" onClick={() => start("practica")}>
@@ -184,6 +191,7 @@ function Board({
 }) {
   return (
     <Suspense fallback={<p>Cargando tablero…</p>}>
+      <RivalBanner modo={options.modo} dia={options.dia ?? null} rival={options.rival ?? null} />
       <MatchScreen connection={conn} options={options} onExit={onExit} />
     </Suspense>
   );

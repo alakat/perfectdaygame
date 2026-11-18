@@ -46,6 +46,11 @@ export interface GameConnection {
    * entrar o volver a una partida en curso). Opcional: la conexión local no lo necesita.
    */
   history?(): readonly DomainEvent[];
+  /**
+   * Registro completo de eventos de la partida, si la conexión lo conserva (la local sí). Lo usa el
+   * informe de batalla (DEC-044); sin él se recurre a history().
+   */
+  eventLog?(): readonly DomainEvent[];
   /** Libera recursos (temporizadores de la IA, socket…). */
   close(): void;
 }

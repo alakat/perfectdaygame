@@ -3,12 +3,20 @@
  * importados como JSON por Vite, ejércitos espejo y opciones por query string (desarrollo y E2E).
  */
 import { loadCatalog, loadTiledMap, type Catalog, type GameMap } from "@perfectday/content";
-import { mirrorArmies } from "@perfectday/ai";
+import { isProfileId, mirrorArmies, profileById, type ProfileId } from "@perfectday/ai";
 import type { Intent } from "@perfectday/rules-core";
 import catalogJson from "../../../../packages/content/data/catalog.json";
 import mapJson from "../../../../packages/content/data/maps/original-10x10.tmj?raw";
 import type { Controller, LocalConnectionOptions } from "../net/LocalConnection";
 import type { ProjectionKind } from "../board/projection";
+import {
+  challengeArmies,
+  generateChallenge,
+  resolveDay,
+  utcDay,
+  type DailyChallenge,
+} from "./dailyChallenge";
+import { bundledMaps } from "./maps";
 
 export const DEFAULT_ARMY = [
   "unit.soldier",
@@ -18,7 +26,8 @@ export const DEFAULT_ARMY = [
   "unit.healer",
 ] as const;
 
-export type Modo = "practica" | "hotseat" | "online";
+/** «reto» es el reto diario (DEC-043): local contra la IA, con mapa, ejércitos y rival fijados por la fecha. */
+export type Modo = "practica" | "hotseat" | "online" | "reto";
 
 export interface MatchOptions {
   readonly modo: Modo;
@@ -29,6 +38,10 @@ export interface MatchOptions {
   readonly aiDelayMs: number;
   readonly rejectNext: Intent["type"] | null;
   readonly vista: ProjectionKind;
+  /** Día pedido por URL para el reto diario (?dia=AAAA-MM-DD, sin validar); null = hoy (DEC-043). */
+  readonly dia?: string | null;
+  /** Perfil de la IA rival en práctica (?rival=<perfil>); null = el de siempre (DEC-045). */
+  readonly rival?: ProfileId | null;
 }
 
 const INTENT_TYPES: readonly Intent["type"][] = [
@@ -40,7 +53,10 @@ const INTENT_TYPES: readonly Intent["type"][] = [
   "Charge",
 ];
 
-/** Opciones desde la query string: ?modo=hotseat&semilla=7&anim=0&ia=0&rechazar=Attack&ejercito=soldier,archer&vista=iso */
+/**
+ * Opciones desde la query string: ?modo=hotseat&semilla=7&anim=0&ia=0&rechazar=Attack&ejercito=soldier,archer&vista=iso
+ * y, desde la Ola 1, ?modo=reto&dia=AAAA-MM-DD (DEC-043) y ?rival=<perfil> (DEC-045).
+ */
 export function parseOptions(search: string): MatchOptions {
   const q = new URLSearchParams(search);
   const num = (k: string, d: number) => {
@@ -54,14 +70,18 @@ export function parseOptions(search: string): MatchOptions {
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s) => (s.startsWith("unit.") ? s : `unit.${s}`));
+  const modo = q.get("modo");
+  const rival = q.get("rival");
   return {
-    modo: q.get("modo") === "hotseat" ? "hotseat" : "practica",
+    modo: modo === "hotseat" ? "hotseat" : modo === "reto" ? "reto" : "practica",
     seed: Math.trunc(num("semilla", Math.floor(Math.random() * 1_000_000))),
     army: ejercito && ejercito.length > 0 ? ejercito : DEFAULT_ARMY,
     animSpeed: num("anim", 1),
     aiDelayMs: num("ia", 600),
     rejectNext: INTENT_TYPES.find((t) => t === rechazar) ?? null,
     vista: q.get("vista") === "iso" ? "isometrica" : "cenital",
+    dia: q.get("dia"),
+    rival: isProfileId(rival) ? rival : null,
   };
 }
 
@@ -76,8 +96,55 @@ export function loadContent(): { catalog: Catalog; map: GameMap } {
   return cached;
 }
 
-export function connectionOptions(opts: MatchOptions): LocalConnectionOptions {
+export interface ResolvedChallenge {
+  readonly challenge: DailyChallenge;
+  /** Se pidió un día incorrecto por URL y se juega el de hoy. */
+  readonly invalidDay: boolean;
+}
+
+/** Reto diario del día pedido (o de hoy, UTC). DEC-043. */
+export function challengeFor(
+  dia: string | null | undefined,
+  now: Date = new Date(),
+): ResolvedChallenge {
+  const { day, invalid } = resolveDay(dia, utcDay(now));
+  const { catalog } = loadContent();
+  return {
+    challenge: generateChallenge(catalog, [...bundledMaps().values()], day),
+    invalidDay: invalid,
+  };
+}
+
+/**
+ * En el reto diario la semilla es la del día (DEC-043), no la de la URL: se fija aquí para que la partida
+ * la muestre. El resto de modos no cambia.
+ */
+export function withChallengeSeed(opts: MatchOptions, now: Date = new Date()): MatchOptions {
+  return opts.modo === "reto"
+    ? { ...opts, seed: challengeFor(opts.dia, now).challenge.seed }
+    : opts;
+}
+
+export function connectionOptions(
+  opts: MatchOptions,
+  now: Date = new Date(),
+): LocalConnectionOptions {
   const { catalog, map } = loadContent();
+  if (opts.modo === "reto") {
+    // DEC-043: mapa, ejércitos, semilla y rival salen de la fecha, no de la URL.
+    const { challenge } = challengeFor(opts.dia, now);
+    const retoMap = bundledMaps().get(challenge.mapId) ?? map;
+    return {
+      catalog,
+      map: retoMap,
+      armies: challengeArmies(catalog, retoMap, challenge),
+      seed: challenge.seed,
+      controllers: { A: "humano", B: "ia" },
+      aiDelayMs: opts.aiDelayMs,
+      aiEvaluators: profileById(challenge.rivalProfile).evaluators,
+      rejectNext: opts.rejectNext,
+    };
+  }
   const controllers: Record<"A" | "B", Controller> =
     opts.modo === "hotseat" ? { A: "humano", B: "humano" } : { A: "humano", B: "ia" };
   return {
@@ -87,6 +154,8 @@ export function connectionOptions(opts: MatchOptions): LocalConnectionOptions {
     seed: opts.seed,
     controllers,
     aiDelayMs: opts.aiDelayMs,
+    // DEC-045: sin ?rival= no se pasa nada y la IA es exactamente la de siempre.
+    ...(opts.rival ? { aiEvaluators: profileById(opts.rival).evaluators } : {}),
     rejectNext: opts.rejectNext,
   };
 }
