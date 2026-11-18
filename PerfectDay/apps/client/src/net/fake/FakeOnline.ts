@@ -26,10 +26,13 @@ import {
 import {
   AliasSchema,
   type CatalogResponse,
+  type MyRanking,
   type MyUnitSummary,
+  type PopularUnit,
   type Publication,
   type PublicationItem,
   type PublishUnitResponse,
+  type RankingEntry,
   type UnitVersionSummary,
   type ValidateUnitResponse,
   DEFAULT_ARMY_RULES,
@@ -88,7 +91,20 @@ export interface FakeOptions {
    * rechaza con 422 (para probar los errores del servidor por campo al publicar).
    */
   readonly serverChecksOnValidate?: boolean;
+  /**
+   * Ola 1 (DEC-046): la cuenta ya ha jugado una partida puntuada (victoria, +16) y aparece en la
+   * clasificación. Por defecto no: se ve la fila propia sin partidas.
+   */
+  readonly ranked?: boolean;
 }
+
+/** Clasificación de ejemplo del servidor falso (DEC-046): otros jugadores con partidas puntuadas. */
+const FAKE_RANKING: readonly Omit<RankingEntry, "position">[] = [
+  { alias: "Carla", rating: 1048, wins: 4, losses: 1, draws: 0, games: 5 },
+  { alias: "Dani", rating: 1015, wins: 2, losses: 1, draws: 1, games: 4 },
+  { alias: "Eva", rating: 984, wins: 1, losses: 2, draws: 0, games: 3 },
+  { alias: "Bruno", rating: 953, wins: 0, losses: 3, draws: 1, games: 4 },
+];
 
 /** Palabras que el filtro de nombres y descripciones del servidor falso rechaza (DEC-016). */
 export const FAKE_BLOCKED_WORDS = ["idiota", "tonto", "basura"] as const;
@@ -272,6 +288,7 @@ export class FakeOnline implements OnlineBackend {
       now: o.now ?? (() => Date.now()),
       seedUnits: o.seedUnits ?? true,
       serverChecksOnValidate: o.serverChecksOnValidate ?? true,
+      ranked: o.ranked ?? false,
     };
     this.api = new FakeAccountApi(this);
     if (this.opts.seedUnits)
@@ -527,6 +544,62 @@ export class FakeOnline implements OnlineBackend {
       }));
   }
 
+  /** DEC-046: clasificación de ejemplo; la cuenta propia entra solo con la opción `ranked`. */
+  rankingRows(): RankingEntry[] {
+    const mine =
+      this.me && this.opts.ranked
+        ? [{ alias: this.me.alias, rating: 1016, wins: 1, losses: 0, draws: 0, games: 1 }]
+        : [];
+    return [...FAKE_RANKING, ...mine]
+      .sort((a, b) => b.rating - a.rating || b.wins - a.wins)
+      .map((r, i) => ({ position: i + 1, ...r }));
+  }
+
+  myRanking(): MyRanking {
+    const me = this.me;
+    if (!me) throw new ApiError("NO_AUTENTICADO", "sin sesión", 401);
+    const row = this.rankingRows().find((r) => r.alias === me.alias);
+    if (!row || !this.opts.ranked)
+      return {
+        position: null,
+        alias: me.alias,
+        rating: 1000,
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        games: 0,
+        last: null,
+      };
+    return {
+      ...row,
+      last: {
+        matchId: "PARTIDA-FALSA-1",
+        delta: 16,
+        rating: row.rating,
+        result: "victoria",
+        ratedAt: new Date(this.opts.now()).toISOString(),
+      },
+    };
+  }
+
+  /** DEC-047: unidades más usadas de ejemplo: la de Carla (única publicada al arrancar) ya se ha usado. */
+  popular(limit: number): PopularUnit[] {
+    if (!this.opts.seedUnits) return [];
+    const first = [...this.unitVersions.values()][0];
+    const v = first?.[first.length - 1];
+    if (!v) return [];
+    return [
+      {
+        unitId: v.unit.id,
+        name: v.unit.name,
+        authorAlias: v.authorAlias,
+        version: v.unit.version,
+        matches: 3,
+        players: 2,
+      },
+    ].slice(0, limit);
+  }
+
   versionsOf(unitId: string): UnitVersionSummary[] {
     const vs = this.unitVersions.get(unitId);
     if (!vs) throw new ApiError("UNIDAD_DESCONOCIDA", `no existe la unidad ${unitId}`, 404);
@@ -641,6 +714,19 @@ class FakeAccountApi implements AccountApi {
 
   unitHistory(limit = 20): Promise<Publication[]> {
     return attempt(() => this.s.history(limit));
+  }
+
+  popularUnits(limit = 10): Promise<PopularUnit[]> {
+    return attempt(() => this.s.popular(limit));
+  }
+
+  // ── Clasificación (DEC-046) ──
+  ranking(limit = 20): Promise<RankingEntry[]> {
+    return attempt(() => this.s.rankingRows().slice(0, limit));
+  }
+
+  myRanking(): Promise<MyRanking> {
+    return attempt(() => this.s.myRanking());
   }
 }
 

@@ -25,7 +25,7 @@ export type OnlineSetup =
 
 /**
  * Opciones del servidor falso por query string:
- * ?falso=1&rival=nadie|rechaza&plazo=5&enPartida=1&proveedores=ninguno&validacion=esquema
+ * ?falso=1&rival=nadie|rechaza&plazo=5&enPartida=1&proveedores=ninguno&validacion=esquema&clasificado=1
  */
 export function fakeFromQuery(search: string): FakeOnline | null {
   const q = new URLSearchParams(search);
@@ -52,6 +52,7 @@ export function fakeFromQuery(search: string): FakeOnline | null {
     ...(ia !== undefined ? { aiDelayMs: ia } : {}),
     ...(retardo !== undefined ? { rivalDelayMs: retardo } : {}),
     ...(q.get("validacion") === "esquema" ? { serverChecksOnValidate: false } : {}),
+    ...(q.get("clasificado") === "1" ? { ranked: true } : {}), // DEC-046
   });
 }
 
