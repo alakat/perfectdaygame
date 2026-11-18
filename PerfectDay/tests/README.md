@@ -165,12 +165,14 @@ Solo en la rama `perfectday/fable-creatividad` ([[ESP-007]]). Casos TC-350..TC-3
 
 ## Probarlo tú (Ola 2 del roadmap, rama experimental)
 
-Solo en la rama `perfectday/fable-creatividad` ([[ESP-007]]). Casos TC-380..TC-409 (`tests/e2e/ola2-*.spec.ts`, `apps/client/test/ola2-*.test.ts`). Todo es local: basta el cliente.
+Solo en la rama `perfectday/fable-creatividad` ([[ESP-007]]). Casos TC-380..TC-438 (`tests/e2e/ola2-*.spec.ts`, `apps/client/test/ola2-*.test.ts`). Todo es local: basta el cliente.
 
 1. **Pronóstico de combate y línea de tiempo predictiva**: en una partida (`?modo=practica`), elige un arma y pasa el ratón por un enemigo al alcance: el panel «Pronóstico» da acierto, daño esperado, PV restantes y contraataque, y la pila de activación muestra en una fila fantasma cuándo volverás a actuar.
-2. **Puzles tácticos**: portada → «Puzles tácticos» (dos puzles). Resuélvelo, falla a propósito para ver «No era por ahí», y prueba «Ver solución».
+2. **Puzles tácticos**: portada → «Puzles tácticos» (cuatro puzles con dificultad en estrellas y «Puzle siguiente»). Resuélvelo, falla a propósito para ver «No era por ahí», y prueba «Ver solución».
 3. **Enciclopedia**: portada → «Enciclopedia». Busca por nombre y salta de una unidad a su arma y de vuelta; con servidor incluye las unidades de la comunidad.
-4. **Tutorial jugable**: portada → «Tutorial jugable» (lección 1 «Mover y atacar», lección 2 «El tiempo es la moneda»).
+4. **Tutorial jugable**: portada → «Tutorial jugable»: cinco lecciones (mover y atacar, el tiempo es la moneda, la línea de tiempo, apoyos, hechizos) con la casilla objetivo resaltada en el tablero; al acabar la quinta, «Tutorial completado».
+5. **Deshacer el movimiento**: en práctica, mueve una unidad: queda «en borrador» (ves los alcances de sus armas desde el destino); «Deshacer» la devuelve. Se confirma al elegir la siguiente acción. Se desactiva con el conmutador «Deshacer movimiento».
+6. **Puzles con acción prohibida**: en «concentrar», «¡A por ellos!» se rechaza con su motivo.
 
 ## Iteración 1 (desarrollo)
 

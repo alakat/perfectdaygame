@@ -724,8 +724,8 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** fila fantasma, pila fantasma.
 
 ### Puzle táctico
-- **Definición:** posición fija en datos (mapa, unidades con posición y PV, semilla) con un objetivo y un límite de activaciones propias; un solucionador por búsqueda exhaustiva sobre el motor comprueba que tiene solución dentro del límite ([[DEC-050]]).
-- **Sinónimos detectados:** puzle, problema táctico, solucionador, límite de activaciones.
+- **Definición:** posición fija en datos (mapa, unidades con posición y PV, semilla) con un objetivo, un límite de activaciones propias y, opcionalmente, intenciones prohibidas (p. ej. «¡A por ellos!»). Un solucionador por búsqueda exhaustiva sobre el motor comprueba en test que tiene solución dentro del límite, que no la tiene con una activación menos y que la idea que enseña es necesaria (sin ella no hay solución); la solución se guarda precalculada en los datos ([[DEC-050]]).
+- **Sinónimos detectados:** puzle, problema táctico, solucionador, límite de activaciones, idea necesaria, solución precalculada, intención prohibida, dificultad en estrellas.
 - **No confundir con:** reto diario (partida completa generada por la fecha).
 
 ### Enciclopedia
@@ -734,5 +734,13 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 
 ### Tutorial jugable
 - **Definición:** lecciones definidas en datos que se juegan como partidas locales guiadas sobre el motor real; cada lección tiene pasos con una condición de avance comprobada sobre los eventos de la partida, mostrados en el panel de guía ([[DEC-052]]).
-- **Sinónimos detectados:** lección, paso, condición de avance, panel de guía, menú de lecciones.
+- **Sinónimos detectados:** lección, paso, condición de avance, panel de guía, menú de lecciones, casilla objetivo del paso (marco de guía), tutorial completado.
+
+### Movimiento en borrador
+- **Definición:** movimiento que el cliente muestra con el estado proyectado (calculado con el mismo motor) sin enviarlo al servidor, con un botón «Deshacer»; se envía justo antes de la siguiente acción y, si el servidor lo rechaza, se deshace. Activado por defecto en los modos locales; desactivado en línea y en el tutorial ([[DEC-053]]).
+- **Sinónimos detectados:** deshacer movimiento, estado proyectado, intenciones confirmadas.
+
+### Aura
+- **Definición:** casillas cubiertas por el apoyo de una unidad; quien está dentro recibe su modificador.
+- **Sinónimos detectados:** influencia del apoyo.
 
