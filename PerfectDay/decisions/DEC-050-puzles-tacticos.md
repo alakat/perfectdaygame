@@ -14,7 +14,7 @@ relations:
 
 ```text
 ID:            DEC-050
-Fecha:         2026-11-18
+Fecha:         2026-11-18 (ampliada en el carril H el mismo día)
 Nivel:         media
 Título:        Puzles tácticos «gana en N activaciones» con solución comprobada por búsqueda
                exhaustiva
@@ -43,7 +43,26 @@ Decisión:      (1) Un puzle es un dato JSON validado con Zod (puzzleSchema, pac
                desconocido muestra la lista con un aviso. El progreso (id -> activaciones de
                la mejor resolución) se guarda en localStorage (clave perfectday.puzles.v1)
                con try/catch: sin almacenamiento se juega igual y se avisa al resolver.
-               «Ver solución» ejecuta el solucionador en el navegador y la muestra en texto.
+               «Ver solución» muestra en texto la solución precalculada (punto 8).
+               Carril H (completa O2-6):
+               (7) Solucionador con dos opciones nuevas, sin tocar el modo por defecto:
+               «firstOnly» (para en la primera solución, probando antes atacar y lanzar y
+               después mover de más cerca a más lejos de los objetivos; una respuesta
+               negativa sigue siendo exhaustiva) y «forbid» (intenciones prohibidas, para
+               comprobar que la idea del puzle es necesaria). El recuento exhaustivo da los
+               mismos números que antes (test con el antiguo «dos-golpes» como referencia).
+               (8) La solución se PRECALCULA y se guarda en los datos del puzle (campo
+               opcional «solved»: solución, nº de soluciones y posiciones exploradas). Un
+               test la recalcula y exige que coincida; con PD_PUZLES_ESCRIBIR=1 la regenera.
+               «Ver solución» solo la reproduce sobre el motor para describirla (unas pocas
+               intenciones): no busca en el hilo principal del navegador.
+               (9) Cada puzle tiene en test la comprobación de que su idea es necesaria (una
+               variante o prohibición sin la idea no tiene solución) y de que se resuelve sin
+               «¡A por ellos!».
+               (10) «dos-golpes» se sustituye por «distancia» (Arquero contra Soldado entero en
+               2 activaciones: sin disparar a distancia no hay solución).
+               (11) Dificultad en 1-3 estrellas por posiciones exploradas (<100, <2000, resto)
+               y botón «Puzle siguiente» al resolver.
 Razón:         Solo un motor determinista con semilla (DEC-008, DEC-009) permite garantizar
                que una posición tiene solución y que el límite es el mínimo: la tirada de cada
                golpe está fijada por la semilla, así que el puzle es de lectura, no de suerte.
@@ -54,13 +73,26 @@ Razón:         Solo un motor determinista con semilla (DEC-008, DEC-009) permit
                eventos); guardar la solución a mano en los datos (se desincroniza al cambiar
                el catálogo; el test la recalcula); contar como distintas las soluciones que
                solo difieren en esperar o terminar sin haber actuado (infla el número).
+               Carril H, precalcular frente a Web Worker: precalcular cuesta cero en el
+               navegador, no añade un segundo bundle ni mensajería, y la desincronización
+               que se temía en el carril E la evita el test que exige igualdad con el
+               solucionador (falla si cambian el catálogo o las reglas). Un Worker seguiría
+               gastando segundos de CPU en el dispositivo del jugador para un resultado fijo.
+               «firstOnly» descartado como sustituto del recuento: el número de soluciones se
+               muestra al jugador y mide la dificultad.
+               Hallazgo del carril H: «¡A por ellos!» consume una tirada aunque falle, así
+               que cambia las tiradas de los golpes siguientes; el solucionador lo usa para
+               «elegir» tirada (por eso «dos-golpes» pasaba por la carga, y los diseños de
+               apoyo con aura y de concentrar daño probados solo eran resolubles así). Por
+               eso cada puzle exige además solución sin la carga.
                Limitación asumida: los PV iniciales no están en el registro de eventos, así
                que la repetición por registro (replay) de un puzle no reproduce esos PV.
 Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-6, carril E)
                Código: packages/content/src/puzzle.ts, packages/ai/src/puzzle.ts,
                apps/client/src/game/puzzles/, apps/client/src/ui/Puzles.tsx, ola2-puzles.css,
                LocalConnection.ts (prepare), setup.ts (modo «puzle»), App.tsx
-               Tests: TC-390, TC-391, TC-392, TC-393, TC-394, TC-395, TC-396, TC-397, TC-398
+               Tests: TC-390, TC-391, TC-392, TC-393, TC-394, TC-395, TC-396, TC-397, TC-398,
+               TC-420, TC-421, TC-422, TC-423, TC-424
 Relacionadas:  [[DEC-008]], [[DEC-009]], [[DEC-028]], [[DEC-043]]
 Estado:        propuesta (pendiente de revisión de Miki)
 ```

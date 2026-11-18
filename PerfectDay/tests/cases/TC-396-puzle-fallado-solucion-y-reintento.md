@@ -17,5 +17,5 @@ relations:
 - **Especificación:** [[ESP-007]] (Ola 2, O2-6, carril E)
 - **Datos de prueba:** puzle `alcance` por URL (`?modo=puzle&id=alcance`).
 - **Pasos:** terminar la activación sin actuar; pulsar «Ver solución»; pulsar «Reintentar»; resolverlo.
-- **Resultado esperado:** aparece «No era por ahí» y no se guarda nada; «Ver solución» lista los pasos del solucionador en texto y cuántas soluciones encuentra; «Reintentar» vuelve a la posición inicial y el puzle puede resolverse.
+- **Resultado esperado:** aparece «No era por ahí» y no se guarda nada; «Ver solución» lista en texto los pasos de la solución precalculada en los datos del puzle (carril H, sin buscar en el navegador) y cuántas soluciones encuentra el solucionador; «Reintentar» vuelve a la posición inicial y el puzle puede resolverse.
 - **Evidencia:** `tests/evidence/<fecha>/TC-396/` (capturas).

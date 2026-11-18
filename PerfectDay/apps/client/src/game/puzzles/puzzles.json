@@ -24,37 +24,72 @@
     "objective": {
       "kind": "eliminar-todas"
     },
-    "limit": 1
+    "limit": 1,
+    "solved": {
+      "solution": [
+        {
+          "type": "Move",
+          "unitId": "A1",
+          "to": [4, 6]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A1",
+          "actionId": "weapon.bow",
+          "target": [4, 3]
+        }
+      ],
+      "solutions": 1,
+      "nodes": 24
+    }
   },
   {
-    "id": "dos-golpes",
-    "title": "Dos golpes, un objetivo",
-    "statement": "El Goliath enemigo está entero y se te echa encima: ningún golpe tuyo lo tumba por sí solo. Tienes una activación del Soldado y otra del Arquero: haz que los dos golpes caigan sobre él.",
-    "lesson": "Concentrar el daño: dos unidades sobre el mismo objetivo, contando con que el rival se mueve antes.",
+    "id": "distancia",
+    "title": "Mantén la distancia",
+    "statement": "Tu Arquero tiene dos activaciones contra un Soldado entero que viene a por él. Con la daga sola no llegas: abre con el arco desde fuera del cuerpo a cuerpo antes de que se te eche encima.",
+    "lesson": "El alcance como arma principal: sin disparar desde lejos no hay forma de tumbarlo a tiempo.",
     "mapId": "map.original_10x10",
     "seed": 1,
     "player": [
       {
-        "unitId": "unit.soldier",
-        "rank": 1,
-        "pos": [3, 8]
-      },
-      {
         "unitId": "unit.archer",
         "rank": 1,
-        "pos": [6, 8]
+        "pos": [4, 8]
       }
     ],
     "enemy": [
       {
-        "unitId": "unit.goliath",
+        "unitId": "unit.soldier",
         "rank": 1,
-        "pos": [5, 6]
+        "pos": [4, 3]
       }
     ],
     "objective": {
       "kind": "eliminar-todas"
     },
-    "limit": 2
+    "limit": 2,
+    "solved": {
+      "solution": [
+        {
+          "type": "Move",
+          "unitId": "A1",
+          "to": [4, 6]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A1",
+          "actionId": "weapon.bow",
+          "target": [4, 3]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A1",
+          "actionId": "weapon.knife",
+          "target": [4, 5]
+        }
+      ],
+      "solutions": 77,
+      "nodes": 307
+    }
   }
 ]
