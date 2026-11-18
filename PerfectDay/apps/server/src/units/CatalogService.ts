@@ -23,6 +23,8 @@ export interface UnitVersionRow {
   readonly bundle: PublishedBundle;
   readonly minCost: number;
   readonly createdAt: string;
+  /** DEC-041: descripción del autor por id definitivo (unidad, armas, hechizos y apoyos nuevos). */
+  readonly notes: Readonly<Record<string, string>>;
 }
 
 export interface CatalogEntry {
@@ -56,6 +58,7 @@ interface RawRow {
   bundle_json: string;
   min_cost: number;
   created_at: string;
+  notes_json: string | null;
 }
 
 const toRow = (r: RawRow): UnitVersionRow => ({
@@ -65,6 +68,7 @@ const toRow = (r: RawRow): UnitVersionRow => ({
   bundle: JSON.parse(r.bundle_json) as PublishedBundle,
   minCost: r.min_cost,
   createdAt: r.created_at,
+  notes: r.notes_json ? (JSON.parse(r.notes_json) as Record<string, string>) : {},
 });
 
 /** Catálogo base + paquetes publicados (la última versión de cada unidad). */
@@ -164,6 +168,14 @@ export class CatalogService {
     return rows.map(toRow);
   }
 
+  /** DEC-041: últimas publicaciones (todas las versiones de todos los autores), lo más reciente primero. */
+  history(limit: number): UnitVersionRow[] {
+    const rows = this.raw
+      .prepare("SELECT * FROM unit_versions ORDER BY created_at DESC, id DESC LIMIT ?")
+      .all(limit) as unknown as RawRow[];
+    return rows.map(toRow);
+  }
+
   /**
    * Publica la versión siguiente de una unidad (1 si es nueva) con ids definitivos derivados del autor y de la
    * unidad: `unit.<autor>_<slug>` y `weapon|spell|support.<autor>_<slugUnidad>_<slug>` (DEC-037). Las armas,
@@ -176,6 +188,8 @@ export class CatalogService {
     readonly minCost: number;
     /** PUT: unidad existente (ya comprobados existencia y autoría). */
     readonly unitId?: string;
+    /** DEC-041: descripciones del autor por id de borrador (`draft.<slug>`) de armas, hechizos y apoyos. */
+    readonly draftNotes?: Readonly<Record<string, string>>;
   }): { unitId: string; version: number; catalog: CatalogEntry } {
     const key = authorKey(input.authorId);
     let unitId = input.unitId;
@@ -188,12 +202,16 @@ export class CatalogService {
     }
     const unitSlug = unitId.slice(`unit.${key}_`.length) || slugify(input.resolved.unit.name);
     const used = new Set<string>();
+    const notes: Record<string, string> = {};
+    if (input.resolved.unit.description) notes[unitId] = input.resolved.unit.description;
     const renamed = renameBundleIds(input.resolved, (draftId, kind) => {
       // Dos borradores con el mismo slug (p. ej. draft.a-b y draft.a_b) no pueden compartir id.
       const base = `${kind}.${key}_${unitSlug}_${slugify(draftId.slice("draft.".length))}`;
       let id = base;
       for (let n = 2; used.has(id); n++) id = `${base}_${n}`;
       used.add(id);
+      const note = input.draftNotes?.[draftId];
+      if (note) notes[id] = note;
       return id;
     });
     const version = (this.latest(unitId)?.version ?? 0) + 1;
@@ -209,8 +227,8 @@ export class CatalogService {
     };
     this.raw
       .prepare(
-        `INSERT INTO unit_versions (unit_id, version, author_id, bundle_json, min_cost, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO unit_versions (unit_id, version, author_id, bundle_json, min_cost, created_at, notes_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         unitId,
@@ -219,6 +237,7 @@ export class CatalogService {
         JSON.stringify(bundle),
         input.minCost,
         new Date().toISOString(),
+        JSON.stringify(notes),
       );
     const catalog = this.refresh();
     this.log(

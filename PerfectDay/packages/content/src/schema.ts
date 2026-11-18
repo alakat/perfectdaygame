@@ -170,6 +170,8 @@ export const UnitSchema = z.strictObject({
 export const WeaponSchema = z.strictObject({
   id: optionalId,
   name,
+  /** Texto para el jugador (historial de publicaciones, DEC-041); no entra en el catálogo resuelto. */
+  description: description.optional(),
   strength: z.number().int().min(0).max(10),
   reach: ShapeRefSchema,
   area: ShapeRefSchema.optional(),
@@ -183,6 +185,8 @@ export const WeaponSchema = z.strictObject({
 export const SpellSchema = z.strictObject({
   id: optionalId,
   name,
+  /** Texto para el jugador (historial de publicaciones, DEC-041); no entra en el catálogo resuelto. */
+  description: description.optional(),
   pmCost: z.number().int().min(0).max(1000),
   /** Tiempo de lanzamiento en UT (ESP-004 §1, ESP-006 §3.1); si falta, `rules.costs.cast`. */
   castUt: z.number().int().min(1).max(30).optional(),

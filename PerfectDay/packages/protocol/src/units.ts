@@ -9,6 +9,7 @@
  * PUT  /units/:unitId           UnitBundle → igual que POST: crea la versión siguiente. Solo el autor.
  * GET  /units/mine              → MyUnitsResponse. Con sesión.
  * GET  /units/:unitId/versions  → UnitVersionsResponse. Sin sesión.
+ * GET  /units/history?limit=N   → PublicationHistoryResponse (DEC-041, lo más reciente primero). Sin sesión.
  * Errores (salvo 422) con cuerpo { code, message } y código de UNIT_ERRORS o NO_AUTENTICADO.
  */
 import {
@@ -26,6 +27,7 @@ export const UNIT_ROUTES = {
   publishVersion: (unitId: string) => `/units/${encodeURIComponent(unitId)}`,
   mine: "/units/mine",
   versions: (unitId: string) => `/units/${encodeURIComponent(unitId)}/versions`,
+  history: "/units/history",
 } as const;
 
 /** Id definitivo de unidad publicada (DEC-037: `unit.p<idAutor>_<slug>`); compatible con ArmyEntrySchema. */
@@ -131,3 +133,30 @@ export const UnitVersionSummarySchema = z.strictObject({
 export type UnitVersionSummary = z.infer<typeof UnitVersionSummarySchema>;
 /** Ordenadas de la versión 1 a la última. */
 export const UnitVersionsResponseSchema = z.array(UnitVersionSummarySchema);
+
+/** DEC-041: historial de publicaciones del lobby. Límite por defecto y máximo de GET /units/history. */
+export const HISTORY_LIMIT_DEFAULT = 20;
+export const HISTORY_LIMIT_MAX = 50;
+
+/** Lo que trae una publicación: la unidad y las armas, hechizos y apoyos nuevos de su paquete de unidad. */
+export const PublicationItemSchema = z.strictObject({
+  kind: z.enum(["unit", "weapon", "spell", "support"]),
+  id: z.string(),
+  name: z.string(),
+  /** Descripción del autor ("" si no la puso). */
+  description: z.string(),
+});
+export type PublicationItem = z.infer<typeof PublicationItemSchema>;
+
+export const PublicationSchema = z.strictObject({
+  unitId: UnitIdSchema,
+  version: z.int().min(1),
+  /** Autoría visible (DEC-016). */
+  authorAlias: z.string(),
+  createdAt: IsoDate,
+  /** items[0] es la unidad; después sus armas, hechizos y apoyos nuevos. */
+  items: z.array(PublicationItemSchema).min(1),
+});
+export type Publication = z.infer<typeof PublicationSchema>;
+/** Lo más reciente primero. */
+export const PublicationHistoryResponseSchema = z.array(PublicationSchema);

@@ -7,7 +7,7 @@ tags: [plan, f4, unidades, editor, point-buy, catalogo]
 relations:
   refines: [ESP-003, ESP-004]
   traces_to: [REQ-010, REQ-022, REQ-023, REQ-024, HU-010, HU-016, HU-017, HU-018]
-  related: [DEC-005, DEC-016, DEC-025, DEC-033, DEC-034]
+  related: [DEC-005, DEC-016, DEC-025, DEC-033, DEC-034, DEC-041]
 ---
 
 # ESP-006 — Plan de F4: creación de unidades
@@ -59,6 +59,7 @@ Se commitea en la rama antes de crear los worktrees. Tipos y firmas; la implemen
 | `PUT /units/:unitId` | sí, autor | `UnitBundle` | igual que `POST`: crea la versión siguiente |
 | `GET /units/mine` | sí | — | `[{ unitId, name, classId, version, minCost, baseCost, createdAt }]` |
 | `GET /units/:unitId/versions` | no | — | lista de versiones con autor (alias) y fecha |
+| `GET /units/history?limit=N` | no | — | historial de publicaciones (lo más reciente primero): autor, fecha, unidad y armas/hechizos/apoyos nuevos con descripción. Añadida el 2026-11-18 ([[DEC-041]]) |
 
 - Las unidades del catálogo resuelto llevan `authorId` y `authorAlias` (autoría visible); las originales, `authorAlias: "PerfectDay"`.
 - Preparación: el estado de la sala incluye `catalogHash` de la instantánea de catálogo; si el del cliente difiere, el cliente vuelve a pedir `GET /catalog` antes de componer el ejército.
@@ -99,6 +100,7 @@ Se commitea en la rama antes de crear los worktrees. Tipos y firmas; la implemen
 | TC-133, TC-134 | Publicación validada / unidad manipulada rechazada, versiones inmutables, autoría | integración + E2E |
 | TC-135, TC-136 | Point-buy: mínimo calculado igual en cliente y servidor / originales a ±15 % | unitario + calibración |
 | TC-302 en adelante | Nuevos que añadan los carriles (catálogo dinámico, instantánea de catálogo, repetición por hash) | — |
+| TC-343..TC-346 | Historial de publicaciones en el lobby y «Volver al lobby» desde «Editar unidad» ([[DEC-041]], tras la prueba de Miki) | integración + E2E |
 
 ## 6. Forma de trabajo
 

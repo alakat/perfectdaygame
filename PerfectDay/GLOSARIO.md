@@ -609,6 +609,11 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** copia del catálogo vigente (resuelto + hash) que fija una preparación de partida al empezar; la partida y su repetición usan siempre esa copia aunque después se publiquen versiones nuevas. Se guarda en `catalog_snapshots`.
 - **No confundir con:** instantánea (copia del estado de la partida para la resincronización).
 
+### Historial de publicaciones
+- **Definición:** lista del lobby con las últimas versiones publicadas de todos los autores: quién publicó qué unidad, cuándo, y qué armas, hechizos y apoyos nuevos traía su paquete de unidad, con una descripción breve de cada cosa ([[DEC-041]]).
+- **Sinónimos detectados:** histórico, histórico del lobby.
+- **No confundir con:** versiones de una unidad (la lista de versiones de UNA unidad en «Mis unidades»); repetición (de una partida).
+
 ### Paquete de unidad
 - **Definición:** lo que publica un creador de unidades: la unidad y las armas, apoyos y hechizos nuevos que usa, validados y versionados juntos. Los ids definitivos los asigna el servidor ([[DEC-037]]).
 - **Sinónimos detectados:** bundle, UnitBundle.

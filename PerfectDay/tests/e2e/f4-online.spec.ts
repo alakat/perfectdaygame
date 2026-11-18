@@ -137,6 +137,16 @@ test("TC-340 [servidor real, OAuth falso] Elena crea y publica una unidad con un
   expect(code).not.toBe("");
   const fede = await login(browser, "Fede");
   await entrarLobby(fede);
+  // DEC-041: Fede ve en el historial de publicaciones del lobby la unidad de Elena con su arma nueva.
+  const entrada = fede.locator(
+    `[data-testid="historial-entrada"][data-unidad="${pub.unitId}"][data-version="1"]`,
+  );
+  await expect(entrada).toHaveAttribute("data-autor", "Elena");
+  await expect(entrada).toContainText(nombre);
+  await expect(entrada.locator('[data-testid="historial-item"][data-tipo="weapon"]')).toContainText(
+    "Sarisa",
+  );
+  await evidencia(fede, "historial-lobby-fede");
   await fede.getByTestId("codigo-sala").fill(code);
   await fede.getByTestId("unirse-codigo").click();
   await hastaFase(fede, "INVITADO");

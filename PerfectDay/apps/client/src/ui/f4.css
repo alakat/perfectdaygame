@@ -269,3 +269,37 @@ fieldset.con-error {
   font-size: 11px;
   color: var(--tenue);
 }
+
+/* DEC-041: historial de publicaciones del lobby */
+.historial {
+  margin-top: 12px;
+}
+.historial-cabecera {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.historial-cabecera h2 {
+  margin: 0;
+}
+.historial-lista {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.historial-lista > li {
+  border-left: 3px solid #2f6fdb;
+  padding-left: 8px;
+}
+.historial-lista p {
+  margin: 2px 0;
+}
+.historial-lista ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}

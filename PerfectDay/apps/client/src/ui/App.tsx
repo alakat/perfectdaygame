@@ -115,6 +115,7 @@ export function App() {
           api={setup.backend.api}
           catalogs={setup.catalogs}
           me={me}
+          exitLabel={from === "lobby" ? "Volver al lobby" : "Volver a la portada"}
           onExit={() =>
             setScreen(from === "lobby" ? { kind: "lobby", notice: null } : { kind: "portada" })
           }

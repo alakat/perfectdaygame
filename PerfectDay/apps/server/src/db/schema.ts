@@ -69,6 +69,8 @@ export const unitVersions = sqliteTable(
     bundleJson: text("bundle_json").notNull(),
     minCost: integer("min_cost").notNull(),
     createdAt: text("created_at").notNull(),
+    /** Migración 3 (DEC-041): descripciones del autor por id definitivo, para el historial de publicaciones. */
+    notesJson: text("notes_json"),
   },
   (t) => [index("unit_versions_author").on(t.authorId)],
 );
@@ -133,4 +135,8 @@ export const MIGRATIONS: readonly string[] = [
      hash TEXT PRIMARY KEY,
      json TEXT NOT NULL
    );`,
+  // Migración 3 (DEC-041): descripciones de armas, hechizos y apoyos nuevos (no entran en el catálogo resuelto) para
+  // el historial de publicaciones del lobby. NULL en las versiones publicadas antes.
+  `ALTER TABLE unit_versions ADD COLUMN notes_json TEXT;
+   CREATE INDEX unit_versions_created ON unit_versions(created_at);`,
 ];

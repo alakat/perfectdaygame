@@ -299,24 +299,9 @@ export function validateUnitBundle(bundle: unknown, catalog: Catalog): ValidateU
   const texts: [string, string, "name" | "description"][] = [
     ["unit.name", u.name, "name"],
     ["unit.description", u.description, "description"],
-    ...(b.weapons?.map(
-      (w, i) => [`weapons[${i}].name`, w.name, "name"] as [string, string, "name"],
-    ) ?? []),
-    ...(b.spells?.map(
-      (s, i) => [`spells[${i}].name`, s.name, "name"] as [string, string, "name"],
-    ) ?? []),
-    ...(b.supports?.flatMap((s, i) => [
-      [`supports[${i}].name`, s.name, "name"] as [string, string, "name"],
-      ...(s.description !== undefined
-        ? [
-            [`supports[${i}].description`, s.description, "description"] as [
-              string,
-              string,
-              "description",
-            ],
-          ]
-        : []),
-    ]) ?? []),
+    ...itemTexts("weapons", b.weapons),
+    ...itemTexts("spells", b.spells),
+    ...itemTexts("supports", b.supports),
   ];
   for (const [path, text, kind] of texts) {
     const max = kind === "name" ? bal?.nameMax : bal?.descriptionMax;
@@ -352,4 +337,24 @@ export function validateUnitBundle(bundle: unknown, catalog: Catalog): ValidateU
 /** ¿Es un id de otro tipo de colección del catálogo (p. ej. un apoyo usado como acción)? */
 function isForeign(id: string, catalog: Catalog): boolean {
   return id in catalog.supports || id in catalog.units;
+}
+
+/** Nombre y descripción (DEC-041: armas, hechizos y apoyos la llevan opcional) de los borradores de un paquete. */
+function itemTexts(
+  list: "weapons" | "spells" | "supports",
+  items:
+    readonly { readonly name: string; readonly description?: string | undefined }[] | undefined,
+): [string, string, "name" | "description"][] {
+  return (items ?? []).flatMap((it, i) => [
+    [`${list}[${i}].name`, it.name, "name"] as [string, string, "name"],
+    ...(it.description !== undefined
+      ? [
+          [`${list}[${i}].description`, it.description, "description"] as [
+            string,
+            string,
+            "description",
+          ],
+        ]
+      : []),
+  ]);
 }

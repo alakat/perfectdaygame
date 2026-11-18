@@ -5,8 +5,12 @@
 import type { FastifyError, FastifyInstance, FastifyReply } from "fastify";
 import { validateUnitBundle } from "@perfectday/content";
 import {
+  HISTORY_LIMIT_DEFAULT,
+  HISTORY_LIMIT_MAX,
   UNIT_ROUTES,
   type CatalogResponse,
+  type Publication,
+  type PublicationItem,
   type MyUnitSummary,
   type PublishUnitResponse,
   type UnitErrorCode,
@@ -95,11 +99,21 @@ export async function unitRoutes(app: FastifyInstance, deps: UnitDeps): Promise<
       };
       return reply.code(422).send(res);
     }
+    // DEC-041: descripciones de armas, hechizos y apoyos nuevos (no entran en el catálogo resuelto).
+    const draftNotes: Record<string, string> = {};
+    for (const it of [
+      ...(r.bundle.weapons ?? []),
+      ...(r.bundle.spells ?? []),
+      ...(r.bundle.supports ?? []),
+    ]) {
+      if (it.id && it.description) draftNotes[it.id] = it.description;
+    }
     const p = catalogs.publish({
       authorId: user.id,
       authorAlias: user.alias,
       resolved: r.resolved,
       minCost: r.minCost,
+      draftNotes,
       ...(unitId ? { unitId } : {}),
     });
     const res: PublishUnitResponse = {
@@ -138,6 +152,52 @@ export async function unitRoutes(app: FastifyInstance, deps: UnitDeps): Promise<
       baseCost: v.bundle.unit.baseCost,
       createdAt: v.createdAt,
     })),
+  );
+
+  // DEC-041: historial de publicaciones (lobby). Público, como las versiones: la autoría es visible (DEC-016).
+  app.get<{ Querystring: { limit?: string } }>(
+    UNIT_ROUTES.history,
+    async (req): Promise<Publication[]> => {
+      const n = Number.parseInt(req.query.limit ?? "", 10);
+      const limit =
+        Number.isFinite(n) && n > 0 ? Math.min(n, HISTORY_LIMIT_MAX) : HISTORY_LIMIT_DEFAULT;
+      return catalogs.history(limit).map((v) => {
+        const note = (id: string) => v.notes[id] ?? "";
+        const items: PublicationItem[] = [
+          {
+            kind: "unit",
+            id: v.unitId,
+            name: v.bundle.unit.name,
+            description: v.bundle.unit.description,
+          },
+          ...v.bundle.weapons.map((w) => ({
+            kind: "weapon" as const,
+            id: w.id,
+            name: w.name,
+            description: note(w.id),
+          })),
+          ...v.bundle.spells.map((s) => ({
+            kind: "spell" as const,
+            id: s.id,
+            name: s.name,
+            description: note(s.id),
+          })),
+          ...v.bundle.supports.map((s) => ({
+            kind: "support" as const,
+            id: s.id,
+            name: s.name,
+            description: note(s.id),
+          })),
+        ];
+        return {
+          unitId: v.unitId,
+          version: v.version,
+          authorAlias: v.bundle.unit.authorAlias ?? "",
+          createdAt: v.createdAt,
+          items,
+        };
+      });
+    },
   );
 
   app.get<{ Params: { unitId: string } }>("/units/:unitId/versions", async (req, reply) => {

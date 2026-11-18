@@ -24,6 +24,8 @@ interface Props {
   readonly catalogs: CatalogProvider;
   readonly me: Me;
   readonly onExit: () => void;
+  /** Texto del botón de salida («Volver al lobby» o «Volver a la portada», según de dónde se entró). */
+  readonly exitLabel?: string;
 }
 
 type View =
@@ -39,7 +41,7 @@ type View =
 const errText = (e: unknown) =>
   e instanceof ApiError ? `${e.message} (${e.code})` : e instanceof Error ? e.message : String(e);
 
-export function UnitEditorScreen({ api, catalogs, me, onExit }: Props) {
+export function UnitEditorScreen({ api, catalogs, me, onExit, exitLabel = "Volver" }: Props) {
   const { catalog, error: catalogError } = useCatalog(catalogs);
   const [view, setView] = useState<View>({ kind: "lista", notice: null });
   const [mine, setMine] = useState<MyUnitSummary[] | null>(null);
@@ -82,6 +84,16 @@ export function UnitEditorScreen({ api, catalogs, me, onExit }: Props) {
         <div className="editor-cabecera">
           <h2>Editar unidad</h2>
           <span className="nota">Autor: {me.alias}</span>
+          <button
+            type="button"
+            data-testid="salir-editor"
+            onClick={() => {
+              // El borrador no publicado se pierde: se pide confirmación.
+              if (window.confirm("¿Salir del editor? Se perderá la unidad sin publicar.")) onExit();
+            }}
+          >
+            {exitLabel}
+          </button>
         </div>
         <UnitEditor
           key={view.seq}
@@ -107,7 +119,7 @@ export function UnitEditorScreen({ api, catalogs, me, onExit }: Props) {
       <div className="editor-cabecera">
         <h2>Mis unidades</h2>
         <button type="button" data-testid="salir-editor" onClick={onExit}>
-          Volver
+          {exitLabel}
         </button>
       </div>
       {view.notice && (

@@ -153,9 +153,12 @@ export function resolveBundle(b: UnitBundle): ResolvedUnitBundle {
     counterAction: counterAction ?? undefined,
     supportId: supportId ?? undefined,
   });
+  // DEC-041: la descripción de armas y hechizos es para el historial; no entra en el catálogo resuelto (como el
+  // catálogo base, cuyos tipos resueltos no la llevan).
   const weapons = (b.weapons ?? []).map((w) =>
     compact<Weapon>({
       ...w,
+      description: undefined,
       reach: shape(w.reach),
       area: w.area && shape(w.area),
     }),
@@ -163,6 +166,7 @@ export function resolveBundle(b: UnitBundle): ResolvedUnitBundle {
   const spells = (b.spells ?? []).map((s) =>
     compact<Spell>({
       ...s,
+      description: undefined,
       reach: shape(s.reach),
       area: s.area && shape(s.area),
       effect: s.effect as Effect,

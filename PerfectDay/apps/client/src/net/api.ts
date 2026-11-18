@@ -11,6 +11,7 @@ import {
   GameTokenSchema,
   MeSchema,
   MyUnitsResponseSchema,
+  PublicationHistoryResponseSchema,
   PublishUnitResponseSchema,
   UNIT_ROUTES,
   UnitVersionsResponseSchema,
@@ -20,6 +21,7 @@ import {
   type GameToken,
   type Me,
   type MyUnitSummary,
+  type Publication,
   type PublishUnitResponse,
   type UnitVersionSummary,
   type ValidateUnitResponse,
@@ -57,6 +59,8 @@ export interface UnitsApi {
   myUnits(): Promise<MyUnitSummary[]>;
   /** GET /units/:unitId/versions: versiones con autor y fecha. */
   unitVersions(unitId: string): Promise<UnitVersionSummary[]>;
+  /** GET /units/history: historial de publicaciones, lo más reciente primero (DEC-041). */
+  unitHistory(limit?: number): Promise<Publication[]>;
 }
 
 /** Operaciones de cuenta que usa la interfaz (la implementación HTTP o la falsa en memoria). */
@@ -224,6 +228,10 @@ export class HttpAccountApi implements AccountApi {
 
   unitVersions(unitId: string): Promise<UnitVersionSummary[]> {
     return this.call(UNIT_ROUTES.versions(unitId), UnitVersionsResponseSchema);
+  }
+
+  unitHistory(limit = 20): Promise<Publication[]> {
+    return this.call(`${UNIT_ROUTES.history}?limit=${limit}`, PublicationHistoryResponseSchema);
   }
 }
 

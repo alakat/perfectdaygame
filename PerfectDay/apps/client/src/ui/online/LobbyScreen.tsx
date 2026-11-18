@@ -17,6 +17,7 @@ import type {
 } from "../../net/LobbyConnection";
 import { JoinError } from "../../net/LobbyConnection";
 import { ChatPanel } from "./ChatPanel";
+import { PublicationHistory } from "./PublicationHistory";
 
 interface Props {
   readonly backend: OnlineBackend;
@@ -272,6 +273,7 @@ export function LobbyScreen({ backend, me, onEnterRoom, onExit, onOpenEditor, no
           onSend={(t) => lobby?.sendChat(t)}
         />
       </div>
+      <PublicationHistory api={backend.api} />
     </main>
   );
 }

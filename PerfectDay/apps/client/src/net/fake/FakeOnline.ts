@@ -27,6 +27,8 @@ import {
   AliasSchema,
   type CatalogResponse,
   type MyUnitSummary,
+  type Publication,
+  type PublicationItem,
   type PublishUnitResponse,
   type UnitVersionSummary,
   type ValidateUnitResponse,
@@ -217,6 +219,8 @@ interface FakeUnitVersion {
   readonly authorAlias: string;
   readonly minCost: number;
   readonly createdAt: string;
+  /** DEC-041: lo que trae la publicación (unidad y sus armas, hechizos y apoyos nuevos), con descripción. */
+  readonly items: readonly PublicationItem[];
 }
 
 /** Fragmento de id a partir de un texto: minúsculas, dígitos y _ (DEC-037: `unit.p<autor>_<slug>`). */
@@ -434,9 +438,20 @@ export class FakeOnline implements OnlineBackend {
     };
     const finalUnitId = unitId ?? newId();
     const tail = finalUnitId.slice("unit.".length);
-    const named = renameBundleIds(r.resolved, (draft, kind) =>
-      kind === "unit" ? finalUnitId : `${kind}.${tail}_${slugOf(draft.slice("draft.".length), 30)}`,
-    );
+    const notes = new Map<string, string>();
+    const named = renameBundleIds(r.resolved, (draft, kind) => {
+      const id =
+        kind === "unit"
+          ? finalUnitId
+          : `${kind}.${tail}_${slugOf(draft.slice("draft.".length), 30)}`;
+      const it = [
+        ...(bundle.weapons ?? []),
+        ...(bundle.spells ?? []),
+        ...(bundle.supports ?? []),
+      ].find((x) => x.id === draft);
+      if (it?.description) notes.set(id, it.description);
+      return id;
+    });
     const version = (prev?.length ?? 0) + 1;
     const unit: Unit = { ...named.unit, version, authorId: me.id, authorAlias: me.alias };
     const byId = <T extends { id: string }>(xs: readonly T[]) =>
@@ -454,6 +469,27 @@ export class FakeOnline implements OnlineBackend {
       authorAlias: me.alias,
       minCost: r.minCost,
       createdAt: new Date(this.opts.now()).toISOString(),
+      items: [
+        { kind: "unit", id: unit.id, name: unit.name, description: unit.description },
+        ...named.weapons.map((w) => ({
+          kind: "weapon" as const,
+          id: w.id,
+          name: w.name,
+          description: notes.get(w.id) ?? "",
+        })),
+        ...named.spells.map((x) => ({
+          kind: "spell" as const,
+          id: x.id,
+          name: x.name,
+          description: notes.get(x.id) ?? "",
+        })),
+        ...named.supports.map((x) => ({
+          kind: "support" as const,
+          id: x.id,
+          name: x.name,
+          description: notes.get(x.id) ?? "",
+        })),
+      ],
     };
     this.unitVersions.set(unit.id, [...(prev ?? []), entry]);
     return { unitId: unit.id, version, minCost: r.minCost, catalogHash: catalogHash(this.catalog) };
@@ -473,6 +509,21 @@ export class FakeOnline implements OnlineBackend {
         minCost: v.minCost,
         baseCost: v.unit.baseCost,
         createdAt: v.createdAt,
+      }));
+  }
+
+  /** DEC-041: historial de publicaciones, lo más reciente primero (en empate, la última publicada). */
+  history(limit: number): Publication[] {
+    const all = [...this.unitVersions.values()].flat().map((v, order) => ({ v, order }));
+    return all
+      .sort((a, b) => b.v.createdAt.localeCompare(a.v.createdAt) || b.order - a.order)
+      .slice(0, limit)
+      .map(({ v }) => ({
+        unitId: v.unit.id,
+        version: v.unit.version,
+        authorAlias: v.authorAlias,
+        createdAt: v.createdAt,
+        items: [...v.items],
       }));
   }
 
@@ -586,6 +637,10 @@ class FakeAccountApi implements AccountApi {
 
   unitVersions(unitId: string): Promise<UnitVersionSummary[]> {
     return attempt(() => this.s.versionsOf(unitId));
+  }
+
+  unitHistory(limit = 20): Promise<Publication[]> {
+    return attempt(() => this.s.history(limit));
   }
 }
 

@@ -13,6 +13,7 @@ import {
 import {
   CatalogResponseSchema,
   MyUnitsResponseSchema,
+  PublicationHistoryResponseSchema,
   PublishUnitResponseSchema,
   UnitErrorResponseSchema,
   UnitVersionsResponseSchema,
@@ -462,5 +463,82 @@ describe("DEC-036 instantánea de catálogo, partida y repetición por hash", ()
     await ana.room.leave();
     await bruno.room.leave();
     await sleep(50);
+  });
+});
+
+describe("DEC-041 historial de publicaciones", () => {
+  it("TC-343 GET /units/history lista lo publicado (lo más reciente primero) con autor y descripciones, sin sesión", async () => {
+    const trace = traced("TC-343");
+    const eva = await fakeLogin(ts.url, "eva343", trace);
+    const body = dataset("unit-bundle-valido.json") as {
+      unit: { name: string };
+      weapons: [{ description?: string }];
+    };
+    body.unit.name = "Ballestero Eva";
+    body.weapons[0].description = "Dispara virotes pesados a media distancia.";
+    const r1 = await api(ts.url, "/units", { method: "POST", cookie: eva.cookie, body, trace });
+    expect(r1.status, JSON.stringify(r1.body)).toBe(201);
+    const v1 = PublishUnitResponseSchema.parse(r1.body);
+    const r2 = await api(ts.url, `/units/${v1.unitId}`, {
+      method: "PUT",
+      cookie: eva.cookie,
+      body,
+      trace,
+    });
+    expect(r2.status, JSON.stringify(r2.body)).toBe(201);
+
+    // Sin cookie: el historial es público (DEC-016: autoría visible).
+    const h = await api(ts.url, "/units/history?limit=5", { trace });
+    expect(h.status).toBe(200);
+    const history = PublicationHistoryResponseSchema.parse(h.body);
+    const [h0] = history;
+    expect(history.length).toBeLessThanOrEqual(5);
+    expect(history[0]).toMatchObject({ unitId: v1.unitId, version: 2, authorAlias: eva.alias });
+    expect(history[1]).toMatchObject({ unitId: v1.unitId, version: 1 });
+    expect(h0?.items[0]).toEqual({
+      kind: "unit",
+      id: v1.unitId,
+      name: "Ballestero Eva",
+      description: "Tirador lento y contundente.",
+    });
+    expect(h0?.items[1]).toMatchObject({
+      kind: "weapon",
+      name: "Ballesta",
+      description: "Dispara virotes pesados a media distancia.",
+    });
+    // La descripción del arma no entra en el catálogo resuelto: el hash de los originales no cambia.
+    const weapon = ts.gs.catalogs.vigente().catalog.weapons[h0?.items[1]?.id ?? ""];
+    expect(weapon).toBeDefined();
+    expect(weapon && "description" in weapon).toBe(false);
+    evidence("TC-343", "historial.json", history);
+  });
+
+  it("TC-344 el historial acota el límite y rechaza descripciones de arma no válidas (camino de error)", async () => {
+    const trace = traced("TC-344");
+    const big = await api(ts.url, "/units/history?limit=9999", { trace });
+    expect(PublicationHistoryResponseSchema.parse(big.body).length).toBeLessThanOrEqual(50);
+    const bad = await api(ts.url, "/units/history?limit=abc", { trace });
+    expect(bad.status).toBe(200);
+    expect(PublicationHistoryResponseSchema.parse(bad.body).length).toBeLessThanOrEqual(20);
+
+    const leo = await fakeLogin(ts.url, "leo344", trace);
+    const before = PublicationHistoryResponseSchema.parse(
+      (await api(ts.url, "/units/history?limit=1", { trace })).body,
+    );
+    const body = dataset("unit-bundle-valido.json") as {
+      unit: { name: string };
+      weapons: [{ description?: string }];
+    };
+    body.unit.name = "Ballestero Leo";
+    body.weapons[0].description = "x".repeat(501);
+    const r = await api(ts.url, "/units", { method: "POST", cookie: leo.cookie, body, trace });
+    expect(r.status).toBe(422);
+    const err = UnitErrorResponseSchema.parse(r.body);
+    expect(err.errors.some((e) => e.path.startsWith("weapons[0].description"))).toBe(true);
+    const after = PublicationHistoryResponseSchema.parse(
+      (await api(ts.url, "/units/history?limit=1", { trace })).body,
+    );
+    expect(after).toEqual(before);
+    evidence("TC-344", "rechazo.json", err);
   });
 });
