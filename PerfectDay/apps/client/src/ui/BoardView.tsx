@@ -36,10 +36,15 @@ interface Props {
   /** DEC-048: casilla bajo el puntero, para el pronóstico de combate. */
   readonly onCellHover?: (cell: Cell | null) => void;
   readonly onIdleChange: (idle: boolean) => void;
+  /** DEC-052: casillas objetivo del paso del tutorial (marco pulsante); omitido = ninguna. */
+  readonly guideCells?: readonly Cell[];
 }
+
+const NO_CELLS: readonly Cell[] = [];
 
 export function BoardView(props: Props) {
   const { connection, highlights, hoverUnit, threat, animSpeed, vista } = props;
+  const guideCells = props.guideCells ?? NO_CELLS;
   const host = useRef<HTMLDivElement>(null);
   const board = useRef<Board | null>(null);
   const [idle, setIdle] = useState(true);
@@ -101,6 +106,10 @@ export function BoardView(props: Props) {
   useEffect(() => board.current?.setHighlights(highlights), [highlights]);
   useEffect(() => board.current?.setHoverUnit(hoverUnit), [hoverUnit]);
   useEffect(() => board.current?.setThreat(threat), [threat]);
+  useEffect(
+    () => board.current?.setGuideCells(guideCells),
+    [guideCells, connection, animSpeed, vista],
+  );
 
   return (
     <div
@@ -111,6 +120,7 @@ export function BoardView(props: Props) {
       data-resaltados-mover={JSON.stringify(highlights.move)}
       data-resaltados-objetivo={JSON.stringify(highlights.target)}
       data-hover={hoverUnit ?? ""}
+      data-guia-celdas={JSON.stringify(guideCells)}
       data-zona-peligro={threat ? "true" : "false"}
       data-peligro-ahora={threat ? threat.now.length : 0}
       data-peligro-tras-mover={threat ? threat.afterMove.length : 0}

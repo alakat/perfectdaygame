@@ -4,8 +4,10 @@
  * de eventos de la conexión; avanza cuando el jugador cumple la condición del paso, no con botones.
  */
 import { useEffect, useMemo, useState } from "react";
+import type { Cell, DomainEvent } from "@perfectday/rules-core";
 import { browserStorage } from "../game/dailyChallenge";
 import {
+  guideCells,
   lessonByNumber,
   LESSONS,
   loadCompleted,
@@ -20,6 +22,48 @@ function lessonHref(n: number): string {
   q.set("modo", "tutorial");
   q.set("leccion", String(n));
   return `?${q.toString()}`;
+}
+
+/** Dirección de otro modo (puzles, reto diario) conservando animación e IA; sin lección. DEC-052 */
+function modeHref(modo: string): string {
+  const q = new URLSearchParams(window.location.search);
+  q.delete("leccion");
+  q.set("modo", modo);
+  return `?${q.toString()}`;
+}
+
+/** Registro de eventos de la conexión, releído en cada actualización aceptada. */
+function useEventLog(connection: GameConnection): readonly DomainEvent[] {
+  const [events, setEvents] = useState<readonly DomainEvent[]>(() => connection.eventLog?.() ?? []);
+  useEffect(() => {
+    const read = () => setEvents([...(connection.eventLog?.() ?? [])]);
+    read();
+    return connection.subscribe((u) => {
+      if (u.kind !== "rejected") read();
+    });
+  }, [connection]);
+  return events;
+}
+
+const NO_CELLS: readonly Cell[] = [];
+
+/**
+ * DEC-052: casillas objetivo del paso en curso para el tablero (vacío fuera del tutorial o con la
+ * lección completa). Lo usa MatchScreen; el cálculo es el mismo motor de pasos que el panel de guía.
+ */
+export function useGuideCells(
+  connection: GameConnection,
+  leccion: number | null | undefined,
+): readonly Cell[] {
+  const lesson = lessonByNumber(leccion ?? 0);
+  const events = useEventLog(connection);
+  return useMemo(
+    () =>
+      lesson
+        ? guideCells(lesson, tutorialProgress(lesson, events).paso, connection.getState())
+        : NO_CELLS,
+    [lesson, events, connection],
+  );
 }
 
 export function TutorialMenu({
@@ -81,14 +125,7 @@ export function GuiaTutorial({
   readonly onExit: () => void;
 }) {
   const lesson = lessonByNumber(leccion ?? 0);
-  const [events, setEvents] = useState(() => connection.eventLog?.() ?? []);
-  useEffect(() => {
-    const read = () => setEvents([...(connection.eventLog?.() ?? [])]);
-    read();
-    return connection.subscribe((u) => {
-      if (u.kind !== "rejected") read();
-    });
-  }, [connection]);
+  const events = useEventLog(connection);
   const progress = useMemo(
     () => (lesson ? tutorialProgress(lesson, events) : null),
     [lesson, events],
@@ -144,6 +181,23 @@ export function GuiaTutorial({
             <p className="aviso" data-testid="tutorial-sin-almacenamiento">
               No se pudo guardar el progreso en este navegador.
             </p>
+          )}
+          {!next && (
+            // DEC-052: tras la última lección, el tutorial entero está completado.
+            <div className="tutorial-completado" data-testid="tutorial-completado">
+              <p>
+                <strong>Tutorial completado.</strong> Ya conoces lo esencial: mover y atacar, el
+                tiempo, la línea de tiempo, los apoyos y los hechizos. Ponlo a prueba:
+              </p>
+              <p className="botones">
+                <a className="boton" data-testid="tutorial-ir-puzles" href={modeHref("puzle")}>
+                  Puzles tácticos
+                </a>
+                <a className="boton" data-testid="tutorial-ir-reto" href={modeHref("reto")}>
+                  Reto diario
+                </a>
+              </p>
+            </div>
           )}
           <p className="botones">
             {next && (

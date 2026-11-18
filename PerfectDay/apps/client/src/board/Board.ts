@@ -5,6 +5,7 @@
  * Si la unidad declara `spriteId` de la biblioteca de sprites procedural, la ficha lleva ese sprite
  * sobre el disco del bando en vez de la inicial (DEC-039).
  * DEC-042: capa de zona de peligro y respuesta a los golpes (número flotante, destello, sacudida).
+ * DEC-052: capa de guía del tutorial (marco pulsante en las casillas objetivo del paso en curso).
  */
 import * as Phaser from "phaser";
 import type { Catalog } from "@perfectday/content";
@@ -35,6 +36,8 @@ export interface BoardOptions {
 
 /** Colores de la zona de peligro (DEC-042): magenta, distinto del rojo de «objetivo». */
 const THREAT_COLOR = 0xd81b8c;
+/** Marco de las casillas objetivo del tutorial (DEC-052): blanco cálido, distinto de los resaltados. */
+const GUIDE_COLOR = 0xfff3b0;
 
 export const SIDE_COLOR = { A: 0x2f6fdb, B: 0xd0453a } as const;
 
@@ -66,6 +69,8 @@ interface Token {
 class BoardScene extends Phaser.Scene {
   private highlightGfx!: Phaser.GameObjects.Graphics;
   private threatGfx!: Phaser.GameObjects.Graphics;
+  private guideGfx!: Phaser.GameObjects.Graphics;
+  private guidePulse: Phaser.Tweens.Tween | null = null;
   /** Respuestas a golpes ya mostradas (E2E y depuración, DEC-042). */
   readonly shown: Feedback[] = [];
   private markerGfx!: Phaser.GameObjects.Graphics;
@@ -85,6 +90,7 @@ class BoardScene extends Phaser.Scene {
     this.threatGfx = this.add.graphics().setDepth(0.5);
     this.highlightGfx = this.add.graphics().setDepth(1);
     this.markerGfx = this.add.graphics().setDepth(2);
+    this.guideGfx = this.add.graphics().setDepth(1.5); // DEC-052
     this.sync(this.current);
     this.resolveReady();
   }
@@ -303,6 +309,38 @@ class BoardScene extends Phaser.Scene {
       g.fillPoints(poly, true);
       g.lineStyle(1, THREAT_COLOR, 0.9);
       g.strokePoints(poly, true);
+    }
+  }
+
+  /** Si el marco de guía está latiendo (el bucle de render no debe dormirse). DEC-052 */
+  get pulsing(): boolean {
+    return this.guidePulse !== null;
+  }
+
+  /**
+   * DEC-052: marco en las casillas objetivo del paso del tutorial. Late salvo sin animaciones o con
+   * `prefers-reduced-motion`, en cuyo caso es fijo. Lista vacía = sin marco.
+   */
+  setGuideCells(cells: readonly Cell[]): void {
+    const g = this.guideGfx;
+    if (!g) return;
+    g.clear();
+    this.guidePulse?.stop();
+    this.guidePulse = null;
+    g.setAlpha(1);
+    for (const c of cells) {
+      const poly = vecs(this.opts.projection.cellPolygon(c));
+      g.lineStyle(4, GUIDE_COLOR, 1);
+      g.strokePoints(poly, true);
+    }
+    if (cells.length > 0 && this.opts.animSpeed > 0 && !this.opts.reducedMotion) {
+      this.guidePulse = this.tweens.add({
+        targets: g,
+        alpha: 0.25,
+        duration: 650,
+        yoyo: true,
+        repeat: -1,
+      });
     }
   }
 
@@ -550,7 +588,8 @@ export class Board {
     if (!loop.running) loop.wake();
     this.sleepTimer = setTimeout(() => {
       this.sleepTimer = null;
-      if (this.queue.idle) loop.sleep();
+      if (this.queue.idle && !this.scene.pulsing)
+        loop.sleep(); // DEC-052: el marco de guía late
       else this.kick();
     }, 200);
   }
@@ -589,6 +628,14 @@ export class Board {
   setThreat(zone: ThreatZone | null): void {
     void this.scene.ready.then(() => {
       this.scene.setThreat(zone);
+      this.kick();
+    });
+  }
+
+  /** DEC-052: casillas objetivo del paso del tutorial (vacío = sin marco). */
+  setGuideCells(cells: readonly Cell[]): void {
+    void this.scene.ready.then(() => {
+      this.scene.setGuideCells(cells);
       this.kick();
     });
   }

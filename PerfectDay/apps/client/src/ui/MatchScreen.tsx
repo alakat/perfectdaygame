@@ -25,6 +25,7 @@ import type { GameConnection } from "../net/GameConnection";
 import { ActionPanel } from "./ActionPanel";
 import { ActivationStack } from "./ActivationStack";
 import { BoardView } from "./BoardView";
+import { useGuideCells } from "./Tutorial"; // DEC-052
 import { CombatLog } from "./CombatLog";
 import { EndScreen } from "./EndScreen";
 import { useMatch } from "./useMatch";
@@ -75,6 +76,10 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
   const [inspected, setInspected] = useState<string | null>(null);
   // DEC-048: casilla bajo el puntero (pronóstico de combate antes de confirmar).
   const [hoverCell, setHoverCell] = useState<Cell | null>(null);
+  const guideCells = useGuideCells(
+    connection,
+    options.modo === "tutorial" ? options.leccion : null,
+  ); // DEC-052
 
   // DEC-042: zona de peligro (conmutador y atajo «P») y silencio del sonido procedural.
   const [showThreat, setShowThreat] = useState(false);
@@ -263,6 +268,7 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
           onCellClick={onCellClick}
           onCellHover={setHoverCell}
           onIdleChange={setBoardIdle}
+          guideCells={guideCells}
         />
         <Notifications lines={log} />
         <p className="leyenda">
