@@ -744,3 +744,101 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** casillas cubiertas por el apoyo de una unidad; quien está dentro recibe su modificador.
 - **Sinónimos detectados:** influencia del apoyo.
 
+## La Senda (Ola 3 del roadmap, ESP-008)
+
+### La Senda
+- **Definición:** modo roguelite de un jugador: una compañía recorre en un día una sucesión de paradas generada con una semilla, encadenando batallas contra la IA; perder una batalla termina la senda ([[DEC-054]], [[ESP-008]]). «Una senda» es cada partida de este modo.
+- **Sinónimos detectados:** roguelite, modo roguelite, O3-1, run.
+- **No confundir con:** misión (una batalla suelta definida en datos) ni reto diario (una sola batalla con la semilla de la fecha).
+
+### Compañía
+- **Definición:** el grupo de unidades persistente del jugador en una senda: como máximo 6 unidades, de las que despliega hasta 5 por batalla. Sus unidades conservan nombre propio, atributos, heridas, galones y cicatrices.
+- **Sinónimos detectados:** plantilla, roster, reserva (las unidades de la compañía que no se despliegan).
+- **No confundir con:** ejército (las unidades de una sola partida).
+
+### Parada
+- **Definición:** cada punto del mapa de la senda que el jugador puede visitar: batalla, élite, jefe, encrucijada, campamento o mercado. Las paradas se agrupan en etapas y las etapas en actos (Alba, Mediodía y Ocaso).
+- **Sinónimos detectados:** nodo, etapa (grupo de paradas entre las que se elige una), acto.
+
+### Luz del día
+- **Definición:** recurso de tiempo de una senda: 720 minutos (06:00 a 18:00). Cada UT del reloj de partida de una batalla y cada descanso la consumen, a razón de 1 UT = 1 minuto; cuando se agota cae la noche y los rivales cuestan más ([[DEC-055]]).
+- **Sinónimos detectados:** luz, hora del día, reloj de la jornada, noche.
+- **No confundir con:** reloj de partida (el tiempo dentro de una batalla, en UT).
+
+### Herida
+- **Definición:** PV perdidos por una unidad de la compañía que se arrastran a la batalla siguiente. Una unidad está malherida cuando empieza una batalla con menos de la mitad de sus PV.
+- **Sinónimos detectados:** malherida, PV arrastrados.
+
+### Caída
+- **Definición:** unidad de la compañía eliminada en una batalla que se gana: no muere, vuelve con una fracción de sus PV ([[DEC-056]]).
+- **Sinónimos detectados:** unidad caída, baja recuperada.
+- **No confundir con:** muerte definitiva (la unidad sale de la compañía para siempre).
+
+### Cicatriz
+- **Definición:** penalización permanente de −1 a un atributo que recibe una unidad que cae habiendo empezado la batalla malherida. Con 2 cicatrices, la siguiente es la muerte definitiva ([[DEC-056]]).
+- **Sinónimos detectados:** marca, secuela.
+
+### Galón
+- **Definición:** punto de experiencia de una unidad de la compañía; se gana al desplegar en batallas ganadas y, al alcanzar el umbral, la unidad asciende de rango y el jugador elige sus atributos.
+- **Sinónimos detectados:** experiencia, XP, ascenso (la subida de rango que provoca).
+
+### Provisiones
+- **Definición:** moneda de una senda; se gana en batallas y se gasta en el mercado. El precio de reclutar una unidad es su coste en puntos.
+- **Sinónimos detectados:** oro, monedas.
+- **No confundir con:** presupuesto de ejército (el límite de puntos de una partida normal).
+
+### Botín
+- **Definición:** recompensa que se elige entre 3 opciones tras ganar una batalla de la senda.
+- **Sinónimos detectados:** recompensa.
+
+### Reliquia
+- **Definición:** mejora pasiva que dura toda la senda (atributos al desplegar, curación, economía o luz del día), definida en datos con un vocabulario cerrado de efectos.
+- **Sinónimos detectados:** objeto pasivo.
+
+### Enseñanza
+- **Definición:** arma, hechizo o apoyo adicional que aprende una unidad concreta de la compañía; se materializa como una variante de la unidad en el catálogo derivado de la senda ([[DEC-057]]).
+- **Sinónimos detectados:** equipo, aprendizaje.
+
+### Encrucijada
+- **Definición:** parada sin combate con un encuentro: un texto breve y 2 o 3 opciones con efectos definidos en datos.
+- **Sinónimos detectados:** encuentro, evento, suceso de la senda.
+- **No confundir con:** suceso (entrada de la pila de activación) ni evento de dominio.
+
+### Élite y jefe
+- **Definición:** rivales con nombre de la senda: un perfil de IA con ejército temático. La élite es una parada opcional más cara que da una reliquia; el jefe cierra cada acto.
+- **Sinónimos detectados:** rival con nombre, La Furia, La Guardiana, La Cazadora, La Hechicera, La Estratega.
+
+### Subsemilla
+- **Definición:** semilla derivada de la semilla de la senda y de unas etiquetas fijas, usada para un único sorteo, de modo que lo que ocurre en una parada no altera los sorteos de las demás ([[DEC-058]]).
+- **Sinónimos detectados:** semilla derivada.
+
+### Crónica
+- **Definición:** registro de lo ocurrido en una senda (y, entre sendas, mejores puntuaciones, epitafios y desbloqueos). Los desbloqueos dan variedad, nunca fuerza.
+- **Sinónimos detectados:** historial de la senda, epitafio, desbloqueo.
+
+### Ascensión
+- **Definición:** nivel de dificultad opcional y acumulativo de La Senda que se desbloquea al vencer el anterior.
+- **Sinónimos detectados:** nivel de dificultad de la senda.
+- **No confundir con:** ascenso (subida de rango de una unidad).
+
+### Día perfecto
+- **Definición:** logro mayor de La Senda: vencer al jefe del Ocaso con luz sobrante, sin muertes y sin cicatrices.
+- **Sinónimos detectados:** —
+
+### Jugador automático
+- **Definición:** política que elige las acciones de una senda sin intervención humana (aleatorio, cauto, codicioso) para que el simulador mida el balance.
+- **Sinónimos detectados:** bot de senda, política.
+- **No confundir con:** bot de IA (el rival de una partida) ni perfil de IA.
+
+### Cantera
+- **Definición:** lista de unidades de la que se sortea el ejército de una élite o de un jefe hasta agotar su presupuesto.
+- **Sinónimos detectados:** pool de unidades.
+
+### Recargo de la noche
+- **Definición:** aumento del presupuesto de los rivales de La Senda cuando la luz del día se ha agotado: un 10 % por cada hora de retraso empezada, hasta el 50 % ([[DEC-055]]).
+- **Sinónimos detectados:** penalización nocturna.
+
+### Representante canónico
+- **Definición:** forma única con la que la lista de acciones legales de La Senda representa una familia de acciones equivalentes (por ejemplo, un despliegue por cada conjunto de unidades, sin casillas), para que la lista sea finita.
+- **Sinónimos detectados:** —
+

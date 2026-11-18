@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PerfectDay — La Senda (diseño de juego)</title>
+<style>
+  :root {
+    --fondo: #0b1020; --fondo-2: #121a31; --panel: #172240; --borde: #2a3a66;
+    --texto: #e8ecf8; --tenue: #9aa7c7; --ambar: #f4b942; --rojo: #ef5b5b;
+    --verde: #3ecf8e; --azul: #5b8def; --violeta: #a78bfa; --rosa: #f472b6;
+    --alba: #f9a26c; --ocaso: #c2410c; --radio: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--texto);
+    background:
+      radial-gradient(1100px 520px at 85% -8%, #5a2f1c 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 12%, #1c2b5a 0%, transparent 55%),
+      var(--fondo);
+    font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .ancho { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  h1, h2, h3 { line-height: 1.15; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(2.6rem, 7vw, 5rem); letter-spacing: -0.03em; font-weight: 800; }
+  h2 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); letter-spacing: -0.02em; }
+  h3 { font-size: 1.08rem; }
+  p { margin: 0.5em 0; }
+  .ceja { font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ambar); font-weight: 700; }
+  .tenue { color: var(--tenue); }
+  .entrada { color: #cfd8f3; font-size: 1.1rem; max-width: 46em; margin-top: 10px; }
+  section { padding: 68px 0; border-top: 1px solid #1c2748; }
+  nav { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px); background: #0b1020cc; border-bottom: 1px solid #1c2748; }
+  nav .ancho { display: flex; gap: 18px; align-items: center; overflow-x: auto; padding-block: 10px; }
+  nav a { color: var(--tenue); text-decoration: none; font-size: 0.9rem; white-space: nowrap; }
+  nav a:hover { color: var(--texto); }
+  nav strong { color: var(--ambar); letter-spacing: 0.04em; white-space: nowrap; }
+  .rejilla { display: grid; gap: 16px; margin-top: 26px; }
+  .rejilla > *, .luz-caja > *, .portada-rejilla > * { min-width: 0; }
+  .c2 { grid-template-columns: repeat(2, 1fr); } .c3 { grid-template-columns: repeat(3, 1fr); } .c4 { grid-template-columns: repeat(4, 1fr); }
+  .tarjeta { background: linear-gradient(180deg, #1a2749, var(--panel)); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px; }
+  .tarjeta h3 { margin-bottom: 6px; }
+  .tarjeta p { color: #c6d0ee; font-size: 0.95rem; }
+  .num { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .etq { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid currentColor; }
+  .a { color: var(--ambar); } .v { color: var(--verde); } .r { color: var(--rojo); } .z { color: var(--azul); } .vi { color: var(--violeta); } .ro { color: var(--rosa); }
+  button { font: inherit; color: var(--texto); background: #22315c; border: 1px solid var(--borde); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+  button:hover { background: #2b3d73; }
+  button.primario { background: var(--ambar); color: #1a1405; border-color: var(--ambar); font-weight: 700; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.93rem; margin-top: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #22305a; vertical-align: top; }
+  th { color: var(--tenue); font-weight: 600; font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .desliza { overflow-x: auto; }
+
+  /* Portada */
+  .portada { padding: 76px 0 56px; border-top: none; }
+  .portada-rejilla { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 36px; align-items: center; }
+  .portada h1 span { color: var(--ambar); }
+  .lema { font-size: 1.5rem; color: #ffe2b3; margin-top: 14px; font-weight: 600; }
+  .cifras { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .cifra { background: #121a31cc; border: 1px solid var(--borde); border-radius: 12px; padding: 10px 14px; min-width: 118px; }
+  .cifra b { display: block; font-size: 1.5rem; }
+  .cifra span { color: var(--tenue); font-size: 0.82rem; }
+  svg { max-width: 100%; height: auto; display: block; }
+
+  /* Bucles */
+  .bucles { display: grid; place-items: center; margin-top: 26px; }
+  .aro { border-radius: 999px; border: 2px solid; display: grid; place-items: center; text-align: center; }
+  .aro.s { width: min(560px, 92vw); aspect-ratio: 1.55; border-color: var(--ambar); background: #f4b9420d; position: relative; }
+  .aro.b { width: 68%; aspect-ratio: 1.55; border-color: var(--azul); background: #5b8def12; position: relative; }
+  .aro.t { width: 62%; aspect-ratio: 1.55; border-color: var(--verde); background: #3ecf8e14; }
+  .aro small { position: absolute; top: 8px; left: 0; right: 0; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.72rem; }
+  .aro.t div { font-size: 0.85rem; padding: 0 10px; }
+
+  /* Mapa */
+  .mapa-caja { background: #0e1630; border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px; margin-top: 18px; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; color: var(--tenue); margin-top: 10px; }
+  .leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .nodo { cursor: pointer; } .nodo.no { cursor: default; opacity: 0.72; }
+  .nodo circle { stroke-width: 2.5; }
+  .nodo text { font-size: 10px; fill: #0b1020; font-weight: 800; text-anchor: middle; pointer-events: none; }
+  .ruta { font-size: 0.95rem; margin-top: 10px; min-height: 1.6em; }
+
+  /* Compañía */
+  .ficha { background: #101a36; border: 1px solid var(--borde); border-radius: 12px; padding: 14px; }
+  .ficha .nombre { font-weight: 700; font-size: 1.05rem; }
+  .barra { height: 9px; background: #25335f; border-radius: 99px; overflow: hidden; margin: 8px 0 6px; }
+  .barra i { display: block; height: 100%; border-radius: 99px; }
+  .pips { display: flex; gap: 4px; }
+  .pips i { width: 12px; height: 12px; border-radius: 3px; background: #2a3a66; }
+  .pips i.on { background: var(--ambar); }
+  .pips i.cic { background: var(--rojo); border-radius: 50%; }
+
+  /* Luz */
+  .luz-caja { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; align-items: center; margin-top: 18px; }
+  .hora { font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .diario { font-size: 0.9rem; color: #c6d0ee; margin-top: 8px; max-height: 150px; overflow: auto; }
+  .diario div { padding: 3px 0; border-bottom: 1px dashed #22305a; }
+
+  .par { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; background: #101a36; border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px; }
+  .par b:first-child { text-align: right; } .par span { color: var(--ambar); font-weight: 800; }
+  .par + p { margin: 6px 4px 14px; font-size: 0.92rem; color: #c6d0ee; font-style: italic; }
+
+  .ronda { position: relative; padding-left: 22px; border-left: 3px solid; }
+  .kpi { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-size: 0.93rem; }
+  .kpi b { font-variant-numeric: tabular-nums; color: var(--verde); white-space: nowrap; }
+  /* Explicación de la luz y maquetas de pantallas */
+  .paso { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start; }
+  .paso .n { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--ambar); color: #1a1405; }
+  .igual { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; margin-top: 22px; }
+  .igual .flecha { font-size: 2rem; color: var(--ambar); font-weight: 800; }
+  .reloj { background: #0e1630; border: 1px solid var(--borde); border-radius: 12px; padding: 16px; text-align: center; }
+  .reloj .gr { font-size: 2.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .franja { display: flex; height: 46px; border-radius: 10px; overflow: hidden; border: 1px solid var(--borde); margin-top: 14px; }
+  .franja div { display: grid; place-items: center; font-size: 0.72rem; font-weight: 700; color: #0b1020; border-right: 2px solid #0b1020; white-space: nowrap; overflow: hidden; }
+  .franja .ba { background: var(--rojo); } .franja .de { background: var(--verde); } .franja .je { background: var(--ambar); } .franja .li { background: #25335f; color: var(--tenue); }
+  .horas { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--tenue); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .maquetas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin-top: 26px; }
+  .maqueta > h3 { margin-bottom: 4px; } .maqueta > .q { color: var(--ambar); font-weight: 700; margin: 0 0 10px; }
+  .pant { background: #0a1228; border: 1px solid #33467c; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px #0008; font-size: 0.86rem; }
+  .pant-cab { display: flex; gap: 12px; align-items: center; padding: 8px 12px; background: #131d3d; border-bottom: 1px solid #2a3a66; flex-wrap: wrap; }
+  .pant-cab .sol { width: 16px; height: 16px; border-radius: 50%; background: var(--ambar); box-shadow: 0 0 10px #f4b94299; }
+  .pant-cab b { font-variant-numeric: tabular-nums; }
+  .pant-cab .luzb { flex: 1; min-width: 60px; height: 6px; background: #25335f; border-radius: 9px; overflow: hidden; }
+  .pant-cab .luzb i { display: block; height: 100%; background: linear-gradient(90deg, #f9a26c, #f4b942); }
+  .pant-cab .prov { color: var(--verde); font-weight: 700; }
+  .pant-cu { padding: 14px; }
+  .pant-cu h4 { margin: 0 0 8px; font-size: 0.98rem; }
+  .op { border: 1px solid #33467c; border-radius: 10px; padding: 9px 11px; margin-top: 8px; display: flex; justify-content: space-between; gap: 10px; align-items: center; background: #101a36; }
+  .op.sel { border-color: var(--ambar); background: #f4b94214; }
+  .op small { color: var(--tenue); display: block; }
+  .coste { font-weight: 700; white-space: nowrap; font-size: 0.8rem; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; }
+  .uni { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #22305a; }
+  .uni .caja { width: 16px; height: 16px; border: 2px solid #5b8def; border-radius: 4px; flex: none; }
+  .uni .caja.on { background: #5b8def; }
+  .uni .mini { flex: 1; height: 6px; background: #25335f; border-radius: 9px; overflow: hidden; max-width: 90px; }
+  .uni .mini i { display: block; height: 100%; }
+  .aviso { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #ef5b5b1f; border: 1px solid #ef5b5b66; color: #ffc9c9; font-size: 0.82rem; }
+  .ok { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #3ecf8e1a; border: 1px solid #3ecf8e55; color: #bff3dc; font-size: 0.82rem; }
+  .btn-m { display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 8px; background: var(--ambar); color: #1a1405; font-weight: 700; }
+  @media (max-width: 860px) { .maquetas, .igual { grid-template-columns: 1fr; } .igual .flecha { text-align: center; transform: rotate(90deg); } }
+  footer { padding: 40px 0 70px; color: var(--tenue); font-size: 0.9rem; border-top: 1px solid #1c2748; }
+  code { background: #0e1630; border: 1px solid #22305a; border-radius: 6px; padding: 1px 6px; font-size: 0.88em; }
+  pre { background: #0e1630; border: 1px solid #22305a; border-radius: 12px; padding: 14px; overflow-x: auto; font-size: 0.9rem; white-space: pre-wrap; }
+
+  @media (max-width: 860px) {
+    .portada-rejilla, .luz-caja, .c2, .c3, .c4 { grid-template-columns: 1fr; }
+    .par { grid-template-columns: 1fr; text-align: center; } .par b:first-child { text-align: center; }
+    section { padding: 48px 0; }
+  }
+  @media (min-width: 861px) and (max-width: 1040px) { .c4 { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<nav><div class="ancho">
+  <strong>LA SENDA</strong>
+  <a href="#porque">Por qué</a><a href="#pilares">Pilares</a><a href="#bucle">Bucle</a><a href="#mapa">Mapa</a>
+  <a href="#compania">Compañía</a><a href="#luz">Luz del día</a><a href="#fuera">Tus decisiones</a><a href="#construir">Construir</a>
+  <a href="#rivales">Rivales</a><a href="#dinamicas">Dinámicas</a><a href="#final">Final</a><a href="#plan">Plan</a><a href="#decide">Tú decides</a>
+</div></nav>
+
+<section class="portada"><div class="ancho portada-rejilla">
+  <div>
+    <div class="ceja">PerfectDay · Ola 3 · propuesta de diseño O3-1</div>
+    <h1>La <span>Senda</span></h1>
+    <p class="lema">Un día, una compañía, un camino.</p>
+    <p class="entrada">El modo roguelite de PerfectDay: llevas a tu compañía del alba al ocaso por una senda de batallas. Entre combate y combate reclutas, entrenas y eliges ruta. Pierdes una batalla y se acaba. Llegas antes de que se ponga el sol sin perder a nadie y has tenido <b>un día perfecto</b>.</p>
+    <div class="cifras">
+      <div class="cifra"><b class="a">45–60 min</b><span>una senda completa</span></div>
+      <div class="cifra"><b class="z">15 paradas</b><span>en 3 actos</span></div>
+      <div class="cifra"><b class="v">0 cambios</b><span>en el núcleo de reglas</span></div>
+      <div class="cifra"><b class="vi">1 semilla</b><span>reproduce toda la senda</span></div>
+    </div>
+  </div>
+  <div>
+    <svg viewBox="0 0 460 300" role="img" aria-label="El sol recorre un arco del alba al ocaso sobre una senda con paradas">
+      <defs>
+        <linearGradient id="cielo" x1="0" x2="1"><stop offset="0" stop-color="#f9a26c"/><stop offset="0.5" stop-color="#5b8def"/><stop offset="1" stop-color="#7c2d12"/></linearGradient>
+        <radialGradient id="sol"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#f4b942"/></radialGradient>
+      </defs>
+      <path d="M30 210 A200 170 0 0 1 430 210" fill="none" stroke="url(#cielo)" stroke-width="5" stroke-linecap="round"/>
+      <circle r="20" fill="url(#sol)"><animateMotion dur="14s" repeatCount="indefinite" path="M30 210 A200 170 0 0 1 430 210"/></circle>
+      <line x1="20" y1="212" x2="440" y2="212" stroke="#2a3a66" stroke-width="2"/>
+      <g fill="none" stroke="#9aa7c7" stroke-width="2" stroke-dasharray="4 5">
+        <path d="M50 255 C110 225 130 285 190 255 S290 225 330 258 S400 240 420 255"/>
+      </g>
+      <g stroke="#0b1020" stroke-width="2">
+        <circle cx="50" cy="255" r="9" fill="#ef5b5b"/><circle cx="120" cy="250" r="9" fill="#ef5b5b"/><circle cx="190" cy="255" r="9" fill="#3ecf8e"/>
+        <circle cx="260" cy="246" r="9" fill="#a78bfa"/><circle cx="330" cy="258" r="9" fill="#5b8def"/><circle cx="420" cy="255" r="12" fill="#f4b942"/>
+      </g>
+      <text x="30" y="236" fill="#f9a26c" font-size="13" font-weight="700">06:00 Alba</text>
+      <text x="196" y="30" fill="#9cc0ff" font-size="13" font-weight="700">Mediodía</text>
+      <text x="356" y="236" fill="#fb923c" font-size="13" font-weight="700">18:00 Ocaso</text>
+    </svg>
+  </div>
+</div></section>
+
+<section id="porque"><div class="ancho">
+  <div class="ceja">El hueco</div>
+  <h2>El juego ya tiene las piezas. Falta el motivo para encadenarlas.</h2>
+  <p class="entrada">Hoy cada partida empieza de cero y termina sin dejar nada. La Senda no añade un sistema nuevo: conecta los que ya funcionan.</p>
+  <div class="rejilla c3">
+    <div class="tarjeta"><span class="etq z">Ya existe</span><h3 style="margin-top:10px">Rangos y crecimiento por clase</h3><p>En el motor desde la primera fase. <b>Falta</b> un sitio donde el jugador vea crecer a sus unidades.</p></div>
+    <div class="tarjeta"><span class="etq z">Ya existe</span><h3 style="margin-top:10px">Coste en puntos calibrado</h3><p>Medido con duelos de IA. <b>Falta</b> una economía donde ese coste sea un precio.</p></div>
+    <div class="tarjeta"><span class="etq z">Ya existe</span><h3 style="margin-top:10px">Cinco rivales con carácter</h3><p>Los perfiles de IA de la Ola 1. <b>Falta</b> que se recuerden: élites y jefes.</p></div>
+    <div class="tarjeta"><span class="etq z">Ya existe</span><h3 style="margin-top:10px">Apoyos, armas y hechizos en datos</h3><p><b>Falta</b> decidir a largo plazo: construir una compañía, no elegir un ejército.</p></div>
+    <div class="tarjeta"><span class="etq z">Ya existe</span><h3 style="margin-top:10px">Semilla determinista</h3><p><b>Falta</b> aprovecharla en partidas largas, compartibles y validables.</p></div>
+    <div class="tarjeta"><span class="etq z">Ya existe</span><h3 style="margin-top:10px">Simulador de IA contra IA</h3><p><b>Falta</b> usarlo para algo grande: calibrar un modo entero antes de jugarlo.</p></div>
+  </div>
+
+  <h3 style="margin-top:44px">Lo que dicen los números (medido con el simulador, 480 batallas)</h3>
+  <div class="rejilla c3">
+    <div class="tarjeta"><div class="num r">1 de cada 3</div><p>unidades pierde <b>quien gana</b> una batalla pareja. El combate es muy letal: con muerte definitiva en cada caída, la senda se hundiría en dos batallas. Por eso en La Senda las unidades <b>caen</b>, no mueren.</p></div>
+    <div class="tarjeta"><div class="num a">41–66 UT</div><p>dura una batalla (mediana). Si 1 UT es 1 minuto, es <b>una hora de reloj</b>.</p></div>
+    <div class="tarjeta"><div class="num v">10 × 60 ≈ 720</div><p>Diez batallas y algún descanso son un día de sol a sol: de 06:00 a 18:00. La escala de la <b>luz del día</b> sale sola de los datos.</p></div>
+  </div>
+</div></section>
+
+<section id="pilares"><div class="ancho">
+  <div class="ceja">Pilares de diseño</div>
+  <h2>Cuatro reglas para decir que no</h2>
+  <div class="rejilla c4">
+    <div class="tarjeta"><div class="num a">P1</div><h3>El tiempo es la moneda, también fuera del combate</h3><p>Cada UT de batalla y cada descanso gastan luz del día.</p><p class="tenue">Descarta: curar gratis esperando.</p></div>
+    <div class="tarjeta"><div class="num ro">P2</div><h3>La compañía tiene historia</h3><p>Nombre propio, galones, cicatrices y epitafio.</p><p class="tenue">Descarta: unidades intercambiables.</p></div>
+    <div class="tarjeta"><div class="num z">P3</div><h3>Se construye con piezas conocidas</h3><p>Armas, hechizos y apoyos del catálogo. Ninguna regla nueva en el núcleo.</p><p class="tenue">Descarta: cartas, maná, sistemas ajenos.</p></div>
+    <div class="tarjeta"><div class="num v">P4</div><h3>Cabe en una sentada y se repite</h3><p>45–60 minutos, guardado automático, semilla compartible.</p><p class="tenue">Descarta: progreso que se compra jugando más.</p></div>
+  </div>
+</div></section>
+
+<section id="bucle"><div class="ancho">
+  <div class="ceja">Bucle de juego</div>
+  <h2>Tres bucles encajados; solo el de fuera es nuevo</h2>
+  <div class="bucles">
+    <div class="aro s"><small class="a">Senda · 45–60 min · nuevo</small>
+      <div class="aro b"><small class="z">Batalla · 3–5 min</small>
+        <div class="aro t"><div><b class="v">Activación · segundos</b><br>¿Muevo, golpeo, espero o cargo?</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="rejilla c4">
+    <div class="tarjeta"><span class="etq a">1</span><h3 style="margin-top:8px">Elige parada</h3><p>El mapa del acto se ve entero: planificas la ruta según cómo está tu compañía y la hora que es.</p></div>
+    <div class="tarjeta"><span class="etq r">2</span><h3 style="margin-top:8px">Combate</h3><p>Despliegas hasta 5 unidades. Entran con sus heridas. Si pierdes, termina la senda.</p></div>
+    <div class="tarjeta"><span class="etq v">3</span><h3 style="margin-top:8px">Recoge</h3><p>Caídas, cicatrices, galones, provisiones. Y la hora avanza lo que duró la batalla.</p></div>
+    <div class="tarjeta"><span class="etq vi">4</span><h3 style="margin-top:8px">Crece</h3><p>Botín a elegir entre 3, ascensos, reclutas, reliquias y enseñanzas. Vuelta al mapa.</p></div>
+  </div>
+</div></section>
+
+<section id="mapa"><div class="ancho">
+  <div class="ceja">Demo interactiva</div>
+  <h2>El mapa de la senda sale de la semilla</h2>
+  <p class="entrada">Tres actos; en cada uno, cuatro etapas de 2 o 3 paradas y un jefe. Pulsa una parada conectada para avanzar, o cambia la semilla. Las cinco reglas del generador se cumplen siempre.</p>
+  <div class="mapa-caja">
+    <div class="botones" style="margin-top:0">
+      <button class="primario" id="otra">Otra semilla</button>
+      <button data-acto="0" class="acto">Alba</button><button data-acto="1" class="acto">Mediodía</button><button data-acto="2" class="acto">Ocaso</button>
+      <span class="tenue" style="align-self:center">Semilla <code id="semilla"></code></span>
+    </div>
+    <svg id="mapasvg" viewBox="0 0 760 300" role="img" aria-label="Mapa del acto"></svg>
+    <div class="ruta" id="ruta"></div>
+    <div class="leyenda">
+      <span><i style="background:var(--rojo)"></i>Batalla</span><span><i style="background:var(--rosa)"></i>Élite</span>
+      <span><i style="background:var(--violeta)"></i>Encrucijada</span><span><i style="background:var(--verde)"></i>Campamento</span>
+      <span><i style="background:var(--azul)"></i>Mercado</span><span><i style="background:var(--ambar)"></i>Jefe</span>
+    </div>
+  </div>
+  <div class="rejilla c3">
+    <div class="tarjeta"><h3>Reglas del generador</h3><p>1. La primera etapa es de batallas.<br>2. Hay campamento antes del jefe.<br>3. Sin élites en la primera etapa del Alba.<br>4. Nunca dos paradas seguidas sin combate.<br>5. Al menos 2 batallas por acto, además del jefe.</p></div>
+    <div class="tarjeta"><h3>Seis tipos de parada</h3><p><b class="r">Batalla</b> da botín. <b class="ro">Élite</b> da una reliquia. <b class="vi">Encrucijada</b> es un encuentro con decisión. <b class="v">Campamento</b> cura o entrena a cambio de luz. <b class="z">Mercado</b> gasta provisiones. <b class="a">Jefe</b> cierra el acto.</p></div>
+    <div class="tarjeta"><h3>Subsemillas</h3><p>Cada sorteo usa su propia semilla derivada. Lo que haces en una parada no cambia lo que hay en las demás: dos jugadores con la misma semilla ven la misma senda.</p></div>
+  </div>
+</div></section>
+
+<section id="compania"><div class="ancho">
+  <div class="ceja">La compañía</div>
+  <h2>Tus unidades tienen nombre, y se acuerdan de todo</h2>
+  <p class="entrada">Hasta 6 unidades, 5 desplegadas por batalla. Cada una conserva atributos, heridas, galones y cicatrices.</p>
+  <div class="rejilla c3" id="fichas"></div>
+
+  <h3 style="margin-top:44px">La regla que hay que aprender: caer en forma es un susto; caer malherida deja marca</h3>
+  <div class="rejilla c2">
+    <div class="tarjeta">
+      <p>Prueba: ¿cómo empezó la batalla la unidad que ha caído?</p>
+      <div class="botones">
+        <button id="caeSana">En forma (50 % de PV o más)</button>
+        <button id="caeMal">Malherida (menos del 50 %)</button>
+        <button id="caeReset">Reiniciar</button>
+      </div>
+      <div id="caeFicha" style="margin-top:14px"></div>
+    </div>
+    <div class="tarjeta">
+      <table>
+        <tr><th>Situación</th><th>Consecuencia</th></tr>
+        <tr><td>Recibe daño</td><td>Las <b>heridas</b> se arrastran a la siguiente batalla</td></tr>
+        <tr><td>Cae estando en forma</td><td>Vuelve con el 25 % de sus PV</td></tr>
+        <tr><td>Cae estando malherida</td><td>Vuelve con el 25 % y una <b class="r">cicatriz</b>: −1 permanente a un atributo</td></tr>
+        <tr><td>Tercera cicatriz</td><td><b class="r">Muerte definitiva</b> y epitafio en la crónica</td></tr>
+        <tr><td>La compañía pierde la batalla</td><td>Fin de la senda</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3 style="margin-top:44px">Ascensos: la clase marca la tendencia, tú decides</h3>
+  <div class="rejilla c2">
+    <div class="tarjeta">
+      <p>Los <b class="a">galones</b> se ganan desplegando en batallas ganadas (+1), siendo la unidad más valiosa (+1) y venciendo élites o jefes (+1). Las unidades de la reserva no ganan.</p>
+      <table>
+        <tr><th>Rango</th><th class="n">Galones</th><th class="n">Puntos a repartir</th></tr>
+        <tr><td>2</td><td class="n">2</td><td class="n">2</td></tr><tr><td>3</td><td class="n">5</td><td class="n">2</td></tr>
+        <tr><td>4</td><td class="n">9</td><td class="n">2</td></tr><tr><td>5 · héroe</td><td class="n">14</td><td class="n">4</td></tr>
+      </table>
+    </div>
+    <div class="tarjeta">
+      <p><b>Demo:</b> Berta, arquera, sube a rango 2. Por cada punto elige entre 2 atributos sorteados con los pesos de su clase de unidad.</p>
+      <div id="ascenso"></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="luz"><div class="ancho">
+  <div class="ceja">La mecánica que lo distingue</div>
+  <h2>La luz del día: el reloj de la batalla también mueve el reloj del día</h2>
+  <p class="entrada">No hay ninguna unidad nueva que aprender. Son dos relojes que ya entiendes, enganchados uno al otro.</p>
+
+  <div class="rejilla c2">
+    <div class="tarjeta">
+      <span class="etq z">Lo que ya existe</span>
+      <h3 style="margin-top:10px">El reloj de partida, en UT</h3>
+      <p>Dentro de una batalla cada acción cuesta <b>unidades de tiempo (UT)</b>: mover 10, atacar 12, lanzar un hechizo 8, esperar 5. El reloj de partida, arriba en la pantalla, va sumando. Una batalla termina normalmente con el reloj entre <b>40 y 90 UT</b>.</p>
+      <p class="tenue">Esto no cambia en nada. Dentro de la batalla juegas exactamente igual que hoy.</p>
+    </div>
+    <div class="tarjeta">
+      <span class="etq a">Lo que añade La Senda</span>
+      <h3 style="margin-top:10px">El reloj del día, en horas y minutos</h3>
+      <p>Toda la senda ocurre en <b>un solo día</b>: empieza a las 06:00 y el sol se pone a las 18:00. Son 12 horas de luz para las 15 paradas.</p>
+      <p>La única regla: <b>cuando termina una batalla, el día avanza tantos minutos como UT marcaba el reloj de partida</b>.</p>
+    </div>
+  </div>
+
+  <div class="igual">
+    <div class="reloj"><div class="tenue">Termina la batalla. Reloj de partida:</div><div class="gr z">52 UT</div><div class="tenue">has tardado 52 UT en ganar</div></div>
+    <div class="flecha">→</div>
+    <div class="reloj"><div class="tenue">El día avanza 52 minutos:</div><div class="gr a">09:10 → 10:02</div><div class="tenue">te quedan 7 h 58 min de luz</div></div>
+  </div>
+
+  <h3 style="margin-top:40px">Qué implica para ti como jugador</h3>
+  <div class="rejilla c3">
+    <div class="tarjeta"><div class="paso"><div class="n">1</div><div><h3>Ganar rápido te da margen</h3><p>Si resuelves una batalla en 40 UT en lugar de 90, has ahorrado 50 minutos. Ese tiempo lo puedes gastar después en <b>descansar</b> (1 hora) para curar a la compañía.</p></div></div></div>
+    <div class="tarjeta"><div class="paso"><div class="n">2</div><div><h3>Jugar lento tiene precio</h3><p>Hoy puedes dejar vivo al último rival y curarte tranquilamente antes de rematarlo. En La Senda cada cura son 8 minutos de tu día. Sigue siendo posible; ya no es gratis.</p></div></div></div>
+    <div class="tarjeta"><div class="paso"><div class="n">3</div><div><h3>Si se hace de noche, todo es más duro</h3><p>Pasadas las 18:00 la senda <b>no termina</b>, pero los rivales llegan reforzados: un 10 % más por cada hora de retraso, hasta un 50 %. Y pierdes el premio de llegar con luz.</p></div></div></div>
+  </div>
+
+  <h3 style="margin-top:40px">Un día de ejemplo</h3>
+  <p class="tenue">Cada bloque es lo que gasta una parada. Batallas en rojo (lo que marcó su reloj de partida), descansos en verde, jefes en ámbar. Mercados y encrucijadas no gastan tiempo.</p>
+  <div class="franja">
+    <div class="ba" style="flex:44">44</div><div class="ba" style="flex:58">58</div><div class="ba" style="flex:51">51</div><div class="de" style="flex:60">descanso 60</div><div class="je" style="flex:72">jefe 72</div>
+    <div class="ba" style="flex:49">49</div><div class="ba" style="flex:63">63</div><div class="ba" style="flex:55">55</div><div class="je" style="flex:81">jefe 81</div>
+    <div class="ba" style="flex:60">60</div><div class="ba" style="flex:47">47</div><div class="je" style="flex:66">jefe final 66</div><div class="li" style="flex:14"></div>
+  </div>
+  <div class="horas"><span>06:00</span><span>09:00</span><span>12:00</span><span>15:00</span><span>18:00</span></div>
+  <p>Este jugador llega al final a las <b>17:46</b>: de día por 14 minutos. Si hubiera descansado otra vez, o alargado dos batallas para curarse, el jefe final le habría esperado de noche y un 10 % más fuerte.</p>
+
+  <h3 style="margin-top:40px">Pruébalo: gasta el día como quieras</h3>
+  <div class="mapa-caja luz-caja">
+    <svg viewBox="0 0 520 250" role="img" aria-label="Arco del sol">
+      <path d="M40 200 A220 180 0 0 1 480 200" fill="none" stroke="#2a3a66" stroke-width="6" stroke-linecap="round"/>
+      <path id="arcoHecho" d="" fill="none" stroke="#f4b942" stroke-width="6" stroke-linecap="round"/>
+      <line x1="20" y1="202" x2="500" y2="202" stroke="#2a3a66" stroke-width="2"/>
+      <circle id="solLuz" r="18" fill="#f4b942" cx="40" cy="200"/>
+      <text x="26" y="226" fill="#9aa7c7" font-size="13">06:00</text><text x="242" y="46" fill="#9aa7c7" font-size="13">12:00</text><text x="452" y="226" fill="#9aa7c7" font-size="13">18:00</text>
+    </svg>
+    <div>
+      <div class="hora" id="hora">06:00</div>
+      <div id="estadoLuz" class="tenue"></div>
+      <div class="botones">
+        <button data-min="42" data-t="Batalla rápida">Batalla rápida · 42 UT</button>
+        <button data-min="63" data-t="Batalla normal">Batalla normal · 63 UT</button>
+        <button data-min="93" data-t="Batalla alargada para curarse">Me curo antes de rematar · 93 UT</button>
+        <button data-min="60" data-t="Descanso en el campamento">Descansar · 60 min</button>
+        <button id="luzReset">Nuevo día</button>
+      </div>
+      <div class="diario" id="diario"></div>
+    </div>
+  </div>
+  <div class="rejilla c4">
+    <div class="tarjeta"><div class="num a">8 UT</div><p>cuesta cada cura. Curarse antes de rematar al último rival ya no es gratis.</p></div>
+    <div class="tarjeta"><div class="num a">5 UT</div><p>cuesta cada «Esperar». Aguardar a que el rival venga gasta tarde.</p></div>
+    <div class="tarjeta"><div class="num a">22 UT</div><p>cuesta fallar «¡A por ellos!». La apuesta pesa el doble.</p></div>
+    <div class="tarjeta"><div class="num r">+10 %</div><p>de presupuesto rival por cada hora de noche, hasta el 50 %. La senda no termina: se endurece.</p></div>
+  </div>
+</div></section>
+
+<section id="fuera"><div class="ancho">
+  <div class="ceja">Fuera de la batalla</div>
+  <h2>Las ocho decisiones que tomas entre combate y combate</h2>
+  <p class="entrada">La mitad del juego ocurre fuera del tablero. Todas las pantallas comparten la misma cabecera: la hora, la luz que queda, las provisiones y el estado de tu compañía. Y toda opción enseña <b>lo que cuesta antes de pulsarla</b>.</p>
+
+  <div class="desliza"><table>
+    <tr><th>Cuándo</th><th>Qué decides</th><th>Qué pones en juego</th></tr>
+    <tr><td>En el mapa</td><td>Por qué camino sigues</td><td>Riesgo (élite) contra seguridad (campamento, mercado)</td></tr>
+    <tr><td>Antes de cada batalla</td><td>Qué unidades despliegas y dónde</td><td>Galones para quien entra; cicatriz si entra malherida y cae</td></tr>
+    <tr><td>Tras cada batalla</td><td>Un botín entre tres</td><td>Curar ahora, mejorar una unidad o ahorrar</td></tr>
+    <tr><td>Cuando una unidad asciende</td><td>Qué atributo sube, punto a punto</td><td>La especialización de esa unidad para el resto de la senda</td></tr>
+    <tr><td>En un campamento</td><td>Descansar, entrenar o seguir</td><td>Una hora de luz</td></tr>
+    <tr><td>En un mercado</td><td>Reclutar, comprar reliquias o enseñanzas, curar</td><td>Provisiones, que no alcanzan para todo</td></tr>
+    <tr><td>En una encrucijada</td><td>Una opción entre dos o tres</td><td>Luz, provisiones, PV o una ventaja para la siguiente batalla</td></tr>
+    <tr><td>En cualquier momento</td><td>Seguir o abandonar la senda</td><td>La puntuación conseguida hasta ahí</td></tr>
+  </table></div>
+
+  <div class="maquetas">
+
+    <div class="maqueta"><h3>1 · El mapa: elegir camino</h3><p class="q">¿Voy a por la reliquia de la élite o paso por el mercado?</p>
+      <div class="pant"><div class="pant-cab"><span class="sol"></span><b>09:10</b><span class="luzb"><i style="width:74%"></i></span><span class="tenue">8 h 50 min</span><span class="prov">23 prov.</span></div>
+        <div class="pant-cu"><h4>Acto Alba · etapa 2 de 4</h4>
+          <svg viewBox="0 0 360 120" role="img" aria-label="Dos caminos">
+            <g stroke="#2a3a66" stroke-width="2"><line x1="40" y1="60" x2="140" y2="28"/><line x1="40" y1="60" x2="140" y2="92"/><line x1="140" y1="28" x2="240" y2="28"/><line x1="140" y1="92" x2="240" y2="92"/><line x1="240" y1="28" x2="330" y2="60"/><line x1="240" y1="92" x2="330" y2="60"/></g>
+            <circle cx="40" cy="60" r="13" fill="#ef5b5b" stroke="#fff" stroke-width="2.5"/>
+            <circle cx="140" cy="28" r="13" fill="#f472b6" stroke="#f4b942" stroke-width="2.5"/><circle cx="140" cy="92" r="13" fill="#5b8def" stroke="#f4b942" stroke-width="2.5"/>
+            <circle cx="240" cy="28" r="13" fill="#3ecf8e"/><circle cx="240" cy="92" r="13" fill="#ef5b5b"/><circle cx="330" cy="60" r="16" fill="#f4b942"/>
+            <g font-size="10" fill="#c6d0ee" text-anchor="middle"><text x="40" y="88">estás aquí</text><text x="140" y="12">élite</text><text x="140" y="116">mercado</text><text x="240" y="12">campamento</text><text x="240" y="116">batalla</text><text x="330" y="90">jefe</text></g>
+          </svg>
+          <div class="op sel"><div><b>Élite: La Cazadora</b><small>Arqueros y asesinos. Recompensa: una reliquia a elegir entre 3</small></div><span class="coste r">riesgo alto</span></div>
+          <div class="op"><div><b>Mercado</b><small>Reclutar, comprar y curar con tus 23 provisiones</small></div><span class="coste v">sin combate</span></div>
+        </div></div></div>
+
+    <div class="maqueta"><h3>2 · Antes de la batalla: a quién despliegas</h3><p class="q">¿Arriesgo a mi veterano herido o saco a la novata?</p>
+      <div class="pant"><div class="pant-cab"><span class="sol"></span><b>09:10</b><span class="luzb"><i style="width:74%"></i></span><span class="tenue">8 h 50 min</span><span class="prov">23 prov.</span></div>
+        <div class="pant-cu"><h4>Élite: La Cazadora · mapa Vado de las rocas · 3 rivales</h4>
+          <div class="uni"><span class="caja on"></span><b>Berta</b><span class="tenue">arquera · rango 2</span><span class="mini"><i style="width:90%;background:var(--verde)"></i></span></div>
+          <div class="uni"><span class="caja on"></span><b>Íñigo</b><span class="tenue">lancero · rango 1</span><span class="mini"><i style="width:35%;background:var(--rojo)"></i></span></div>
+          <div class="uni"><span class="caja on"></span><b>Maese Tello</b><span class="tenue">curandero · rango 1</span><span class="mini"><i style="width:100%;background:var(--verde)"></i></span></div>
+          <div class="uni"><span class="caja"></span><b>Sancha</b><span class="tenue">soldado · rango 1 · en la reserva</span><span class="mini"><i style="width:100%;background:var(--verde)"></i></span></div>
+          <div class="aviso"><b>Íñigo está malherido.</b> Si cae en esta batalla se llevará una cicatriz. Y La Cazadora va primero a por tu curandero.</div>
+          <span class="btn-m">Desplegar 3 unidades</span>
+        </div></div></div>
+
+    <div class="maqueta"><h3>3 · Tras la batalla: lo que ha costado</h3><p class="q">Aquí se ve la regla del tiempo: el reloj de partida pasa al día.</p>
+      <div class="pant"><div class="pant-cab"><span class="sol"></span><b>10:02</b><span class="luzb"><i style="width:66%"></i></span><span class="tenue">7 h 58 min</span><span class="prov">45 prov.</span></div>
+        <div class="pant-cu"><h4>Victoria contra La Cazadora</h4>
+          <div class="op"><div><b>Tiempo</b><small>Reloj de partida al terminar: 52 UT</small></div><span class="coste a">−52 min · 09:10 → 10:02</span></div>
+          <div class="op"><div><b>Íñigo ha caído malherido</b><small>Vuelve con el 25 % de sus PV y una cicatriz: Cojera</small></div><span class="coste r">−1 movimiento</span></div>
+          <div class="op"><div><b>Galones</b><small>Berta +3 (desplegada, la más valiosa, élite) · Tello +2 · Íñigo +2</small></div><span class="coste a">Berta asciende</span></div>
+          <div class="op"><div><b>Provisiones</b><small>Élite 20 · rapidez (menos de 60 UT) +2</small></div><span class="coste v">+22</span></div>
+        </div></div></div>
+
+    <div class="maqueta"><h3>4 · Botín: uno de tres</h3><p class="q">¿Curo a todos, mejoro a una o ahorro para el mercado?</p>
+      <div class="pant"><div class="pant-cab"><span class="sol"></span><b>10:02</b><span class="luzb"><i style="width:66%"></i></span><span class="tenue">7 h 58 min</span><span class="prov">45 prov.</span></div>
+        <div class="pant-cu"><h4>Elige una reliquia (recompensa de élite)</h4>
+          <div class="op sel"><div><b>Vendajes de campaña</b><small>Las caídas vuelven con el 50 % de los PV, no con el 25 %</small></div><span class="coste v">curación</span></div>
+          <div class="op"><div><b>Reloj de arena</b><small>+1 de iniciativa a todas: cada acción cuesta menos UT, y menos día</small></div><span class="coste r">atributos</span></div>
+          <div class="op"><div><b>Farol</b><small>+90 minutos de luz</small></div><span class="coste a">luz</span></div>
+          <p class="tenue" style="margin:10px 0 0">Tras una batalla normal las tres opciones son botín corriente: un galón, vendas (cura un 40 % a todos) o 10 provisiones.</p>
+        </div></div></div>
+
+    <div class="maqueta"><h3>5 · Ascenso: tú repartes los puntos</h3><p class="q">¿Berta pega más fuerte o llega más lejos?</p>
+      <div class="pant"><div class="pant-cab"><span class="sol"></span><b>10:02</b><span class="luzb"><i style="width:66%"></i></span><span class="tenue">7 h 58 min</span><span class="prov">45 prov.</span></div>
+        <div class="pant-cu"><h4>Berta asciende a rango 3 · punto 1 de 2</h4>
+          <p class="tenue" style="margin:0 0 4px">ATQ 4 · DEF 1 · FUE 1 · RES 1 · INI 1 · VIT 2 · AM 1 · MOV 5</p>
+          <div class="op sel"><div><b>+1 Ataque</b><small>Acierta más y hace más daño con el arco</small></div><span class="coste a">ATQ 4 → 5</span></div>
+          <div class="op"><div><b>+1 Vitalidad</b><small>100 PV máximos más: aguanta un golpe extra</small></div><span class="coste a">VIT 2 → 3</span></div>
+          <p class="tenue" style="margin:10px 0 0">Las dos opciones se sortean con los pesos de su clase: a una arquera le salen más a menudo ataque y movimiento.</p>
+        </div></div></div>
+
+    <div class="maqueta"><h3>6 · Campamento: gastar una hora o no</h3><p class="q">¿Curo a la compañía o guardo esa hora para el final?</p>
+      <div class="pant"><div class="pant-cab"><span class="sol"></span><b>12:35</b><span class="luzb"><i style="width:45%"></i></span><span class="tenue">5 h 25 min</span><span class="prov">31 prov.</span></div>
+        <div class="pant-cu"><h4>Campamento · la siguiente parada es el jefe</h4>
+          <div class="op sel"><div><b>Descansar</b><small>Toda la compañía recupera el 50 % de sus PV. Íñigo deja de estar malherido</small></div><span class="coste a">−60 min</span></div>
+          <div class="op"><div><b>Entrenar</b><small>Una unidad gana 2 galones</small></div><span class="coste a">−60 min</span></div>
+          <div class="op"><div><b>Seguir de largo</b><small>No pasa nada y no gastas luz</small></div><span class="coste v">gratis</span></div>
+          <div class="ok">Vas con 25 minutos de ventaja sobre el ritmo del día. Puedes permitirte un descanso.</div>
+        </div></div></div>
+
+    <div class="maqueta"><h3>7 · Mercado: no alcanza para todo</h3><p class="q">¿Una unidad más, o hago mejores a las que tengo?</p>
+      <div class="pant"><div class="pant-cab"><span class="sol"></span><b>13:35</b><span class="luzb"><i style="width:37%"></i></span><span class="tenue">4 h 25 min</span><span class="prov">31 prov.</span></div>
+        <div class="pant-cu"><h4>Mercado · tienes 31 provisiones</h4>
+          <div class="op"><div><b>Reclutar: Goliath, rango 1</b><small>Un muro para proteger a Tello. Compañía: 4 de 6</small></div><span class="coste v">15</span></div>
+          <div class="op sel"><div><b>Enseñanza: apoyo «Muro de escudos»</b><small>Para Sancha: +2 de defensa a quien tenga al lado</small></div><span class="coste v">30</span></div>
+          <div class="op"><div><b>Reliquia: Cantimplora</b><small>Tras cada batalla ganada, todos recuperan un 15 %</small></div><span class="coste r">35 · no te llega</span></div>
+          <div class="op"><div><b>Curar del todo a Íñigo</b></div><span class="coste v">8</span></div>
+          <div class="op"><div><b>Quitar la cicatriz de Íñigo</b></div><span class="coste v">25</span></div>
+        </div></div></div>
+
+    <div class="maqueta"><h3>8 · Encrucijada: un encuentro con dilema</h3><p class="q">¿Gano tiempo a cambio de una batalla peor?</p>
+      <div class="pant"><div class="pant-cab"><span class="sol" style="background:#fb923c"></span><b>15:50</b><span class="luzb"><i style="width:18%"></i></span><span class="tenue">2 h 10 min</span><span class="prov">9 prov.</span></div>
+        <div class="pant-cu"><h4>El atajo del desfiladero</h4>
+          <p style="margin:0 0 6px">Un pastor os señala una grieta entre las peñas. «Se ahorra hora y media. Pero ahí dentro no se ve quién espera.»</p>
+          <div class="op sel"><div><b>Tomar el atajo</b><small>La siguiente batalla será una emboscada: los rivales actúan antes</small></div><span class="coste a">+90 min</span></div>
+          <div class="op"><div><b>Seguir el camino</b><small>No cambia nada</small></div><span class="coste v">sin coste</span></div>
+          <div class="aviso">Te quedan 2 batallas y el jefe final: unas 3 horas. Con 2 h 10 min de luz, llegarás de noche si no recortas.</div>
+        </div></div></div>
+
+  </div>
+</div></section>
+
+<section id="construir"><div class="ancho">
+  <div class="ceja">Construcción</div>
+  <h2>Enseñanzas y reliquias: tu compañía no se parece a la de nadie</h2>
+  <div class="rejilla c3">
+    <div class="tarjeta"><span class="etq r">Enseñanza</span><h3 style="margin-top:10px">Arma</h3><p>La unidad aprende un arma más del catálogo. <i>Un lancero con arco.</i></p></div>
+    <div class="tarjeta"><span class="etq vi">Enseñanza</span><h3 style="margin-top:10px">Hechizo</h3><p>Lo lanza con sus propios PM. <i>Un goliath que cura una vez por batalla.</i></p></div>
+    <div class="tarjeta"><span class="etq v">Enseñanza</span><h3 style="margin-top:10px">Apoyo</h3><p>Gana un aura o cambia la que tenía. <i>Tres auras distintas alrededor de un arquero.</i></p></div>
+  </div>
+  <p class="tenue" style="margin-top:12px">Cada arma, hechizo o apoyo nuevo que entre en el catálogo amplía La Senda sin tocar su código. Más adelante, también las unidades que publiquen los jugadores.</p>
+
+  <h3 style="margin-top:40px">Doce reliquias, tres familias, ninguna regla nueva</h3>
+  <div class="desliza"><table>
+    <tr><th>Reliquia</th><th>Familia</th><th>Efecto</th></tr>
+    <tr><td>Piedra de afilar</td><td class="r">Atributos</td><td>+1 de ataque a soldados, lanceros y goliaths</td></tr>
+    <tr><td>Botas de marcha</td><td class="r">Atributos</td><td>+1 de movimiento a las unidades con movimiento 2 o menos</td></tr>
+    <tr><td>Reloj de arena</td><td class="r">Atributos</td><td>+1 de iniciativa a todas: cada acción cuesta menos UT… y menos luz</td></tr>
+    <tr><td>Estandarte de la compañía</td><td class="r">Atributos</td><td>+1 de defensa a las unidades de rango 3 o más</td></tr>
+    <tr><td>Amuleto del novato</td><td class="r">Atributos</td><td>+1 de vitalidad a las unidades de rango 1</td></tr>
+    <tr><td>Grimorio</td><td class="r">Atributos</td><td>+1 de AM a quien tenga algún hechizo</td></tr>
+    <tr><td>Cantimplora</td><td class="v">Curación</td><td>Tras cada batalla ganada, todos recuperan un 15 % de sus PV</td></tr>
+    <tr><td>Vendajes de campaña</td><td class="v">Curación</td><td>Las caídas vuelven con el 50 % de los PV, no con el 25 %</td></tr>
+    <tr><td>Bolsa del intendente</td><td class="z">Economía</td><td>+4 provisiones por batalla ganada</td></tr>
+    <tr><td>Cuerno de guerra</td><td class="z">Economía</td><td>La unidad más valiosa gana 2 galones extra en lugar de 1</td></tr>
+    <tr><td>Farol</td><td class="a">Luz</td><td>+90 minutos de luz</td></tr>
+    <tr><td>Mapa del contrabandista</td><td class="a">Luz</td><td>Descansar cuesta la mitad de luz</td></tr>
+  </table></div>
+
+  <h3 style="margin-top:40px">Economía: el coste en puntos ya es el precio</h3>
+  <div class="rejilla c2">
+    <div class="tarjeta"><h3>Ganas provisiones</h3><table>
+      <tr><td>Batalla</td><td class="n">12</td></tr><tr><td>Élite</td><td class="n">20</td></tr><tr><td>Jefe</td><td class="n">30</td></tr>
+      <tr><td>Rapidez (por cada 10 UT bajo 60)</td><td class="n">+1, hasta +4</td></tr></table>
+      <p class="tenue">Entre 150 y 200 por senda: da para 2 reclutas, 2 reliquias y 2 enseñanzas. No para todo.</p></div>
+    <div class="tarjeta"><h3>Las gastas en el mercado</h3><table>
+      <tr><td>Reclutar</td><td class="n">su coste en puntos (10–20 a rango 1)</td></tr>
+      <tr><td>Reliquia</td><td class="n">25–40</td></tr><tr><td>Enseñanza de arma / hechizo / apoyo</td><td class="n">15 / 20 / 30</td></tr>
+      <tr><td>Curar del todo a una unidad</td><td class="n">8</td></tr><tr><td>Quitar una cicatriz</td><td class="n">25</td></tr></table></div>
+  </div>
+</div></section>
+
+<section id="rivales"><div class="ancho">
+  <div class="ceja">Rivales</div>
+  <h2>Los perfiles de IA de la Ola 1 se convierten en élites y jefes</h2>
+  <div class="rejilla c4">
+    <div class="tarjeta"><span class="etq r">Élite</span><h3 style="margin-top:10px">La Furia</h3><p>Goliath, asesinos y soldados; nunca cura.</p><p class="tenue">Enseña a aguantar el primer choque.</p></div>
+    <div class="tarjeta"><span class="etq v">Élite</span><h3 style="margin-top:10px">La Guardiana</h3><p>Lanceros en muro de escudos, curandero y druida.</p><p class="tenue">Enseña a romper formaciones.</p></div>
+    <div class="tarjeta"><span class="etq ro">Élite</span><h3 style="margin-top:10px">La Cazadora</h3><p>Arqueros y asesinos que van a por quien cura.</p><p class="tenue">Enseña a proteger a tus sanadores.</p></div>
+    <div class="tarjeta"><span class="etq vi">Élite</span><h3 style="margin-top:10px">La Hechicera</h3><p>Magos con escolta de goliath.</p><p class="tenue">Enseña a cerrar distancias.</p></div>
+  </div>
+  <div class="rejilla c2">
+    <div class="tarjeta"><span class="etq a">Jefe final</span><h3 style="margin-top:10px">La Estratega</h3><p>Un héroe de rango 5 y una formación con los tres apoyos del catálogo. Los jefes de Alba y Mediodía son dos de las cuatro élites, elegidas por la semilla.</p></div>
+    <div class="tarjeta"><h3>La dificultad sube con la senda, no contigo</h3>
+      <svg viewBox="0 0 420 130" role="img" aria-label="Presupuesto rival por parada"><g id="barras"></g>
+        <text x="0" y="126" fill="#9aa7c7" font-size="11">Parada 1 · 20 puntos</text><text x="300" y="126" fill="#9aa7c7" font-size="11">Parada 15 · 104 puntos</text></svg>
+      <p class="tenue">Presupuesto rival <code>20 + 6·(n − 1)</code>. No depende de tu fuerza: jugar bien se nota.</p></div>
+  </div>
+</div></section>
+
+<section id="dinamicas"><div class="ancho">
+  <div class="ceja">Dinámicas</div>
+  <h2>Seis tensiones que salen de las reglas</h2>
+  <div class="rejilla c2">
+    <div><div class="par"><b>Ritmo</b><span>contra</span><b>Seguridad</b></div><p>«Puedo curarme, pero se me va la tarde.»</p>
+      <div class="par"><b>Veteranos</b><span>contra</span><b>Reserva</b></div><p>«Mi mejor unidad está tocada: ¿la arriesgo o saco a la novata?»</p>
+      <div class="par"><b>Formación</b><span>contra</span><b>Dispersión</b></div><p>«Juntos pegan más, pero un mal turno los alcanza a todos.»</p></div>
+    <div><div class="par"><b>Ruta tranquila</b><span>contra</span><b>Élite con reliquia</b></div><p>«Esa reliquia me arregla la senda… si salgo entero.»</p>
+      <div class="par"><b>Reclutar</b><span>contra</span><b>Mejorar</b></div><p>«¿Sexta unidad o tercer apoyo?»</p>
+      <div class="par"><b>Apego</b><span>contra</span><b>Cálculo</b></div><p>«A Berta no la pierdo.»</p></div>
+  </div>
+  <h3 style="margin-top:30px">Las trampas del género, cerradas de antemano</h3>
+  <div class="desliza"><table>
+    <tr><th>Estrategia degenerada</th><th>Freno</th></tr>
+    <tr><td>Curarse sin límite antes de rematar</td><td>Cada UT es luz; la noche encarece las batallas</td></tr>
+    <tr><td>Un solo héroe que lo hace todo</td><td>Un héroe como máximo; la IA remata al débil y caza sanadores</td></tr>
+    <tr><td>Compañía solo de arqueros</td><td>Máximo 2 por clase de unidad al reclutar; élites que cierran distancias</td></tr>
+    <tr><td>Esquivar todos los combates</td><td>Toda ruta tiene al menos 2 batallas por acto; sin batallas no hay galones</td></tr>
+    <tr><td>Repetir una batalla recargando la página</td><td>La batalla en curso se guarda y se retoma en el mismo punto</td></tr>
+  </table></div>
+</div></section>
+
+<section id="final"><div class="ancho">
+  <div class="ceja">Final y vuelta</div>
+  <h2>Cada senda acaba con algo que contar</h2>
+  <div class="rejilla c2">
+    <div class="tarjeta"><h3>Puntuación</h3><table>
+      <tr><td>Batalla · élite · jefe</td><td class="n">100 · 200 · 300</td></tr><tr><td>Minuto de luz sobrante</td><td class="n">2</td></tr>
+      <tr><td>Unidad viva al final</td><td class="n">150</td></tr><tr><td>Cicatriz · muerte</td><td class="n r">−50 · −200</td></tr></table>
+      <p><b class="a">Día perfecto:</b> vencer al jefe del Ocaso con luz, sin muertes y sin cicatrices.</p></div>
+    <div class="tarjeta"><h3>Para compartir</h3>
+<pre>PerfectDay · La Senda · semilla 482913
+Ocaso alcanzado a las 17:20 · 9 batallas · 0 muertes
+5 240 puntos · Día perfecto</pre>
+      <p class="tenue">Y la <b>senda del día</b>: la misma semilla para todos, junto al reto diario.</p></div>
+  </div>
+  <div class="rejilla c3">
+    <div class="tarjeta"><h3>Crónica</h3><p>Mejores puntuaciones, epitafios de las unidades que murieron y lo que has desbloqueado.</p></div>
+    <div class="tarjeta"><h3>Desbloqueos: variedad, no fuerza</h3><p>Dos compañías más y los estandartes de las que vencen. Nunca empiezas más fuerte por haber jugado más.</p></div>
+    <div class="tarjeta"><h3>Cinco ascensiones</h3><p>Dificultad opcional y acumulativa: menos luz, élites más caras, caídas más duras, mercado más caro y un jefe final más fuerte.</p></div>
+  </div>
+</div></section>
+
+<section id="plan"><div class="ancho">
+  <div class="ceja">Plan de implementación</div>
+  <h2>Tres rondas jugables. Ninguna se abre sin que juegues la anterior.</h2>
+  <div class="rejilla c3">
+    <div class="tarjeta ronda" style="border-left-color:var(--ambar)"><span class="etq a">Ronda 1</span><h3 style="margin-top:10px">Esqueleto jugable</h3><p>Un acto lineal: 4 batallas y jefe. Compañía persistente, heridas, caídas, cicatrices, galones, ascensos, botín, luz del día, puntuación y guardado.</p><p class="tenue">Pregunta que responde: ¿apetece seguir?</p></div>
+    <div class="tarjeta ronda" style="border-left-color:var(--azul)"><span class="etq z">Ronda 2</span><h3 style="margin-top:10px">Senda completa</h3><p>Tres actos con mapa ramificado, campamento, mercado, encrucijadas, reliquias, élites, jefes, modificadores y batalla retomable.</p><p class="tenue">Pregunta: ¿dura lo que debe y está equilibrada?</p></div>
+    <div class="tarjeta ronda" style="border-left-color:var(--violeta)"><span class="etq vi">Ronda 3</span><h3 style="margin-top:10px">Construcción y rejugabilidad</h3><p>Enseñanzas, crónica, desbloqueos, ascensiones, senda del día, compartir y calibración final.</p><p class="tenue">Pregunta: ¿apetece otra?</p></div>
+  </div>
+
+  <div class="rejilla c2">
+    <div class="tarjeta"><h3>Tres carriles por ronda, agentes Opus 5.5</h3>
+      <svg viewBox="0 0 440 170" role="img" aria-label="Orden de los carriles">
+        <g font-size="12" font-weight="700" text-anchor="middle">
+          <rect x="6" y="60" width="112" height="50" rx="10" fill="#22315c" stroke="#f4b942"/><text x="62" y="82" fill="#f4b942">Carril N</text><text x="62" y="98" fill="#c6d0ee" font-weight="400">núcleo y datos</text>
+          <rect x="164" y="14" width="112" height="50" rx="10" fill="#22315c" stroke="#5b8def"/><text x="220" y="36" fill="#5b8def">Carril C</text><text x="220" y="52" fill="#c6d0ee" font-weight="400">cliente</text>
+          <rect x="164" y="106" width="112" height="50" rx="10" fill="#22315c" stroke="#3ecf8e"/><text x="220" y="128" fill="#3ecf8e">Carril S</text><text x="220" y="144" fill="#c6d0ee" font-weight="400">simulador</text>
+          <rect x="322" y="60" width="112" height="50" rx="10" fill="#22315c" stroke="#a78bfa"/><text x="378" y="82" fill="#a78bfa">Integración</text><text x="378" y="98" fill="#c6d0ee" font-weight="400">y tu prueba</text>
+        </g>
+        <g stroke="#9aa7c7" stroke-width="2" fill="none"><path d="M118 78 L164 44"/><path d="M118 92 L164 126"/><path d="M276 44 L322 78"/><path d="M276 126 L322 92"/></g>
+      </svg>
+      <p class="tenue">El núcleo va primero y fija el contrato; cliente y simulador van después, en paralelo. Cada carril tiene su encargo escrito y sus ficheros.</p></div>
+    <div class="tarjeta"><h3>El balance se mide antes de jugarlo</h3>
+      <div class="kpi">
+        <span>Sendas ganadas por el jugador automático «cauto»</span><b>25–40 %</b>
+        <span>Ganadas por el «aleatorio»</span><b>&lt; 5 %</b>
+        <span>Ganadas que llegan antes de la noche</span><b>40–60 %</b>
+        <span>Diferencia entre compañías iniciales</span><b>≤ 10 puntos</b>
+        <span>Muertes definitivas por senda ganada</span><b>0,5–1,5</b>
+        <span>Ninguna opción de botín elegida más del</span><b>45 %</b>
+        <span>Duración jugada por una persona</span><b>45–60 min</b>
+      </div>
+      <p class="tenue">Miles de sendas simuladas por ronda. Los números viven en datos; el carril S los ajusta sin tocar reglas.</p></div>
+  </div>
+
+  <div class="rejilla c4">
+    <div class="tarjeta"><div class="num v">0</div><p>cambios en el núcleo de reglas, el protocolo y el servidor.</p></div>
+    <div class="tarjeta"><div class="num z">1</div><p>paquete nuevo y puro, <code>packages/senda</code>, que usan el cliente y el simulador.</p></div>
+    <div class="tarjeta"><div class="num a">60</div><p>casos de test reservados (TC-440..TC-499), con evidencia.</p></div>
+    <div class="tarjeta"><div class="num vi">5</div><p>encargos escritos para los agentes, evaluados y mejorados antes de usarlos.</p></div>
+  </div>
+</div></section>
+
+<section id="decide"><div class="ancho">
+  <div class="ceja">Tú decides</div>
+  <h2>Cinco decisiones que necesito de ti</h2>
+  <div class="desliza"><table>
+    <tr><th>Decisión</th><th>Qué propone</th><th>Si dices que no</th></tr>
+    <tr><td><b>DEC-054</b> · Modo local en un paquete puro</td><td>Sin servidor, como el reto diario; validación en servidor más adelante</td><td>Habría que diseñar persistencia y antitrampas antes de saber si engancha</td></tr>
+    <tr><td><b>DEC-055</b> · Luz del día</td><td>720 minutos; 1 UT = 1 minuto; la noche encarece a los rivales</td><td>Hace falta otro freno para curarse sin límite</td></tr>
+    <tr><td><b>DEC-056</b> · Caídas, cicatrices y muerte</td><td>Caer no mata; caer malherida deja cicatriz; la tercera mata</td><td>Con muerte directa la senda dura dos batallas; sin consecuencias no hay tensión</td></tr>
+    <tr><td><b>DEC-057</b> · Catálogo derivado</td><td>Las enseñanzas son variantes de unidad en un catálogo de la senda</td><td>Las enseñanzas exigirían cambiar el núcleo de reglas</td></tr>
+    <tr><td><b>DEC-058</b> · Subsemillas por parada</td><td>Cada sorteo con su semilla derivada</td><td>La senda del día no sería comparable entre jugadores</td></tr>
+  </table></div>
+  <p class="entrada" style="margin-top:22px">Si te convence, el siguiente paso es la <b>ronda 1</b>: un acto jugable para comprobar con tus manos si la luz del día se nota y si las caídas duelen sin frustrar.</p>
+</div></section>
+
+<footer><div class="ancho">
+  PerfectDay · ESP-008 — La Senda: diseño del modo roguelite · borrador pendiente de revisión · Documento completo en <code>okf/plan/ESP-008-la-senda-diseno.md</code>; plan en <code>okf/plan/ESP-009-la-senda-plan-de-implementacion.md</code>; encargos en <code>okf/plan/senda/</code>.
+</div></footer>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const mulberry = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+
+  // ── Mapa de la senda ────────────────────────────────────────────────────────
+  const COLOR = { batalla: "#ef5b5b", elite: "#f472b6", encrucijada: "#a78bfa", campamento: "#3ecf8e", mercado: "#5b8def", jefe: "#f4b942" };
+  const LETRA = { batalla: "B", elite: "É", encrucijada: "?", campamento: "C", mercado: "M", jefe: "J" };
+  const NOMBRE = { batalla: "batalla", elite: "élite", encrucijada: "encrucijada", campamento: "campamento", mercado: "mercado", jefe: "jefe" };
+  const PESOS = [["batalla", 45], ["elite", 12], ["encrucijada", 18], ["campamento", 12], ["mercado", 13]];
+  const combate = (t) => t === "batalla" || t === "elite" || t === "jefe";
+  let semilla = 482913, acto = 0, camino = [];
+
+  function generar(seed, a) {
+    for (let intento = 0; intento < 200; intento++) {
+      const r = mulberry(seed * 31 + a * 7919 + intento * 104729);
+      const etapas = [];
+      for (let e = 0; e < 4; e++) {
+        const n = 2 + (r() < 0.5 ? 1 : 0);
+        etapas.push(Array.from({ length: n }, () => {
+          if (e === 0) return "batalla";
+          let x = r() * 100;
+          for (const [t, p] of PESOS) { if (x < p) return (t === "elite" && a === 0 && e === 0) ? "batalla" : t; x -= p; }
+          return "batalla";
+        }));
+      }
+      if (!etapas[3].includes("campamento")) etapas[3][Math.floor(r() * etapas[3].length)] = "campamento";
+      const nodos = [], porEtapa = [];
+      etapas.forEach((ts, e) => porEtapa.push(ts.map((t, i) => { const nd = { id: `e${e}p${i}`, e, i, n: ts.length, tipo: t, sig: [] }; nodos.push(nd); return nd; })));
+      const jefe = { id: "jefe", e: 4, i: 0, n: 1, tipo: "jefe", sig: [] }; nodos.push(jefe); porEtapa.push([jefe]);
+      for (let e = 0; e < 4; e++) {
+        const A = porEtapa[e], B = porEtapa[e + 1];
+        A.forEach((nd, i) => {
+          const base = Math.round((i / Math.max(1, A.length - 1)) * (B.length - 1));
+          const set = new Set([base]);
+          if (B.length > 1 && r() < 0.6) set.add(Math.min(B.length - 1, Math.max(0, base + (r() < 0.5 ? -1 : 1))));
+          nd.sig = [...set].sort().map((k) => B[k].id);
+        });
+        B.forEach((nb, k) => { if (!A.some((na) => na.sig.includes(nb.id))) A[Math.min(A.length - 1, k)].sig.push(nb.id); });
+      }
+      const mapa = Object.fromEntries(nodos.map((n) => [n.id, n]));
+      // Reglas 4 y 5: se recorren todos los caminos.
+      let ok = true;
+      const andar = (id, previoSinCombate, batallas) => {
+        const n = mapa[id];
+        if (!combate(n.tipo) && previoSinCombate) { ok = false; return; }
+        const b = batallas + (n.tipo === "batalla" || n.tipo === "elite" ? 1 : 0);
+        if (n.tipo === "jefe") { if (b < 2) ok = false; return; }
+        n.sig.forEach((s) => andar(s, !combate(n.tipo), b));
+      };
+      porEtapa[0].forEach((n) => andar(n.id, false, 0));
+      if (ok) return { mapa, porEtapa };
+    }
+    return generar(seed + 1, a);
+  }
+
+  function pintarMapa() {
+    const { mapa, porEtapa } = generar(semilla, acto);
+    const X = (e) => 70 + e * 155, Y = (n) => 150 + (n.i - (n.n - 1) / 2) * 92;
+    const actual = camino[camino.length - 1];
+    const elegibles = actual ? mapa[actual].sig : porEtapa[0].map((n) => n.id);
+    let s = "";
+    Object.values(mapa).forEach((n) => n.sig.forEach((id) => {
+      const m = mapa[id], hecho = camino.includes(n.id) && camino.includes(id);
+      s += `<line x1="${X(n.e)}" y1="${Y(n)}" x2="${X(m.e)}" y2="${Y(m)}" stroke="${hecho ? "#f4b942" : "#2a3a66"}" stroke-width="${hecho ? 4 : 2}"/>`;
+    }));
+    ["Etapa 1", "Etapa 2", "Etapa 3", "Etapa 4", "Jefe"].forEach((t, e) => { s += `<text x="${X(e)}" y="20" fill="#9aa7c7" font-size="12" text-anchor="middle">${t}</text>`; });
+    Object.values(mapa).forEach((n) => {
+      const visitada = camino.includes(n.id), puede = elegibles.includes(n.id) && actual !== "jefe";
+      const r = n.tipo === "jefe" ? 22 : 17;
+      s += `<g class="nodo ${puede || visitada ? "" : "no"}" data-id="${n.id}" data-puede="${puede ? 1 : 0}" tabindex="${puede ? 0 : -1}" role="button" aria-label="${NOMBRE[n.tipo]}">` +
+        `<circle cx="${X(n.e)}" cy="${Y(n)}" r="${r}" fill="${COLOR[n.tipo]}" stroke="${visitada ? "#fff" : puede ? "#f4b942" : "#0b1020"}"/>` +
+        `<text x="${X(n.e)}" y="${Y(n) + 4}">${LETRA[n.tipo]}</text></g>`;
+    });
+    $("mapasvg").innerHTML = s;
+    $("semilla").textContent = semilla;
+    document.querySelectorAll(".acto").forEach((b) => b.classList.toggle("primario", Number(b.dataset.acto) === acto));
+    $("ruta").innerHTML = camino.length
+      ? `Tu ruta: <b>${camino.map((id) => NOMBRE[mapa[id].tipo]).join(" → ")}</b>` + (actual === "jefe" ? " · acto superado" : "")
+      : "<span class='tenue'>Elige una parada de la primera etapa.</span>";
+    $("mapasvg").querySelectorAll(".nodo").forEach((g) => {
+      const ir = () => { if (g.dataset.puede === "1") { camino.push(g.dataset.id); pintarMapa(); } };
+      g.addEventListener("click", ir);
+      g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ir(); } });
+    });
+  }
+  $("otra").addEventListener("click", () => { semilla = 100000 + Math.floor(Math.random() * 899999); camino = []; pintarMapa(); });
+  document.querySelectorAll(".acto").forEach((b) => b.addEventListener("click", () => { acto = Number(b.dataset.acto); camino = []; pintarMapa(); }));
+  pintarMapa();
+
+  // ── Fichas de la compañía ───────────────────────────────────────────────────
+  const fichaHtml = (u) => {
+    const pct = Math.round((u.pv / u.max) * 100), col = pct >= 50 ? "var(--verde)" : pct > 25 ? "var(--ambar)" : "var(--rojo)";
+    const gal = Array.from({ length: u.umbral }, (_, k) => `<i class="${k < u.galones ? "on" : ""}"></i>`).join("");
+    const cic = Array.from({ length: 2 }, (_, k) => `<i class="${k < u.cic.length ? "cic" : ""}"></i>`).join("");
+    return `<div class="ficha"><div class="nombre">${u.nombre} <span class="tenue" style="font-weight:400">· ${u.clase} · rango ${u.rango}</span></div>
+      <div class="barra"><i style="width:${pct}%;background:${col}"></i></div>
+      <div class="tenue" style="font-size:.86rem">${u.pv} / ${u.max} PV${pct < 50 ? " · <b class='r'>malherida</b>" : ""}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:.82rem" class="tenue"><span>Galones</span><span>Cicatrices</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px"><div class="pips">${gal}</div><div class="pips">${cic}</div></div>
+      <p style="font-size:.86rem;margin-top:10px">${u.nota}</p>${u.cic.length ? `<p class="r" style="font-size:.86rem">${u.cic.join(" · ")}</p>` : ""}</div>`;
+  };
+  $("fichas").innerHTML = [
+    { nombre: "Berta", clase: "Arquera", rango: 2, pv: 180, max: 200, galones: 4, umbral: 5, cic: [], nota: "3 batallas · 4 bajas · 2 veces la más valiosa" },
+    { nombre: "Íñigo", clase: "Lancero", rango: 1, pv: 70, max: 200, galones: 1, umbral: 2, cic: ["Cojera: −1 de movimiento"], nota: "Aprendió «Muro de escudos». Si cae hoy, se lleva otra cicatriz." },
+    { nombre: "Maese Tello", clase: "Curandero", rango: 1, pv: 200, max: 200, galones: 0, umbral: 2, cic: [], nota: "Recién reclutado en el mercado por 10 provisiones." },
+  ].map(fichaHtml).join("");
+
+  // ── Caídas ──────────────────────────────────────────────────────────────────
+  const CIC = ["Cojera: −1 de movimiento", "Brazo roto: −1 de ataque", "Costilla hundida: −1 de vitalidad"];
+  let caida = { cic: [], muerta: false, msg: "Íñigo entra en batalla." };
+  const pintarCaida = () => {
+    $("caeFicha").innerHTML = caida.muerta
+      ? `<div class="ficha"><div class="nombre r">Íñigo ha muerto</div><p>«Aquí cayó Íñigo, lancero de La Guardia, en la tercera batalla del Mediodía.»</p><p class="tenue">Pasa a la crónica. La compañía sigue con uno menos.</p></div>`
+      : fichaHtml({ nombre: "Íñigo", clase: "Lancero", rango: 2, pv: caida.cic.length || caida.msg.includes("cae") ? 50 : 200, max: 200, galones: 3, umbral: 5, cic: caida.cic, nota: caida.msg });
+    $("caeSana").disabled = $("caeMal").disabled = caida.muerta;
+  };
+  $("caeSana").addEventListener("click", () => { caida.msg = "Íñigo cae estando en forma: vuelve con el 25 % de sus PV, sin cicatriz."; pintarCaida(); });
+  $("caeMal").addEventListener("click", () => {
+    if (caida.cic.length >= 2) caida.muerta = true;
+    else { caida.cic = [...caida.cic, CIC[caida.cic.length]]; caida.msg = "Íñigo cae estando malherido: vuelve con el 25 % de sus PV y una cicatriz."; }
+    pintarCaida();
+  });
+  $("caeReset").addEventListener("click", () => { caida = { cic: [], muerta: false, msg: "Íñigo entra en batalla." }; pintarCaida(); });
+  pintarCaida();
+
+  // ── Ascenso ─────────────────────────────────────────────────────────────────
+  const PESO = { ATQ: 0.2, MOV: 0.2, DEF: 0.1, FUE: 0.1, RES: 0.1, INI: 0.1, VIT: 0.1, AM: 0.1 };
+  const NOM = { ATQ: "Ataque", MOV: "Movimiento", DEF: "Defensa", FUE: "Fuerza", RES: "Resistencia", INI: "Iniciativa", VIT: "Vitalidad", AM: "AM" };
+  let asc = { attrs: { ATQ: 3, DEF: 1, FUE: 1, RES: 1, INI: 1, VIT: 1, AM: 1, MOV: 4 }, puntos: 2, r: mulberry(7) };
+  const sortear = (excl) => { const ks = Object.keys(PESO).filter((k) => k !== excl); const tot = ks.reduce((s, k) => s + PESO[k], 0); let x = asc.r() * tot; for (const k of ks) { if (x < PESO[k]) return k; x -= PESO[k]; } return ks[0]; };
+  const pintarAsc = () => {
+    const linea = Object.entries(asc.attrs).map(([k, v]) => `${k} <b>${v}</b>`).join(" · ");
+    if (asc.puntos === 0) { $("ascenso").innerHTML = `<p>${linea}</p><p class="v"><b>Berta es rango 2.</b></p><div class="botones"><button id="ascR">Repetir</button></div>`; $("ascR").onclick = () => { asc = { attrs: { ATQ: 3, DEF: 1, FUE: 1, RES: 1, INI: 1, VIT: 1, AM: 1, MOV: 4 }, puntos: 2, r: mulberry(Math.floor(Math.random() * 1e6)) }; pintarAsc(); }; return; }
+    const a = sortear(null), b = sortear(a);
+    $("ascenso").innerHTML = `<p>${linea}</p><p class="tenue">Punto ${3 - asc.puntos} de 2. Elige:</p><div class="botones"><button class="primario" data-k="${a}">+1 ${NOM[a]}</button><button class="primario" data-k="${b}">+1 ${NOM[b]}</button></div>`;
+    $("ascenso").querySelectorAll("button").forEach((bt) => bt.onclick = () => { asc.attrs[bt.dataset.k]++; asc.puntos--; pintarAsc(); });
+  };
+  pintarAsc();
+
+  // ── Luz del día ─────────────────────────────────────────────────────────────
+  let gastado = 0; const diario = [];
+  const hhmm = (m) => { const t = 360 + m; return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
+  const punto = (f) => { const ang = Math.PI * (1 - f); return [260 + 220 * Math.cos(ang), 200 - 180 * Math.sin(ang)]; };
+  const pintarLuz = () => {
+    const f = Math.min(1, gastado / 720), [x, y] = punto(f);
+    $("solLuz").setAttribute("cx", x); $("solLuz").setAttribute("cy", y);
+    $("solLuz").setAttribute("fill", gastado >= 720 ? "#64748b" : f > 0.8 ? "#fb923c" : "#f4b942");
+    $("arcoHecho").setAttribute("d", f > 0 ? `M40 200 A220 180 0 0 1 ${x} ${y}` : "");
+    $("hora").textContent = hhmm(gastado);
+    const resta = 720 - gastado;
+    if (resta > 0) $("estadoLuz").innerHTML = `Quedan <b>${Math.floor(resta / 60)} h ${resta % 60} min</b> de luz.`;
+    else { const horas = Math.max(1, Math.ceil(-resta / 60)), rec = Math.min(50, horas * 10); $("estadoLuz").innerHTML = `<b class="r">Ha caído la noche.</b> Los rivales cuestan un <b class="r">+${rec} %</b>.`; }
+    $("diario").innerHTML = diario.slice().reverse().map((d) => `<div>${d}</div>`).join("");
+  };
+  document.querySelectorAll("[data-min]").forEach((b) => b.addEventListener("click", () => { const m = Number(b.dataset.min); gastado += m; diario.push(`${hhmm(gastado)} · ${b.dataset.t} (−${m} min)`); pintarLuz(); }));
+  $("luzReset").addEventListener("click", () => { gastado = 0; diario.length = 0; pintarLuz(); });
+  pintarLuz();
+
+  // ── Presupuesto rival ───────────────────────────────────────────────────────
+  $("barras").innerHTML = Array.from({ length: 15 }, (_, k) => {
+    const v = 20 + 6 * k, h = v * 0.95, jefe = (k + 1) % 5 === 0;
+    return `<rect x="${k * 28}" y="${108 - h}" width="22" height="${h}" rx="4" fill="${jefe ? "#f4b942" : k < 5 ? "#f9a26c" : k < 10 ? "#5b8def" : "#c2410c"}"/>`;
+  }).join("");
+})();
+</script>
+</body>
+</html>
