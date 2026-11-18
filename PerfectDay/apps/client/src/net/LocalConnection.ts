@@ -4,7 +4,7 @@
  * (decide + apply + advance) y hace jugar a la IA de packages/ai en los bandos que no son humanos.
  */
 import type { Catalog, GameMap, Side } from "@perfectday/content";
-import { chooseIntent } from "@perfectday/ai";
+import { chooseIntent, type Evaluator } from "@perfectday/ai";
 import { advance, applyAll, initMatch, step } from "@perfectday/rules-core";
 import type { ArmyInput, DomainEvent, Intent, MatchState } from "@perfectday/rules-core";
 import type {
@@ -32,6 +32,8 @@ export interface LocalConnectionOptions {
   readonly controllers: Readonly<Record<Side, Controller>>;
   /** Pausa antes de cada intención de la IA (ms). */
   readonly aiDelayMs?: number;
+  /** Evaluadores de la IA rival (DEC-045: perfiles); sin indicar, los de siempre. */
+  readonly aiEvaluators?: readonly Evaluator[];
   /**
    * Solo pruebas (TC-167): rechaza la próxima intención de ese tipo como lo haría el servidor,
    * sin tocar el estado.
@@ -51,6 +53,7 @@ export class LocalConnection implements GameConnection {
   private readonly listeners = new Set<ConnectionListener>();
   private readonly controllers: Readonly<Record<Side, Controller>>;
   private readonly aiDelayMs: number;
+  private readonly aiEvaluators: readonly Evaluator[] | undefined;
   private readonly scheduler: Scheduler;
   private rejectNext: Intent["type"] | null;
   private cancelAi: (() => void) | null = null;
@@ -61,6 +64,7 @@ export class LocalConnection implements GameConnection {
     this.controllers = opts.controllers;
     this.controlledSides = (["A", "B"] as const).filter((s) => opts.controllers[s] === "humano");
     this.aiDelayMs = opts.aiDelayMs ?? 600;
+    this.aiEvaluators = opts.aiEvaluators;
     this.scheduler = opts.scheduler ?? timeoutScheduler;
     this.rejectNext = opts.rejectNext ?? null;
     const init = initMatch(opts.catalog, opts.map, opts.armies, opts.seed);
@@ -72,6 +76,11 @@ export class LocalConnection implements GameConnection {
 
   getState(): MatchState {
     return this.state;
+  }
+
+  /** DEC-044: el informe de batalla lee el registro completo. */
+  eventLog(): readonly DomainEvent[] {
+    return this.log;
   }
 
   subscribe(listener: ConnectionListener): () => void {
@@ -140,7 +149,7 @@ export class LocalConnection implements GameConnection {
     if (this.closed || this.state.status !== "playing" || !this.state.active) return;
     let intent: Intent;
     try {
-      intent = chooseIntent(this.state, this.catalog);
+      intent = chooseIntent(this.state, this.catalog, this.aiEvaluators);
     } catch {
       intent = { type: "EndActivation", unitId: this.state.active.unitId };
     }

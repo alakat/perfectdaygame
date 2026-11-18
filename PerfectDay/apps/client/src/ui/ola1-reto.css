@@ -1,0 +1,102 @@
+/* Ola 1, carril B: reto diario (DEC-043) e informe de batalla (DEC-044). */
+.reto-portada {
+  border: 1px solid var(--activa);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin: 16px 0;
+}
+
+.reto-portada h2 {
+  margin: 0 0 6px;
+}
+
+.reto-portada h2 small {
+  font-weight: normal;
+  opacity: 0.7;
+}
+
+.reto-portada p {
+  margin: 4px 0;
+}
+
+.reto-cabecera p {
+  margin: 4px 0 8px;
+}
+
+.reto-resultado {
+  border-top: 1px solid rgb(255 255 255 / 20%);
+  margin-top: 10px;
+  padding-top: 6px;
+}
+
+.reto-resultado h3,
+.informe-batalla h3 {
+  margin: 6px 0;
+}
+
+.reto-compartir {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.reto-compartir input {
+  flex: 1;
+  min-width: 0;
+  max-width: 520px;
+}
+
+/* La pantalla de fin crece con el informe: que quepa y se pueda desplazar. */
+.fin {
+  max-width: min(720px, 94vw);
+  max-height: 92vh;
+  overflow: auto;
+}
+
+.informe-batalla {
+  margin: 10px 0 14px;
+}
+
+.informe-batalla table {
+  border-collapse: collapse;
+  margin: 0 auto;
+  font-size: 13px;
+}
+
+.informe-batalla th,
+.informe-batalla td {
+  padding: 2px 8px;
+  text-align: right;
+}
+
+.informe-batalla th[scope="row"],
+.informe-batalla thead th:first-child,
+.informe-batalla .informe-bando th {
+  text-align: left;
+}
+
+.informe-batalla .informe-bando th {
+  border-top: 1px solid rgb(255 255 255 / 20%);
+  padding-top: 6px;
+}
+
+.informe-batalla tr.caida th[scope="row"] {
+  opacity: 0.65;
+}
+
+.informe-batalla tr.mvp {
+  font-weight: bold;
+}
+
+.insignia-mvp {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--activa);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.insignia-caida {
+  font-size: 11px;
+  font-weight: normal;
+}
