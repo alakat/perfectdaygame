@@ -17,6 +17,7 @@ import { AccountPanel } from "./online/AccountPanel";
 import { OnlineLobby, type OnlineChoice } from "./OnlineLobby";
 import { RetoPortada, RivalBanner } from "./RetoDiario"; // DEC-043, DEC-045
 import { learnScreenFromSearch, type LearnScreen } from "../game/learn"; // DEC-051
+import { GuiaTutorial, TutorialMenu } from "./Tutorial"; // DEC-052
 import { ServerHealth } from "./ServerHealth";
 
 // Phaser solo se descarga al empezar una partida o el despliegue: la portada carga ligera.
@@ -106,6 +107,23 @@ export function App() {
     body = <OnlineHost join={legacy} onExit={() => setLegacy(null)} />;
   } else if (options) {
     body = <LocalHost options={options} onExit={() => setOptions(null)} />;
+  } else if (learn?.kind === "tutorial") {
+    // DEC-052: menú de lecciones; cada lección es una partida local guiada.
+    body = (
+      <TutorialMenu
+        desconocida={learn.desconocida}
+        onStart={(leccion) =>
+          setOptions(
+            withChallengeSeed({
+              ...parseOptions(window.location.search),
+              modo: "tutorial",
+              leccion,
+            }),
+          )
+        }
+        onExit={() => setLearn(null)}
+      />
+    );
   } else if (learn?.kind === "enciclopedia") {
     // DEC-051: sin sesión; con servidor usa el catálogo vigente y, sin él, el embebido.
     body = (
@@ -193,6 +211,13 @@ export function App() {
           >
             Enciclopedia
           </button>
+          <button
+            type="button"
+            data-testid="tutorial"
+            onClick={() => setLearn({ kind: "tutorial", desconocida: false })}
+          >
+            Tutorial jugable
+          </button>
         </div>
       </main>
     );
@@ -221,7 +246,16 @@ function Board({
   return (
     <Suspense fallback={<p>Cargando tablero…</p>}>
       <RivalBanner modo={options.modo} dia={options.dia ?? null} rival={options.rival ?? null} />
-      <MatchScreen connection={conn} options={options} onExit={onExit} />
+      <MatchScreen
+        connection={conn}
+        options={options}
+        onExit={onExit}
+        guide={
+          options.modo === "tutorial" ? (
+            <GuiaTutorial connection={conn} leccion={options.leccion} onExit={onExit} />
+          ) : undefined
+        }
+      />
     </Suspense>
   );
 }

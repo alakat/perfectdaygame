@@ -14,8 +14,20 @@ import {
   usersOfAction,
 } from "../src/game/encyclopedia";
 import { learnScreenFromSearch } from "../src/game/learn";
-import { loadContent } from "../src/game/setup";
-import { evidence } from "./support";
+import type { StorageLike } from "../src/game/dailyChallenge";
+import { bundledMaps } from "../src/game/maps";
+import { connectionOptions, loadContent, parseOptions, withChallengeSeed } from "../src/game/setup";
+import {
+  lessonByNumber,
+  LESSONS,
+  loadCompleted,
+  parseLesson,
+  saveCompleted,
+  TUTORIAL_STORAGE_KEY,
+  tutorialProgress,
+} from "../src/game/tutorial";
+import { LocalConnection } from "../src/net/LocalConnection";
+import { evidence, manualScheduler } from "./support";
 
 const { catalog } = loadContent();
 
@@ -113,7 +125,166 @@ describe("DEC-051 enciclopedia autogenerada: índice y búsqueda", () => {
 
   it("TC-400 la URL ?modo=enciclopedia abre la enciclopedia y no una partida", () => {
     expect(learnScreenFromSearch("?modo=enciclopedia")).toEqual({ kind: "enciclopedia" });
+    expect(learnScreenFromSearch("?modo=enciclopedia&leccion=1")).toEqual({ kind: "enciclopedia" });
     expect(learnScreenFromSearch("?modo=practica")).toBeNull();
     expect(learnScreenFromSearch("")).toBeNull();
+  });
+});
+
+describe("DEC-052 tutorial jugable: motor de pasos y progreso", () => {
+  /** Partida real de una lección, con la IA rival parada (planificador manual). */
+  function partida(n: number) {
+    const lesson = lessonByNumber(n);
+    if (!lesson) throw new Error(`lección ${n}`);
+    const options = withChallengeSeed({
+      ...parseOptions("?anim=0&ia=0"),
+      modo: "tutorial",
+      leccion: n,
+    });
+    const ia = manualScheduler();
+    const conn = new LocalConnection({ ...connectionOptions(options), scheduler: ia });
+    const paso = () => tutorialProgress(lesson, conn.eventLog()).paso;
+    /** Deja jugar a la IA hasta que vuelva a tocarle al jugador (o acabe la partida). */
+    const rival = () => {
+      for (let i = 0; i < 200 && ia.pending() > 0; i++) ia.run();
+    };
+    return { lesson, options, conn, paso, rival };
+  }
+
+  it("TC-405 lección 1 sobre el motor real: cada paso avanza solo con su condición", async () => {
+    const { lesson, options, conn, paso, rival } = partida(1);
+    expect(options.seed).toBe(lesson.semilla);
+    expect(bundledMaps().has(lesson.mapId)).toBe(true);
+    const s0 = conn.getState();
+    // Ejércitos mínimos con atributos fijos (no dependen de las tiradas de rango) y empieza el jugador.
+    expect(Object.values(s0.units).map((u) => [u.side, u.unitId, u.pos])).toEqual([
+      ["A", "unit.soldier", [3, 2]],
+      ["B", "unit.goliath", [7, 2]],
+    ]);
+    expect(s0.units.A1?.attrs).toEqual(lesson.ejercitos.A[0]?.attrs);
+    expect(s0.active?.unitId).toBe("A1");
+    expect(tutorialProgress(lesson, conn.eventLog())).toEqual({ paso: 0, completa: false });
+
+    // Movimiento rechazado (casilla inalcanzable): el paso no avanza.
+    expect((await conn.send({ type: "Move", unitId: "A1", to: [9, 9] })).ok).toBe(false);
+    expect(paso()).toBe(0);
+    // Paso 1: mover junto al Goliath.
+    expect((await conn.send({ type: "Move", unitId: "A1", to: [6, 2] })).ok).toBe(true);
+    expect(paso()).toBe(1);
+    // Paso 2 y 3: atacar (que además cierra la activación).
+    expect(
+      (await conn.send({ type: "Attack", unitId: "A1", actionId: "weapon.blade", target: [7, 2] }))
+        .ok,
+    ).toBe(true);
+    expect(tutorialProgress(lesson, conn.eventLog())).toEqual({ paso: 3, completa: true });
+    rival();
+    expect(tutorialProgress(lesson, conn.eventLog()).completa).toBe(true);
+    evidence(
+      "TC-405",
+      "leccion-1-eventos.json",
+      conn.eventLog().map((e) => e.type),
+    );
+    conn.close();
+  });
+
+  it("TC-405 hacer otra cosa no avanza: terminar sin mover deja la lección 1 en el paso 1", async () => {
+    const { lesson, conn, paso, rival } = partida(1);
+    expect((await conn.send({ type: "EndActivation", unitId: "A1" })).ok).toBe(true);
+    rival();
+    expect(paso()).toBe(0);
+    // El ataque del rival tampoco cuenta como «ataca» del jugador (condición por bando).
+    const log = conn.eventLog();
+    expect(log.some((e) => e.type === "ActivationEnded")).toBe(true);
+    expect(tutorialProgress(lesson, log).completa).toBe(false);
+    conn.close();
+  });
+
+  it("TC-405 lección 2: esperar cuesta menos UT que mover y la guía lo distingue", async () => {
+    const { lesson, conn, paso, rival } = partida(2);
+    const ended = () =>
+      conn.eventLog().filter((e) => e.type === "ActivationEnded" && e.unitId === "A1");
+    expect(conn.getState().active?.unitId).toBe("A1");
+    // Terminar tras mover (caro) NO cumple el paso 1 («espera»); esperar sí.
+    expect((await conn.send({ type: "Wait", unitId: "A1" })).ok).toBe(true);
+    expect(paso()).toBe(1);
+    rival();
+    for (let i = 0; i < 20 && conn.getState().active?.unitId !== "A1"; i++) rival();
+    expect(conn.getState().active?.unitId).toBe("A1");
+    const s = conn.getState();
+    const a1 = s.units.A1;
+    if (!a1) throw new Error("A1");
+    // Terminar sin mover no es el paso 2.
+    expect(
+      (await conn.send({ type: "Move", unitId: "A1", to: [a1.pos[0] + 1, a1.pos[1]] })).ok,
+    ).toBe(true);
+    expect(paso()).toBe(2);
+    expect((await conn.send({ type: "EndActivation", unitId: "A1" })).ok).toBe(true);
+    expect(paso()).toBe(3);
+    const [espera, mover] = ended();
+    if (espera?.type !== "ActivationEnded" || mover?.type !== "ActivationEnded")
+      throw new Error("faltan activaciones");
+    expect(espera.turnTime).toBeLessThan(mover.turnTime);
+    for (let i = 0; i < 20 && conn.getState().active?.unitId !== "A1"; i++) rival();
+    expect(tutorialProgress(lesson, conn.eventLog())).toEqual({ paso: 4, completa: true });
+    evidence("TC-405", "leccion-2-tiempos.json", {
+      espera: espera.turnTime,
+      mover: mover.turnTime,
+    });
+    conn.close();
+  });
+
+  it("TC-405 lecciones como datos, URL y progreso guardado con y sin almacenamiento", () => {
+    expect(LESSONS.map((l) => l.n)).toEqual([1, 2]);
+    for (const l of LESSONS) {
+      expect(l.pasos.length).toBeGreaterThanOrEqual(3);
+      for (const side of ["A", "B"] as const)
+        for (const u of l.ejercitos[side]) expect(catalog.units[u.unitId]).toBeDefined();
+    }
+    // URL: lección válida = partida; sin lección = menú; desconocida = menú con aviso.
+    expect(parseLesson("2")).toBe(lessonByNumber(2));
+    expect(parseLesson(null)).toBeNull();
+    for (const mal of ["99", "0", "abc", "1.5", "-1"]) expect(parseLesson(mal)).toBe("desconocida");
+    expect(parseOptions("?modo=tutorial&leccion=2")).toMatchObject({
+      modo: "tutorial",
+      leccion: 2,
+    });
+    expect(parseOptions("?modo=tutorial&leccion=99").modo).toBe("practica");
+    expect(learnScreenFromSearch("?modo=tutorial&leccion=2")).toBeNull();
+    expect(learnScreenFromSearch("?modo=tutorial")).toEqual({
+      kind: "tutorial",
+      desconocida: false,
+    });
+    expect(learnScreenFromSearch("?modo=tutorial&leccion=99")).toEqual({
+      kind: "tutorial",
+      desconocida: true,
+    });
+
+    const data = new Map<string, string>();
+    const storage: StorageLike = {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: (k, v) => void data.set(k, v),
+    };
+    expect(loadCompleted(storage)).toEqual([]);
+    expect(saveCompleted(storage, 2)).toBe(true);
+    expect(saveCompleted(storage, 1)).toBe(true);
+    expect(saveCompleted(storage, 2)).toBe(true); // idempotente
+    expect(loadCompleted(storage)).toEqual([1, 2]);
+    // Sin almacenamiento, con almacenamiento que lanza y con el dato corrupto: no rompe.
+    expect(saveCompleted(null, 1)).toBe(false);
+    expect(loadCompleted(null)).toEqual([]);
+    const roto: StorageLike = {
+      getItem: () => {
+        throw new Error("denegado");
+      },
+      setItem: () => {
+        throw new Error("denegado");
+      },
+    };
+    expect(saveCompleted(roto, 1)).toBe(false);
+    expect(loadCompleted(roto)).toEqual([]);
+    data.set(TUTORIAL_STORAGE_KEY, "{no es json");
+    expect(loadCompleted(storage)).toEqual([]);
+    data.set(TUTORIAL_STORAGE_KEY, JSON.stringify({ version: 1, completadas: [2, 77, "x", 2] }));
+    expect(loadCompleted(storage)).toEqual([2]);
   });
 });
