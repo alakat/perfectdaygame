@@ -174,7 +174,7 @@ Primera hora: pronóstico, línea de tiempo predictiva y enciclopedia hechos; tu
 
 Verificación al completar la Ola 2 (máquina libre): formato, lint y tipos limpios; 332 de 332 tests unitarios y de integración; build correcto; **batería E2E completa 87 de 87, sin inestables**. En una pasada completa anterior TC-436 (en línea sin borrador) falló en el intento y en el reintento; solo, junto a los demás E2E en línea y en la pasada final pasa, así que queda en observación.
 
-**Hallazgo de reglas (para revisar fuera de esta rama):** el intento de «¡A por ellos!» gasta una tirada aunque falle, así que un jugador puede usarlo para cambiar las tiradas de sus golpes siguientes. El solucionador de puzles lo explotaba; los puzles lo prohíben en sus datos. Conviene revisarlo en rules-core.
+**Regla de «¡A por ellos!»:** cada intento gasta una tirada aunque falle. Es intencionado (no es un fallo) y el botón lo explica al jugador. Los puzles la prohíben en sus datos cuando estropea la idea que enseñan.
 
 ## 9. Cómo incorporarlo (o no)
 

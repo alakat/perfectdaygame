@@ -96,10 +96,9 @@ Razón:         Solo un motor determinista con semilla (DEC-008, DEC-009) permit
                eso cada puzle exige además solución sin la carga. Para los puzles en los que
                la carga estropea la idea, se prohíbe en los datos (punto 12): mismas reglas
                para el solucionador y para el jugador, y el núcleo no cambia.
-               HALLAZGO PARA REVISAR EN rules-core (no cambiado): como la tirada de la carga
-               se consume aunque falle, un jugador puede usar «¡A por ellos!» en cualquier
-               partida para cambiar las tiradas de sus golpes siguientes. Es un riesgo de
-               reglas, no solo de puzles.
+               Que la tirada de la carga se gaste aunque falle es la regla intencionada
+               (confirmado por Miki 2026-11-18, no es un fallo); el botón «¡A por ellos!»
+               lo explica al jugador. En los puzles se sigue prohibiendo cuando estropea la idea.
                Descartado en el carril H: un puzle de aura de apoyo (+2 ATQ del Soldado).
                En todas las posiciones probadas (Arquero o Lancero con Soldado o Mago,
                contra Soldado, Curandero, Arquero, Mago o Druida) o bastaba un disparo sin
