@@ -153,6 +153,16 @@ PD_AUTH_FAKE=1 pnpm dev       # servidor en :2567 y cliente en http://localhost:
 7. **Historial y volver al lobby:** abre el editor desde el lobby: tanto «Mis unidades» como «Editar unidad» tienen «Volver al lobby» (en «Editar unidad» pide confirmación, porque el borrador sin publicar se pierde). En el lobby, «Historial de publicaciones» muestra quién publicó cada unidad y sus armas, hechizos y apoyos nuevos, con una descripción breve (armas y hechizos tienen ahora campo «Descripción»). «Actualizar» lo recarga.
 8. **Versiones:** en «Mis unidades», «Editar» la unidad publicada, cambia algo y «Publicar versión nueva» (versión 2); «Versiones» muestra el historial. Fede no puede publicar versiones de la unidad de Elena (lo comprueba TC-342 contra la API: 403).
 
+## Probarlo tú (Ola 1 del roadmap, rama experimental)
+
+Solo en la rama `perfectday/fable-creatividad` ([[ESP-007]]). Casos TC-350..TC-379 (`tests/e2e/ola1-*.spec.ts`, `apps/client/test/ola1-*.test.ts`, `apps/server/test/ranking.test.ts`, `packages/ai/test/profiles.test.ts`). Para lanzar los E2E sin parar un `pnpm dev` que ya ocupe 5173/2567: `PD_E2E_CLIENT_PORT=5180 PD_E2E_SERVER_PORT=2570 pnpm e2e`.
+
+1. **Tablero con vida** (práctica, sin servidor): `http://localhost:5173/?modo=practica`. Pulsa «P» o el botón «Zona de peligro»; ataca y mira los números flotantes, el destello y la sacudida en crítico; el botón de sonido silencia los efectos sintetizados.
+2. **Reto diario**: en la portada, «Reto diario». Juega (o marca «IA juega por mí»), mira la puntuación, la racha y «Copiar» el resultado; vuelve a la portada y verás el estado de hoy. Otro día: `?modo=reto&dia=2026-11-19`.
+3. **Informe de batalla**: al terminar cualquier partida, la tabla por unidad y la unidad más valiosa de cada bando.
+4. **Rivales con personalidad**: `?modo=practica&rival=cazadora` (también `agresiva`, `prudente`, `hechicera`).
+5. **Clasificación y unidades más usadas** (con `PD_AUTH_FAKE=1 pnpm dev`, dos ventanas): juega una partida en línea entre dos cuentas con una unidad publicada; al volver al lobby verás la variación de puntos, la «Clasificación» y «Unidades más usadas».
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.

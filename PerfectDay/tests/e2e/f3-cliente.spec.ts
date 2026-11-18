@@ -126,9 +126,10 @@ test.describe("F3 cliente con servidor falso", () => {
     page,
     evidencia,
   }) => {
-    // El rival simulado entra a los 3 s: deja ver la fase LOBBY aunque la sala (pantalla con carga diferida, más
-    // pesada desde F4 por el catálogo en línea) tarde ~1 s en pintarse en el servidor de desarrollo de Vite.
-    await entrar(page, `${FALSO.replace("retardo=300", "retardo=3000")}`);
+    // El rival simulado entra a los 8 s: deja ver la fase LOBBY aunque la sala (pantalla con carga diferida, más
+    // pesada desde F4 por el catálogo en línea) tarde varios segundos en pintarse en un navegador recién abierto
+    // contra el servidor de desarrollo de Vite (con 3 s, el rival llegaba antes que la pantalla).
+    await entrar(page, `${FALSO.replace("retardo=300", "retardo=8000")}`);
     await expect(page.getByTestId("sala")).toHaveCount(0);
     const salas = page.getByTestId("salas");
     await expect(salas).toContainText("Carla");
@@ -137,7 +138,7 @@ test.describe("F3 cliente con servidor falso", () => {
     const codigo = (await page.getByTestId("codigo-partida").textContent()) ?? "";
     expect(codigo).toMatch(/^FALSA-\d{3}$/);
     await evidencia(page, "sala-privada-codigo");
-    await hastaFase(page, "INVITADO");
+    await hastaFase(page, "INVITADO", 20_000);
     await expect(page.getByTestId("rival")).toContainText("Bruno");
     await evidencia(page, "rival-entra");
     await page.getByTestId("cancelar-sala").click();

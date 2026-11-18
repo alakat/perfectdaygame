@@ -9,6 +9,7 @@ const SERVER_PORT = process.env.PD_E2E_SERVER_PORT ?? "2567";
 export default defineConfig({
   testDir: ".",
   outputDir: ".playwright",
+  globalSetup: "./global-setup.ts",
   // Un reintento: algunos E2E con temporizadores son sensibles a la carga de la máquina; Playwright los marca como «flaky».
   retries: 1,
   // Pocos workers: los E2E con Phaser y dos navegadores por test saturan la máquina y se vuelven inestables.
