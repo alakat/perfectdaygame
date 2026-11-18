@@ -35,6 +35,8 @@ import { ForecastPanel } from "./ForecastPanel";
 import { Notifications } from "./Notifications";
 import { UnitSheetPanel } from "./UnitSheetPanel";
 import { battleReport } from "../game/battleReport"; // DEC-044
+import { draftAllowed, readDraftPref, writeDraftPref } from "../game/draft"; // DEC-053
+import { DraftConnection } from "../net/DraftConnection"; // DEC-053
 import { RetoResultado } from "./RetoDiario"; // DEC-043
 
 /** Acción de la selección actual para la barra de coste (la selección «unidad» no tiene coste único). */
@@ -63,8 +65,21 @@ interface Props {
   readonly guide?: ReactNode;
 }
 
+/** DEC-053: localStorage puede no existir o lanzar (modo privado, permisos). */
+const storage = (): Storage | null => (typeof window === "undefined" ? null : window.localStorage);
+
 export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, guide }: Props) {
-  const { state, log, rejection, dismissRejection } = useMatch(connection);
+  // DEC-053: movimiento en borrador. La vista entera (tablero, resaltados, zona de peligro, barra de
+  // coste, pronóstico y pila) se alimenta de esta conexión, que da el estado proyectado.
+  const offerDraft = draftAllowed(options.modo);
+  const [draftPref, setDraftPref] = useState(() => readDraftPref(storage));
+  const conn = useMemo(
+    () => new DraftConnection(connection, offerDraft && readDraftPref(storage)),
+    [connection, offerDraft],
+  );
+  useEffect(() => conn.setEnabled(offerDraft && draftPref), [conn, offerDraft, draftPref]);
+  const { state, log, rejection, dismissRejection } = useMatch(conn);
+  const draft = conn.pending;
   const catalog = connection.catalog;
   const [selection, setSelection] = useState<Selection>(NINGUNA);
   const [hoverUnit, setHoverUnit] = useState<string | null>(null);
@@ -75,6 +90,9 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
   const [inspected, setInspected] = useState<string | null>(null);
   // DEC-048: casilla bajo el puntero (pronóstico de combate antes de confirmar).
   const [hoverCell, setHoverCell] = useState<Cell | null>(null);
+  // DEC-053: en táctil no hay hover; el primer toque sobre un objetivo lo «arma» (muestra el
+  // pronóstico) y el segundo sobre la misma casilla confirma.
+  const [touchArmed, setTouchArmed] = useState<Cell | null>(null);
 
   // DEC-042: zona de peligro (conmutador y atajo «P») y silencio del sonido procedural.
   const [showThreat, setShowThreat] = useState(false);
@@ -122,6 +140,7 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
     setSelectionKey(activationKey);
     setSelection(NINGUNA);
     setPreviewAction(null);
+    setTouchArmed(null);
   }
 
   const highlights = useMemo(
@@ -136,9 +155,16 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
   const targeting = myTurn && (selection.kind === "arma" || selection.kind === "hechizo");
   const forecast = useMemo<Forecast | null>(() => {
     if (!myTurn || !boardIdle) return null;
-    const onTarget =
-      hoverCell && highlights.target.some((c) => c[0] === hoverCell[0] && c[1] === hoverCell[1]);
-    const cell = onTarget ? hoverCell : selection.kind === "arma" ? highlights.target[0] : null;
+    const isTarget = (p: Cell | null): p is Cell =>
+      !!p && highlights.target.some((c) => c[0] === p[0] && c[1] === p[1]);
+    // DEC-053: en táctil manda la casilla del primer toque (no hay hover).
+    const cell = isTarget(hoverCell)
+      ? hoverCell
+      : isTarget(touchArmed)
+        ? touchArmed
+        : selection.kind === "arma"
+          ? highlights.target[0]
+          : null;
     if (!cell) return null;
     const intent = intentForClick(state, catalog, selection, cell);
     if (intent?.type === "Attack")
@@ -146,7 +172,7 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
     if (intent?.type === "Cast")
       return combatForecast(state, catalog, { kind: "hechizo", spellId: intent.spellId }, cell);
     return null;
-  }, [myTurn, boardIdle, hoverCell, highlights, selection, state, catalog]);
+  }, [myTurn, boardIdle, hoverCell, touchArmed, highlights, selection, state, catalog]);
   const costView = costBar(
     state,
     catalog,
@@ -158,13 +184,21 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
   const send = useCallback(
     (intent: Intent) => {
       setSent((n) => n + 1);
-      void connection.send(intent);
+      void conn.send(intent);
     },
-    [connection],
+    [conn],
+  );
+  // La IA («Jugada de la IA», «IA juega por mí») envía directo, sin borrador (DEC-053).
+  const sendAi = useCallback(
+    (intent: Intent) => {
+      setSent((n) => n + 1);
+      void conn.sendDirect(intent);
+    },
+    [conn],
   );
 
   const onCellClick = useCallback(
-    (cell: Cell, idle: boolean) => {
+    (cell: Cell, idle: boolean, pointerType?: string) => {
       const there = unitAt(state, cell);
       if (idle && myTurn && active) {
         if (cell[0] === active.pos[0] && cell[1] === active.pos[1]) {
@@ -173,6 +207,17 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
           return;
         }
         const intent = intentForClick(state, catalog, selection, cell);
+        // DEC-053: en táctil, el primer toque sobre un objetivo de arma o hechizo solo muestra el pronóstico.
+        if (
+          intent &&
+          pointerType === "touch" &&
+          (intent.type === "Attack" || intent.type === "Cast") &&
+          !(touchArmed && touchArmed[0] === cell[0] && touchArmed[1] === cell[1])
+        ) {
+          setTouchArmed(cell);
+          return;
+        }
+        setTouchArmed(null);
         if (intent) {
           send(intent);
           return;
@@ -181,17 +226,17 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
       // Fuera de lo resaltado no se envía nada (TC-167); si hay una unidad, se muestra su ficha (HU-035).
       if (there) setInspected(there.id);
     },
-    [myTurn, active, state, catalog, selection, send],
+    [myTurn, active, state, catalog, selection, send, touchArmed],
   );
 
   const playAiStep = useCallback(() => {
     if (!myTurn) return;
     try {
-      send(chooseIntent(state, catalog));
+      sendAi(chooseIntent(state, catalog));
     } catch {
-      if (active) send({ type: "EndActivation", unitId: active.id });
+      if (active) sendAi({ type: "EndActivation", unitId: active.id });
     }
-  }, [myTurn, state, catalog, active, send]);
+  }, [myTurn, state, catalog, active, sendAi]);
 
   // «IA juega por mí» (desarrollo y E2E): la IA propone y la intención viaja como cualquier otra.
   useEffect(() => {
@@ -250,11 +295,26 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
             >
               {muted ? "Sonido: no" : "Sonido: sí"}
             </button>
+            {offerDraft && (
+              <button
+                type="button"
+                className="conmutador"
+                data-testid="pref-borrador"
+                aria-pressed={draftPref}
+                title="Mover sin enviar hasta la siguiente acción, con opción de deshacer"
+                onClick={() => {
+                  writeDraftPref(storage, !draftPref);
+                  setDraftPref(!draftPref);
+                }}
+              >
+                {draftPref ? "Deshacer movimiento: sí" : "Deshacer movimiento: no"}
+              </button>
+            )}
           </span>
         </div>
         {connection instanceof RemoteConnection && <OnlineStatus connection={connection} />}
         <BoardView
-          connection={connection}
+          connection={conn}
           highlights={highlights}
           hoverUnit={hoverUnit}
           threat={threat}
@@ -297,25 +357,34 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
           myTurn={myTurn}
           busy={!boardIdle}
           selection={selection}
-          onSelect={setSelection}
+          onSelect={(s) => {
+            setSelection(s);
+            setTouchArmed(null);
+          }}
           onSend={send}
           sent={sent}
+          confirmed={conn.confirmed}
+          draft={draft !== null}
+          onUndo={() => conn.undo()}
           autoplay={autoplay}
           onAutoplay={setAutoplay}
           onAiStep={playAiStep}
           onPreview={setPreviewAction}
         />
         <CostBar view={costView} />
-        {(forecast || targeting) && (
-          <ForecastPanel
-            forecast={forecast}
-            hint={
-              highlights.target.length === 0
-                ? "No hay ningún objetivo al alcance."
-                : "Pasa el ratón por una casilla objetivo para ver el pronóstico."
-            }
-          />
-        )}
+        {/* DEC-053: capa sin altura: el pronóstico se superpone y no desplaza los paneles de abajo. */}
+        <div className="pronostico-capa" data-testid="pronostico-capa">
+          {(forecast || targeting) && (
+            <ForecastPanel
+              forecast={forecast}
+              hint={
+                highlights.target.length === 0
+                  ? "No hay ningún objetivo al alcance."
+                  : "Pasa el ratón por una casilla objetivo (o tócala una vez) para ver el pronóstico."
+              }
+            />
+          )}
+        </div>
         <UnitSheetPanel
           state={state}
           catalog={catalog}

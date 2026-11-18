@@ -23,7 +23,8 @@ export interface BoardOptions {
   readonly state: MatchState;
   /** Factor de duración de animaciones; 0 = sin animación. */
   readonly animSpeed: number;
-  readonly onCellClick: (cell: Cell) => void;
+  /** DEC-053: `pointerType` distingue el toque («touch») del ratón (primer toque = pronóstico). */
+  readonly onCellClick: (cell: Cell, pointerType?: string) => void;
   /** DEC-048: casilla bajo el puntero (null al salir del tablero); la usa el pronóstico de combate. */
   readonly onCellHover?: (cell: Cell | null) => void;
   readonly onIdleChange: (idle: boolean) => void;
@@ -485,7 +486,7 @@ export class Board {
       x: ((ev.clientX - rect.left) * canvas.width) / rect.width,
       y: ((ev.clientY - rect.top) * canvas.height) / rect.height,
     });
-    if (cell) this.opts.onCellClick(cell);
+    if (cell) this.opts.onCellClick(cell, ev.pointerType);
   };
   // DEC-048: casilla señalada, leída del DOM como el clic; solo avisa cuando cambia.
   private hoverKey = "";

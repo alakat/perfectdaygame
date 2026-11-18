@@ -13,12 +13,21 @@ export type IntentResult =
 /** Lo que la conexión notifica a la vista. */
 export type ConnectionUpdate =
   /** Estado completo sin animación: sincronización inicial o reconexión. */
-  | { readonly kind: "snapshot"; readonly state: MatchState }
+  | {
+      readonly kind: "snapshot";
+      readonly state: MatchState;
+      /** DEC-053: se deshace un movimiento en borrador (el registro conserva lo anterior). */
+      readonly undo?: boolean;
+    }
   /** Eventos de dominio aceptados (de cualquier jugador o de la IA) y estado resultante. */
   | {
       readonly kind: "events";
       readonly events: readonly DomainEvent[];
       readonly state: MatchState;
+      /** DEC-053: eventos de un movimiento en borrador (proyectados, aún no enviados). */
+      readonly draft?: boolean;
+      /** DEC-053: eventos del Move confirmado que ya se mostraron como borrador y se han omitido. */
+      readonly shown?: number;
     }
   /** Intención propia rechazada: el estado no cambia. */
   | {

@@ -2,11 +2,11 @@
 id: DEC-049
 type: decision
 title: "Deshacer el movimiento: fuera de esta iteración"
-status: borrador
+status: sustituida
 tags: [decision, cliente, movimiento, nivel-media]
 relations:
   traces_to: [ESP-007, HU-033]
-  related: [DEC-003, DEC-009, DEC-015, DEC-030, DEC-048]
+  related: [DEC-003, DEC-009, DEC-015, DEC-030, DEC-048, DEC-053]
 ---
 
 # DEC-049 — Deshacer el movimiento: fuera de esta iteración
@@ -59,5 +59,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-4)
                Requisitos/HU: HU-033
                Código: (ninguno)
 Relacionadas:  [[DEC-003]], [[DEC-009]], [[DEC-015]], [[DEC-030]], [[DEC-048]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        sustituida (por [[DEC-053]], que implementa el borrador)
 ```
