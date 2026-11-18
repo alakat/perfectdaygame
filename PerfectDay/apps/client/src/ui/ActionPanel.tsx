@@ -13,7 +13,13 @@ interface Props {
   readonly selection: Selection;
   readonly onSelect: (s: Selection) => void;
   readonly onSend: (i: Intent) => void;
+  /** Acciones del jugador y de la IA desde esta pantalla (un movimiento en borrador cuenta al hacerlo). */
   readonly sent: number;
+  /** DEC-053: intenciones enviadas de verdad a la conexión (el borrador cuenta al confirmarse). */
+  readonly confirmed?: number;
+  /** DEC-053: hay un movimiento en borrador pendiente de confirmar. */
+  readonly draft?: boolean;
+  readonly onUndo?: () => void;
   readonly autoplay: boolean;
   readonly onAutoplay: (v: boolean) => void;
   readonly onAiStep: () => void;
@@ -40,7 +46,13 @@ export function ActionPanel(p: Props) {
   });
 
   return (
-    <section className="panel" data-testid="panel-acciones" data-intenciones-enviadas={p.sent}>
+    <section
+      className="panel"
+      data-testid="panel-acciones"
+      data-intenciones-enviadas={p.sent}
+      data-intenciones-confirmadas={p.confirmed ?? p.sent}
+      data-borrador={p.draft ? "true" : "false"}
+    >
       <h2>Unidad activa</h2>
       {u ? (
         <p
@@ -69,6 +81,18 @@ export function ActionPanel(p: Props) {
         >
           Mover
         </button>
+        {p.draft && (
+          <button
+            type="button"
+            data-testid="deshacer"
+            className="deshacer"
+            disabled={p.busy}
+            title="Devuelve la unidad a donde estaba: el movimiento aún no se ha enviado"
+            onClick={p.onUndo}
+          >
+            Deshacer
+          </button>
+        )}
         {actions.map((act) => {
           const sel: Selection =
             act.kind === "arma"

@@ -664,3 +664,83 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Duelo asimétrico
 - **Definición:** enfrentamiento IA contra IA de dos ejércitos distintos con varias semillas, jugando cada semilla en los dos bandos, que devuelve tasas de victoria agregadas (`duel()` de `packages/ai`). Se usa para calibrar el point-buy ([[DEC-038]]).
 - **No confundir con:** simulación en espejo (`simulate` con `mirrorArmies`).
+
+## Ola 1 del roadmap (rama experimental, ESP-007)
+
+### Ola
+- **Definición:** cada una de las cinco etapas del roadmap de evolución ([[ESP-007]]); la Ola 1 («Que se note») es la implementada en la rama `perfectday/fable-creatividad`.
+- **Sinónimos detectados:** iteración del roadmap.
+- **No confundir con:** fase (F0..F4 del plan de trabajo, [[ESP-003]]).
+
+### Zona de peligro
+- **Definición:** casillas que las unidades enemigas pueden atacar con armas o hechizos de daño; distingue «alcance ahora» (desde su posición actual) y «alcance tras mover» ([[DEC-042]]).
+- **Sinónimos detectados:** mapa de amenaza, rango enemigo.
+
+### Respuesta al golpe
+- **Definición:** número flotante, destello y sacudida que muestra el tablero por un evento de daño, fallo o curación ([[DEC-042]]).
+- **Sinónimos detectados:** número de daño flotante, golpes que se sienten.
+
+### Sonido procedural
+- **Definición:** efecto de sonido sintetizado por código con WebAudio, sin ficheros de audio, a partir de una receta de sonido en datos (lista de voces: oscilador o ruido con envolvente) ([[DEC-042]]).
+- **Sinónimos detectados:** receta de sonido, sonido por código.
+
+### Reto diario
+- **Definición:** partida local contra la IA cuyo mapa, ejércitos y rival del día salen de la fecha UTC; es igual para todos ese día. Tiene número de reto (días desde el 2026-11-18), puntuación, mejor marca del día y racha ([[DEC-043]]).
+- **Sinónimos detectados:** reto del día, desafío diario.
+- **No confundir con:** práctica (semilla libre, sin marca ni racha).
+
+### Racha
+- **Definición:** días consecutivos con el reto diario ganado ([[DEC-043]]).
+- **Sinónimos detectados:** racha de victorias.
+
+### Informe de batalla
+- **Definición:** tabla de fin de partida con daño infligido y recibido, bajas, curación y fallos por unidad, calculada del registro de eventos; destaca la unidad más valiosa (MVP) de cada bando ([[DEC-044]]).
+- **Sinónimos detectados:** resumen de batalla, estadísticas de partida, MVP.
+- **No confundir con:** registro de combate (la lista de texto durante la partida).
+
+### Perfil de IA
+- **Definición:** rival con nombre definido como combinación de evaluadores de la IA heurística; el reto diario asigna uno como «rival del día» ([[DEC-045]]).
+- **Sinónimos detectados:** personalidad, rival con personalidad, rival del día.
+
+### Clasificación
+- **Definición:** lista de cuentas ordenada por puntuación Elo (inicial 1000, K = 32), solo con cuentas que tienen alguna partida puntuada: partida en línea terminada entre dos personas, que nunca puntúa dos veces. La variación es lo ganado o perdido en una partida («+16») ([[DEC-046]]).
+- **Sinónimos detectados:** ranking, Elo, rating, tabla de clasificación, partida puntuada, variación.
+- **No confundir con:** coste en puntos ni presupuesto (puntos de ejército); puntuación del reto diario.
+
+### Unidades más usadas
+- **Definición:** unidades publicadas ordenadas por el número de partidas en línea y de jugadores distintos que las han llevado; cada uso es una anotación por partida, jugador y unidad ([[DEC-047]]).
+- **Sinónimos detectados:** unidades populares, uso de unidad.
+- **No confundir con:** historial de publicaciones (qué se publicó, no qué se juega).
+
+## Ola 2 del roadmap (rama experimental, ESP-007)
+
+### Pronóstico de combate
+- **Definición:** resumen que se muestra antes de confirmar un ataque o hechizo: probabilidad de acierto y de crítico, daño esperado y rango, PV restantes del objetivo, si moriría y si contraatacará. Se calcula resolviendo la misma intención con el motor sobre una malla fija de tiradas ([[DEC-048]]).
+- **Sinónimos detectados:** previsión de combate, malla de tiradas.
+- **No confundir con:** calculadora de daño esperado (la del editor de unidades, frente a una unidad de referencia).
+
+### Línea de tiempo predictiva
+- **Definición:** previsión del puesto que ocupará la unidad activa en la pila de activación tras pagar el coste en UT de la acción previsualizada; se dibuja como una fila fantasma en la pila ([[DEC-048]]).
+- **Sinónimos detectados:** fila fantasma, pila fantasma.
+
+### Puzle táctico
+- **Definición:** posición fija en datos (mapa, unidades con posición y PV, semilla) con un objetivo, un límite de activaciones propias y, opcionalmente, intenciones prohibidas (p. ej. «¡A por ellos!»). Un solucionador por búsqueda exhaustiva sobre el motor comprueba en test que tiene solución dentro del límite, que no la tiene con una activación menos y que la idea que enseña es necesaria (sin ella no hay solución); la solución se guarda precalculada en los datos ([[DEC-050]]).
+- **Sinónimos detectados:** puzle, problema táctico, solucionador, límite de activaciones, idea necesaria, solución precalculada, intención prohibida, dificultad en estrellas.
+- **No confundir con:** reto diario (partida completa generada por la fecha).
+
+### Enciclopedia
+- **Definición:** pantalla generada íntegramente del catálogo (el vigente si hay servidor; si no, el embebido) con unidades, armas, hechizos, apoyos, estados y terrenos, buscador por nombre y enlaces cruzados entre entradas ([[DEC-051]]).
+- **Sinónimos detectados:** entrada de enciclopedia, enlace cruzado.
+
+### Tutorial jugable
+- **Definición:** lecciones definidas en datos que se juegan como partidas locales guiadas sobre el motor real; cada lección tiene pasos con una condición de avance comprobada sobre los eventos de la partida, mostrados en el panel de guía ([[DEC-052]]).
+- **Sinónimos detectados:** lección, paso, condición de avance, panel de guía, menú de lecciones, casilla objetivo del paso (marco de guía), tutorial completado.
+
+### Movimiento en borrador
+- **Definición:** movimiento que el cliente muestra con el estado proyectado (calculado con el mismo motor) sin enviarlo al servidor, con un botón «Deshacer»; se envía justo antes de la siguiente acción y, si el servidor lo rechaza, se deshace. Activado por defecto en los modos locales; desactivado en línea y en el tutorial ([[DEC-053]]).
+- **Sinónimos detectados:** deshacer movimiento, estado proyectado, intenciones confirmadas.
+
+### Aura
+- **Definición:** casillas cubiertas por el apoyo de una unidad; quien está dentro recibe su modificador.
+- **Sinónimos detectados:** influencia del apoyo.
+

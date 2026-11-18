@@ -4,7 +4,7 @@
  * (decide + apply + advance) y hace jugar a la IA de packages/ai en los bandos que no son humanos.
  */
 import type { Catalog, GameMap, Side } from "@perfectday/content";
-import { chooseIntent } from "@perfectday/ai";
+import { chooseIntent, type Evaluator } from "@perfectday/ai";
 import { advance, applyAll, initMatch, step } from "@perfectday/rules-core";
 import type { ArmyInput, DomainEvent, Intent, MatchState } from "@perfectday/rules-core";
 import type {
@@ -32,13 +32,27 @@ export interface LocalConnectionOptions {
   readonly controllers: Readonly<Record<Side, Controller>>;
   /** Pausa antes de cada intención de la IA (ms). */
   readonly aiDelayMs?: number;
+  /** Evaluadores de la IA rival (DEC-045: perfiles); sin indicar, los de siempre. */
+  readonly aiEvaluators?: readonly Evaluator[];
   /**
    * Solo pruebas (TC-167): rechaza la próxima intención de ese tipo como lo haría el servidor,
    * sin tocar el estado.
    */
   readonly rejectNext?: Intent["type"] | null;
   readonly scheduler?: Scheduler;
+  /**
+   * DEC-050 (puzles): ajusta el estado recién creado antes de la primera activación (PV iniciales fijos).
+   * Sin indicar, la partida empieza exactamente como siempre.
+   */
+  readonly prepare?: (state: MatchState) => MatchState;
+  /**
+   * DEC-050 (puzles): reglas propias del modo; devuelve el motivo por el que se rechaza una intención del
+   * jugador (se muestra como cualquier rechazo, con código INTENCION_PROHIBIDA) o null si se permite.
+   */
+  readonly forbid?: (intent: Intent) => string | null;
 }
+
+export const INTENCION_PROHIBIDA = "INTENCION_PROHIBIDA";
 
 export const RECHAZO_DE_PRUEBA = "RECHAZO_DE_PRUEBA";
 
@@ -51,8 +65,10 @@ export class LocalConnection implements GameConnection {
   private readonly listeners = new Set<ConnectionListener>();
   private readonly controllers: Readonly<Record<Side, Controller>>;
   private readonly aiDelayMs: number;
+  private readonly aiEvaluators: readonly Evaluator[] | undefined;
   private readonly scheduler: Scheduler;
   private rejectNext: Intent["type"] | null;
+  private readonly forbid: ((intent: Intent) => string | null) | undefined;
   private cancelAi: (() => void) | null = null;
   private closed = false;
 
@@ -61,17 +77,25 @@ export class LocalConnection implements GameConnection {
     this.controllers = opts.controllers;
     this.controlledSides = (["A", "B"] as const).filter((s) => opts.controllers[s] === "humano");
     this.aiDelayMs = opts.aiDelayMs ?? 600;
+    this.aiEvaluators = opts.aiEvaluators;
     this.scheduler = opts.scheduler ?? timeoutScheduler;
     this.rejectNext = opts.rejectNext ?? null;
+    this.forbid = opts.forbid;
     const init = initMatch(opts.catalog, opts.map, opts.armies, opts.seed);
-    const first = advance(init.state, opts.catalog);
-    this.state = applyAll(init.state, first);
+    const prepared = opts.prepare ? opts.prepare(init.state) : init.state; // DEC-050
+    const first = advance(prepared, opts.catalog);
+    this.state = applyAll(prepared, first);
     this.log.push(...init.events, ...first);
     this.scheduleAi();
   }
 
   getState(): MatchState {
     return this.state;
+  }
+
+  /** DEC-044: el informe de batalla lee el registro completo. */
+  eventLog(): readonly DomainEvent[] {
+    return this.log;
   }
 
   subscribe(listener: ConnectionListener): () => void {
@@ -97,6 +121,8 @@ export class LocalConnection implements GameConnection {
     if (active && this.controllers[active.side] !== "humano") {
       return this.reject(intent, "NO_ES_TU_TURNO", `la unidad activa ${active.id} no es tuya`);
     }
+    const prohibida = this.forbid?.(intent) ?? null; // DEC-050
+    if (prohibida !== null) return this.reject(intent, INTENCION_PROHIBIDA, prohibida);
     if (this.rejectNext && intent.type === this.rejectNext) {
       this.rejectNext = null;
       return this.reject(intent, RECHAZO_DE_PRUEBA, "rechazo configurado en el servidor de prueba");
@@ -140,7 +166,7 @@ export class LocalConnection implements GameConnection {
     if (this.closed || this.state.status !== "playing" || !this.state.active) return;
     let intent: Intent;
     try {
-      intent = chooseIntent(this.state, this.catalog);
+      intent = chooseIntent(this.state, this.catalog, this.aiEvaluators);
     } catch {
       intent = { type: "EndActivation", unitId: this.state.active.unitId };
     }

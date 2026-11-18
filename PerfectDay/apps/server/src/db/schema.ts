@@ -139,4 +139,38 @@ export const MIGRATIONS: readonly string[] = [
   // el historial de publicaciones del lobby. NULL en las versiones publicadas antes.
   `ALTER TABLE unit_versions ADD COLUMN notes_json TEXT;
    CREATE INDEX unit_versions_created ON unit_versions(created_at);`,
+  // Migración 4 (Ola 1, carril C): clasificación Elo (DEC-046) y usos de unidades publicadas (DEC-047). La
+  // clasificación va en tabla aparte (no en users): solo tienen fila las cuentas que han jugado alguna partida
+  // puntuada y la tabla de cuentas no se toca. rated_matches impide por clave primaria puntuar dos veces una partida.
+  `CREATE TABLE ratings (
+     user_id TEXT PRIMARY KEY REFERENCES users(id),
+     rating INTEGER NOT NULL,
+     wins INTEGER NOT NULL DEFAULT 0,
+     losses INTEGER NOT NULL DEFAULT 0,
+     draws INTEGER NOT NULL DEFAULT 0,
+     games INTEGER NOT NULL DEFAULT 0,
+     updated_at TEXT NOT NULL
+   );
+   CREATE INDEX ratings_rating ON ratings(rating DESC);
+   CREATE TABLE rated_matches (
+     match_id TEXT PRIMARY KEY,
+     user_a TEXT NOT NULL REFERENCES users(id),
+     user_b TEXT NOT NULL REFERENCES users(id),
+     winner TEXT,
+     delta_a INTEGER NOT NULL,
+     delta_b INTEGER NOT NULL,
+     rating_a INTEGER NOT NULL,
+     rating_b INTEGER NOT NULL,
+     rated_at TEXT NOT NULL
+   );
+   CREATE INDEX rated_matches_a ON rated_matches(user_a);
+   CREATE INDEX rated_matches_b ON rated_matches(user_b);
+   CREATE TABLE unit_uses (
+     match_id TEXT NOT NULL,
+     user_id TEXT NOT NULL REFERENCES users(id),
+     unit_id TEXT NOT NULL,
+     used_at TEXT NOT NULL,
+     PRIMARY KEY (match_id, user_id, unit_id)
+   );
+   CREATE INDEX unit_uses_unit ON unit_uses(unit_id);`,
 ];

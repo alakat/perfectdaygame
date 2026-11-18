@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PerfectDay — Roadmap de evolución</title>
+<style>
+  :root {
+    --fondo: #0b1020;
+    --fondo-2: #121a31;
+    --panel: #172240;
+    --borde: #2a3a66;
+    --texto: #e8ecf8;
+    --tenue: #9aa7c7;
+    --ambar: #f4b942;
+    --rojo: #ef5b5b;
+    --verde: #3ecf8e;
+    --azul: #5b8def;
+    --violeta: #a78bfa;
+    --rosa: #f472b6;
+    --radio: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, #1c2b5a 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 20%, #2a1740 0%, transparent 55%),
+      var(--fondo);
+    color: var(--texto);
+    font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .ancho { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  h1, h2, h3 { line-height: 1.15; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(2.2rem, 6vw, 4.4rem); letter-spacing: -0.03em; font-weight: 800; }
+  h2 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); letter-spacing: -0.02em; }
+  h3 { font-size: 1.1rem; }
+  p { margin: 0.5em 0; }
+  .ceja {
+    font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--ambar); font-weight: 700;
+  }
+  .tenue { color: var(--tenue); }
+  section { padding: 72px 0; border-top: 1px solid #1c2748; }
+  nav {
+    position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px);
+    background: #0b1020cc; border-bottom: 1px solid #1c2748;
+  }
+  nav .ancho { display: flex; gap: 18px; align-items: center; overflow-x: auto; padding-block: 10px; }
+  nav a { color: var(--tenue); text-decoration: none; font-size: 0.9rem; white-space: nowrap; }
+  nav a:hover { color: var(--texto); }
+  nav strong { color: var(--ambar); letter-spacing: 0.04em; }
+
+  /* Portada */
+  .portada { padding: 84px 0 64px; border-top: none; }
+  .portada-rejilla { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; }
+  .portada h1 span { color: var(--ambar); }
+  .tesis { font-size: 1.2rem; color: #cfd8f3; max-width: 34em; margin-top: 18px; }
+  .cifras { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .cifra { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px 16px; min-width: 132px; }
+  .cifra b { display: block; font-size: 1.9rem; color: var(--ambar); font-variant-numeric: tabular-nums; }
+  .cifra span { font-size: 0.85rem; color: var(--tenue); }
+
+  /* Tablero de demostración */
+  .tablero {
+    --lado: 44px;
+    display: grid; grid-template-columns: repeat(8, var(--lado)); grid-auto-rows: var(--lado);
+    gap: 3px; padding: 12px; background: #0e1630; border: 1px solid var(--borde);
+    border-radius: var(--radio); width: max-content; max-width: 100%; position: relative;
+    box-shadow: 0 30px 80px #0008;
+  }
+  .casilla { background: #1b2750; border-radius: 6px; position: relative; display: grid; place-items: center; transition: background 0.2s; }
+  .casilla.agua { background: #16345c; }
+  .casilla.bosque { background: #1d3a3a; }
+  .casilla.peligro-luego { background: #5a2a3c; }
+  .casilla.peligro-ahora { background: #a23344; box-shadow: inset 0 0 0 2px #ef5b5b88; }
+  .ficha {
+    width: 78%; height: 78%; border-radius: 50%; display: grid; place-items: center;
+    font-weight: 800; font-size: 0.85rem; color: #fff; border: 2px solid #fff3; cursor: default; user-select: none;
+  }
+  .ficha.a { background: linear-gradient(160deg, #6ea0ff, #2f5fd0); }
+  .ficha.b { background: linear-gradient(160deg, #ff8a7a, #c93a3a); }
+  .ficha.golpe { animation: destello 0.35s; }
+  .tablero.sacudida { animation: sacudida 0.3s; }
+  @keyframes destello { 0% { filter: brightness(3); transform: scale(1.18); } 100% { filter: none; transform: none; } }
+  @keyframes sacudida { 20% { transform: translate(-5px, 2px); } 40% { transform: translate(4px, -3px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, 0); } }
+  .flotante {
+    position: absolute; left: 50%; top: 0; transform: translate(-50%, 0); pointer-events: none;
+    font-weight: 900; font-size: 1.05rem; text-shadow: 0 2px 0 #000a; animation: flotar 0.9s ease-out forwards; z-index: 5; white-space: nowrap;
+  }
+  .flotante.dano { color: #ffd9d9; } .flotante.critico { color: var(--ambar); font-size: 1.45rem; }
+  .flotante.fallo { color: #b8c4e6; font-style: italic; } .flotante.cura { color: var(--verde); }
+  @keyframes flotar { 0% { opacity: 0; transform: translate(-50%, 6px) scale(0.7); } 15% { opacity: 1; transform: translate(-50%, -8px) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .ficha.golpe, .tablero.sacudida, .flotante { animation-duration: 0.01s; } }
+
+  /* Tarjetas */
+  .rejilla { display: grid; gap: 16px; }
+  .r2 { grid-template-columns: repeat(2, 1fr); } .r3 { grid-template-columns: repeat(3, 1fr); }
+  .r4 { grid-template-columns: repeat(4, 1fr); } .r5 { grid-template-columns: repeat(5, 1fr); }
+  .tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px; }
+  .tarjeta h3 { margin-bottom: 6px; }
+  .tarjeta p { color: #c3cdea; font-size: 0.95rem; }
+  .pilar { border-top: 4px solid var(--c); }
+  .pilar .ceja { color: var(--c); }
+  .pilar small { display: block; margin-top: 10px; color: var(--tenue); font-size: 0.8rem; }
+  .baza b { font-size: 2.2rem; color: var(--ambar); display: block; line-height: 1; margin-bottom: 8px; }
+
+  /* Hoy y mañana */
+  .contraste { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
+  .contraste > div { padding: 12px 16px; border-bottom: 1px solid #22305a; font-size: 0.95rem; }
+  .contraste .cab { background: #101936; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tenue); }
+  .contraste .hoy { color: #f1b5b5; background: #1a1a33; }
+  .contraste .manana { color: #b9f0d6; background: #13263a; }
+  .contraste > div:nth-last-child(-n + 3) { border-bottom: none; }
+
+  /* Demostraciones */
+  .demo { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; }
+  .demo-reto { grid-template-columns: minmax(280px, 520px) 1fr; }
+  .demo > *, .rejilla > *, .portada-rejilla > * { min-width: 0; }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  button {
+    font: inherit; color: var(--texto); background: #22305f; border: 1px solid #3a4c85; border-radius: 10px;
+    padding: 8px 14px; cursor: pointer; transition: transform 0.05s, background 0.15s;
+  }
+  button:hover { background: #2c3d78; } button:active { transform: translateY(1px); }
+  button.activo { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+  button.principal { background: var(--ambar); border-color: var(--ambar); color: #1a1300; font-weight: 700; }
+  kbd { background: #0e1630; border: 1px solid var(--borde); border-bottom-width: 3px; border-radius: 6px; padding: 1px 7px; font-size: 0.85rem; }
+  .leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.85rem; color: var(--tenue); margin-top: 10px; }
+  .leyenda i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+  .reto {
+    background: linear-gradient(160deg, #1d2a55, #2a1d4d); border: 1px solid #44509a; border-radius: 18px; padding: 22px; max-width: 520px;
+  }
+  .reto .num { font-size: 2.6rem; font-weight: 900; color: var(--ambar); line-height: 1; }
+  .reto dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 14px 0; font-size: 0.95rem; }
+  .reto dt { color: var(--tenue); } .reto dd { margin: 0; }
+  .compartir { background: #0b1020; border: 1px dashed #44509a; border-radius: 10px; padding: 10px 12px; font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; white-space: pre-wrap; }
+  input[type="date"] { font: inherit; background: #0e1630; color: var(--texto); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; color-scheme: dark; }
+
+  /* Olas */
+  .olas { display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 8px; }
+  .ola { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; border-top: 5px solid var(--c); position: relative; }
+  .ola .n { font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--c); font-weight: 800; }
+  .ola h3 { font-size: 1.25rem; margin: 4px 0 2px; }
+  .ola .plazo { font-size: 0.8rem; color: var(--tenue); margin-bottom: 10px; }
+  .ola ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; }
+  .ola li { font-size: 0.9rem; background: #101936; border-radius: 8px; padding: 7px 9px; border-left: 3px solid var(--c); }
+  .ola li b { display: block; }
+  .ola li span { color: var(--tenue); font-size: 0.8rem; }
+  .ola.actual { box-shadow: 0 0 0 2px var(--c), 0 20px 60px #0007; }
+  .sello { display: inline-block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; margin-top: 4px; }
+  .sello.hecha { background: #134a35; color: #7ff0bd; } .sello.parcial { background: #4a3c13; color: #ffd978; } .sello.fuera { background: #4a1d1d; color: #ffa3a3; } .sello.pendiente { background: #26315a; color: #aab6dc; }
+  .flecha { height: 6px; border-radius: 99px; margin: 0 0 18px; background: linear-gradient(90deg, var(--ambar), var(--verde), var(--azul), var(--violeta), var(--rosa)); }
+
+  /* Matriz */
+  .matriz { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px; }
+  svg text { fill: var(--texto); font: 12px ui-sans-serif, system-ui, sans-serif; }
+  svg .eje { fill: var(--tenue); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
+
+  .no li { margin: 8px 0; } .no b { color: var(--rojo); }
+  code, pre { font-family: ui-monospace, Menlo, monospace; font-size: 0.88rem; }
+  pre { background: #0b1020; border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+  footer { padding: 40px 0 70px; color: var(--tenue); font-size: 0.85rem; border-top: 1px solid #1c2748; }
+
+  @media (max-width: 860px) {
+    .portada-rejilla, .demo, .demo-reto { grid-template-columns: 1fr; }
+    .r3, .r4, .r5 { grid-template-columns: 1fr 1fr; }
+    .tablero { --lado: 36px; }
+    .contraste { grid-template-columns: 1fr; }
+    .contraste .cab { display: none; }
+  }
+  @media (max-width: 520px) { .r2, .r3, .r4, .r5 { grid-template-columns: 1fr; } .tablero { --lado: 30px; } }
+</style>
+</head>
+<body>
+<nav>
+  <div class="ancho">
+    <strong>PERFECTDAY</strong>
+    <a href="#diagnostico">Diagnóstico</a>
+    <a href="#bazas">Bazas</a>
+    <a href="#pilares">Pilares</a>
+    <a href="#pruebalo">Pruébalo aquí</a>
+    <a href="#olas">Las cinco olas</a>
+    <a href="#matriz">Impacto y esfuerzo</a>
+    <a href="#resultado">Resultado de la Ola 1</a>
+  </div>
+</nav>
+
+<section class="portada">
+  <div class="ancho portada-rejilla">
+    <div>
+      <div class="ceja">Roadmap de evolución · ESP-007 · 18 de noviembre de 2026</div>
+      <h1>Del motor que funciona al juego que <span>apetece abrir cada día</span></h1>
+      <p class="tesis">
+        PerfectDay ya tiene lo difícil y lo invisible: un motor determinista, 1v1 en línea y un editor de
+        unidades con coste calculado. Le falta lo fácil y lo visible: que un golpe se note, que el tablero
+        se lea, un motivo para volver mañana y un sitio donde presumir.
+      </p>
+      <div class="cifras">
+        <div class="cifra"><b>5</b><span>olas de evolución</span></div>
+        <div class="cifra"><b>14</b><span>mejoras en las Olas 1 y 2</span></div>
+        <div class="cifra"><b id="cifra-hechas">–</b><span>implementadas en la rama (Olas 1 y 2)</span></div>
+        <div class="cifra"><b>0</b><span>reglas del juego tocadas</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="tablero" id="tablero-portada" aria-label="Tablero de demostración"></div>
+      <p class="tenue" style="font-size: 0.85rem; margin-top: 10px">
+        Pulsa una ficha roja para golpearla. Así se siente la Ola 1; hoy el tablero real no hace nada de esto.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="diagnostico">
+  <div class="ancho">
+    <div class="ceja">Diagnóstico</div>
+    <h2>Qué espera un jugador de tácticos y qué encuentra hoy</h2>
+    <p class="tenue" style="max-width: 46em">El motor está. Falta el juego alrededor.</p>
+    <div class="contraste" style="margin-top: 22px">
+      <div class="cab">Lo que espera</div><div class="cab">Hoy (tras el hito H4)</div><div class="cab">Con este roadmap</div>
+      <div>Que el combate se sienta</div><div class="hoy">Tablero mudo; el daño se lee en un registro de texto</div><div class="manana">Números flotantes, destello, sacudida y sonido hecho por código</div>
+      <div>Saber dónde me pueden pegar</div><div class="hoy">Veo mis alcances, no la amenaza enemiga</div><div class="manana">Zona de peligro con una tecla; después, pronóstico de combate</div>
+      <div>Aprender jugando</div><div class="hoy">Sin tutorial: hay que leer fichas</div><div class="manana">Tutorial jugable y enciclopedia autogenerada</div>
+      <div>Algo que hacer solo</div><div class="hoy">Una IA, siempre la misma</div><div class="manana">Rivales con personalidad, puzles y La Senda (roguelite)</div>
+      <div>Un motivo para volver</div><div class="hoy">Ninguno</div><div class="manana">Reto diario con racha; temporadas</div>
+      <div>Competir</div><div class="hoy">Ganar en línea no deja rastro</div><div class="manana">Clasificación Elo, ligas con draft, torneos</div>
+      <div>Crear y que se note</div><div class="hoy">Editor y catálogo compartido, sin reconocimiento</div><div class="manana">Unidades más usadas, valoraciones, unidad de la semana</div>
+    </div>
+  </div>
+</section>
+
+<section id="bazas">
+  <div class="ancho">
+    <div class="ceja">Por qué este juego y no otro</div>
+    <h2>Cuatro bazas que casi nadie más tiene</h2>
+    <div class="rejilla r4" style="margin-top: 22px">
+      <div class="tarjeta baza"><b>1</b><h3>El tiempo es la moneda</h3><p>No hay turnos alternos: cada acción cuesta unidades de tiempo y reordena la línea de tiempo. Es la mecánica diferencial y hoy casi no se enseña.</p></div>
+      <div class="tarjeta baza"><b>2</b><h3>Motor determinista</h3><p>La misma semilla da la misma partida. De ahí salen gratis el reto diario, los puzles, las repeticiones y un antitrampas: el servidor reproduce la partida.</p></div>
+      <div class="tarjeta baza"><b>3</b><h3>Las piezas las inventan ellos</h3><p>Editor con coste mínimo calculado por fórmula y vigilado por simulación. Contenido infinito sin romper el balance.</p></div>
+      <div class="tarjeta baza"><b>4</b><h3>Todo por código</h3><p>Sprites procedurales hoy, sonido procedural desde esta ola. Añadir contenido no cuesta arte ni megas.</p></div>
+    </div>
+    <p style="margin-top: 26px; font-size: 1.25rem; max-width: 40em">
+      El juego al que apunta el roadmap: <strong style="color: var(--ambar)">el táctico donde las piezas las inventan los jugadores y cada día hay una partida que todo el mundo juega.</strong>
+    </p>
+  </div>
+</section>
+
+<section id="pilares">
+  <div class="ancho">
+    <div class="ceja">Cinco pilares</div>
+    <h2>Cinco promesas al jugador, cada una con su medida</h2>
+    <div class="rejilla r5" style="margin-top: 22px">
+      <div class="tarjeta pilar" style="--c: var(--ambar)"><div class="ceja">Sentir</div><p>Cada golpe, fallo y crítico se nota sin leer.</p><small>Medida: partidas terminadas frente a empezadas</small></div>
+      <div class="tarjeta pilar" style="--c: var(--rojo)"><div class="ceja">Leer</div><p>Nunca pierdo una unidad por algo que no pude ver.</p><small>Medida: bajas dentro de la zona de peligro ya mostrada</small></div>
+      <div class="tarjeta pilar" style="--c: var(--verde)"><div class="ceja">Volver</div><p>Hoy hay algo nuevo que ayer no había.</p><small>Medida: jugadores que repiten al día siguiente; racha media</small></div>
+      <div class="tarjeta pilar" style="--c: var(--azul)"><div class="ceja">Crear</div><p>Lo que invento lo usan otros, y me entero.</p><small>Medida: partidas con unidades de la comunidad</small></div>
+      <div class="tarjeta pilar" style="--c: var(--violeta)"><div class="ceja">Competir</div><p>Ganar deja rastro.</p><small>Medida: partidas en línea por jugador y semana</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="pruebalo">
+  <div class="ancho">
+    <div class="ceja">Pruébalo aquí mismo</div>
+    <h2>Tres ideas de la Ola 1 que puedes tocar en este documento</h2>
+    <p class="tenue" style="max-width: 48em">
+      Son demostraciones dentro de la página, para vender la idea. La implementación real, con sus tests,
+      está en la rama <code>perfectday/fable-creatividad</code>.
+    </p>
+
+    <h3 style="margin-top: 34px">1 · Zona de peligro</h3>
+    <div class="demo" style="margin-top: 12px">
+      <div class="tablero" id="tablero-peligro" aria-label="Demostración de la zona de peligro"></div>
+      <div>
+        <p>Una tecla y ves todas las casillas donde el enemigo puede pegarte: en rojo vivo las que alcanza <em>ahora</em>, en rojo apagado las que alcanza <em>si antes se mueve</em>.</p>
+        <div class="botones">
+          <button id="btn-peligro" aria-pressed="false">Zona de peligro <kbd>P</kbd></button>
+        </div>
+        <div class="leyenda">
+          <span><i style="background: #a23344"></i>Alcance ahora</span>
+          <span><i style="background: #5a2a3c"></i>Alcance tras mover</span>
+          <span><i style="background: #2f5fd0; border-radius: 50%"></i>Tus unidades</span>
+          <span><i style="background: #c93a3a; border-radius: 50%"></i>Enemigas</span>
+        </div>
+        <p class="tenue" id="txt-peligro" style="margin-top: 12px; font-size: 0.9rem">Desactivada: ¿dónde dejarías a tu curandera?</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top: 44px">2 · Sonido hecho por código</h3>
+    <p style="max-width: 48em">Igual que los sprites se dibujan por código, los sonidos se sintetizan: osciladores, ruido y envolventes. Cero ficheros de audio, cero megas, y cada arma nueva del editor podría tener su timbre.</p>
+    <div class="botones" id="sonidos"></div>
+
+    <h3 style="margin-top: 44px">3 · Reto diario: la fecha es la semilla</h3>
+    <div class="demo demo-reto" style="margin-top: 12px">
+      <div class="reto">
+        <div class="ceja">Reto diario</div>
+        <div class="num" id="reto-num">#1</div>
+        <dl>
+          <dt>Día</dt><dd id="reto-dia"></dd>
+          <dt>Semilla</dt><dd id="reto-semilla"></dd>
+          <dt>Mapa</dt><dd id="reto-mapa"></dd>
+          <dt>Tu ejército</dt><dd id="reto-tuyo"></dd>
+          <dt>Rival del día</dt><dd id="reto-rival"></dd>
+          <dt>Su ejército</dt><dd id="reto-suyo"></dd>
+        </dl>
+        <div class="compartir" id="reto-compartir"></div>
+        <div class="botones"><button class="principal" id="reto-copiar">Copiar resultado</button></div>
+      </div>
+      <div>
+        <p>Como el motor es determinista, basta la fecha para que <strong>todo el mundo juegue exactamente la misma partida</strong>: mismo mapa, mismos ejércitos, mismo rival, mismos dados.</p>
+        <p>Cambia el día y verás otro reto; vuelve al mismo día y es idéntico.</p>
+        <p><label>Probar otro día: <input type="date" id="reto-fecha" /></label></p>
+        <p class="tenue" style="font-size: 0.9rem">Después (Ola 3): el servidor reproduce la partida enviada y la valida. Una clasificación semanal sin trampas posibles, gratis.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="olas">
+  <div class="ancho">
+    <div class="ceja">El camino</div>
+    <h2>Cinco olas, cada una con un verbo</h2>
+    <p class="tenue" style="max-width: 46em; margin-bottom: 20px">Cada ola deja el juego jugable y mejor que la anterior. Ninguna depende de arte nuevo hasta la quinta.</p>
+    <div class="flecha"></div>
+    <div class="olas" id="olas-lista"></div>
+  </div>
+</section>
+
+<section id="matriz">
+  <div class="ancho">
+    <div class="ceja">Dónde poner el esfuerzo</div>
+    <h2>Impacto frente a esfuerzo</h2>
+    <div class="matriz" style="margin-top: 20px">
+      <svg viewBox="0 0 900 470" role="img" aria-label="Matriz de impacto y esfuerzo" id="svg-matriz" style="width: 100%; height: auto"></svg>
+    </div>
+    <p class="tenue" style="font-size: 0.9rem; margin-top: 10px">Arriba a la izquierda: hacer ya (es la Ola 1). Arriba a la derecha: las grandes apuestas. Abajo a la derecha: solo por aprendizaje.</p>
+  </div>
+</section>
+
+<section>
+  <div class="ancho rejilla r2">
+    <div>
+      <div class="ceja">Renuncias</div>
+      <h2>Lo que este roadmap decide no hacer</h2>
+      <ul class="no">
+        <li><b>Niebla de guerra.</b> Contradice DEC-014 (sin línea de visión) y el pilar «Leer».</li>
+        <li><b>3D.</b> Descartado en DEC-020.</li>
+        <li><b>Monetización que afecte al juego.</b> Rompe el taller y el coste calculado.</li>
+        <li><b>Tiempo real.</b> La línea de tiempo ya da tensión sin exigir reflejos.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="ceja">La apuesta de Miki</div>
+      <h2>Laboratorio de IA</h2>
+      <p>El simulador IA contra IA ya existe. Sobre él caben tres agentes: un <strong>rival entrenado por autojuego</strong>, un <strong>agente de balance</strong> que juega una liga nocturna con las unidades de la comunidad y propone ajustes con evidencias, y un <strong>cronista</strong> que narra las repeticiones. Es la quinta ola porque no bloquea nada, pero es donde este juego puede enseñar algo que otros no.</p>
+    </div>
+  </div>
+</section>
+
+<section id="resultado">
+  <div class="ancho">
+    <div class="ceja">Hecho en esta iteración</div>
+    <h2>Resultado de la Ola 1 en la rama</h2>
+    <div class="rejilla r4" id="resultado-lista" style="margin-top: 22px"></div>
+    <h3 style="margin-top: 34px">Cómo incorporarlo (o no)</h3>
+    <p class="tenue">Todo vive en ramas separadas de la principal. Se puede incorporar entero, por carriles o nada.</p>
+<pre>git merge perfectday/fable-creatividad   # todo (roadmap + los tres carriles)
+git merge perfectday/fable-a             # solo «Sentir y leer el tablero»
+git merge perfectday/fable-b             # solo «Un motivo para volver»
+git merge perfectday/fable-c             # solo «Competir y presumir»</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="ancho">PerfectDay · ESP-007 · Rama experimental <code>perfectday/fable-creatividad</code> · Versión en Markdown: <code>okf/plan/ESP-007-roadmap-de-evolucion.md</code></div>
+</footer>
+
+<script>
+  // Estado real de la Ola 1 en la rama (lo actualiza el orquestador al integrar): hecha | parcial | fuera | pendiente.
+  const OLA1 = [
+    { id: "O1-1", nombre: "Zona de peligro", pilar: "Leer", estado: "hecha", nota: "Botón y tecla P en la partida. Dos intensidades: ahora y tras mover." },
+    { id: "O1-2", nombre: "Golpes que se sienten", pilar: "Sentir", estado: "hecha", nota: "Números flotantes, destello y sacudida en crítico y muerte." },
+    { id: "O1-3", nombre: "Sonido procedural", pilar: "Sentir", estado: "hecha", nota: "Diez recetas sintetizadas. Falta ajustar volúmenes a oído." },
+    { id: "O1-4", nombre: "Reto diario con racha", pilar: "Volver", estado: "hecha", nota: "En la portada. Puntuación, racha y texto para compartir; marca solo local." },
+    { id: "O1-5", nombre: "Informe de batalla", pilar: "Sentir", estado: "hecha", nota: "Al terminar cualquier partida, con la unidad más valiosa de cada bando." },
+    { id: "O1-6", nombre: "Rivales con personalidad", pilar: "Volver", estado: "hecha", nota: "Cuatro perfiles con nombre y el rival del día; la IA por defecto no cambia." },
+    { id: "O1-7", nombre: "Clasificación Elo", pilar: "Competir", estado: "hecha", nota: "Panel en el lobby; la variación se ve al volver de la partida." },
+    { id: "O1-8", nombre: "Unidades más usadas", pilar: "Crear", estado: "hecha", nota: "Panel en el lobby junto al historial de publicaciones." },
+  ];
+  const ETIQUETA = { hecha: "Implementada", parcial: "Parcial", fuera: "No ha entrado", pendiente: "En curso" };
+
+  const OLAS = [
+    { n: "Ola 1", verbo: "Que se note", plazo: "Esta iteración", c: "var(--ambar)", actual: true, items: OLA1.map((o) => [o.nombre, o.pilar, o.estado]) },
+    { n: "Ola 2", verbo: "Que enseñe", plazo: "Completada en esta rama", c: "var(--verde)", items: [
+      ["Tutorial jugable", "Cinco lecciones sobre el motor real", "hecha"], ["Pronóstico de combate", "Acierto, daño, contraataque y puesto en la línea de tiempo", "hecha"],
+      ["Línea de tiempo predictiva", "Fila fantasma en la pila de activación", "hecha"], ["Deshacer el movimiento", "Movimiento en borrador, solo en el cliente", "hecha"],
+      ["Enciclopedia autogenerada", "Con las unidades de la comunidad", "hecha"], ["Puzles tácticos", "Cuatro puzles con la idea comprobada", "hecha"] ] },
+    { n: "Ola 3", verbo: "Que enganche", plazo: "1 a 2 meses", c: "var(--azul)", items: [
+      ["La Senda", "Roguelite: encadena batallas, recluta, sube de rango"], ["Misiones con objetivos", "Capturar, escoltar, aguantar"],
+      ["Mapas procedurales", "Con semilla"], ["Temporadas del reto diario", "El servidor reproduce y valida"], ["Logros", "Sacados del registro de eventos"] ] },
+    { n: "Ola 4", verbo: "Que sea de ellos", plazo: "Comunidad", c: "var(--violeta)", items: [
+      ["Taller completo", "Valorar, seguir, unidad de la semana"], ["Editor de mapas", "Publicar y versionar"],
+      ["Ligas con draft", "Elegir y vetar del catálogo"], ["Balance vivo", "Liga nocturna simulada ajusta costes"], ["Moderación", "Denunciar y retirar"] ] },
+    { n: "Ola 5", verbo: "Que se vea", plazo: "Espectáculo", c: "var(--rosa)", items: [
+      ["Pixel art e isométrica", "Las ids de sprite ya son estables"], ["Repeticiones compartibles", "Con visor y enlace"],
+      ["Espectador y torneos", "Automáticos"], ["Móvil y correspondencia", "Jugar a ratos"], ["Laboratorio de IA", "Autojuego, balance y cronista"] ] },
+  ];
+
+  // ── Olas y resultado ────────────────────────────────────────────────────────────────────────
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const lista = document.getElementById("olas-lista");
+  for (const o of OLAS) {
+    const card = el("div", "ola" + (o.actual ? " actual" : ""));
+    card.style.setProperty("--c", o.c);
+    card.append(el("div", "n", o.n), el("h3", "", o.verbo), el("div", "plazo", o.plazo));
+    const ul = el("ul");
+    for (const [titulo, sub, estado] of o.items) {
+      const li = el("li"); li.append(el("b", "", titulo), el("span", "", sub));
+      if (estado) { li.append(document.createElement("br"), el("span", "sello " + estado, ETIQUETA[estado])); }
+      ul.append(li);
+    }
+    card.append(ul); lista.append(card);
+  }
+  const res = document.getElementById("resultado-lista");
+  for (const o of OLA1) {
+    const t = el("div", "tarjeta");
+    t.append(el("div", "ceja", o.id + " · " + o.pilar), el("h3", "", o.nombre), el("span", "sello " + o.estado, ETIQUETA[o.estado]));
+    if (o.nota) t.append(el("p", "", o.nota));
+    res.append(t);
+  }
+  // Implementadas del todo: las de la Ola 1 más las «hecha» de la Ola 2.
+  document.getElementById("cifra-hechas").textContent = String(
+    OLA1.filter((o) => o.estado === "hecha").length + OLAS[1].items.filter((i) => i[2] === "hecha").length,
+  );
+
+  // ── Sonido procedural ───────────────────────────────────────────────────────────────────────
+  let ctx = null;
+  const audio = () => { if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A(); } return ctx; };
+  function tono(f0, f1, dur, tipo = "sine", vol = 0.2, cuando = 0) {
+    const c = audio(); if (!c) return;
+    const t = c.currentTime + cuando, o = c.createOscillator(), g = c.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function ruido(dur, f0, f1, vol = 0.25, cuando = 0) {
+    const c = audio(); if (!c) return;
+    const t = c.currentTime + cuando, n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = buf; fl.type = "bandpass"; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl).connect(g).connect(c.destination); s.start(t);
+  }
+  const SONIDOS = {
+    Golpe: () => { ruido(0.12, 900, 200, 0.35); tono(160, 60, 0.14, "square", 0.18); },
+    Fallo: () => ruido(0.22, 400, 2400, 0.12),
+    Crítico: () => { ruido(0.16, 1400, 200, 0.4); tono(200, 50, 0.2, "sawtooth", 0.2); tono(1320, 1760, 0.25, "triangle", 0.12, 0.06); },
+    Hechizo: () => [440, 554, 659, 880].forEach((f, i) => tono(f, f * 1.5, 0.18, "sine", 0.14, i * 0.07)),
+    Curación: () => { tono(523, 523, 0.25, "sine", 0.14); tono(784, 784, 0.35, "sine", 0.12, 0.12); },
+    Paso: () => tono(220, 140, 0.05, "triangle", 0.12),
+    "Tu turno": () => { tono(660, 660, 0.08, "triangle", 0.14); tono(990, 990, 0.12, "triangle", 0.14, 0.09); },
+    Victoria: () => [523, 659, 784, 1047].forEach((f, i) => tono(f, f, 0.22, "triangle", 0.16, i * 0.13)),
+    Derrota: () => [392, 330, 262, 196].forEach((f, i) => tono(f, f * 0.97, 0.3, "sawtooth", 0.1, i * 0.18)),
+  };
+  const cajaSonidos = document.getElementById("sonidos");
+  for (const [nombre, fn] of Object.entries(SONIDOS)) { const b = el("button", "", nombre); b.addEventListener("click", fn); cajaSonidos.append(b); }
+
+  // ── Tableros de demostración ────────────────────────────────────────────────────────────────
+  const W = 8, H = 6;
+  const UNIDADES = [
+    { id: "S", bando: "a", x: 1, y: 2 }, { id: "A", bando: "a", x: 0, y: 4 }, { id: "C", bando: "a", x: 2, y: 5 },
+    { id: "L", bando: "b", x: 5, y: 1, mov: 2, min: 1, max: 2 }, { id: "A", bando: "b", x: 7, y: 3, mov: 1, min: 2, max: 3 }, { id: "G", bando: "b", x: 6, y: 5, mov: 2, min: 1, max: 1 },
+  ];
+  const TERRENO = { "3,0": "agua", "3,1": "agua", "4,4": "bosque", "4,5": "bosque", "2,3": "bosque" };
+  function pintar(idTablero, conGolpes) {
+    const t = document.getElementById(idTablero);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = el("div", "casilla " + (TERRENO[x + "," + y] || "")); c.dataset.x = x; c.dataset.y = y;
+      const u = UNIDADES.find((k) => k.x === x && k.y === y);
+      if (u) {
+        const f = el("div", "ficha " + u.bando, u.id); c.append(f);
+        if (conGolpes && u.bando === "b") { f.style.cursor = "pointer"; f.title = "Golpear"; f.addEventListener("click", () => golpear(t, c, f)); }
+      }
+      t.append(c);
+    }
+    return t;
+  }
+  function golpear(tablero, casilla, ficha) {
+    const r = Math.random();
+    const [cls, txt, son] = r < 0.2 ? ["fallo", "Fallo", "Fallo"] : r < 0.4 ? ["critico", "¡" + (18 + Math.floor(Math.random() * 12)) + "!", "Crítico"] : ["dano", "-" + (5 + Math.floor(Math.random() * 9)), "Golpe"];
+    SONIDOS[son]();
+    const n = el("div", "flotante " + cls, txt); casilla.append(n); setTimeout(() => n.remove(), 950);
+    if (cls !== "fallo") { ficha.classList.remove("golpe"); void ficha.offsetWidth; ficha.classList.add("golpe"); }
+    if (cls === "critico") { tablero.classList.remove("sacudida"); void tablero.offsetWidth; tablero.classList.add("sacudida"); }
+  }
+  pintar("tablero-portada", true);
+  const tp = pintar("tablero-peligro", false);
+  const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  let peligro = false;
+  function conmutarPeligro() {
+    peligro = !peligro;
+    const btn = document.getElementById("btn-peligro"); btn.classList.toggle("activo", peligro); btn.setAttribute("aria-pressed", String(peligro));
+    let ahora = 0, luego = 0;
+    const amenazadas = [];
+    for (const c of tp.children) {
+      c.classList.remove("peligro-ahora", "peligro-luego");
+      if (!peligro) continue;
+      const p = { x: Number(c.dataset.x), y: Number(c.dataset.y) };
+      const enemigos = UNIDADES.filter((u) => u.bando === "b");
+      const esAhora = enemigos.some((u) => { const d = dist(u, p); return d >= u.min && d <= u.max; });
+      const esLuego = !esAhora && enemigos.some((u) => { const d = dist(u, p); return d >= 1 && d <= u.max + u.mov; });
+      if (esAhora) { c.classList.add("peligro-ahora"); ahora++; } else if (esLuego) { c.classList.add("peligro-luego"); luego++; }
+      const mia = UNIDADES.find((u) => u.bando === "a" && u.x === p.x && u.y === p.y);
+      if (mia && (esAhora || esLuego)) amenazadas.push(mia.id);
+    }
+    document.getElementById("txt-peligro").textContent = peligro
+      ? `${ahora} casillas al alcance ahora y ${luego} más si el enemigo se mueve. ` + (amenazadas.length ? `Tus unidades en peligro: ${amenazadas.join(", ")}.` : "Ninguna de tus unidades está en peligro.")
+      : "Desactivada: ¿dónde dejarías a tu curandera?";
+  }
+  document.getElementById("btn-peligro").addEventListener("click", conmutarPeligro);
+  document.addEventListener("keydown", (e) => { if ((e.key === "p" || e.key === "P") && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? "")) conmutarPeligro(); });
+
+  // ── Reto diario ─────────────────────────────────────────────────────────────────────────────
+  const INICIO = Date.UTC(2026, 10, 18);
+  const MAPAS = ["Original 10×10", "Vado 12×9", "Colinas 14×10"];
+  const RIVALES = ["La Agresiva", "El Prudente", "La Cazadora de curanderos", "El Hechicero"];
+  const TROPA = ["Soldado", "Arquero", "Lancero", "Asesino", "Curandero", "Druida", "Mago", "Goliat"];
+  function semillaDe(txt) { let h = 2166136261; for (const ch of txt) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function azar(seed) { let a = seed; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function ejercito(r) { const n = 3 + Math.floor(r() * 2), out = []; for (let i = 0; i < n; i++) out.push(TROPA[Math.floor(r() * TROPA.length)]); return out.join(", "); }
+  function pintarReto(iso) {
+    const [y, m, d] = iso.split("-").map(Number); const dia = Date.UTC(y, m - 1, d);
+    const num = Math.floor((dia - INICIO) / 86400000) + 1, seed = semillaDe("perfectday:" + iso), r = azar(seed);
+    document.getElementById("reto-num").textContent = "#" + num;
+    document.getElementById("reto-dia").textContent = new Date(dia).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    document.getElementById("reto-semilla").textContent = String(seed);
+    document.getElementById("reto-mapa").textContent = MAPAS[Math.floor(r() * MAPAS.length)];
+    document.getElementById("reto-tuyo").textContent = ejercito(r);
+    document.getElementById("reto-rival").textContent = RIVALES[Math.floor(r() * RIVALES.length)];
+    document.getElementById("reto-suyo").textContent = ejercito(r);
+    const ut = 60 + Math.floor(r() * 60), pie = 2 + Math.floor(r() * 2);
+    document.getElementById("reto-compartir").textContent = `PerfectDay — Reto #${num}\nVictoria en ${ut} UT · ${pie}/4 en pie · racha ${1 + Math.floor(r() * 9)}`;
+  }
+  const hoy = new Date().toISOString().slice(0, 10);
+  const fecha = document.getElementById("reto-fecha"); fecha.value = hoy; pintarReto(hoy);
+  fecha.addEventListener("change", () => fecha.value && pintarReto(fecha.value));
+  document.getElementById("reto-copiar").addEventListener("click", async (e) => {
+    try { await navigator.clipboard.writeText(document.getElementById("reto-compartir").textContent); e.target.textContent = "Copiado"; }
+    catch { e.target.textContent = "No se pudo copiar"; }
+    setTimeout(() => (e.target.textContent = "Copiar resultado"), 1400); SONIDOS["Tu turno"]();
+  });
+
+  // ── Matriz de impacto y esfuerzo ────────────────────────────────────────────────────────────
+  const PUNTOS = [
+    ["Zona de peligro, golpes, sonido", 0.12, 0.9, "var(--ambar)"], ["Reto diario", 0.2, 0.82, "var(--ambar)"], ["Clasificación Elo", 0.22, 0.6, "var(--ambar)"],
+    ["Informe de batalla", 0.1, 0.52, "var(--ambar)"], ["Tutorial", 0.45, 0.88, "var(--verde)"], ["Pronóstico de combate", 0.4, 0.76, "var(--verde)"],
+    ["Puzles tácticos", 0.5, 0.58, "var(--verde)"], ["La Senda", 0.82, 0.95, "var(--azul)"], ["Mapas procedurales", 0.62, 0.5, "var(--azul)"],
+    ["Balance vivo", 0.55, 0.8, "var(--violeta)"], ["Ligas con draft", 0.68, 0.66, "var(--violeta)"], ["Pixel art e isométrica", 0.9, 0.78, "var(--rosa)"],
+    ["Laboratorio de IA", 0.88, 0.42, "var(--rosa)"], ["Móvil y correspondencia", 0.74, 0.34, "var(--rosa)"],
+  ];
+  const svg = document.getElementById("svg-matriz"), NS = "http://www.w3.org/2000/svg";
+  const nodo = (tag, attrs, txt) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (txt) n.textContent = txt; svg.append(n); return n; };
+  const X0 = 60, Y0 = 20, AW = 810, AH = 400;
+  nodo("rect", { x: X0, y: Y0, width: AW / 2, height: AH / 2, fill: "#1d3a2f", opacity: 0.45 });
+  nodo("rect", { x: X0 + AW / 2, y: Y0, width: AW / 2, height: AH / 2, fill: "#1d2a55", opacity: 0.45 });
+  nodo("rect", { x: X0, y: Y0 + AH / 2, width: AW / 2, height: AH / 2, fill: "#1a2140", opacity: 0.45 });
+  nodo("rect", { x: X0 + AW / 2, y: Y0 + AH / 2, width: AW / 2, height: AH / 2, fill: "#3a1d2a", opacity: 0.35 });
+  nodo("text", { x: X0 + 10, y: Y0 + 18, class: "eje" }, "Hacer ya");
+  nodo("text", { x: X0 + AW - 10, y: Y0 + 18, class: "eje", "text-anchor": "end" }, "Grandes apuestas");
+  nodo("text", { x: X0 + 10, y: Y0 + AH - 8, class: "eje" }, "De relleno");
+  nodo("text", { x: X0 + AW - 10, y: Y0 + AH - 8, class: "eje", "text-anchor": "end" }, "Solo por aprendizaje");
+  nodo("text", { x: X0 + AW / 2, y: Y0 + AH + 34, class: "eje", "text-anchor": "middle" }, "Esfuerzo →");
+  nodo("text", { x: 18, y: Y0 + AH / 2, class: "eje", "text-anchor": "middle", transform: `rotate(-90 18 ${Y0 + AH / 2})` }, "Impacto →");
+  for (const [nombre, esf, imp, color] of PUNTOS) {
+    const x = X0 + esf * AW, y = Y0 + (1 - imp) * AH;
+    nodo("circle", { cx: x, cy: y, r: 7, fill: color, stroke: "#0b1020", "stroke-width": 2 });
+    const derecha = esf > 0.78;
+    nodo("text", { x: x + (derecha ? -12 : 12), y: y + 4, "text-anchor": derecha ? "end" : "start" }, nombre);
+  }
+</script>
+</body>
+</html>

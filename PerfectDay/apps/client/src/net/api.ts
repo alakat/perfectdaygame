@@ -10,9 +10,13 @@ import {
   CatalogResponseSchema,
   GameTokenSchema,
   MeSchema,
+  MyRankingSchema,
   MyUnitsResponseSchema,
+  PopularUnitsResponseSchema,
   PublicationHistoryResponseSchema,
   PublishUnitResponseSchema,
+  RANKING_ROUTES,
+  RankingResponseSchema,
   UNIT_ROUTES,
   UnitVersionsResponseSchema,
   ValidateUnitResponseSchema,
@@ -20,9 +24,12 @@ import {
   type CatalogResponse,
   type GameToken,
   type Me,
+  type MyRanking,
   type MyUnitSummary,
+  type PopularUnit,
   type Publication,
   type PublishUnitResponse,
+  type RankingEntry,
   type UnitVersionSummary,
   type ValidateUnitResponse,
 } from "@perfectday/protocol";
@@ -61,10 +68,20 @@ export interface UnitsApi {
   unitVersions(unitId: string): Promise<UnitVersionSummary[]>;
   /** GET /units/history: historial de publicaciones, lo más reciente primero (DEC-041). */
   unitHistory(limit?: number): Promise<Publication[]>;
+  /** GET /units/popular: unidades publicadas más usadas en partidas en línea (DEC-047). */
+  popularUnits(limit?: number): Promise<PopularUnit[]>;
+}
+
+/** API de la clasificación por puntuación Elo (DEC-046). Rutas de RANKING_ROUTES. */
+export interface RankingApi {
+  /** GET /ranking: los primeros de la clasificación (pública). */
+  ranking(limit?: number): Promise<RankingEntry[]>;
+  /** GET /ranking/me: fila propia y última partida puntuada (con sesión). */
+  myRanking(): Promise<MyRanking>;
 }
 
 /** Operaciones de cuenta que usa la interfaz (la implementación HTTP o la falsa en memoria). */
-export interface AccountApi extends UnitsApi {
+export interface AccountApi extends UnitsApi, RankingApi {
   /** Proveedores habilitados en este servidor (`fake` solo en test). */
   providers(): Promise<Provider[]>;
   /** Jugador con sesión, o null si no hay sesión (401). */
@@ -232,6 +249,19 @@ export class HttpAccountApi implements AccountApi {
 
   unitHistory(limit = 20): Promise<Publication[]> {
     return this.call(`${UNIT_ROUTES.history}?limit=${limit}`, PublicationHistoryResponseSchema);
+  }
+
+  popularUnits(limit = 10): Promise<PopularUnit[]> {
+    return this.call(`${UNIT_ROUTES.popular}?limit=${limit}`, PopularUnitsResponseSchema);
+  }
+
+  // ── Clasificación (DEC-046) ──
+  ranking(limit = 20): Promise<RankingEntry[]> {
+    return this.call(`${RANKING_ROUTES.ranking}?limit=${limit}`, RankingResponseSchema);
+  }
+
+  myRanking(): Promise<MyRanking> {
+    return this.call(RANKING_ROUTES.mine, MyRankingSchema);
   }
 }
 

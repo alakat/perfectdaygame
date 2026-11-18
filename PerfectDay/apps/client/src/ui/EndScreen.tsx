@@ -1,5 +1,8 @@
-/** Pantalla de fin de partida con el ganador (HU-011). */
+/** Pantalla de fin de partida con el ganador (HU-011) y el informe de batalla (DEC-044). */
+import type { ReactNode } from "react";
 import type { Side } from "@perfectday/content";
+import type { BattleReport } from "../game/battleReport";
+import { BattleReportTable } from "./BattleReportTable";
 
 interface Props {
   readonly winner: Side | null;
@@ -10,9 +13,22 @@ interface Props {
   /** El rival es la IA (práctica) o una persona (en línea). */
   readonly vsAi?: boolean;
   readonly onExit: () => void;
+  /** Informe de batalla (DEC-044); sin él no se muestra la tabla. */
+  readonly report?: BattleReport;
+  /** Contenido propio del modo (resultado del reto diario, DEC-043). */
+  readonly children?: ReactNode;
 }
 
-export function EndScreen({ winner, controlledSides, time, reason, vsAi = true, onExit }: Props) {
+export function EndScreen({
+  winner,
+  controlledSides,
+  time,
+  reason,
+  vsAi = true,
+  onExit,
+  report,
+  children,
+}: Props) {
   const solo = controlledSides.length === 1;
   const title = !winner
     ? "Empate"
@@ -37,6 +53,8 @@ export function EndScreen({ winner, controlledSides, time, reason, vsAi = true, 
             : "Sin ganador"}{" "}
           · por {reason === "abandono" ? "abandono" : "aniquilación"} · UT {time}
         </p>
+        {children}
+        {report && <BattleReportTable report={report} controlledSides={controlledSides} />}
         <button type="button" data-testid="nueva-partida" onClick={onExit}>
           Volver al inicio
         </button>

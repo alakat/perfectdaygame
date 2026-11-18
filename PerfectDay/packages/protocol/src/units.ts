@@ -28,6 +28,8 @@ export const UNIT_ROUTES = {
   mine: "/units/mine",
   versions: (unitId: string) => `/units/${encodeURIComponent(unitId)}/versions`,
   history: "/units/history",
+  /** Ola 1 (DEC-047): unidades publicadas más usadas en partidas en línea. */
+  popular: "/units/popular",
 } as const;
 
 /** Id definitivo de unidad publicada (DEC-037: `unit.p<idAutor>_<slug>`); compatible con ArmyEntrySchema. */
@@ -160,3 +162,24 @@ export const PublicationSchema = z.strictObject({
 export type Publication = z.infer<typeof PublicationSchema>;
 /** Lo más reciente primero. */
 export const PublicationHistoryResponseSchema = z.array(PublicationSchema);
+
+/** Ola 1 (DEC-047): unidades más usadas. Límite por defecto y máximo de GET /units/popular. */
+export const POPULAR_LIMIT_DEFAULT = 10;
+export const POPULAR_LIMIT_MAX = 50;
+
+/** Una unidad publicada y cuánto se ha usado en partidas en línea (reconocimiento a quien la creó). */
+export const PopularUnitSchema = z.strictObject({
+  unitId: UnitIdSchema,
+  name: z.string(),
+  /** Autoría visible (DEC-016). */
+  authorAlias: z.string(),
+  /** Versión vigente (la última publicada). */
+  version: z.int().min(1),
+  /** Partidas en línea distintas en las que algún jugador la llevó en su ejército. */
+  matches: z.int().min(1),
+  /** Jugadores distintos que la han llevado. */
+  players: z.int().min(1),
+});
+export type PopularUnit = z.infer<typeof PopularUnitSchema>;
+/** De la más usada a la menos usada. */
+export const PopularUnitsResponseSchema = z.array(PopularUnitSchema);

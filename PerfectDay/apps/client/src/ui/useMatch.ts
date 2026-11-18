@@ -16,6 +16,8 @@ export interface MatchView {
   readonly rejection: Rejection | null;
   /** Número de lotes de eventos aceptados (para refrescos y tests). */
   readonly version: number;
+  /** DEC-053: líneas del registro que corresponden al movimiento en borrador (se quitan al deshacer). */
+  readonly draftLines: number;
 }
 
 const MAX_LOG = 300;
@@ -26,6 +28,7 @@ export function useMatch(conn: GameConnection): MatchView & { dismissRejection: 
     log: initialLog(conn),
     rejection: null,
     version: 0,
+    draftLines: 0,
   }));
 
   useEffect(() => {
@@ -34,8 +37,23 @@ export function useMatch(conn: GameConnection): MatchView & { dismissRejection: 
       setView((v) => {
         switch (u.kind) {
           case "snapshot":
+            // DEC-053: deshacer el borrador quita sus líneas y conserva el resto del registro.
+            if (u.undo)
+              return {
+                ...v,
+                state: u.state,
+                log: v.log.slice(0, v.log.length - v.draftLines),
+                version: v.version + 1,
+                draftLines: 0,
+              };
             // Al entrar o volver a una partida en curso, el registro se reconstruye con su historial.
-            return { ...v, state: u.state, log: initialLog(conn), version: v.version + 1 };
+            return {
+              ...v,
+              state: u.state,
+              log: initialLog(conn),
+              version: v.version + 1,
+              draftLines: 0,
+            };
           case "events": {
             const lines = describeEvents(u.events, u.state, conn.catalog);
             return {
@@ -43,6 +61,7 @@ export function useMatch(conn: GameConnection): MatchView & { dismissRejection: 
               log: [...v.log, ...lines].slice(-MAX_LOG),
               rejection: null,
               version: v.version + 1,
+              draftLines: u.draft ? lines.length : 0,
             };
           }
           case "rejected":

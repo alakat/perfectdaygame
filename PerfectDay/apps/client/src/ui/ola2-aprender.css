@@ -1,0 +1,134 @@
+/* Ola 2, carril F: enciclopedia autogenerada (DEC-051) y tutorial jugable (DEC-052). */
+.enciclopedia {
+  padding: 12px 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.enc-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.enc-origen {
+  color: var(--tenue);
+  font-size: 13px;
+}
+.enc-buscador input {
+  min-width: 260px;
+  padding: 6px 8px;
+  background: var(--panel);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+}
+.enc-pestanas {
+  margin: 12px 0;
+}
+.enc-pestanas button.activo {
+  border-color: var(--activa);
+  color: var(--activa);
+}
+.enc-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.enc-entrada.destacada {
+  outline: 2px solid var(--activa);
+}
+.enc-cabecera {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.enc-cabecera h3 {
+  margin: 0;
+}
+.enc-subtitulo {
+  margin: 2px 0 0;
+  color: var(--tenue);
+  font-size: 12px;
+}
+.enc-autor {
+  font-size: 13px;
+  color: var(--tenue);
+}
+.enc-autor.comunidad {
+  color: var(--activa);
+}
+.enc-atributos {
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+.enc-atributos th,
+.enc-atributos td {
+  border: 1px solid var(--borde);
+  padding: 2px 7px;
+  text-align: center;
+  font-size: 13px;
+}
+.enc-datos {
+  margin: 6px 0;
+  font-size: 13px;
+}
+.enc-datos div {
+  display: flex;
+  gap: 6px;
+}
+.enc-datos dt {
+  color: var(--tenue);
+  min-width: 130px;
+}
+.enc-datos dd {
+  margin: 0;
+}
+.enc-enlaces {
+  font-size: 13px;
+}
+.enc-enlace {
+  margin-right: 4px;
+}
+
+/* Tutorial jugable (DEC-052) */
+.tutorial-menu {
+  padding: 12px 16px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.tutorial-lecciones li {
+  margin-bottom: 12px;
+}
+.tutorial-estado {
+  color: var(--tenue);
+  font-size: 13px;
+}
+.guia-tutorial {
+  border-color: var(--activa);
+}
+.guia-intro {
+  color: var(--tenue);
+  font-size: 13px;
+}
+.guia-pasos {
+  margin: 6px 0;
+  padding-left: 20px;
+  font-size: 13px;
+}
+.guia-pasos .hecho {
+  color: var(--tenue);
+  text-decoration: line-through;
+}
+.guia-pasos .actual {
+  color: var(--activa);
+  font-weight: 700;
+}
+.guia-tutorial a.boton {
+  display: inline-block;
+  padding: 6px 10px;
+  border: 1px solid var(--mover);
+  border-radius: 4px;
+  color: var(--texto);
+  text-decoration: none;
+}

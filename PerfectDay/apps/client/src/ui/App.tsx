@@ -6,6 +6,7 @@ import {
   parseOptions,
   type MatchOptions,
   type Modo,
+  withChallengeSeed,
 } from "../game/setup";
 import { detectOnline, type OnlineSetup } from "../net/backend";
 import type { GameConnection } from "../net/GameConnection";
@@ -14,6 +15,10 @@ import { LocalConnection } from "../net/LocalConnection";
 import { RemoteConnection, savedReconnectionToken, type RemoteJoin } from "../net/RemoteConnection";
 import { AccountPanel } from "./online/AccountPanel";
 import { OnlineLobby, type OnlineChoice } from "./OnlineLobby";
+import { RetoPortada, RivalBanner } from "./RetoDiario"; // DEC-043, DEC-045
+import { learnScreenFromSearch, type LearnScreen } from "../game/learn"; // DEC-051
+import { GuiaTutorial, TutorialMenu } from "./Tutorial"; // DEC-052
+import { PuzlesScreen } from "./Puzles"; // DEC-050
 import { ServerHealth } from "./ServerHealth";
 
 // Phaser solo se descarga al empezar una partida o el despliegue: la portada carga ligera.
@@ -27,6 +32,9 @@ const RoomScreen = lazy(() =>
 const UnitEditorScreen = lazy(() =>
   import("./editor/UnitEditorScreen").then((m) => ({ default: m.UnitEditorScreen })),
 );
+const Enciclopedia = lazy(() =>
+  import("./Enciclopedia").then((m) => ({ default: m.Enciclopedia })),
+); // DEC-051
 
 /** Pantalla en línea de F3 (con cuenta); F4 añade el editor de unidades. */
 type OnlineScreen =
@@ -42,8 +50,13 @@ type Account =
 export function App() {
   const [options, setOptions] = useState<MatchOptions | null>(() => {
     const q = new URLSearchParams(window.location.search);
-    return q.has("modo") ? parseOptions(window.location.search) : null;
+    // DEC-051: ?modo=enciclopedia no es una partida, es una pantalla de «aprender».
+    if (learnScreenFromSearch(window.location.search)) return null;
+    return q.has("modo") ? withChallengeSeed(parseOptions(window.location.search)) : null;
   });
+  const [learn, setLearn] = useState<LearnScreen | null>(() =>
+    learnScreenFromSearch(window.location.search),
+  );
   const [account, setAccount] = useState<Account>({ kind: "cargando" });
   const [screen, setScreen] = useState<OnlineScreen>({ kind: "portada" });
   // Entrada en línea sin cuenta (servidor de F2): se conserva hasta integrar el carril S.
@@ -74,7 +87,8 @@ export function App() {
     };
   }, []);
 
-  const start = (modo: Modo) => setOptions({ ...parseOptions(window.location.search), modo });
+  const start = (modo: Modo) =>
+    setOptions(withChallengeSeed({ ...parseOptions(window.location.search), modo }));
   const startLegacy = (c: OnlineChoice) =>
     setLegacy(
       c.kind === "create"
@@ -92,8 +106,37 @@ export function App() {
   let body;
   if (legacy) {
     body = <OnlineHost join={legacy} onExit={() => setLegacy(null)} />;
+  } else if (options?.modo === "puzle") {
+    body = <PuzlesScreen options={options} onExit={() => setOptions(null)} />; // DEC-050
   } else if (options) {
     body = <LocalHost options={options} onExit={() => setOptions(null)} />;
+  } else if (learn?.kind === "tutorial") {
+    // DEC-052: menú de lecciones; cada lección es una partida local guiada.
+    body = (
+      <TutorialMenu
+        desconocida={learn.desconocida}
+        onStart={(leccion) =>
+          setOptions(
+            withChallengeSeed({
+              ...parseOptions(window.location.search),
+              modo: "tutorial",
+              leccion,
+            }),
+          )
+        }
+        onExit={() => setLearn(null)}
+      />
+    );
+  } else if (learn?.kind === "enciclopedia") {
+    // DEC-051: sin sesión; con servidor usa el catálogo vigente y, sin él, el embebido.
+    body = (
+      <Suspense fallback={<p>Cargando enciclopedia…</p>}>
+        <Enciclopedia
+          catalogs={setup?.kind === "f3" ? setup.catalogs : null}
+          onExit={() => setLearn(null)}
+        />
+      </Suspense>
+    );
   } else if (setup?.kind === "f3" && me && screen.kind === "lobby") {
     body = (
       <Suspense fallback={<p>Cargando lobby…</p>}>
@@ -149,6 +192,10 @@ export function App() {
             Juego en línea no disponible: {setup.message}
           </p>
         )}
+        <RetoPortada
+          dia={new URLSearchParams(window.location.search).get("dia")}
+          onStart={() => start("reto")}
+        />
         <h2>En este navegador (sin cuenta)</h2>
         <div className="botones">
           <button type="button" data-testid="iniciar-practica" onClick={() => start("practica")}>
@@ -156,6 +203,26 @@ export function App() {
           </button>
           <button type="button" data-testid="iniciar-hotseat" onClick={() => start("hotseat")}>
             Hot-seat (dos jugadores en este navegador)
+          </button>
+          <button type="button" data-testid="puzles" onClick={() => start("puzle")}>
+            Puzles tácticos
+          </button>
+        </div>
+        <h2>Aprender</h2>
+        <div className="botones">
+          <button
+            type="button"
+            data-testid="enciclopedia"
+            onClick={() => setLearn({ kind: "enciclopedia" })}
+          >
+            Enciclopedia
+          </button>
+          <button
+            type="button"
+            data-testid="tutorial"
+            onClick={() => setLearn({ kind: "tutorial", desconocida: false })}
+          >
+            Tutorial jugable
           </button>
         </div>
       </main>
@@ -184,7 +251,17 @@ function Board({
 }) {
   return (
     <Suspense fallback={<p>Cargando tablero…</p>}>
-      <MatchScreen connection={conn} options={options} onExit={onExit} />
+      <RivalBanner modo={options.modo} dia={options.dia ?? null} rival={options.rival ?? null} />
+      <MatchScreen
+        connection={conn}
+        options={options}
+        onExit={onExit}
+        guide={
+          options.modo === "tutorial" ? (
+            <GuiaTutorial connection={conn} leccion={options.leccion} onExit={onExit} />
+          ) : undefined
+        }
+      />
     </Suspense>
   );
 }
