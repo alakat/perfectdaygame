@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   playerActivations,
   PuzzleError,
+  puzzleForbidden,
   puzzleInitialState,
   puzzleStatus,
   solvePuzzle,
@@ -29,7 +30,7 @@ import {
   solveBundled,
 } from "../src/game/puzzles";
 import { loadContent, parseOptions } from "../src/game/setup";
-import { LocalConnection } from "../src/net/LocalConnection";
+import { INTENCION_PROHIBIDA, LocalConnection } from "../src/net/LocalConnection";
 import { evidence, manualScheduler } from "./support";
 
 const { catalog } = loadContent();
@@ -54,7 +55,12 @@ function memoryStorage(): StorageLike & { data: Map<string, string> } {
 describe("DEC-050 puzles tácticos", () => {
   it("TC-390 los puzles empaquetados son válidos y el solucionador los resuelve dentro del límite y no con una activación menos", () => {
     expect(rejected).toEqual([]);
-    expect(puzzles.map((p) => p.id)).toEqual(["alcance", "distancia"]);
+    expect(puzzles.map((p) => p.id)).toEqual([
+      "alcance",
+      "distancia",
+      "contraataque",
+      "concentrar",
+    ]);
     expect(puzzles.map((p) => p.limit)).toEqual([...puzzles.map((p) => p.limit)].sort());
     const informe = puzzles.map((p) => {
       const t0 = performance.now();
@@ -254,6 +260,8 @@ const dist = (s: MatchState, i: Intent) => {
 const PROHIBIR = {
   carga: (_s: MatchState, i: Intent) => i.type === "Charge",
   disparo: (s: MatchState, i: Intent) => i.type === "Attack" && dist(s, i) > 1,
+  atacaA1: (_s: MatchState, i: Intent) => i.type === "Attack" && i.unitId === "A1",
+  atacaA2: (_s: MatchState, i: Intent) => i.type === "Attack" && i.unitId === "A2",
 };
 
 /**
@@ -262,16 +270,36 @@ const PROHIBIR = {
  */
 const IDEA: Record<
   string,
-  { readonly como: string; readonly sin: () => ReturnType<typeof solvePuzzle> }
+  readonly { readonly como: string; readonly sin: () => ReturnType<typeof solvePuzzle> }[]
 > = {
-  alcance: {
-    como: "prohibido atacar a distancia (solo cuerpo a cuerpo)",
-    sin: () => solveId("alcance", (p) => p, PROHIBIR.disparo),
-  },
-  distancia: {
-    como: "prohibido atacar a distancia (solo cuerpo a cuerpo)",
-    sin: () => solveId("distancia", (p) => p, PROHIBIR.disparo),
-  },
+  alcance: [
+    {
+      como: "prohibido atacar a distancia (solo cuerpo a cuerpo)",
+      sin: () => solveId("alcance", (p) => p, PROHIBIR.disparo),
+    },
+  ],
+  distancia: [
+    {
+      como: "prohibido atacar a distancia (solo cuerpo a cuerpo)",
+      sin: () => solveId("distancia", (p) => p, PROHIBIR.disparo),
+    },
+  ],
+  concentrar: [
+    {
+      como: "el primer Arquero (A1) no puede atacar",
+      sin: () => solveId("concentrar", (p) => p, PROHIBIR.atacaA1),
+    },
+    {
+      como: "el segundo Arquero (A2) no puede atacar",
+      sin: () => solveId("concentrar", (p) => p, PROHIBIR.atacaA2),
+    },
+  ],
+  contraataque: [
+    {
+      como: "prohibido atacar a distancia (solo cuerpo a cuerpo, donde la espada contraataca)",
+      sin: () => solveId("contraataque", (p) => p, PROHIBIR.disparo),
+    },
+  ],
 };
 
 function solveId(
@@ -358,16 +386,21 @@ describe("DEC-050 puzles tácticos (carril H)", () => {
     const informe: Record<string, { como: string; soluciones: number; nodos: number }> = {};
     expect(Object.keys(IDEA).sort()).toEqual(puzzles.map((p) => p.id).sort());
     for (const p of puzzles) {
-      const idea = IDEA[p.id];
-      expect(idea, `${p.id} sin comprobación de su idea`).toBeDefined();
-      if (!idea) continue;
-      const r = idea.sin();
-      expect(r.exhausted, p.id).toBe(false);
-      expect(r.solvable, `${p.id}: ${idea.como}`).toBe(false);
+      const ideas = IDEA[p.id] ?? [];
+      expect(ideas.length, `${p.id} sin comprobación de su idea`).toBeGreaterThan(0);
+      for (const idea of ideas) {
+        const r = idea.sin();
+        expect(r.exhausted, p.id).toBe(false);
+        expect(r.solvable, `${p.id}: ${idea.como}`).toBe(false);
+        informe[`${p.id}: ${idea.como}`] = {
+          como: idea.como,
+          soluciones: r.solutions,
+          nodos: r.nodes,
+        };
+      }
       // Y la solución no depende de «¡A por ellos!» (cada intento gasta una tirada y cambia las siguientes).
       const sinCarga = solveId(p.id, (x) => x, PROHIBIR.carga);
       expect(sinCarga.solvable, `${p.id} sin «¡A por ellos!»`).toBe(true);
-      informe[p.id] = { como: idea.como, soluciones: r.solutions, nodos: r.nodes };
     }
     evidence("TC-422", "ideas-necesarias.json", informe);
   }, 600_000);
@@ -384,5 +417,52 @@ describe("DEC-050 puzles tácticos (carril H)", () => {
       "dificultad.json",
       puzzles.map((p) => ({ id: p.id, nodos: p.solved?.nodes, estrellas: puzzleStars(p) })),
     );
+  });
+});
+
+describe("DEC-050 intenciones prohibidas por el puzle (carril H)", () => {
+  it("TC-425 el puzle declara «prohibidas»: el solucionador no las usa y la conexión local las rechaza con su motivo", () => {
+    const p = puzzleById("concentrar");
+    if (!p) throw new Error("falta el puzle concentrar");
+    expect(p.prohibidas).toEqual(["Charge"]);
+    expect(p.statement).toContain("no se puede cargar");
+    expect(puzzleForbidden(p, { type: "Charge", unitId: "A1" })).toMatch(/no se puede cargar/);
+    expect(puzzleForbidden(p, { type: "Wait", unitId: "A1" })).toBeNull();
+    expect(puzzleForbidden(first(), { type: "Charge", unitId: "A1" })).toBeNull();
+    // La solución precalculada no carga, y el solucionador con la prohibición coincide con los datos.
+    expect(p.solved?.solution.some((i) => i.type === "Charge")).toBe(false);
+    // Sin la prohibición, el puzle tendría más soluciones (las que «eligen» tirada cargando).
+    const libre = solvePuzzle(
+      catalog,
+      puzzleMap(p),
+      { ...p, prohibidas: undefined },
+      { firstOnly: true },
+    );
+    expect(libre.solvable).toBe(true);
+    // Esquema: solo se pueden prohibir «Charge» y «Wait».
+    expect(parsePuzzle({ ...p, prohibidas: ["Attack"] }).ok).toBe(false);
+    expect(parsePuzzle({ ...p, prohibidas: [] }).ok).toBe(false);
+
+    const ia = manualScheduler();
+    const conn = new LocalConnection({
+      ...puzzleConnectionOptions(p, { aiDelayMs: 0, rejectNext: null }),
+      scheduler: ia,
+    });
+    while (ia.pending() > 0) ia.run();
+    const avisos: string[] = [];
+    conn.subscribe((u) => {
+      if (u.kind === "rejected") avisos.push(`${u.reason}: ${u.message}`);
+    });
+    const activa = conn.getState().active?.unitId ?? "A1";
+    const antes = conn.eventLog().length;
+    return conn.send({ type: "Charge", unitId: activa }).then((r) => {
+      expect(r).toMatchObject({ ok: false, reason: INTENCION_PROHIBIDA });
+      expect(avisos).toEqual([
+        `${INTENCION_PROHIBIDA}: En este puzle no se puede cargar («¡A por ellos!»)`,
+      ]);
+      expect(conn.eventLog().length).toBe(antes); // no cambia nada
+      conn.close();
+      evidence("TC-425", "prohibida.json", { avisos, prohibidas: p.prohibidas });
+    });
   });
 });

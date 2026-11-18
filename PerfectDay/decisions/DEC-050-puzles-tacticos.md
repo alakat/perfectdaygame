@@ -61,6 +61,15 @@ Decisión:      (1) Un puzle es un dato JSON validado con Zod (puzzleSchema, pac
                «¡A por ellos!».
                (10) «dos-golpes» se sustituye por «distancia» (Arquero contra Soldado entero en
                2 activaciones: sin disparar a distancia no hay solución).
+               (12) Un puzle puede declarar en sus datos intenciones prohibidas (campo
+               opcional «prohibidas»: «Charge» y/o «Wait»). El solucionador no las explora
+               (puzzleForbidden) y la conexión local del modo puzle las rechaza con código
+               INTENCION_PROHIBIDA y un motivo claro («En este puzle no se puede cargar»),
+               que se muestra como cualquier rechazo; no se tocan ActionPanel, selection ni
+               MatchScreen. El enunciado lo dice. Nuevos: «contraataque» (Lancero tocado y
+               Arquero contra un Soldado: sin golpear a distancia no hay solución) y
+               «concentrar» (dos Arqueros contra un Goliath de 120 PV: si cualquiera de los
+               dos no puede atacar, no hay solución); ambos prohíben «Charge».
                (11) Dificultad en 1-3 estrellas por posiciones exploradas (<100, <2000, resto)
                y botón «Puzle siguiente» al resolver.
 Razón:         Solo un motor determinista con semilla (DEC-008, DEC-009) permite garantizar
@@ -84,7 +93,20 @@ Razón:         Solo un motor determinista con semilla (DEC-008, DEC-009) permit
                que cambia las tiradas de los golpes siguientes; el solucionador lo usa para
                «elegir» tirada (por eso «dos-golpes» pasaba por la carga, y los diseños de
                apoyo con aura y de concentrar daño probados solo eran resolubles así). Por
-               eso cada puzle exige además solución sin la carga.
+               eso cada puzle exige además solución sin la carga. Para los puzles en los que
+               la carga estropea la idea, se prohíbe en los datos (punto 12): mismas reglas
+               para el solucionador y para el jugador, y el núcleo no cambia.
+               HALLAZGO PARA REVISAR EN rules-core (no cambiado): como la tirada de la carga
+               se consume aunque falle, un jugador puede usar «¡A por ellos!» en cualquier
+               partida para cambiar las tiradas de sus golpes siguientes. Es un riesgo de
+               reglas, no solo de puzles.
+               Descartado en el carril H: un puzle de aura de apoyo (+2 ATQ del Soldado).
+               En todas las posiciones probadas (Arquero o Lancero con Soldado o Mago,
+               contra Soldado, Curandero, Arquero, Mago o Druida) o bastaba un disparo sin
+               aura, o el rival moría al atacar al Soldado de apoyo por su contraataque, o
+               la diferencia con la variante sin aura venía de que la IA rival se movía de
+               otra forma, no del aura. No se publica un puzle cuya idea no se puede
+               demostrar en test.
                Limitación asumida: los PV iniciales no están en el registro de eventos, así
                que la repetición por registro (replay) de un puzle no reproduce esos PV.
 Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-6, carril E)
@@ -92,7 +114,7 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-6, carril E)
                apps/client/src/game/puzzles/, apps/client/src/ui/Puzles.tsx, ola2-puzles.css,
                LocalConnection.ts (prepare), setup.ts (modo «puzle»), App.tsx
                Tests: TC-390, TC-391, TC-392, TC-393, TC-394, TC-395, TC-396, TC-397, TC-398,
-               TC-420, TC-421, TC-422, TC-423, TC-424
+               TC-420, TC-421, TC-422, TC-423, TC-424, TC-425, TC-426
 Relacionadas:  [[DEC-008]], [[DEC-009]], [[DEC-028]], [[DEC-043]]
 Estado:        propuesta (pendiente de revisión de Miki)
 ```
