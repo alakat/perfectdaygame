@@ -1,6 +1,7 @@
 /** Unidad activa y botones de acción (armas/hechizos, Mover, Esperar, Terminar, «¡A por ellos!»). */
 import type { Catalog } from "@perfectday/content";
 import type { Intent, MatchState } from "@perfectday/rules-core";
+import { chargeHint } from "../game/chargeHint";
 import type { CostAction } from "../game/costBar";
 import { activeUnit, unitActions, type Selection } from "../game/selection";
 
@@ -120,6 +121,7 @@ export function ActionPanel(p: Props) {
           disabled={disabled}
           onClick={() => u && p.onSend({ type: "Charge", unitId: u.id })}
           {...hover({ kind: "cargar" })}
+          title={chargeHint(p.catalog, a?.chargeTries ?? 0)}
         >
           ¡A por ellos!
         </button>

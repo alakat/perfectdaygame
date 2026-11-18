@@ -10,6 +10,7 @@ import {
 } from "@perfectday/rules-core";
 import { AnimationQueue } from "../src/board/animationQueue";
 import { cenital, isometrica } from "../src/board/projection";
+import { chargeHint } from "../src/game/chargeHint";
 import { describeEvent, describeEvents } from "../src/game/combatLog";
 import { activeUnit, highlightsFor, intentForClick, NINGUNA } from "../src/game/selection";
 import { connectionOptions, loadContent, parseOptions } from "../src/game/setup";
@@ -291,5 +292,16 @@ describe("TC-024 lógica no visual del cliente", () => {
       animSpeed: 1,
       modo: "practica",
     });
+  });
+});
+
+describe("«¡A por ellos!»: descripción para el jugador", () => {
+  it("avisa de que cada intento gasta una tirada aunque falle y da las probabilidades", () => {
+    const { p0, maxTries } = catalog.rules.charge;
+    const hint = chargeHint(catalog);
+    expect(hint).toContain("gasta una tirada aunque falle");
+    expect(hint).toContain(`máximo ${maxTries}`);
+    expect(hint).toContain(`Próximo intento: ${Math.round(p0 * 100)} %`);
+    expect(chargeHint(catalog, maxTries)).not.toContain("Próximo intento");
   });
 });

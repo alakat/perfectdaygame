@@ -104,7 +104,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** estado, state, paralized, poisoned.
 
 ### «¡A por ellos!»
-- **Definición:** carga: tirada para obtener movimiento extra con probabilidad decreciente; si falla penaliza en UT. Parcialmente implementada en el original.
+- **Definición:** carga: tirada para obtener movimiento extra con probabilidad decreciente; si falla penaliza en UT y termina la activación. Cada intento gasta una tirada aunque falle (regla intencionada, no un fallo); el botón lo explica al jugador. Parcialmente implementada en el original.
 - **Sinónimos detectados:** APorEllos, GoForAll, carga.
 
 ### Unidad de tiempo (UT)
