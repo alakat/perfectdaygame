@@ -1,0 +1,166 @@
+/** Pronóstico de combate (DEC-048): qué pasará con la acción elegida ANTES de confirmarla. */
+import { timelinePhrase, type Forecast, type ForecastTarget } from "../game/forecast";
+
+interface Props {
+  readonly forecast: Forecast | null;
+  /** Texto cuando hay una acción elegida pero ningún objetivo señalado. */
+  readonly hint: string;
+}
+
+const pct = (n: number) => `${Math.round(n * 100)} %`;
+const pv = (n: number) => String(Math.round(n));
+const rango = (a: number, b: number) => (a === b ? pv(a) : `${pv(a)}–${pv(b)}`);
+
+function muerte(t: ForecastTarget): string {
+  if (t.heal) return "";
+  if (t.killChance >= 1) return "Muere seguro";
+  if (t.killChance >= 0.005) return `Puede morir (${pct(t.killChance)})`;
+  if (t.pvAfterMin <= 0) return "Puede morir (menos del 1 %)";
+  return "Sobrevive";
+}
+
+function resumen(t: ForecastTarget): string {
+  const verbo = t.heal ? "cura" : "daño";
+  return `${t.label}: ${verbo} ~${pv(t.expected)} PV (${rango(t.min, t.max)}), le quedarían ~${pv(t.pvAfter)} PV`;
+}
+
+export function ForecastPanel({ forecast: f, hint }: Props) {
+  if (!f) {
+    return (
+      <section className="panel pronostico" data-testid="pronostico-vacio">
+        <h2>Pronóstico</h2>
+        <p className="pronostico-vacio">{hint}</p>
+      </section>
+    );
+  }
+  const [t, ...otros] = f.targets;
+  const c = f.counter;
+  const tl = f.timeline;
+  return (
+    <section
+      className="panel pronostico"
+      data-testid="pronostico"
+      data-tipo={f.kind}
+      data-accion={f.actionName}
+      data-casilla={`${f.cell[0]},${f.cell[1]}`}
+      data-objetivo={t?.unitId ?? ""}
+      data-afectados={f.targets.length}
+      data-acierto={t ? t.hitChance.toFixed(3) : ""}
+      data-critico={t ? t.critChance.toFixed(3) : ""}
+      data-esperado={t ? t.expected.toFixed(2) : ""}
+      data-min={t ? t.min : ""}
+      data-max={t ? t.max : ""}
+      data-cura={t?.heal ? "true" : "false"}
+      data-pv={t ? t.pv : ""}
+      data-pv-despues={t ? t.pvAfter.toFixed(2) : ""}
+      data-muerte={t ? t.killChance.toFixed(3) : ""}
+      data-contraataque={c && c.chance > 0 ? "true" : "false"}
+      data-contra-prob={c ? c.chance.toFixed(3) : "0"}
+      data-contra-esperado={c ? c.expected.toFixed(2) : "0"}
+      data-fallo-hechizo={f.failChance.toFixed(3)}
+      data-preparado={f.preparedUt ?? ""}
+      data-ut={tl?.nextUt ?? ""}
+      data-puesto={tl?.place ?? ""}
+      data-de={tl?.of ?? ""}
+      aria-live="polite"
+    >
+      <h2>
+        Pronóstico <small>· {f.actionName}</small>
+      </h2>
+      {!t && <p className="pronostico-vacio">Ninguna unidad afectada en esa casilla.</p>}
+      {t && (
+        <table className="pronostico-tabla">
+          <tbody>
+            <tr>
+              <th>Objetivo</th>
+              <td data-testid="pronostico-objetivo">
+                {t.label} · PV {t.pv}/{t.maxPv}
+              </td>
+            </tr>
+            {f.preparedUt !== null ? (
+              <tr>
+                <th>Ataque preparado</th>
+                <td data-testid="pronostico-preparado">
+                  no golpea ahora: se resolverá en UT {f.preparedUt}
+                </td>
+              </tr>
+            ) : (
+              <>
+                <tr>
+                  <th>Acierto</th>
+                  <td data-testid="pronostico-acierto">
+                    {pct(t.hitChance)}
+                    {t.critChance > 0 && <> · crítico {pct(t.critChance)}</>}
+                    {f.failChance > 0 && <> · el hechizo falla {pct(f.failChance)}</>}
+                  </td>
+                </tr>
+                <tr>
+                  <th>{t.heal ? "Cura esperada" : "Daño esperado"}</th>
+                  <td data-testid="pronostico-dano">
+                    ~{pv(t.expected)} PV (rango {rango(t.min, t.max)})
+                  </td>
+                </tr>
+                <tr>
+                  <th>Le quedarían</th>
+                  <td data-testid="pronostico-pv">
+                    ~{pv(t.pvAfter)} PV ({rango(t.pvAfterMin, t.pvAfterMax)}){" "}
+                    <span
+                      className={t.pvAfterMin <= 0 ? "pronostico-letal" : undefined}
+                      data-testid="pronostico-muerte"
+                    >
+                      {muerte(t)}
+                    </span>
+                  </td>
+                </tr>
+                {t.states.length > 0 && (
+                  <tr>
+                    <th>Estado</th>
+                    <td data-testid="pronostico-estados">
+                      {t.states.map((s) => `${s.name} (${pct(s.chance)})`).join(", ")}
+                    </td>
+                  </tr>
+                )}
+                <tr>
+                  <th>Contraataque</th>
+                  <td
+                    data-testid="pronostico-contraataque"
+                    className={c && c.chance > 0 ? "pronostico-contra" : undefined}
+                  >
+                    {c && c.chance > 0 ? (
+                      <>
+                        Sí, con {c.weaponName}
+                        {c.chance < 1 && <> ({pct(c.chance)}, si sobrevive)</>}: ~{pv(c.expected)}{" "}
+                        PV (rango {rango(c.min, c.max)}); te quedarían ~{pv(c.attackerPvAfter)} PV
+                        {c.attackerKillChance > 0 && (
+                          <strong className="pronostico-letal">
+                            {" "}
+                            · puedes morir ({pct(c.attackerKillChance)})
+                          </strong>
+                        )}
+                      </>
+                    ) : (
+                      "No contraataca"
+                    )}
+                  </td>
+                </tr>
+              </>
+            )}
+          </tbody>
+        </table>
+      )}
+      {otros.length > 0 && (
+        <p className="pronostico-otros" data-testid="pronostico-otros">
+          También afecta a: {otros.map(resumen).join("; ")}
+        </p>
+      )}
+      {tl && (
+        <p className="pronostico-linea" data-testid="pronostico-linea">
+          Tras esta acción {timelinePhrase(tl)}
+          {f.targets.some((x) => !x.heal && x.pvAfterMin <= 0)
+            ? "; antes si el objetivo muere."
+            : "."}
+        </p>
+      )}
+    </section>
+  );
+}
