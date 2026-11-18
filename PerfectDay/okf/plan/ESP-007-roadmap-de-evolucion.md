@@ -7,7 +7,7 @@ tags: [plan, roadmap, evolucion, ola-1, experimento-fable]
 relations:
   refines: [ESP-003]
   traces_to: [REQ-026, REQ-042, REQ-052]
-  related: [DEC-008, DEC-012, DEC-014, DEC-016, DEC-019, DEC-020, DEC-028, DEC-036, DEC-037, DEC-038, DEC-039, DEC-041, DEC-042, DEC-043, DEC-044, DEC-045, DEC-046, DEC-047, ESP-006]
+  related: [DEC-008, DEC-012, DEC-014, DEC-016, DEC-019, DEC-020, DEC-028, DEC-036, DEC-037, DEC-038, DEC-039, DEC-041, DEC-042, DEC-043, DEC-044, DEC-045, DEC-046, DEC-047, DEC-048, DEC-049, DEC-050, DEC-051, DEC-052, ESP-006]
 ---
 
 # ESP-007 — Roadmap de evolución de PerfectDay
@@ -159,6 +159,19 @@ Verificación al integrar: formato, lint y tipos limpios; 295 de 295 tests unita
 
 Decisiones propuestas: [[DEC-042]] a [[DEC-047]]. Cómo probarlo: `tests/README.md`, sección «Probarlo tú (Ola 1 del roadmap, rama experimental)».
 
+### Resultado de la Ola 2 (misma rama, 2026-11-18, una hora más)
+
+| ID | Mejora | Estado | Dónde verlo | Notas |
+|---|---|---|---|---|
+| O2-1 | Tutorial jugable | Parcial | Portada: «Tutorial jugable» | Dos lecciones de cinco (mover y atacar; el tiempo es la moneda); la guía no resalta casillas concretas en el tablero ([[DEC-052]]) |
+| O2-2 | Pronóstico de combate | Hecha | Partida: panel «Pronóstico» al señalar un objetivo | Usa el propio motor sobre una malla de tiradas; comparado con 3000 resoluciones reales ([[DEC-048]]). En táctil no hay pronóstico de hechizo |
+| O2-3 | Línea de tiempo predictiva | Hecha | Partida: fila fantasma en la pila de activación | Si el objetivo muere, el puesto real puede ser anterior (el panel lo avisa) |
+| O2-4 | Deshacer el movimiento | Fuera | — | No encaja limpio con «un clic = una intención»; qué haría falta, en [[DEC-049]] |
+| O2-5 | Enciclopedia autogenerada | Hecha | Portada: «Enciclopedia» | Seis secciones, buscador y enlaces cruzados; incluye unidades de la comunidad si hay servidor ([[DEC-051]]) |
+| O2-6 | Puzles tácticos | Parcial | Portada: «Puzles tácticos» | Formato, solucionador y modo jugable hechos; dos puzles de tres. El segundo («dos golpes») no enseña lo que anuncia: su solución más corta pasa por «¡A por ellos!»; hay que rediseñarlo ([[DEC-050]]) |
+
+Verificación al integrar la Ola 2: formato, lint y tipos limpios; 318 de 319 tests unitarios y de integración en la pasada completa (TC-160 agotó su tiempo con la máquina saturada y pasa solo en 15 s); E2E nuevos de la Ola 2 más los del reto diario, 21 de 21 en serie. **No se ha repetido la batería E2E completa tras la Ola 2** (la máquina seguía saturada por procesos ajenos): pendiente con la máquina libre, junto con TC-167 y TC-168, que rozan su límite de 120 s.
+
 ## 9. Cómo incorporarlo (o no)
 
-La rama `perfectday/fable-creatividad` parte de `perfectday/okf-iteracion0` (commit `269c39c`). Cada carril es un merge propio, así que se puede incorporar todo (`git merge perfectday/fable-creatividad`), un carril (`git merge perfectday/fable-a`, `-b` o `-c`) o solo este documento. Las decisiones DEC-042..047 quedan en estado «propuesta».
+La rama `perfectday/fable-creatividad` parte de `perfectday/okf-iteracion0` (commit `269c39c`). Cada carril es un merge propio, así que se puede incorporar todo (`git merge perfectday/fable-creatividad`), un carril (`git merge perfectday/fable-a`, `-b` o `-c`) o solo este documento. Las ramas `perfectday/fable-d`, `-e` y `-f` son los carriles de la Ola 2 (parten de la Ola 1 ya integrada). Las decisiones DEC-042..052 quedan en estado «propuesta».

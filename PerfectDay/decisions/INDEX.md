@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..047 propuestas el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Ola 1 del roadmap ESP-007), pendientes; solo aplican si Miki incorpora la rama.
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..052 propuestas el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007), pendientes; solo aplican si Miki incorpora la rama.
 
 ## Estrategia y alcance
 
@@ -75,6 +75,14 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-045 — Perfiles de IA con nombre como combinaciones de evaluadores](DEC-045-perfiles-de-ia.md) · nivel media · propuesta
 - [DEC-046 — Clasificación por puntuación Elo de las partidas en línea](DEC-046-clasificacion-elo.md) · nivel media · propuesta
 - [DEC-047 — Unidades más usadas: recuento de usos de unidades publicadas en partidas en línea](DEC-047-unidades-mas-usadas.md) · nivel media · propuesta
+
+## Ola 2 del roadmap (rama experimental `perfectday/fable-creatividad`, ESP-007)
+
+- [DEC-048 — Pronóstico de combate y línea de tiempo predictiva](DEC-048-pronostico-y-linea-de-tiempo-predictiva.md) · nivel media · propuesta
+- [DEC-049 — Deshacer el movimiento: fuera de esta iteración](DEC-049-deshacer-movimiento.md) · nivel media · propuesta
+- [DEC-050 — Puzles tácticos «gana en N activaciones» con solución comprobada por búsqueda exhaustiva](DEC-050-puzles-tacticos.md) · nivel media · propuesta
+- [DEC-051 — Enciclopedia autogenerada desde el catálogo vigente](DEC-051-enciclopedia-autogenerada.md) · nivel media · propuesta
+- [DEC-052 — Tutorial jugable: lecciones como datos sobre el motor real](DEC-052-tutorial-jugable.md) · nivel media · propuesta
 
 ## Mapas
 

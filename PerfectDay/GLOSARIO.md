@@ -712,3 +712,27 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** unidades populares, uso de unidad.
 - **No confundir con:** historial de publicaciones (qué se publicó, no qué se juega).
 
+## Ola 2 del roadmap (rama experimental, ESP-007)
+
+### Pronóstico de combate
+- **Definición:** resumen que se muestra antes de confirmar un ataque o hechizo: probabilidad de acierto y de crítico, daño esperado y rango, PV restantes del objetivo, si moriría y si contraatacará. Se calcula resolviendo la misma intención con el motor sobre una malla fija de tiradas ([[DEC-048]]).
+- **Sinónimos detectados:** previsión de combate, malla de tiradas.
+- **No confundir con:** calculadora de daño esperado (la del editor de unidades, frente a una unidad de referencia).
+
+### Línea de tiempo predictiva
+- **Definición:** previsión del puesto que ocupará la unidad activa en la pila de activación tras pagar el coste en UT de la acción previsualizada; se dibuja como una fila fantasma en la pila ([[DEC-048]]).
+- **Sinónimos detectados:** fila fantasma, pila fantasma.
+
+### Puzle táctico
+- **Definición:** posición fija en datos (mapa, unidades con posición y PV, semilla) con un objetivo y un límite de activaciones propias; un solucionador por búsqueda exhaustiva sobre el motor comprueba que tiene solución dentro del límite ([[DEC-050]]).
+- **Sinónimos detectados:** puzle, problema táctico, solucionador, límite de activaciones.
+- **No confundir con:** reto diario (partida completa generada por la fecha).
+
+### Enciclopedia
+- **Definición:** pantalla generada íntegramente del catálogo (el vigente si hay servidor; si no, el embebido) con unidades, armas, hechizos, apoyos, estados y terrenos, buscador por nombre y enlaces cruzados entre entradas ([[DEC-051]]).
+- **Sinónimos detectados:** entrada de enciclopedia, enlace cruzado.
+
+### Tutorial jugable
+- **Definición:** lecciones definidas en datos que se juegan como partidas locales guiadas sobre el motor real; cada lección tiene pasos con una condición de avance comprobada sobre los eventos de la partida, mostrados en el panel de guía ([[DEC-052]]).
+- **Sinónimos detectados:** lección, paso, condición de avance, panel de guía, menú de lecciones.
+

@@ -199,8 +199,8 @@
       </p>
       <div class="cifras">
         <div class="cifra"><b>5</b><span>olas de evolución</span></div>
-        <div class="cifra"><b>8</b><span>mejoras propuestas para la Ola 1</span></div>
-        <div class="cifra"><b id="cifra-hechas">–</b><span>implementadas y con tests en la rama</span></div>
+        <div class="cifra"><b>14</b><span>mejoras en las Olas 1 y 2</span></div>
+        <div class="cifra"><b id="cifra-hechas">–</b><span>implementadas del todo en la rama (más 2 parciales)</span></div>
         <div class="cifra"><b>0</b><span>reglas del juego tocadas</span></div>
       </div>
     </div>
@@ -393,10 +393,10 @@ git merge perfectday/fable-c             # solo «Competir y presumir»</pre>
 
   const OLAS = [
     { n: "Ola 1", verbo: "Que se note", plazo: "Esta iteración", c: "var(--ambar)", actual: true, items: OLA1.map((o) => [o.nombre, o.pilar, o.estado]) },
-    { n: "Ola 2", verbo: "Que enseñe", plazo: "2 a 3 semanas", c: "var(--verde)", items: [
-      ["Tutorial jugable", "Cinco lecciones sobre el motor"], ["Pronóstico de combate", "Acierto, daño, contraataque y puesto en la línea de tiempo"],
-      ["Línea de tiempo predictiva", "La pila se reordena en fantasma"], ["Deshacer el movimiento", "Antes de confirmar"],
-      ["Enciclopedia autogenerada", "Con las unidades de la comunidad"], ["Puzles tácticos", "«Gana en 2 activaciones», solución comprobada"] ] },
+    { n: "Ola 2", verbo: "Que enseñe", plazo: "Empezada en esta rama", c: "var(--verde)", items: [
+      ["Tutorial jugable", "Dos lecciones de cinco, sobre el motor real", "parcial"], ["Pronóstico de combate", "Acierto, daño, contraataque y puesto en la línea de tiempo", "hecha"],
+      ["Línea de tiempo predictiva", "Fila fantasma en la pila de activación", "hecha"], ["Deshacer el movimiento", "Antes de confirmar; ver DEC-049", "fuera"],
+      ["Enciclopedia autogenerada", "Con las unidades de la comunidad", "hecha"], ["Puzles tácticos", "Solucionador y modo jugable; dos puzles", "parcial"] ] },
     { n: "Ola 3", verbo: "Que enganche", plazo: "1 a 2 meses", c: "var(--azul)", items: [
       ["La Senda", "Roguelite: encadena batallas, recluta, sube de rango"], ["Misiones con objetivos", "Capturar, escoltar, aguantar"],
       ["Mapas procedurales", "Con semilla"], ["Temporadas del reto diario", "El servidor reproduce y valida"], ["Logros", "Sacados del registro de eventos"] ] },
@@ -430,7 +430,10 @@ git merge perfectday/fable-c             # solo «Competir y presumir»</pre>
     if (o.nota) t.append(el("p", "", o.nota));
     res.append(t);
   }
-  document.getElementById("cifra-hechas").textContent = String(OLA1.filter((o) => o.estado === "hecha").length);
+  // Implementadas del todo: las de la Ola 1 más las «hecha» de la Ola 2.
+  document.getElementById("cifra-hechas").textContent = String(
+    OLA1.filter((o) => o.estado === "hecha").length + OLAS[1].items.filter((i) => i[2] === "hecha").length,
+  );
 
   // ── Sonido procedural ───────────────────────────────────────────────────────────────────────
   let ctx = null;

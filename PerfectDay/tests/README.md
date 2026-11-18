@@ -163,6 +163,15 @@ Solo en la rama `perfectday/fable-creatividad` ([[ESP-007]]). Casos TC-350..TC-3
 4. **Rivales con personalidad**: `?modo=practica&rival=cazadora` (también `agresiva`, `prudente`, `hechicera`).
 5. **Clasificación y unidades más usadas** (con `PD_AUTH_FAKE=1 pnpm dev`, dos ventanas): juega una partida en línea entre dos cuentas con una unidad publicada; al volver al lobby verás la variación de puntos, la «Clasificación» y «Unidades más usadas».
 
+## Probarlo tú (Ola 2 del roadmap, rama experimental)
+
+Solo en la rama `perfectday/fable-creatividad` ([[ESP-007]]). Casos TC-380..TC-409 (`tests/e2e/ola2-*.spec.ts`, `apps/client/test/ola2-*.test.ts`). Todo es local: basta el cliente.
+
+1. **Pronóstico de combate y línea de tiempo predictiva**: en una partida (`?modo=practica`), elige un arma y pasa el ratón por un enemigo al alcance: el panel «Pronóstico» da acierto, daño esperado, PV restantes y contraataque, y la pila de activación muestra en una fila fantasma cuándo volverás a actuar.
+2. **Puzles tácticos**: portada → «Puzles tácticos» (dos puzles). Resuélvelo, falla a propósito para ver «No era por ahí», y prueba «Ver solución».
+3. **Enciclopedia**: portada → «Enciclopedia». Busca por nombre y salta de una unidad a su arma y de vuelta; con servidor incluye las unidades de la comunidad.
+4. **Tutorial jugable**: portada → «Tutorial jugable» (lección 1 «Mover y atacar», lección 2 «El tiempo es la moneda»).
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.
