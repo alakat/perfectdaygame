@@ -10,6 +10,7 @@ import {
   type PuzzleSolution,
 } from "@perfectday/ai";
 import { parsePuzzle, type GameMap, type Puzzle } from "@perfectday/content";
+import type { Intent } from "@perfectday/rules-core";
 import type { LocalConnectionOptions } from "../../net/LocalConnection";
 import type { StorageLike } from "../dailyChallenge";
 import { bundledMaps } from "../maps";
@@ -86,6 +87,41 @@ export interface SolvedPuzzle extends PuzzleSolution {
   readonly steps: readonly string[];
 }
 
+/**
+ * Solución guardada en los datos del puzle (DEC-050): «Ver solución» solo la reproduce sobre el motor para
+ * describirla (unas pocas intenciones), sin buscar en el hilo principal. null si el puzle no la trae.
+ */
+export function storedSolution(puzzle: Puzzle): SolvedPuzzle | null {
+  const s = puzzle.solved;
+  if (!s) return null;
+  const { catalog } = loadContent();
+  const solution = s.solution as readonly Intent[];
+  return {
+    solvable: true,
+    solutions: s.solutions,
+    solution,
+    nodes: s.nodes,
+    exhausted: false,
+    steps: solutionText(catalog, puzzleMap(puzzle), puzzle, solution),
+  };
+}
+
+/** Dificultad de 1 a 3 estrellas según el tamaño del árbol de búsqueda del solucionador (DEC-050). */
+export function puzzleStars(puzzle: Puzzle): 1 | 2 | 3 {
+  const n = puzzle.solved?.nodes ?? 0;
+  if (n >= 2_000) return 3;
+  if (n >= 100) return 2;
+  return 1;
+}
+
+/** El puzle que sigue en la lista (dificultad creciente); null si es el último. */
+export function nextPuzzle(puzzle: Puzzle): Puzzle | null {
+  const list = bundledPuzzles().puzzles;
+  const i = list.findIndex((p) => p.id === puzzle.id);
+  return i >= 0 ? (list[i + 1] ?? null) : null;
+}
+
+/** Busca la solución con el solucionador (tests y regeneración de los datos; no se usa en la interfaz). */
 export function solveBundled(puzzle: Puzzle): SolvedPuzzle {
   const { catalog } = loadContent();
   const map = puzzleMap(puzzle);

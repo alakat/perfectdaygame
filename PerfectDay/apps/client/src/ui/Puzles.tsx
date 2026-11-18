@@ -12,8 +12,10 @@ import {
   markSolved,
   objectiveText,
   puzzleById,
+  nextPuzzle,
   puzzleConnectionOptions,
-  solveBundled,
+  puzzleStars,
+  storedSolution,
   type SolvedPuzzle,
 } from "../game/puzzles";
 import type { MatchOptions } from "../game/setup";
@@ -22,6 +24,23 @@ import { LocalConnection } from "../net/LocalConnection";
 const MatchScreen = lazy(() => import("./MatchScreen").then((m) => ({ default: m.MatchScreen })));
 
 const activaciones = (n: number) => (n === 1 ? "1 activación" : `${n} activaciones`);
+
+/** Dificultad en estrellas (DEC-050): tamaño del árbol de búsqueda del solucionador. */
+function Estrellas({ puzzle }: { puzzle: Puzzle }) {
+  const n = puzzleStars(puzzle);
+  return (
+    <span
+      className="puzle-dificultad"
+      data-testid={`puzle-dificultad-${puzzle.id}`}
+      data-estrellas={n}
+      title={`Dificultad: ${n} de 3`}
+      aria-label={`Dificultad: ${n} de 3`}
+    >
+      {"★".repeat(n)}
+      {"☆".repeat(3 - n)}
+    </span>
+  );
+}
 
 interface ScreenProps {
   readonly options: MatchOptions;
@@ -33,7 +52,15 @@ export function PuzlesScreen({ options, onExit }: ScreenProps) {
   const [current, setCurrent] = useState<Puzzle | null>(() => puzzleById(pedido));
   const [unknown, setUnknown] = useState(() => pedido !== null && puzzleById(pedido) === null);
   if (current) {
-    return <PuzzlePlay puzzle={current} options={options} onBack={() => setCurrent(null)} />;
+    return (
+      <PuzzlePlay
+        key={current.id}
+        puzzle={current}
+        options={options}
+        onBack={() => setCurrent(null)}
+        onNext={setCurrent}
+      />
+    );
   }
   return (
     <PuzzleList
@@ -77,7 +104,7 @@ function PuzzleList({
               data-estado={best ? "resuelto" : "pendiente"}
             >
               <div>
-                <strong>{p.title}</strong> · {activaciones(p.limit)}
+                <strong>{p.title}</strong> · {activaciones(p.limit)} · <Estrellas puzzle={p} />
                 <br />
                 <small>{p.lesson}</small>
               </div>
@@ -108,15 +135,19 @@ function PuzzlePlay({
   puzzle,
   options,
   onBack,
+  onNext,
 }: {
   puzzle: Puzzle;
   options: MatchOptions;
   onBack: () => void;
+  onNext: (p: Puzzle) => void;
 }) {
+  const next = nextPuzzle(puzzle);
   const [attempt, setAttempt] = useState(0);
   const [conn, setConn] = useState<{ c: LocalConnection; id: number } | null>(null);
   const [progress, setProgress] = useState<Progress>({ status: "en-curso", used: 0 });
-  const [solved, setSolved] = useState<SolvedPuzzle | "calculando" | null>(null);
+  // «Ver solución» muestra la solución precalculada en los datos (DEC-050): no busca en el navegador.
+  const [solved, setSolved] = useState<SolvedPuzzle | "sin-datos" | null>(null);
   // null = aún no se ha intentado guardar; false = no se pudo (almacenamiento no disponible).
   const [saved, setSaved] = useState<boolean | null>(null);
 
@@ -146,25 +177,19 @@ function PuzzlePlay({
     setSaved(null);
     setAttempt((n) => n + 1);
   };
-  const showSolution = () => {
-    setSolved("calculando");
-    // La búsqueda tarda: se deja pintar antes el «calculando».
-    setTimeout(() => setSolved(solveBundled(puzzle)), 30);
-  };
+  const showSolution = () => setSolved(storedSolution(puzzle) ?? "sin-datos");
   const left = Math.max(0, puzzle.limit - used);
   const matchOptions: MatchOptions = { ...options, modo: "puzle", seed: puzzle.seed };
 
   const solution = solved && (
     <div className="puzle-solucion" data-testid="puzle-solucion">
-      {solved === "calculando" ? (
-        <p>Calculando la solución…</p>
-      ) : solved.steps.length === 0 ? (
-        <p>El solucionador no encuentra solución.</p>
+      {solved === "sin-datos" || solved.steps.length === 0 ? (
+        <p>Este puzle no trae solución guardada.</p>
       ) : (
         <>
           <p>
             Una solución (el solucionador encuentra{" "}
-            <span data-testid="puzle-soluciones">{solved.solutions}</span>):
+            <span data-testid="puzle-soluciones">{solved.solutions}</span> en total):
           </p>
           <ol>
             {solved.steps.map((s, i) => (
@@ -179,7 +204,9 @@ function PuzzlePlay({
   return (
     <div className="puzle" data-testid="puzle" data-id={puzzle.id} data-estado={status}>
       <section className="puzle-cabecera" data-testid="puzle-cabecera">
-        <h2>{puzzle.title}</h2>
+        <h2>
+          {puzzle.title} <Estrellas puzzle={puzzle} />
+        </h2>
         <p data-testid="puzle-enunciado">{puzzle.statement}</p>
         <p>
           <strong>{objectiveText(puzzle)}</strong>{" "}
@@ -236,6 +263,11 @@ function PuzzlePlay({
               <button type="button" data-testid="puzle-ver-solucion-fin" onClick={showSolution}>
                 Ver solución
               </button>
+              {status === "resuelto" && next && (
+                <button type="button" data-testid="puzle-siguiente" onClick={() => onNext(next)}>
+                  Puzle siguiente
+                </button>
+              )}
               <button type="button" data-testid="puzle-volver-fin" onClick={onBack}>
                 Volver a los puzles
               </button>

@@ -177,6 +177,47 @@ export interface SolveOptions {
   /** Límite de activaciones propias; por defecto, el del puzle. */
   readonly limit?: number;
   readonly maxNodes?: number;
+  /**
+   * Para en la primera solución (DEC-050): responde «¿tiene solución?» sin contar todas. Las intenciones se
+   * prueban en orden prometedor (atacar y lanzar primero; luego mover, de más cerca a más lejos de los
+   * objetivos). Con esta opción, `solutions` vale 0 o 1 y `solution` no tiene por qué ser la más corta.
+   * Una respuesta negativa es igual de exhaustiva que sin la opción.
+   */
+  readonly firstOnly?: boolean;
+  /**
+   * Intenciones prohibidas al jugador (DEC-050): sirve para comprobar que la idea que enseña un puzle es
+   * necesaria (p. ej., sin «esperar» o sin atacar cuerpo a cuerpo no hay solución).
+   */
+  readonly forbid?: (state: MatchState, intent: Intent) => boolean;
+}
+
+/** Casillas de las unidades rivales que hay que eliminar (las del objetivo). */
+function objectiveCells(puzzle: Puzzle, state: MatchState): (readonly [number, number])[] {
+  const o = puzzle.objective;
+  const ids =
+    o.kind === "eliminar"
+      ? o.targets
+      : state.unitOrder.filter((id) => state.units[id]?.side === "B");
+  return ids
+    .map((id) => state.units[id])
+    .filter((u): u is UnitState => !!u?.alive)
+    .map((u) => u.pos);
+}
+
+/** Orden prometedor para la búsqueda que para en la primera solución: golpes, movimientos cercanos, resto. */
+function promising(puzzle: Puzzle, state: MatchState, intents: Intent[]): Intent[] {
+  const goals = objectiveCells(puzzle, state);
+  const near = (c: readonly [number, number]) =>
+    goals.reduce((m, g) => Math.min(m, Math.abs(g[0] - c[0]) + Math.abs(g[1] - c[1])), 99);
+  const rank = (i: Intent) => {
+    if (i.type === "Attack" || i.type === "Cast") return 0;
+    if (i.type === "Move") return 1 + near(i.to);
+    return i.type === "Charge" ? 200 : 300;
+  };
+  return intents
+    .map((intent, idx) => ({ intent, idx, r: rank(intent) }))
+    .sort((a, b) => a.r - b.r || a.idx - b.idx)
+    .map((x) => x.intent);
 }
 
 /**
@@ -219,7 +260,11 @@ export function solvePuzzle(
     let count = 0;
     let path: readonly Intent[] | null = null;
     const children = new Set<string>();
-    for (const intent of playerIntents(state, catalog, self)) {
+    let intents = playerIntents(state, catalog, self);
+    if (opts.forbid) intents = intents.filter((i) => !opts.forbid?.(state, i));
+    if (opts.firstOnly) intents = promising(puzzle, state, intents);
+    for (const intent of intents) {
+      if (opts.firstOnly && count > 0) break;
       const r = step(state, intent, catalog);
       if (!r.ok) continue;
       const next = settle(catalog, puzzle, r.state, used + playerActivations(r.events, r.state));

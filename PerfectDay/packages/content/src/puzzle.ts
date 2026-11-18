@@ -27,6 +27,41 @@ const objective = z.discriminatedUnion("kind", [
   }),
 ]);
 
+const unitRef = z.string().regex(/^[AB][1-9]\d?$/);
+
+/**
+ * Una intención de la solución precalculada (DEC-050): misma forma que las intenciones del núcleo de reglas.
+ * Se guarda en los datos para que «Ver solución» no tenga que buscar en el navegador.
+ */
+const solutionIntent = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("Move"), unitId: unitRef, to: cell }),
+  z.strictObject({
+    type: z.literal("Attack"),
+    unitId: unitRef,
+    actionId: z.string().min(1).max(80),
+    target: cell,
+  }),
+  z.strictObject({
+    type: z.literal("Cast"),
+    unitId: unitRef,
+    spellId: z.string().min(1).max(80),
+    target: cell,
+  }),
+  z.strictObject({ type: z.literal("Wait"), unitId: unitRef }),
+  z.strictObject({ type: z.literal("EndActivation"), unitId: unitRef }),
+  z.strictObject({ type: z.literal("Charge"), unitId: unitRef }),
+]);
+
+/** Resultado del solucionador guardado con el puzle; un test comprueba que coincide con el recalculado. */
+const precomputed = z.strictObject({
+  /** Una solución (la más corta en intenciones, en el orden determinista del solucionador). */
+  solution: z.array(solutionIntent).min(1).max(40),
+  /** Secuencias distintas que resuelven el puzle dentro del límite. */
+  solutions: z.number().int().min(1),
+  /** Posiciones exploradas por la búsqueda exhaustiva: mide la dificultad. */
+  nodes: z.number().int().min(1),
+});
+
 export const puzzleSchema = z
   .strictObject({
     id: z
@@ -46,6 +81,8 @@ export const puzzleSchema = z
     objective,
     /** Límite de activaciones propias. */
     limit: z.number().int().min(1).max(6),
+    /** Solución precalculada (DEC-050); sin ella, el cliente no puede mostrar «Ver solución». */
+    solved: precomputed.optional(),
   })
   .superRefine((p, ctx) => {
     const seen = new Set<string>();
@@ -65,6 +102,8 @@ export const puzzleSchema = z
 
 export type Puzzle = z.infer<typeof puzzleSchema>;
 export type PuzzleUnit = z.infer<typeof puzzleUnit>;
+export type PuzzleSolvedData = z.infer<typeof precomputed>;
+export type PuzzleIntent = z.infer<typeof solutionIntent>;
 
 export type PuzzleParse =
   | { readonly ok: true; readonly puzzle: Puzzle }

@@ -10,6 +10,39 @@ const RAPIDO = "anim=0&ia=0";
 /** La primera carga de la partida (Phaser en diferido) puede tardar con la máquina ocupada. */
 const CARGA = { timeout: 60_000 };
 
+type Cell = readonly [number, number];
+
+async function clicCelda(page: Page, c: Cell): Promise<void> {
+  const p = await page.evaluate(
+    ([x, y]) => {
+      const t = (
+        window as unknown as {
+          __pdTablero?: { cellToClient(x: number, y: number): { x: number; y: number } };
+        }
+      ).__pdTablero;
+      if (!t) throw new Error("tablero no montado");
+      return t.cellToClient(x, y);
+    },
+    [c[0], c[1]] as const,
+  );
+  await page.mouse.click(p.x, p.y);
+}
+
+async function resaltadas(page: Page, attr: "mover" | "objetivo"): Promise<Cell[]> {
+  return JSON.parse(
+    (await page.getByTestId("tablero").getAttribute(`data-resaltados-${attr}`)) ?? "[]",
+  ) as Cell[];
+}
+
+/** Elige un arma y dispara sobre el primer objetivo que resalta el tablero. */
+async function atacar(page: Page, arma: string): Promise<void> {
+  await page.getByTestId(`accion-${arma}`).click();
+  await expect.poll(async () => (await resaltadas(page, "objetivo")).length).toBeGreaterThan(0);
+  const [objetivo] = await resaltadas(page, "objetivo");
+  if (!objetivo) throw new Error("sin objetivo");
+  await clicCelda(page, objetivo);
+}
+
 async function esperarMiTurno(page: Page): Promise<void> {
   await expect(page.getByTestId("partida")).toHaveAttribute("data-modo", "puzle", CARGA);
   await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", CARGA);
@@ -111,6 +144,60 @@ test.describe("DEC-050 puzles tácticos", () => {
     await resolver(page);
     await expect(page.getByTestId("puzle-veredicto")).toHaveText("Resuelto en 1");
     await evidencia(page, "resuelto-tras-reintentar");
+  });
+
+  test("TC-424 [carril H] dificultad en estrellas, «Puzle siguiente» y el puzle «distancia» resuelto jugando: disparar, y rematar en la segunda activación", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(300_000);
+    await page.goto(`/?modo=puzle&${RAPIDO}`);
+    await expect(page.getByTestId("puzle-dificultad-alcance")).toHaveAttribute(
+      "data-estrellas",
+      "1",
+    );
+    await expect(page.getByTestId("puzle-dificultad-distancia")).toHaveAttribute(
+      "data-estrellas",
+      "2",
+    );
+    await evidencia(page, "lista-con-dificultad");
+    await page.getByTestId(`jugar-${PUZLE}`).click();
+    await resolver(page);
+    await expect(page.getByTestId("puzle-veredicto")).toHaveText("Resuelto en 1");
+    await evidencia(page, "alcance-resuelto-con-puzle-siguiente");
+    await page.getByTestId("puzle-siguiente").click();
+    await expect(page.getByTestId("puzle")).toHaveAttribute("data-id", "distancia");
+    await expect(page.getByTestId("puzle-resultado")).toHaveCount(0);
+
+    // Activación 1: mover a (4,6) y disparar con el arco al Soldado en (4,3).
+    await esperarMiTurno(page);
+    await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
+    await page.getByTestId("accion-mover").click();
+    await expect.poll(async () => (await resaltadas(page, "mover")).length).toBeGreaterThan(0);
+    expect(await resaltadas(page, "mover")).toContainEqual([4, 6]);
+    await clicCelda(page, [4, 6]);
+    await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
+    await atacar(page, "weapon.bow");
+    await evidencia(page, "primer-disparo");
+
+    // Activación 2: el Soldado se ha acercado; la daga lo remata (es la solución guardada).
+    await esperarMiTurno(page);
+    await expect(page.getByTestId("puzle-restantes")).toHaveAttribute("data-usadas", "2");
+    await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
+    await atacar(page, "weapon.knife");
+    const resultado = page.getByTestId("puzle-resultado");
+    await expect(resultado).toBeVisible({ timeout: 60_000 });
+    await expect(resultado).toHaveAttribute("data-resultado", "resuelto");
+    await expect(page.getByTestId("puzle-veredicto")).toHaveText("Resuelto en 2");
+    // Es el último de la lista: no hay «Puzle siguiente».
+    await expect(page.getByTestId("puzle-siguiente")).toHaveCount(0);
+    // «Ver solución» sale al momento: viene precalculada en los datos.
+    await page.getByTestId("puzle-ver-solucion-fin").click();
+    await expect(page.getByTestId("puzle-solucion").locator("li")).toHaveCount(3, {
+      timeout: 5_000,
+    });
+    await expect(page.getByTestId("puzle-soluciones")).toHaveText("77");
+    await evidencia(page, "distancia-resuelto-en-2-con-solucion");
   });
 
   test("TC-397 id desconocido en la URL: aviso y lista de puzles; sin id, la lista", async ({
