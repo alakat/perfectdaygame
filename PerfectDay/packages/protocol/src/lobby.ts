@@ -34,6 +34,8 @@ export const MeSchema = z.strictObject({
   provider: z.enum(AUTH_PROVIDERS),
   /** T3.1 (añadido): false mientras el alias sea el provisional asignado al crear la cuenta. */
   aliasChosen: z.boolean().optional(),
+  /** Ola 1 (DEC-046, añadido y opcional): puntuación Elo de la cuenta. */
+  rating: z.int().optional(),
 });
 export type Me = z.infer<typeof MeSchema>;
 

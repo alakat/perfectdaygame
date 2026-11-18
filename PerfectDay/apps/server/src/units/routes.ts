@@ -7,6 +7,10 @@ import { validateUnitBundle } from "@perfectday/content";
 import {
   HISTORY_LIMIT_DEFAULT,
   HISTORY_LIMIT_MAX,
+  POPULAR_LIMIT_DEFAULT,
+  POPULAR_LIMIT_MAX,
+  clampLimit,
+  type PopularUnit,
   UNIT_ROUTES,
   type CatalogResponse,
   type Publication,
@@ -21,6 +25,7 @@ import {
 import type { Accounts } from "../auth/accounts";
 import { requireUser } from "../auth/routes";
 import type { CatalogService } from "./CatalogService";
+import type { UsageService } from "./UsageService";
 
 /** Límite de tamaño del cuerpo de las rutas de unidades (un paquete completo cabe holgado en 32 KiB). */
 export const UNIT_BODY_LIMIT = 32 * 1024;
@@ -28,6 +33,8 @@ export const UNIT_BODY_LIMIT = 32 * 1024;
 export interface UnitDeps {
   readonly accounts: Accounts;
   readonly catalogs: CatalogService;
+  /** Ola 1 (DEC-047): usos de unidades publicadas en partidas; sin él no hay GET /units/popular. */
+  readonly usage?: UsageService;
   readonly log?: (line: string) => void;
 }
 
@@ -199,6 +206,16 @@ export async function unitRoutes(app: FastifyInstance, deps: UnitDeps): Promise<
       });
     },
   );
+
+  // DEC-047: unidades publicadas más usadas en partidas en línea. Pública, como el historial.
+  const usage = deps.usage;
+  if (usage) {
+    app.get<{ Querystring: { limit?: string } }>(
+      UNIT_ROUTES.popular,
+      async (req): Promise<PopularUnit[]> =>
+        usage.popular(clampLimit(req.query.limit, POPULAR_LIMIT_DEFAULT, POPULAR_LIMIT_MAX)),
+    );
+  }
 
   app.get<{ Params: { unitId: string } }>("/units/:unitId/versions", async (req, reply) => {
     const versions = catalogs.versions(req.params.unitId);

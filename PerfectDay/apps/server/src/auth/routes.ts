@@ -21,14 +21,9 @@ export interface AuthDeps {
   readonly tokens: GameTokens;
   readonly providers: readonly OAuthProvider[];
   readonly log?: (line: string) => void;
+  /** Ola 1 (DEC-046): puntuación Elo de una cuenta; con ella, /me incluye el campo opcional `rating`. */
+  readonly ratingOf?: (userId: string) => number;
 }
-
-const toMe = (u: SessionUser): Me => ({
-  id: u.id,
-  alias: u.alias,
-  provider: u.provider,
-  aliasChosen: u.aliasChosen,
-});
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -69,6 +64,13 @@ export function requireUser(accounts: Accounts) {
 
 export async function authRoutes(app: FastifyInstance, deps: AuthDeps): Promise<void> {
   const { config, accounts, tokens } = deps;
+  const toMe = (u: SessionUser): Me => ({
+    id: u.id,
+    alias: u.alias,
+    provider: u.provider,
+    aliasChosen: u.aliasChosen,
+    ...(deps.ratingOf ? { rating: deps.ratingOf(u.id) } : {}), // DEC-046
+  });
   const secure = config.publicUrl.startsWith("https://");
   // game-server garantiza un secreto (efímero en desarrollo si falta PD_SESSION_SECRET; obligatorio en producción).
   if (!config.sessionSecret) throw new Error("falta el secreto de sesión");

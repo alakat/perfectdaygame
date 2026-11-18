@@ -17,7 +17,9 @@ import type {
 } from "../../net/LobbyConnection";
 import { JoinError } from "../../net/LobbyConnection";
 import { ChatPanel } from "./ChatPanel";
+import { PopularUnits } from "./PopularUnits";
 import { PublicationHistory } from "./PublicationHistory";
+import { RankingPanel } from "./RankingPanel";
 
 interface Props {
   readonly backend: OnlineBackend;
@@ -273,7 +275,12 @@ export function LobbyScreen({ backend, me, onEnterRoom, onExit, onOpenEditor, no
           onSend={(t) => lobby?.sendChat(t)}
         />
       </div>
-      <PublicationHistory api={backend.api} />
+      {/* Ola 1, carril C: clasificación (DEC-046) y unidades más usadas junto al historial (DEC-047). */}
+      <RankingPanel api={backend.api} me={me} />
+      <div className="lobby-creadores">
+        <PublicationHistory api={backend.api} />
+        <PopularUnits api={backend.api} />
+      </div>
     </main>
   );
 }

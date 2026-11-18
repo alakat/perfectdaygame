@@ -22,7 +22,9 @@ import { AiBot, type BotFactory, type RoomBot } from "./AiBot";
 import type { MatchSession } from "./MatchSession";
 import { PrepSession, type Out } from "./PrepSession";
 import type { RecordStore } from "./record";
+import type { RankingService } from "../ranking/RankingService";
 import type { CatalogService } from "../units/CatalogService";
+import type { UsageService } from "../units/UsageService";
 
 /** Proyección mínima para listados/interfaz (no es historial: DEC-009). */
 export const MatchProjection = schema({
@@ -38,6 +40,10 @@ export interface MatchRoomContext {
   readonly content: LoadedContent;
   /** F4 (DEC-036): de aquí sale la instantánea de catálogo de cada preparación. Sin él, el catálogo base. */
   readonly catalogs?: CatalogService;
+  /** Ola 1 (DEC-046): clasificación Elo; se puntúa al terminar una partida entre dos personas. */
+  readonly ranking?: RankingService;
+  /** Ola 1 (DEC-047): usos de unidades publicadas; se anotan al empezar la partida. */
+  readonly usage?: UsageService;
   readonly store: RecordStore;
   readonly tokens: GameTokens;
   readonly hub: LobbyHub;
@@ -84,6 +90,8 @@ export function createMatchRoom(ctx: MatchRoomContext) {
     private botSide: Side | null = null;
     private closing = false;
     private savedEvents = 0;
+    private usesRecorded = false;
+    private rated = false;
 
     /** REQ-038: token de juego obligatorio; REQ-031: un usuario no está en dos partidas activas. */
     static override async onAuth(_token: string, options: unknown): Promise<GameIdentity> {
@@ -283,6 +291,7 @@ export function createMatchRoom(ctx: MatchRoomContext) {
           prep.phase === "LOBBY" &&
           !prep.closed,
       });
+      if (match) this.compete(match);
       if (prep.finished) this.releaseSeats();
       this.armTimer();
       if (prep.closed && !this.closing) {
@@ -297,6 +306,38 @@ export function createMatchRoom(ctx: MatchRoomContext) {
         this.state.status = match.state?.status ?? "preparando";
         this.state.eventCount = match.events.length;
         await ctx.store.save(match.record(), this.owners());
+      }
+    }
+
+    /**
+     * Ola 1 (carril C). Al empezar la partida anota las unidades publicadas de cada ejército humano (DEC-047); al
+     * terminar, si los dos asientos son personas, puntúa la clasificación (DEC-046: contra la IA no se puntúa; el
+     * abandono es una derrota más). Un fallo aquí se registra y no detiene la sala.
+     */
+    private compete(match: MatchSession) {
+      const owners = this.owners();
+      try {
+        if (!this.usesRecorded && match.started) {
+          this.usesRecorded = true;
+          const armies = match.record().armies.flatMap((a) => {
+            const userId = owners[a.side];
+            return userId ? [{ userId, unitIds: a.units.map((u) => u.unitId) }] : [];
+          });
+          ctx.usage?.record(this.roomId, armies);
+        }
+        if (!this.rated && match.ended) {
+          this.rated = true;
+          if (owners.A && owners.B) {
+            ctx.ranking?.rate({
+              matchId: this.roomId,
+              userA: owners.A,
+              userB: owners.B,
+              winner: match.state?.winner ?? null,
+            });
+          }
+        }
+      } catch (e) {
+        ctx.log(`${this.roomId}: error en clasificación o usos: ${String(e)}`);
       }
     }
 

@@ -21,7 +21,9 @@ import { createMatchRoom } from "./match/MatchRoom";
 import type { MatchSession } from "./match/MatchSession";
 import type { PrepSession } from "./match/PrepSession";
 import { RecordStore } from "./match/record";
+import { RankingService } from "./ranking/RankingService";
 import { CatalogService } from "./units/CatalogService";
+import { UsageService } from "./units/UsageService";
 
 export const MATCH_ROOM = "match";
 export { LOBBY_ROOM };
@@ -32,6 +34,10 @@ export interface GameServer {
   readonly content: LoadedContent;
   /** F4 (DEC-036): catálogo vigente, unidades publicadas e instantáneas de catálogo. */
   readonly catalogs: CatalogService;
+  /** Ola 1 (DEC-046): clasificación Elo. */
+  readonly ranking: RankingService;
+  /** Ola 1 (DEC-047): usos de unidades publicadas en partidas en línea. */
+  readonly usage: UsageService;
   readonly database: Database;
   readonly accounts: Accounts;
   readonly tokens: GameTokens;
@@ -94,7 +100,13 @@ export async function createGameServer(
   const sessions = new Map<string, MatchSession>();
   const preps = new Map<string, PrepSession>();
   const bots = new Map<string, RoomBot>();
-  const app = buildApp({ config: auth, accounts, tokens, providers, log }, { catalogs, log });
+  const ranking = new RankingService(database.raw, log); // DEC-046
+  const usage = new UsageService(database.raw, catalogs); // DEC-047
+  const app = buildApp(
+    { config: auth, accounts, tokens, providers, log, ratingOf: (id) => ranking.ratingOf(id) },
+    { catalogs, usage, log },
+    ranking,
+  );
   await app.ready();
   const httpServer = app.server;
   const fastifyListeners = httpServer.listeners("request") as Listener[];
@@ -121,6 +133,8 @@ export async function createGameServer(
     createMatchRoom({
       content,
       catalogs,
+      ranking,
+      usage,
       store,
       tokens,
       hub,
@@ -160,6 +174,8 @@ export async function createGameServer(
     colyseus,
     content,
     catalogs,
+    ranking,
+    usage,
     database,
     accounts,
     tokens,
