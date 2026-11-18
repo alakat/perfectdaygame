@@ -81,6 +81,16 @@ export const puzzleSchema = z
     objective,
     /** Límite de activaciones propias. */
     limit: z.number().int().min(1).max(6),
+    /**
+     * Intenciones que el puzle no permite (DEC-050). «Charge»: cada intento de «¡A por ellos!» gasta una
+     * tirada aunque falle y cambia las de los golpes siguientes; sin prohibirla, el puzle se resolvería
+     * «eligiendo» tirada en vez de con la idea que enseña.
+     */
+    prohibidas: z
+      .array(z.enum(["Charge", "Wait"]))
+      .min(1)
+      .max(2)
+      .optional(),
     /** Solución precalculada (DEC-050); sin ella, el cliente no puede mostrar «Ver solución». */
     solved: precomputed.optional(),
   })

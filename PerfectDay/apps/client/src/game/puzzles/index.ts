@@ -5,6 +5,7 @@
 import {
   applyPuzzlePv,
   puzzleArmies,
+  puzzleForbidden,
   solutionText,
   solvePuzzle,
   type PuzzleSolution,
@@ -79,6 +80,7 @@ export function puzzleConnectionOptions(
     aiDelayMs: opts.aiDelayMs,
     rejectNext: opts.rejectNext,
     prepare: (state) => applyPuzzlePv(state, puzzle),
+    forbid: (intent) => puzzleForbidden(puzzle, intent),
   };
 }
 

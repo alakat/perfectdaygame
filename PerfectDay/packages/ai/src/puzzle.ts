@@ -191,6 +191,20 @@ export interface SolveOptions {
   readonly forbid?: (state: MatchState, intent: Intent) => boolean;
 }
 
+const MOTIVO_PROHIBIDA: Record<string, string> = {
+  Charge: "En este puzle no se puede cargar («¡A por ellos!»)",
+  Wait: "En este puzle no se puede esperar",
+};
+
+/**
+ * Motivo por el que el puzle no permite una intención (DEC-050: campo «prohibidas»); null si la permite.
+ * Lo usan el solucionador y la conexión local del modo puzle, para que ambos jueguen con las mismas reglas.
+ */
+export function puzzleForbidden(puzzle: Puzzle, intent: Intent): string | null {
+  if (!puzzle.prohibidas?.some((t) => t === intent.type)) return null;
+  return MOTIVO_PROHIBIDA[intent.type] ?? "En este puzle no se permite esa acción";
+}
+
 /** Casillas de las unidades rivales que hay que eliminar (las del objetivo). */
 function objectiveCells(puzzle: Puzzle, state: MatchState): (readonly [number, number])[] {
   const o = puzzle.objective;
@@ -261,6 +275,7 @@ export function solvePuzzle(
     let path: readonly Intent[] | null = null;
     const children = new Set<string>();
     let intents = playerIntents(state, catalog, self);
+    intents = intents.filter((i) => puzzleForbidden(puzzle, i) === null);
     if (opts.forbid) intents = intents.filter((i) => !opts.forbid?.(state, i));
     if (opts.firstOnly) intents = promising(puzzle, state, intents);
     for (const intent of intents) {

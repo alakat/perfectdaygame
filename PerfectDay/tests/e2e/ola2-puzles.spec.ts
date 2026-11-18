@@ -82,7 +82,7 @@ test.describe("DEC-050 puzles tácticos", () => {
     await page.goto(`/?${RAPIDO}`);
     await page.getByTestId("puzles").click();
     await expect(page.getByTestId("puzles-lista")).toBeVisible();
-    await expect(page.locator("[data-testid^='jugar-']")).toHaveCount(2);
+    await expect(page.locator("[data-testid^='jugar-']")).toHaveCount(4);
     await expect(page.getByTestId(`puzle-${PUZLE}`)).toHaveAttribute("data-estado", "pendiente");
     await expect(page.getByTestId(`puzle-estado-${PUZLE}`)).toHaveText("Pendiente");
     await evidencia(page, "lista-de-puzles-pendientes");
@@ -189,8 +189,6 @@ test.describe("DEC-050 puzles tácticos", () => {
     await expect(resultado).toBeVisible({ timeout: 60_000 });
     await expect(resultado).toHaveAttribute("data-resultado", "resuelto");
     await expect(page.getByTestId("puzle-veredicto")).toHaveText("Resuelto en 2");
-    // Es el último de la lista: no hay «Puzle siguiente».
-    await expect(page.getByTestId("puzle-siguiente")).toHaveCount(0);
     // «Ver solución» sale al momento: viene precalculada en los datos.
     await page.getByTestId("puzle-ver-solucion-fin").click();
     await expect(page.getByTestId("puzle-solucion").locator("li")).toHaveCount(3, {
@@ -198,6 +196,52 @@ test.describe("DEC-050 puzles tácticos", () => {
     });
     await expect(page.getByTestId("puzle-soluciones")).toHaveText("77");
     await evidencia(page, "distancia-resuelto-en-2-con-solucion");
+
+    // «Puzle siguiente» lleva a «contraataque»: golpear desde fuera del alcance de su espada.
+    await page.getByTestId("puzle-siguiente").click();
+    await expect(page.getByTestId("puzle")).toHaveAttribute("data-id", "contraataque");
+    await esperarMiTurno(page);
+    await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
+    // Lancero: a (4,3) y lanzada a 2 casillas al Soldado en (4,1).
+    await page.getByTestId("accion-mover").click();
+    await expect.poll(async () => (await resaltadas(page, "mover")).length).toBeGreaterThan(0);
+    await clicCelda(page, [4, 3]);
+    await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
+    await atacar(page, "weapon.spear");
+    await evidencia(page, "lanzada-desde-fuera-de-su-alcance");
+    // Arquero: a (3,4) y flechazo.
+    await esperarMiTurno(page);
+    await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
+    await page.getByTestId("accion-mover").click();
+    await expect.poll(async () => (await resaltadas(page, "mover")).length).toBeGreaterThan(0);
+    await clicCelda(page, [3, 4]);
+    await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
+    await atacar(page, "weapon.bow");
+    await expect(resultado).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId("puzle-veredicto")).toHaveText("Resuelto en 2");
+    await evidencia(page, "contraataque-resuelto-en-2");
+  });
+
+  test("TC-426 [carril H] la acción que el puzle prohíbe se rechaza con su motivo y no gasta la activación", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(240_000);
+    await page.goto(`/?modo=puzle&id=concentrar&${RAPIDO}`);
+    await expect(page.getByTestId("puzle-enunciado")).toContainText("no se puede cargar");
+    await expect(page.getByTestId("puzle-dificultad-concentrar")).toHaveAttribute(
+      "data-estrellas",
+      "3",
+    );
+    await esperarMiTurno(page);
+    await page.getByTestId("accion-cargar").click();
+    const aviso = page.getByTestId("aviso-rechazo");
+    await expect(aviso).toBeVisible();
+    await expect(aviso).toHaveAttribute("data-motivo", "INTENCION_PROHIBIDA");
+    await expect(aviso).toContainText("En este puzle no se puede cargar");
+    await expect(page.getByTestId("puzle")).toHaveAttribute("data-estado", "en-curso");
+    await expect(page.getByTestId("puzle-restantes")).toHaveAttribute("data-usadas", "1");
+    await evidencia(page, "carga-rechazada-con-motivo");
   });
 
   test("TC-397 id desconocido en la URL: aviso y lista de puzles; sin id, la lista", async ({
@@ -207,7 +251,7 @@ test.describe("DEC-050 puzles tácticos", () => {
     await page.goto(`/?modo=puzle&id=no-existe&${RAPIDO}`);
     await expect(page.getByTestId("puzles-lista")).toBeVisible();
     await expect(page.getByTestId("puzle-desconocido")).toContainText("no-existe");
-    await expect(page.locator("[data-testid^='jugar-']")).toHaveCount(2);
+    await expect(page.locator("[data-testid^='jugar-']")).toHaveCount(4);
     await expect(page.getByTestId("partida")).toHaveCount(0);
     await evidencia(page, "id-desconocido-con-aviso");
     await page.goto(`/?modo=puzle&${RAPIDO}`);

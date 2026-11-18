@@ -91,5 +91,123 @@
       "solutions": 77,
       "nodes": 307
     }
+  },
+  {
+    "id": "contraataque",
+    "title": "Fuera de su espada",
+    "statement": "Tu Lancero está tocado (60 PV) y la espada del Soldado contraataca a quien le golpea desde al lado. Acaba con él golpeando desde fuera de su alcance: la lanza llega a 2 casillas en línea recta y el arco a 2 o 3. En este puzle no se puede cargar.",
+    "lesson": "El contraataque: golpear desde fuera del alcance del arma del rival para que no pueda responder.",
+    "mapId": "map.original_10x10",
+    "seed": 1,
+    "player": [
+      {
+        "unitId": "unit.lancer",
+        "rank": 1,
+        "pos": [4, 4],
+        "pv": 60
+      },
+      {
+        "unitId": "unit.archer",
+        "rank": 1,
+        "pos": [1, 4]
+      }
+    ],
+    "enemy": [
+      {
+        "unitId": "unit.soldier",
+        "rank": 1,
+        "pos": [4, 1],
+        "pv": 100
+      }
+    ],
+    "objective": {
+      "kind": "eliminar-todas"
+    },
+    "limit": 2,
+    "prohibidas": ["Charge"],
+    "solved": {
+      "solution": [
+        {
+          "type": "Move",
+          "unitId": "A1",
+          "to": [4, 3]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A1",
+          "actionId": "weapon.spear",
+          "target": [4, 1]
+        },
+        {
+          "type": "Move",
+          "unitId": "A2",
+          "to": [3, 4]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A2",
+          "actionId": "weapon.bow",
+          "target": [4, 2]
+        }
+      ],
+      "solutions": 7,
+      "nodes": 416
+    }
+  },
+  {
+    "id": "concentrar",
+    "title": "Dos arcos, un blanco",
+    "statement": "Al Goliath enemigo le quedan 120 PV: ningún flechazo lo tumba solo. Tienes una activación de cada Arquero, y los dos tienen que disparar al mismo blanco. En este puzle no se puede cargar.",
+    "lesson": "Concentrar el daño: dos unidades sobre el mismo objetivo en lugar de repartirlo.",
+    "mapId": "map.original_10x10",
+    "seed": 1,
+    "player": [
+      {
+        "unitId": "unit.archer",
+        "rank": 1,
+        "pos": [2, 3]
+      },
+      {
+        "unitId": "unit.archer",
+        "rank": 1,
+        "pos": [7, 3]
+      }
+    ],
+    "enemy": [
+      {
+        "unitId": "unit.goliath",
+        "rank": 1,
+        "pos": [4, 0],
+        "pv": 120
+      }
+    ],
+    "objective": {
+      "kind": "eliminar-todas"
+    },
+    "limit": 2,
+    "prohibidas": ["Charge"],
+    "solved": {
+      "solution": [
+        {
+          "type": "Attack",
+          "unitId": "A1",
+          "actionId": "weapon.knife",
+          "target": [2, 2]
+        },
+        {
+          "type": "Move",
+          "unitId": "A2",
+          "to": [4, 3]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A2",
+          "actionId": "weapon.bow",
+          "target": [2, 2]
+        }
+      ],
+      "solutions": 77,
+      "nodes": 2049
+    }
   }
 ]
