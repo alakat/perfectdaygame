@@ -4,12 +4,15 @@
  * Teselas y fichas sencillas generadas en código; el pixel art llega con el carril de arte (DEC-019).
  * Si la unidad declara `spriteId` de la biblioteca de sprites procedural, la ficha lleva ese sprite
  * sobre el disco del bando en vez de la inicial (DEC-039).
+ * DEC-042: capa de zona de peligro y respuesta a los golpes (número flotante, destello, sacudida).
  */
 import * as Phaser from "phaser";
 import type { Catalog } from "@perfectday/content";
 import type { Cell, DomainEvent, MatchState, UnitState } from "@perfectday/rules-core";
 import { artFor } from "../art/library";
+import { FEEDBACK_STYLE, feedbackFor, type Feedback } from "../game/feedback";
 import type { Highlights } from "../game/selection";
+import type { ThreatZone } from "../game/threat";
 import { AnimationQueue } from "./animationQueue";
 import { drawArt } from "./artPhaser";
 import type { Point, Projection } from "./projection";
@@ -22,7 +25,14 @@ export interface BoardOptions {
   readonly animSpeed: number;
   readonly onCellClick: (cell: Cell) => void;
   readonly onIdleChange: (idle: boolean) => void;
+  /** DEC-042: sin sacudidas ni desplazamientos decorativos (`prefers-reduced-motion`). */
+  readonly reducedMotion?: boolean;
+  /** DEC-042: aviso en el momento en que cada evento se muestra (lo usa el sonido). */
+  readonly onEvent?: (e: DomainEvent) => void;
 }
+
+/** Colores de la zona de peligro (DEC-042): magenta, distinto del rojo de «objetivo». */
+const THREAT_COLOR = 0xd81b8c;
 
 export const SIDE_COLOR = { A: 0x2f6fdb, B: 0xd0453a } as const;
 
@@ -53,6 +63,9 @@ interface Token {
 
 class BoardScene extends Phaser.Scene {
   private highlightGfx!: Phaser.GameObjects.Graphics;
+  private threatGfx!: Phaser.GameObjects.Graphics;
+  /** Respuestas a golpes ya mostradas (E2E y depuración, DEC-042). */
+  readonly shown: Feedback[] = [];
   private markerGfx!: Phaser.GameObjects.Graphics;
   private readonly tokens = new Map<string, Token>();
   private resolveReady!: () => void;
@@ -67,6 +80,7 @@ class BoardScene extends Phaser.Scene {
 
   create(): void {
     this.drawTerrain();
+    this.threatGfx = this.add.graphics().setDepth(0.5);
     this.highlightGfx = this.add.graphics().setDepth(1);
     this.markerGfx = this.add.graphics().setDepth(2);
     this.sync(this.current);
@@ -271,6 +285,25 @@ class BoardScene extends Phaser.Scene {
     fill(h.target, 0xff3b30, 0.45, 2);
   }
 
+  /** DEC-042: zona de peligro en dos intensidades (alcance ahora / alcance tras mover); null la borra. */
+  setThreat(zone: ThreatZone | null): void {
+    const g = this.threatGfx;
+    if (!g) return;
+    g.clear();
+    if (!zone) return;
+    for (const c of zone.afterMove) {
+      g.fillStyle(THREAT_COLOR, 0.16);
+      g.fillPoints(vecs(this.opts.projection.cellPolygon(c)), true);
+    }
+    for (const c of zone.now) {
+      const poly = vecs(this.opts.projection.cellPolygon(c));
+      g.fillStyle(THREAT_COLOR, 0.4);
+      g.fillPoints(poly, true);
+      g.lineStyle(1, THREAT_COLOR, 0.9);
+      g.strokePoints(poly, true);
+    }
+  }
+
   setHoverUnit(id: string | null): void {
     this.hoverUnit = id;
     this.drawMarkers();
@@ -303,11 +336,12 @@ class BoardScene extends Phaser.Scene {
     });
   }
 
-  private floatText(at: Point, text: string, color: string): Promise<void> {
+  private floatText(at: Point, text: string, color: string, scale = 1): Promise<void> {
+    const reduced = this.opts.reducedMotion === true;
     const t = this.add
       .text(at.x, at.y - this.opts.projection.unit * 0.3, text, {
         fontFamily: "system-ui, sans-serif",
-        fontSize: `${Math.round(this.opts.projection.unit * 0.3)}px`,
+        fontSize: `${Math.round(this.opts.projection.unit * 0.3 * scale)}px`,
         fontStyle: "bold",
         color,
         stroke: "#000000",
@@ -315,17 +349,44 @@ class BoardScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(100);
+    // Con movimiento reducido el número no sube: solo se desvanece.
     return this.tween({
       targets: t,
-      y: t.y - this.opts.projection.unit * 0.5,
+      y: reduced ? t.y : t.y - this.opts.projection.unit * 0.5,
       alpha: 0.2,
       duration: 650 * this.opts.animSpeed,
     }).then(() => void t.destroy());
   }
 
+  /** DEC-042: número flotante + destello de la unidad golpeada + sacudida ligera en crítico. */
+  private async showFeedback(fb: Feedback): Promise<void> {
+    const t = this.tokens.get(fb.unitId);
+    if (!t) return;
+    this.shown.push(fb);
+    if (this.shown.length > 100) this.shown.shift();
+    const style = FEEDBACK_STYLE[fb.kind];
+    const jobs = [
+      this.floatText({ x: t.container.x, y: t.container.y }, fb.text, style.color, style.scale),
+    ];
+    if (fb.flash) {
+      t.flash.setAlpha(0.9);
+      jobs.push(this.tween({ targets: t.flash, alpha: 0, duration: 260 * this.opts.animSpeed }));
+    }
+    if (fb.shake) this.shake();
+    await Promise.all(jobs);
+  }
+
+  private shake(): void {
+    if (this.opts.reducedMotion) return;
+    this.cameras.main.shake(Math.max(60, 180 * this.opts.animSpeed), 0.006);
+  }
+
   async animate(e: DomainEvent): Promise<void> {
     const s = this.opts.animSpeed;
     const proj = this.opts.projection;
+    // El sonido de un golpe se pide en el impacto (tras la embestida); el resto, al empezar.
+    const strike = e.type === "AttackResolved" || e.type === "CounterAttackResolved";
+    if (!strike) this.opts.onEvent?.(e);
     switch (e.type) {
       case "UnitMoved": {
         const t = this.tokens.get(e.unitId);
@@ -342,7 +403,10 @@ class BoardScene extends Phaser.Scene {
       case "CounterAttackResolved": {
         const a = this.tokens.get(e.attackerId);
         const d = this.tokens.get(e.defenderId);
-        if (!a || !d) return;
+        if (!a || !d) {
+          this.opts.onEvent?.(e);
+          return;
+        }
         const from = { x: a.container.x, y: a.container.y };
         await this.tween({
           targets: a.container,
@@ -351,30 +415,21 @@ class BoardScene extends Phaser.Scene {
           duration: 110 * s,
           yoyo: true,
         });
-        d.flash.setAlpha(0.9);
-        const label = `-${Math.round(e.damage)}${e.crit ? " ¡crítico!" : e.weak ? " roce" : ""}`;
+        this.opts.onEvent?.(e);
         this.setPv(d, e.defenderPv);
-        await Promise.all([
-          this.tween({ targets: d.flash, alpha: 0, duration: 260 * s }),
-          this.floatText(
-            { x: d.container.x, y: d.container.y },
-            label,
-            e.crit ? "#ffd84d" : "#ffffff",
-          ),
-        ]);
+        const fb = feedbackFor(e);
+        if (fb) await this.showFeedback(fb);
+        return;
+      }
+      case "SpellFailed": {
+        const fb = feedbackFor(e);
+        if (fb) await this.showFeedback(fb);
         return;
       }
       case "SpellEffectResolved":
       case "StateTicked": {
-        const t = this.tokens.get(e.targetId);
-        if (!t || e.damageDelta === 0) return;
-        const txt =
-          e.damageDelta > 0 ? `-${Math.round(e.damageDelta)}` : `+${Math.round(-e.damageDelta)}`;
-        await this.floatText(
-          { x: t.container.x, y: t.container.y },
-          txt,
-          e.damageDelta > 0 ? "#ffffff" : "#7dff8a",
-        );
+        const fb = feedbackFor(e);
+        if (fb) await this.showFeedback(fb);
         return;
       }
       case "PreparedAttackQueued": {
@@ -395,6 +450,7 @@ class BoardScene extends Phaser.Scene {
       case "UnitDied": {
         const t = this.tokens.get(e.unitId);
         if (!t) return;
+        this.shake();
         await this.tween({
           targets: t.container,
           alpha: 0,
@@ -484,6 +540,9 @@ export class Board {
     this.kick();
     this.queue.push(() => s.ready);
     if (this.opts.animSpeed > 0) for (const e of events) this.queue.push(() => s.animate(e));
+    // Sin animación no hay nada que esperar: los eventos se avisan de golpe (DEC-042, sonido).
+    else if (this.opts.onEvent)
+      this.queue.push(() => events.forEach((e) => this.opts.onEvent?.(e)));
     this.queue.push(() => s.sync(state));
   }
 
@@ -503,6 +562,19 @@ export class Board {
       this.scene.setHighlights(h);
       this.kick();
     });
+  }
+
+  /** DEC-042: pinta o borra (null) la zona de peligro. */
+  setThreat(zone: ThreatZone | null): void {
+    void this.scene.ready.then(() => {
+      this.scene.setThreat(zone);
+      this.kick();
+    });
+  }
+
+  /** DEC-042: respuestas a golpes mostradas hasta ahora (E2E). */
+  feedbackShown(): readonly Feedback[] {
+    return [...this.scene.shown];
   }
 
   setHoverUnit(id: string | null): void {

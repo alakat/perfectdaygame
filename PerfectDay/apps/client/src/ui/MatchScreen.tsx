@@ -1,5 +1,12 @@
 /** Pantalla de partida: tablero Phaser + paneles React (acciones, pila, registro, avisos, fin). */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { chooseIntent } from "@perfectday/ai";
 import { unitAt, type Cell, type Intent } from "@perfectday/rules-core";
 import { costBar, type CostAction } from "../game/costBar";
@@ -11,6 +18,8 @@ import {
   type Selection,
 } from "../game/selection";
 import type { MatchOptions } from "../game/setup";
+import { enemySidesFor, threatZone } from "../game/threat";
+import { sound } from "../audio/player";
 import type { GameConnection } from "../net/GameConnection";
 import { ActionPanel } from "./ActionPanel";
 import { ActivationStack } from "./ActivationStack";
@@ -58,6 +67,37 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
   const [sent, setSent] = useState(0);
   const [previewAction, setPreviewAction] = useState<CostAction | null>(null);
   const [inspected, setInspected] = useState<string | null>(null);
+
+  // DEC-042: zona de peligro (conmutador y atajo «P») y silencio del sonido procedural.
+  const [showThreat, setShowThreat] = useState(false);
+  const muted = useSyncExternalStore(
+    (fn) => sound.subscribe(fn),
+    () => sound.muted,
+  );
+  const controlled = connection.controlledSides;
+  const threat = useMemo(
+    () => (showThreat ? threatZone(state, catalog, enemySidesFor(state, controlled)) : null),
+    [showThreat, state, catalog, controlled],
+  );
+
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      sound.unlock(); // gesto del usuario: a partir de aquí el navegador deja crear el AudioContext
+      if (ev.key.toLowerCase() !== "p" || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat)
+        return;
+      const el = ev.target instanceof HTMLElement ? ev.target : null;
+      // Escribiendo (chat de partida, formularios) la «P» es una letra, no el atajo.
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      setShowThreat((v) => !v);
+    };
+    const onPointer = () => sound.unlock();
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointer);
+    };
+  }, []);
 
   const active = activeUnit(state);
   const myTurn =
@@ -153,12 +193,38 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
             UT {state.time}
           </span>
           {options.modo !== "online" && <span className="semilla">semilla {options.seed}</span>}
+          <span className="barra-tablero-vivo">
+            <button
+              type="button"
+              className="conmutador"
+              data-testid="zona-peligro"
+              aria-pressed={showThreat}
+              aria-keyshortcuts="P"
+              title="Casillas que el enemigo puede atacar (tecla P)"
+              data-casillas={threat ? threat.now.length + threat.afterMove.length : 0}
+              onClick={() => setShowThreat((v) => !v)}
+            >
+              Zona de peligro (P)
+            </button>
+            <button
+              type="button"
+              className="conmutador"
+              data-testid="sonido"
+              aria-pressed={!muted}
+              data-silenciado={muted ? "true" : "false"}
+              title={muted ? "Activar el sonido" : "Silenciar el sonido"}
+              onClick={() => sound.setMuted(!muted)}
+            >
+              {muted ? "Sonido: no" : "Sonido: sí"}
+            </button>
+          </span>
         </div>
         {connection instanceof RemoteConnection && <OnlineStatus connection={connection} />}
         <BoardView
           connection={connection}
           highlights={highlights}
           hoverUnit={hoverUnit}
+          threat={threat}
           animSpeed={options.animSpeed}
           vista={options.vista}
           onCellClick={onCellClick}
@@ -168,6 +234,12 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi }: P
         <p className="leyenda">
           <span className="ley mover" /> alcanzable <span className="ley objetivo" /> objetivo{" "}
           <span className="ley alcance" /> alcance <span className="ley activa" /> unidad activa
+          {showThreat && (
+            <span data-testid="leyenda-peligro">
+              <span className="ley peligro-ahora" /> peligro ahora{" "}
+              <span className="ley peligro-mover" /> peligro tras mover
+            </span>
+          )}
         </p>
         {rejection && (
           <div

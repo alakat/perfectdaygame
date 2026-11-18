@@ -1,0 +1,34 @@
+/* DEC-042 «tablero con vida»: conmutadores de zona de peligro y sonido, y su leyenda. */
+.barra-tablero-vivo {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.conmutador {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid #4b5563;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.conmutador[aria-pressed="true"] {
+  border-color: #d81b8c;
+  background: rgba(216, 27, 140, 0.25);
+}
+
+.conmutador[data-testid="sonido"][aria-pressed="true"] {
+  border-color: #55d16a;
+  background: rgba(85, 209, 106, 0.18);
+}
+
+.ley.peligro-ahora {
+  background: rgba(216, 27, 140, 0.85);
+}
+
+.ley.peligro-mover {
+  background: rgba(216, 27, 140, 0.35);
+}

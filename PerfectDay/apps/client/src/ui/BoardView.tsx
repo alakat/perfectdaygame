@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import type { Cell } from "@perfectday/rules-core";
 import { Board } from "../board/Board";
 import { makeProjection, type ProjectionKind } from "../board/projection";
+import { sound } from "../audio/player";
+import type { SoundId } from "../audio/recipes";
+import { soundFor } from "../audio/soundMap";
+import type { Feedback } from "../game/feedback";
 import type { Highlights } from "../game/selection";
+import type { ThreatZone } from "../game/threat";
 import type { GameConnection } from "../net/GameConnection";
 
 declare global {
@@ -12,6 +17,10 @@ declare global {
     __pdTablero?: { cellToClient(x: number, y: number): { x: number; y: number } };
     /** DEC-039: sprite con el que se dibuja cada unidad (E2E). */
     __pdSprites?: () => Record<string, string | null>;
+    /** DEC-042: respuestas a golpes mostradas en el tablero (E2E). */
+    __pdGolpes?: () => readonly Feedback[];
+    /** DEC-042: estado del sonido y sonidos pedidos (E2E; bajo automatización no hay AudioContext). */
+    __pdSonido?: () => { silenciado: boolean; contexto: boolean; pedidos: readonly SoundId[] };
   }
 }
 
@@ -19,6 +28,8 @@ interface Props {
   readonly connection: GameConnection;
   readonly highlights: Highlights;
   readonly hoverUnit: string | null;
+  /** DEC-042: zona de peligro a pintar, o null si el conmutador está apagado. */
+  readonly threat: ThreatZone | null;
   readonly animSpeed: number;
   readonly vista: ProjectionKind;
   readonly onCellClick: (cell: Cell, boardIdle: boolean) => void;
@@ -26,7 +37,7 @@ interface Props {
 }
 
 export function BoardView(props: Props) {
-  const { connection, highlights, hoverUnit, animSpeed, vista } = props;
+  const { connection, highlights, hoverUnit, threat, animSpeed, vista } = props;
   const host = useRef<HTMLDivElement>(null);
   const board = useRef<Board | null>(null);
   const [idle, setIdle] = useState(true);
@@ -43,6 +54,17 @@ export function BoardView(props: Props) {
       catalog: connection.catalog,
       state,
       animSpeed,
+      reducedMotion:
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      // DEC-042: cada evento mostrado pide su sonido (el bando de la unidad sale del estado vigente).
+      onEvent: (e) => {
+        const id = soundFor(e, {
+          controlledSides: connection.controlledSides,
+          sideOf: (unitId) => connection.getState().units[unitId]?.side,
+        });
+        if (id) sound.play(id);
+      },
       onCellClick: (c) => handlers.current.onCellClick(c, b.idle),
       onIdleChange: (i) => {
         setIdle(i);
@@ -52,6 +74,12 @@ export function BoardView(props: Props) {
     board.current = b;
     window.__pdTablero = { cellToClient: (x, y) => b.cellToClient([x, y]) };
     window.__pdSprites = () => b.sprites();
+    window.__pdGolpes = () => b.feedbackShown();
+    window.__pdSonido = () => ({
+      silenciado: sound.muted,
+      contexto: sound.hasContext,
+      pedidos: sound.requested(),
+    });
     const off = connection.subscribe((u) => {
       if (u.kind === "events") b.playEvents(u.events, u.state);
       else if (u.kind === "snapshot") b.showState(u.state);
@@ -60,6 +88,8 @@ export function BoardView(props: Props) {
       off();
       delete window.__pdTablero;
       delete window.__pdSprites;
+      delete window.__pdGolpes;
+      delete window.__pdSonido;
       b.destroy();
       board.current = null;
     };
@@ -67,6 +97,7 @@ export function BoardView(props: Props) {
 
   useEffect(() => board.current?.setHighlights(highlights), [highlights]);
   useEffect(() => board.current?.setHoverUnit(hoverUnit), [hoverUnit]);
+  useEffect(() => board.current?.setThreat(threat), [threat]);
 
   return (
     <div
@@ -77,6 +108,11 @@ export function BoardView(props: Props) {
       data-resaltados-mover={JSON.stringify(highlights.move)}
       data-resaltados-objetivo={JSON.stringify(highlights.target)}
       data-hover={hoverUnit ?? ""}
+      data-zona-peligro={threat ? "true" : "false"}
+      data-peligro-ahora={threat ? threat.now.length : 0}
+      data-peligro-tras-mover={threat ? threat.afterMove.length : 0}
+      data-peligro-casillas={threat ? threat.now.length + threat.afterMove.length : 0}
+      data-peligro-ahora-celdas={JSON.stringify(threat ? threat.now : [])}
       ref={host}
     />
   );
