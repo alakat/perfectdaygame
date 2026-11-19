@@ -8,10 +8,41 @@ import type { RunState, SendaCtx } from "./types";
 const DIA = 1440;
 const HORA = 60;
 
-/** Configuración con las ascensiones 1..ascension aplicadas. Identidad en R1 y R2 (ESP-009 §3.2). */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- firma del contrato; las ascensiones llegan en R3
-export function effectiveConfig(ctx: SendaCtx, _ascension: number): SendaConfig {
-  return ctx.config;
+/** Configuraciones efectivas ya calculadas, por configuración base y ascensión (no cambia el resultado). */
+const efectivas = new WeakMap<SendaConfig, Map<number, SendaConfig>>();
+
+/**
+ * Configuración con los ajustes de las ascensiones 1..ascension aplicados en orden (ESP-008 §10.2, ESP-009 §3.2).
+ * Con la ascensión 0 es la base. Nadie la guarda: todas las funciones la derivan de `run.ascension`.
+ */
+export function effectiveConfig(ctx: SendaCtx, ascension: number): SendaConfig {
+  const base = ctx.config;
+  const niveles = base.ascensiones
+    .filter((a) => a.nivel <= ascension)
+    .sort((a, b) => a.nivel - b.nivel);
+  if (niveles.length === 0) return base;
+  let porNivel = efectivas.get(base);
+  if (!porNivel) {
+    porNivel = new Map();
+    efectivas.set(base, porNivel);
+  }
+  const hecha = porNivel.get(ascension);
+  if (hecha) return hecha;
+  const c = JSON.parse(JSON.stringify(base)) as Record<string, unknown>;
+  for (const a of niveles) {
+    for (const aj of a.ajustes) {
+      const partes = aj.ruta.split(".");
+      const campo = partes.pop() as string;
+      let obj: Record<string, unknown> = c;
+      for (const k of partes) obj = obj[k] as Record<string, unknown>;
+      const v = obj[campo] as number;
+      obj[campo] =
+        aj.op === "sumar" ? v + aj.valor : aj.op === "multiplicar" ? v * aj.valor : aj.valor;
+    }
+  }
+  const out = c as unknown as SendaConfig;
+  porNivel.set(ascension, out);
+  return out;
 }
 
 const franjaDe = (config: SendaConfig, reloj: number) => {
