@@ -135,6 +135,7 @@ function compras(p: Politica, run: RunState): { compradas: string[]; precios: nu
 const RELIQUIA: Efecto = { kind: "reliquia", id: "farol" };
 const PACTO: Efecto = { kind: "pacto", id: "corona_del_eclipse" };
 const GALON: Efecto = { kind: "galones", cantidad: 1, a: "elegida" };
+const VENDAS: Efecto = { kind: "curar", fraccion: 0.4, a: "todas" };
 
 describe("TC-531 codicioso con estados a medida", () => {
   const registro: Record<string, unknown> = {};
@@ -160,10 +161,12 @@ describe("TC-531 codicioso con estados a medida", () => {
     expect(elige(codicioso, conPacto)).toEqual({ type: "elegirBotin", opcionId: "pacto" });
     const sinPacto = botinCon([opcion("provisiones", []), opcion("reliquia", [RELIQUIA])]);
     expect(elige(codicioso, sinPacto)).toEqual({ type: "elegirBotin", opcionId: "reliquia" });
-    const real = winFake(ctx, toBattle(ctx, newRun(ctx, 1, "guardia")));
-    const a = elige(codicioso, real);
+    // Sin pacto, reliquia ni enseñanza: el galón (no depende del botín real de una semilla).
+    const galon = { ...opcion("galon", [GALON]), pideUnidad: true };
+    const sinNada = botinCon([opcion("vendas", [VENDAS]), galon, opcion("provisiones", [])]);
+    const a = elige(codicioso, sinNada);
     expect(a.type === "elegirBotin" && a.opcionId).toBe("galon");
-    registro.botin = { conPacto: "pacto", sinPacto: "reliquia", tabla: a };
+    registro.botin = { conPacto: "pacto", sinPacto: "reliquia", sinNada: a };
   });
 
   it("TC-531 solo descansa con vigilia y marcha de noche aunque la compañía esté herida", () => {
