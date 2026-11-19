@@ -19,6 +19,7 @@ import { RetoPortada, RivalBanner } from "./RetoDiario"; // DEC-043, DEC-045
 import { learnScreenFromSearch, type LearnScreen } from "../game/learn"; // DEC-051
 import { GuiaTutorial, TutorialMenu } from "./Tutorial"; // DEC-052
 import { PuzlesScreen } from "./Puzles"; // DEC-050
+import { SendaScreen } from "./senda/SendaScreen"; // DEC-054
 import { ServerHealth } from "./ServerHealth";
 
 // Phaser solo se descarga al empezar una partida o el despliegue: la portada carga ligera.
@@ -108,6 +109,8 @@ export function App() {
     body = <OnlineHost join={legacy} onExit={() => setLegacy(null)} />;
   } else if (options?.modo === "puzle") {
     body = <PuzlesScreen options={options} onExit={() => setOptions(null)} />; // DEC-050
+  } else if (options?.modo === "senda") {
+    body = <SendaScreen options={options} onExit={() => setOptions(null)} />; // DEC-054
   } else if (options) {
     body = <LocalHost options={options} onExit={() => setOptions(null)} />;
   } else if (learn?.kind === "tutorial") {
@@ -206,6 +209,9 @@ export function App() {
           </button>
           <button type="button" data-testid="puzles" onClick={() => start("puzle")}>
             Puzles tácticos
+          </button>
+          <button type="button" data-testid="senda" onClick={() => start("senda")}>
+            La Senda (roguelite)
           </button>
         </div>
         <h2>Aprender</h2>

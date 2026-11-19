@@ -1,0 +1,309 @@
+/**
+ * La Senda en el navegador (ESP-008 §11, BRIEF-C): inicio, elección de compañía y la senda en juego. La
+ * interfaz pregunta al núcleo y pinta el RunState; no pone reglas. DEC-054.
+ */
+import { useCallback, useMemo, useState } from "react";
+import type { Attr } from "@perfectday/content";
+import type { BattleSetup, RunState, SendaCtx, TipoDescanso } from "@perfectday/senda";
+import { battleReport } from "../../game/battleReport";
+import { browserStorage, type StorageLike } from "../../game/dailyChallenge";
+import { sendaContext } from "../../game/senda/context";
+import { prepararBatalla } from "../../game/senda/session";
+import { loadRun } from "../../game/senda/storage";
+import { useSenda, type SendaSesion } from "../../game/senda/useSenda";
+import type { MatchOptions } from "../../game/setup";
+import { BatallaSenda, Despliegue, TrasBatalla, type DatosTras, type FinBatalla } from "./Batalla";
+import { Cabecera } from "./Cabecera";
+import { Ascenso, Botin, FinSenda } from "./Fases";
+import { ElegirCompania, InicioSenda } from "./Inicio";
+import { Descansar, Mapa } from "./Mapa";
+
+interface Props {
+  readonly options: MatchOptions;
+  readonly onExit: () => void;
+}
+
+export function SendaScreen({ options, onExit }: Props) {
+  const res = useMemo(() => sendaContext(), []);
+  if (!res.ok) {
+    return (
+      <main className="senda-inicio" data-testid="senda-config-error">
+        <h2>La Senda no está disponible</h2>
+        <p className="aviso-error" role="alert">
+          La configuración de La Senda no es válida:
+        </p>
+        <ul>
+          {res.errors.map((e, i) => (
+            <li key={i}>{e}</li>
+          ))}
+        </ul>
+        <button type="button" data-testid="senda-salir" onClick={onExit}>
+          Volver al inicio
+        </button>
+      </main>
+    );
+  }
+  return <Senda ctx={res.ctx} options={options} onExit={onExit} />;
+}
+
+type Vista =
+  | { readonly kind: "inicio" }
+  | { readonly kind: "compania"; readonly seed: number }
+  | { readonly kind: "juego" };
+
+function Senda({
+  ctx,
+  options,
+  onExit,
+}: {
+  ctx: SendaCtx;
+  options: MatchOptions;
+  onExit: () => void;
+}) {
+  const storage = useMemo<StorageLike | null>(() => browserStorage(), []);
+  const sesion = useSenda(ctx, storage);
+  const [vista, setVista] = useState<Vista>({ kind: "inicio" });
+  // Se vuelve a leer el guardado cada vez que se entra en el inicio.
+  const [lectura, setLectura] = useState(0);
+  const guardado = useMemo(() => loadRun(storage, ctx), [storage, ctx, lectura]);
+
+  if (vista.kind === "compania") {
+    return (
+      <ElegirCompania
+        ctx={ctx}
+        seed={vista.seed}
+        onElegir={(run) => {
+          sesion.empezar(run);
+          setVista({ kind: "juego" });
+        }}
+        onVolver={() => setVista({ kind: "inicio" })}
+      />
+    );
+  }
+  if (vista.kind === "juego" && sesion.run) {
+    return (
+      <Juego
+        key={`${sesion.run.seed}-${sesion.run.companyId}`}
+        ctx={ctx}
+        sesion={sesion}
+        run={sesion.run}
+        options={options}
+        onOtra={() => {
+          setLectura((n) => n + 1);
+          setVista({ kind: "inicio" });
+        }}
+        onSalir={onExit}
+      />
+    );
+  }
+  return (
+    <InicioSenda
+      guardado={guardado}
+      sinAlmacenamiento={storage === null}
+      semillaUrl={options.semillaTexto ?? null}
+      onContinuar={(run) => {
+        sesion.retomar(run);
+        setVista({ kind: "juego" });
+      }}
+      onNueva={(seed) => setVista({ kind: "compania", seed })}
+      onSalir={onExit}
+    />
+  );
+}
+
+interface BatallaEnCurso {
+  readonly runAntes: RunState;
+  readonly setup: BattleSetup;
+  /** Datos de «Tras la batalla» en cuanto la senda la resuelve. */
+  readonly tras: DatosTras | null;
+}
+
+interface JuegoProps {
+  readonly ctx: SendaCtx;
+  readonly sesion: SendaSesion;
+  readonly run: RunState;
+  readonly options: MatchOptions;
+  readonly onOtra: () => void;
+  readonly onSalir: () => void;
+}
+
+function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
+  // La batalla se calcula una sola vez al entrar en la fase «batalla» (al desplegar o al retomar una senda
+  // guardada en esa fase: en R1 recargar reinicia la batalla). Se mantiene montada hasta «Continuar».
+  const [batalla, setBatalla] = useState<BatallaEnCurso | null>(() => {
+    const setup = prepararBatalla(ctx, run);
+    return setup ? { runAntes: run, setup, tras: null } : null;
+  });
+  const [tras, setTras] = useState<DatosTras | null>(null);
+  const [descansando, setDescansando] = useState(false);
+  const [abandonando, setAbandonando] = useState(false);
+
+  const resolverBatalla = sesion.resolverBatalla;
+  const resolver = useCallback(
+    (setup: BattleSetup, runAntes: RunState, fin: FinBatalla): DatosTras | null => {
+      const p = resolverBatalla(setup.paradaId, fin);
+      if (!p?.ok) return null;
+      return {
+        eventos: p.eventos,
+        informe: battleReport(fin.events, fin.state),
+        relojAntes: setup.reloj,
+        runAntes,
+      };
+    },
+    [resolverBatalla],
+  );
+
+  // Estable mientras dure la batalla (depende solo de su preparación): si cambiara, la conexión se volvería a
+  // crear. La resolución es idempotente: tras la primera, la sesión devuelve null y no se toca nada.
+  const setupActual = batalla?.setup ?? null;
+  const runAntes = batalla?.runAntes ?? null;
+  const onTerminada = useCallback(
+    (fin: FinBatalla) => {
+      if (!setupActual || !runAntes) return;
+      const datos = resolver(setupActual, runAntes, fin);
+      if (datos) setBatalla((b) => (b && b.setup === setupActual ? { ...b, tras: datos } : b));
+    },
+    [setupActual, runAntes, resolver],
+  );
+
+  const actuar = (action: Parameters<SendaSesion["actuar"]>[0]) => {
+    const p = sesion.actuar(action);
+    if (p?.ok && action.type === "desplegar") {
+      const setup = prepararBatalla(ctx, p.run);
+      if (setup) setBatalla({ runAntes: p.run, setup, tras: null });
+    }
+    return p;
+  };
+
+  const abandonar = () => {
+    const p = sesion.actuar({ type: "abandonar" });
+    if (p?.ok) {
+      setBatalla(null);
+      setTras(null);
+      setDescansando(false);
+    }
+    setAbandonando(false);
+  };
+
+  let cuerpo;
+  if (batalla) {
+    cuerpo = (
+      <BatallaSenda
+        ctx={ctx}
+        run={batalla.runAntes}
+        setup={batalla.setup}
+        options={options}
+        onTerminada={onTerminada}
+        onContinuar={(fin) => {
+          const datos = batalla.tras ?? resolver(batalla.setup, batalla.runAntes, fin);
+          setBatalla(null);
+          setTras(datos);
+        }}
+      />
+    );
+  } else if (tras) {
+    cuerpo = <TrasBatalla ctx={ctx} run={run} datos={tras} onContinuar={() => setTras(null)} />;
+  } else if (run.fase === "mapa" && descansando) {
+    cuerpo = (
+      <Descansar
+        ctx={ctx}
+        run={run}
+        onElegir={(d: TipoDescanso) => {
+          if (actuar({ type: "descansar", descanso: d })?.ok) setDescansando(false);
+        }}
+        onVolver={() => setDescansando(false)}
+      />
+    );
+  } else if (run.fase === "mapa") {
+    cuerpo = (
+      <Mapa
+        ctx={ctx}
+        run={run}
+        onElegir={(paradaId) => actuar({ type: "elegirParada", paradaId })}
+        onDescansar={() => setDescansando(true)}
+      />
+    );
+  } else if (run.fase === "despliegue") {
+    cuerpo = (
+      <Despliegue
+        key={run.pendiente?.fase === "despliegue" ? run.pendiente.paradaId : ""}
+        ctx={ctx}
+        run={run}
+        onDesplegar={(unidades) => actuar({ type: "desplegar", unidades })}
+      />
+    );
+  } else if (run.fase === "botin") {
+    cuerpo = (
+      <Botin
+        ctx={ctx}
+        run={run}
+        onElegir={(opcionId, unidad) =>
+          actuar(
+            unidad === undefined
+              ? { type: "elegirBotin", opcionId }
+              : { type: "elegirBotin", opcionId, unidad },
+          )
+        }
+      />
+    );
+  } else if (run.fase === "ascenso") {
+    cuerpo = (
+      <Ascenso
+        ctx={ctx}
+        run={run}
+        onElegir={(unidad: string, attr: Attr) => actuar({ type: "asignarAscenso", unidad, attr })}
+      />
+    );
+  } else if (run.fase === "fin") {
+    cuerpo = <FinSenda ctx={ctx} run={run} onOtra={onOtra} onSalir={onSalir} />;
+  } else {
+    // Fases de rondas posteriores (campamento, mercado, encrucijada, mal encuentro).
+    cuerpo = (
+      <main className="senda-inicio" data-testid="senda-fase-no-disponible">
+        <p>Esta parte de La Senda llega en una versión posterior.</p>
+      </main>
+    );
+  }
+
+  return (
+    <div className="senda" data-testid="senda-juego" data-fase={run.fase}>
+      <Cabecera
+        ctx={ctx}
+        run={run}
+        sinGuardado={sesion.sinGuardado}
+        onAbandonar={run.fase === "fin" ? null : () => setAbandonando(true)}
+      />
+      {sesion.error && (
+        <p className="aviso-error" role="alert" data-testid="senda-error">
+          {sesion.error}{" "}
+          <button type="button" onClick={sesion.cerrarError} aria-label="Cerrar aviso">
+            ×
+          </button>
+        </p>
+      )}
+      {abandonando && (
+        <div
+          className="senda-dialogo"
+          role="dialog"
+          aria-label="Abandonar la senda"
+          data-testid="senda-abandonar-dialogo"
+        >
+          <p>¿Abandonar la senda? Se termina aquí y se puntúa lo conseguido hasta ahora.</p>
+          <div className="botones">
+            <button type="button" data-testid="senda-abandonar-confirmar" onClick={abandonar}>
+              Abandonar
+            </button>
+            <button
+              type="button"
+              data-testid="senda-abandonar-cancelar"
+              onClick={() => setAbandonando(false)}
+            >
+              Seguir
+            </button>
+          </div>
+        </div>
+      )}
+      {cuerpo}
+    </div>
+  );
+}

@@ -17,6 +17,8 @@ interface Props {
   readonly report?: BattleReport;
   /** Contenido propio del modo (resultado del reto diario, DEC-043). */
   readonly children?: ReactNode;
+  /** Texto del botón final; por defecto «Volver al inicio» (DEC-054). */
+  readonly exitLabel?: string;
 }
 
 export function EndScreen({
@@ -28,6 +30,7 @@ export function EndScreen({
   onExit,
   report,
   children,
+  exitLabel = "Volver al inicio",
 }: Props) {
   const solo = controlledSides.length === 1;
   const title = !winner
@@ -56,7 +59,7 @@ export function EndScreen({
         {children}
         {report && <BattleReportTable report={report} controlledSides={controlledSides} />}
         <button type="button" data-testid="nueva-partida" onClick={onExit}>
-          Volver al inicio
+          {exitLabel}
         </button>
       </div>
     </div>

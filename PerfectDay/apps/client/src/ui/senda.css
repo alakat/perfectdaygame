@@ -1,0 +1,288 @@
+/* La Senda (DEC-054): pantallas propias, cabecera con el reloj de la senda y tinte del tablero según la luz (DEC-059). */
+.senda,
+.senda-inicio,
+.senda-companias {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.senda main {
+  margin-top: 8px;
+}
+
+.senda-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: flex-start;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--panel);
+}
+
+.senda-cabecera-reloj {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.senda-arco {
+  width: 96px;
+  height: 52px;
+  flex: none;
+}
+
+.senda-arco-camino {
+  fill: none;
+  stroke: var(--tenue);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.senda-arco-horizonte {
+  stroke: var(--borde);
+  stroke-width: 2;
+}
+
+.senda-astro-sol {
+  fill: #fbbf24;
+  stroke: #f59e0b;
+}
+
+.senda-astro-luna {
+  fill: #e2e8f0;
+  stroke: #94a3b8;
+}
+
+.senda-cabecera-datos,
+.senda-compania-resumen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.senda-compania-resumen li {
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+.senda-cabecera-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.senda-aviso,
+.senda-etiqueta-aviso {
+  color: #fcd34d;
+  font-weight: 600;
+}
+
+.senda-nota {
+  color: var(--tenue);
+}
+
+.senda-tarjeta {
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+
+.senda-tarjeta h3 {
+  margin: 4px 0;
+}
+
+.senda-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.senda-unidades {
+  padding-left: 18px;
+}
+
+.senda-principal {
+  background: #2f6fdb;
+  border-color: #3d8bff;
+  font-weight: 600;
+}
+
+.senda-enlace {
+  padding: 0 4px;
+}
+
+.senda input[type="text"],
+.senda-inicio input[type="text"] {
+  max-width: 100%;
+  width: 14em;
+}
+
+.senda-dialogo {
+  border: 2px solid var(--activa);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  background: var(--panel);
+}
+
+/* Mapa: el fondo cambia con la franja; la franja también va escrita en la cabecera. */
+.senda-mapa {
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #1c2a3d;
+}
+
+.senda-mapa[data-franja="alba"] {
+  background: #3b2f45;
+}
+
+.senda-mapa[data-franja="dia"] {
+  background: #23415f;
+}
+
+.senda-mapa[data-franja="ocaso"] {
+  background: #4a2f2a;
+}
+
+.senda-mapa[data-franja="noche"] {
+  background: #0d1320;
+}
+
+.senda-mapa-svg {
+  width: 100%;
+  height: auto;
+  max-height: 140px;
+}
+
+.senda-camino {
+  stroke: var(--tenue);
+  stroke-width: 3;
+}
+
+.senda-camino-texto,
+.senda-nodo-texto,
+.senda-nodo-icono {
+  fill: var(--texto);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.senda-nodo-icono {
+  font-size: 14px;
+}
+
+.senda-nodo circle,
+.senda-nodo-inicio {
+  fill: #334155;
+  stroke: var(--tenue);
+  stroke-width: 2;
+}
+
+.senda-nodo-visitada circle {
+  fill: #1e293b;
+}
+
+.senda-nodo-actual circle {
+  stroke: var(--activa);
+  stroke-width: 3;
+}
+
+.senda-nodo-elegible circle {
+  fill: #2f6fdb;
+  stroke: #93c5fd;
+  stroke-width: 3;
+}
+
+.senda-paradas {
+  padding-left: 0;
+  list-style: none;
+}
+
+.senda-paradas li {
+  margin: 6px 0;
+}
+
+.senda-parada-elegible button {
+  border-color: #93c5fd;
+  font-weight: 600;
+}
+
+.senda-llegada {
+  margin: 4px 0 0 8px;
+}
+
+.senda-ajuste-negativo {
+  color: #fca5a5;
+  font-weight: 600;
+}
+
+.senda-ajuste-positivo {
+  color: #86efac;
+}
+
+.senda-luz-desfavorable {
+  border-left: 4px solid #fca5a5;
+  padding-left: 6px;
+}
+
+.senda-batalla-cabecera {
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: 4px 8px;
+  margin-bottom: 6px;
+}
+
+/* Tinte del tablero según la luz de la batalla: solo presentación, no captura el ratón. */
+.senda-batalla[data-luz="noche"] .columna-tablero canvas {
+  filter: brightness(0.6) saturate(0.6);
+}
+
+.senda-batalla[data-luz="crepusculo"] .columna-tablero canvas {
+  filter: sepia(0.35) saturate(1.2) brightness(0.9);
+}
+
+.senda-batalla .columna-tablero {
+  position: relative;
+}
+
+.senda-batalla[data-luz="noche"] .columna-tablero::after,
+.senda-batalla[data-luz="crepusculo"] .columna-tablero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 8px;
+}
+
+.senda-batalla[data-luz="noche"] .columna-tablero::after {
+  box-shadow: inset 0 0 0 3px rgb(30 58 138 / 60%);
+}
+
+.senda-batalla[data-luz="crepusculo"] .columna-tablero::after {
+  box-shadow: inset 0 0 0 3px rgb(234 88 12 / 45%);
+}
+
+.senda-puntos {
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+
+.senda-puntos th,
+.senda-puntos td {
+  border-bottom: 1px solid var(--borde);
+  padding: 2px 8px;
+  text-align: left;
+}
+
+.senda-lista-eventos {
+  padding-left: 18px;
+}

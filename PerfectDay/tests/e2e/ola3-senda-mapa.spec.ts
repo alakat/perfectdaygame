@@ -1,0 +1,290 @@
+// Ola 3, carril C (R1): mapa del acto, cabecera con el reloj de la senda, descansos, avisos del reloj y
+// abandono (DEC-054, DEC-055, DEC-060; HU-042, HU-045, HU-046). Lo esperado se lee del núcleo.
+import {
+  arrivals,
+  awakeMinutes,
+  clockParts,
+  deadline,
+  restOptions,
+  type RunState,
+} from "../../packages/senda/src/index";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./evidence";
+import {
+  aplicar,
+  CLAVE_SENDA,
+  continuar,
+  deNoche,
+  enVigilia,
+  inyectar,
+  leerGuardado,
+  nueva,
+  plazoVencido,
+  reemplazar,
+  sendaCtx,
+  sinDesplazamientoHorizontal,
+  victoriaSegura,
+} from "./senda-fixtures";
+
+const CARGA = { timeout: 30_000 };
+
+/** La cabecera muestra el día y la hora de `reloj` según clockParts. */
+async function cabeceraEn(page: Page, reloj: number): Promise<void> {
+  const { dia, hora, minuto } = clockParts(reloj);
+  const r = page.getByTestId("senda-reloj");
+  await expect(r).toHaveAttribute("data-dia", String(dia));
+  await expect(r).toHaveAttribute("data-hora", String(hora));
+  await expect(r).toHaveAttribute("data-minuto", String(minuto));
+  await expect(r).toHaveText(
+    `Día ${dia} · ${String(hora).padStart(2, "0")}:${String(minuto).padStart(2, "0")}`,
+  );
+}
+
+/** Una compañía con heridas para que los descansos curen algo. */
+function herida(base: RunState = nueva()): RunState {
+  return {
+    ...base,
+    compania: base.compania.map((u) => ({ ...u, pv: Math.max(1, Math.floor(u.pv / 3)) })),
+  };
+}
+
+test.describe("La Senda: mapa, reloj y descansos", () => {
+  test("TC-461 mapa del acto: solo la parada elegible se pulsa y enseña la llegada de arrivals()", async ({
+    page,
+    evidencia,
+  }) => {
+    const ctx = sendaCtx();
+    const run = nueva();
+    const llegadas = arrivals(ctx, run);
+    await inyectar(page, run);
+    await continuar(page);
+    await expect(page.getByTestId("senda-mapa")).toBeVisible();
+    await expect(page.getByTestId("senda-acto")).toHaveText(ctx.config.actos[0]?.name ?? "");
+    await evidencia(page, "mapa-del-acto");
+
+    const elegibles = new Set(llegadas.map((l) => l.paradaId));
+    for (const id of Object.keys(run.paradas)) {
+      const b = page.getByTestId(`senda-parada-${id}`);
+      if (elegibles.has(id)) await expect(b).toBeEnabled();
+      else await expect(b).toBeDisabled();
+    }
+    for (const l of llegadas) {
+      const ll = page.getByTestId(`senda-llegada-${l.paradaId}`);
+      await expect(ll).toHaveAttribute("data-minutos", String(l.minutos));
+      await expect(ll).toHaveAttribute("data-reloj", String(l.reloj));
+      await expect(ll).toHaveAttribute("data-franja", l.franja);
+      await expect(ll).toHaveAttribute("data-luz", l.luz);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByTestId("senda-mapa")).toBeVisible();
+    expect(await sinDesplazamientoHorizontal(page)).toBe(true);
+    await evidencia(page, "mapa-en-390");
+
+    const destino = llegadas[0];
+    if (!destino) throw new Error("sin llegadas");
+    await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    const desp = page.getByTestId("senda-despliegue");
+    await expect(desp).toHaveAttribute("data-parada", destino.paradaId);
+    await expect(desp).toHaveAttribute("data-luz", destino.luz);
+    const guardado = await leerGuardado(page);
+    expect(guardado.reloj).toBe(destino.reloj);
+    const p = guardado.pendiente;
+    if (p?.fase !== "despliegue") throw new Error(`fase ${guardado.fase}`);
+    await expect(page.getByTestId("senda-rival")).toContainText(p.rival.name);
+    await expect(page.getByTestId("senda-rival-unidades").locator("li")).toHaveCount(
+      p.rival.units.length,
+    );
+    expect(await sinDesplazamientoHorizontal(page)).toBe(true);
+    await evidencia(page, "antes-de-la-batalla-en-390");
+  });
+
+  test("TC-465 la cabecera da el día y la hora de clockParts tras una marcha y tras una batalla, y la luna de noche", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(180_000);
+    const ctx = sendaCtx();
+    const run = victoriaSegura();
+    // Se inyecta la senda en el mapa: la marcha se hace en la interfaz y la victoria segura se fija después.
+    const enMapa = nueva();
+    await inyectar(page, enMapa);
+    await continuar(page);
+    await cabeceraEn(page, enMapa.reloj);
+    await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
+      "data-minutos",
+      String(deadline(ctx, enMapa) - enMapa.reloj),
+    );
+    await expect(page.getByTestId("senda-despierto")).toHaveAttribute(
+      "data-minutos",
+      String(awakeMinutes(enMapa)),
+    );
+    await evidencia(page, "cabecera-al-empezar");
+
+    const destino = arrivals(ctx, enMapa)[0];
+    if (!destino) throw new Error("sin llegadas");
+    await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    await expect(page.getByTestId("senda-despliegue")).toBeVisible();
+    await cabeceraEn(page, (await leerGuardado(page)).reloj);
+    await evidencia(page, "cabecera-tras-la-marcha");
+
+    // Batalla: guardado de victoria segura, desplegar y que la IA juegue por mí.
+    await reemplazar(page, run);
+    await continuar(page);
+    await page.getByTestId("senda-desplegar").click();
+    await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", CARGA);
+    await page.getByTestId("ia-por-mi").check();
+    await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 150_000 });
+    await page.getByTestId("nueva-partida").click();
+    await expect(page.getByTestId("senda-tras")).toBeVisible();
+    const tras = await leerGuardado(page);
+    expect(tras.reloj).toBeGreaterThan(run.reloj);
+    await cabeceraEn(page, tras.reloj);
+    await evidencia(page, "cabecera-tras-la-batalla");
+
+    // De noche: luna sobre el arco y franja «noche».
+    const noche = deNoche();
+    await reemplazar(page, noche);
+    await continuar(page);
+    await cabeceraEn(page, noche.reloj);
+    await expect(page.getByTestId("senda-arco")).toHaveAttribute("data-astro", "luna");
+    await expect(page.getByTestId("senda-franja")).toHaveAttribute("data-franja", "noche");
+    await expect(page.getByTestId("senda-franja")).toContainText("noche");
+    await expect(page.getByTestId("senda-mapa")).toHaveAttribute("data-franja", "noche");
+    await evidencia(page, "cabecera-de-noche-con-luna");
+  });
+
+  test("TC-466 acampar hasta el alba deja el reloj, los PV y las provisiones que anunciaba y gasta el descanso del tramo", async ({
+    page,
+    evidencia,
+  }) => {
+    const ctx = sendaCtx();
+    const run = herida();
+    const opcion = restOptions(ctx, run).find((o) => o.descanso === "acamparAlba");
+    if (!opcion) throw new Error("sin acampada");
+    const esperado = aplicar(run, { type: "descansar", descanso: "acamparAlba" });
+    await inyectar(page, run);
+    await continuar(page);
+    await page.getByTestId("senda-descansar").click();
+    const ficha = page.getByTestId("senda-descanso-ficha-acamparAlba");
+    await expect(ficha).toHaveAttribute("data-hasta", String(opcion.hasta));
+    await expect(ficha).toHaveAttribute("data-coste", String(opcion.coste.provisiones));
+    await expect(ficha).toHaveAttribute("data-cura", String(opcion.cura));
+    await expect(page.getByTestId("senda-descanso-ficha-alto")).toBeVisible();
+    await expect(page.getByTestId("senda-descanso-ficha-acamparOcaso")).toBeVisible();
+    await evidencia(page, "pantalla-de-descansar");
+
+    await page.getByTestId("senda-descanso-acamparAlba").click();
+    await expect(page.getByTestId("senda-mapa")).toBeVisible();
+    await cabeceraEn(page, opcion.hasta);
+    await expect(page.getByTestId("senda-provisiones")).toHaveAttribute(
+      "data-valor",
+      String(run.provisiones - opcion.coste.provisiones),
+    );
+    for (const u of esperado.compania) {
+      await expect(page.getByTestId(`senda-unidad-${u.key}`)).toHaveAttribute(
+        "data-pv",
+        String(u.pv),
+      );
+      const antes = run.compania.find((x) => x.key === u.key)?.pv ?? 0;
+      expect(u.pv).toBeGreaterThan(antes);
+    }
+    await expect(page.getByTestId("senda-descansar")).toBeDisabled();
+    await expect(page.getByTestId("senda-descanso-usado")).toBeVisible();
+    await evidencia(page, "mapa-tras-acampar-descanso-gastado");
+
+    // En la parada siguiente el descanso vuelve a estar disponible.
+    const destino = arrivals(ctx, esperado)[0];
+    if (!destino) throw new Error("sin llegadas");
+    await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    await expect(page.getByTestId("senda-despliegue")).toBeVisible();
+    expect((await leerGuardado(page)).descansoUsado).toBe(false);
+    await evidencia(page, "parada-siguiente");
+  });
+
+  test("TC-467 [alternativo] avisos del reloj: descanso sin provisiones, plazo vencido y vigilia", async ({
+    page,
+    evidencia,
+  }) => {
+    const ctx = sendaCtx();
+    // Sin provisiones: el descanso se puede elegir y avisa de que no cura.
+    const pobre = { ...herida(), provisiones: 0 };
+    await inyectar(page, pobre);
+    await continuar(page);
+    await page.getByTestId("senda-descansar").click();
+    for (const o of restOptions(ctx, pobre)) {
+      await expect(page.getByTestId(`senda-descanso-sin-cura-${o.descanso}`)).toContainText(
+        "sin provisiones: no cura",
+      );
+      await expect(page.getByTestId(`senda-descanso-${o.descanso}`)).toBeEnabled();
+    }
+    await evidencia(page, "descansos-sin-provisiones");
+    const alto = restOptions(ctx, pobre).find((o) => o.descanso === "alto");
+    await page.getByTestId("senda-descanso-alto").click();
+    await cabeceraEn(page, alto?.hasta ?? 0);
+    await expect(page.getByTestId("senda-provisiones")).toHaveAttribute("data-valor", "0");
+    for (const u of pobre.compania)
+      await expect(page.getByTestId(`senda-unidad-${u.key}`)).toHaveAttribute(
+        "data-pv",
+        String(u.pv),
+      );
+    await evidencia(page, "alto-sin-curar");
+
+    // Plazo vencido: la cabecera lo dice y la pantalla previa avisa del recargo del plazo.
+    const tarde = plazoVencido();
+    await reemplazar(page, tarde);
+    await continuar(page);
+    const plazo = page.getByTestId("senda-plazo");
+    await expect(plazo).toHaveAttribute("data-vencido", "true");
+    await expect(plazo).toContainText("Plazo vencido");
+    await expect(plazo).toContainText("recargo del plazo");
+    await evidencia(page, "plazo-vencido-en-la-cabecera");
+    const destino = arrivals(ctx, tarde)[0];
+    if (!destino) throw new Error("sin llegadas");
+    await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    const g = await leerGuardado(page);
+    const recargo = g.pendiente?.fase === "despliegue" ? g.pendiente.rival.recargoPlazo : 0;
+    expect(recargo).toBeGreaterThan(0);
+    await expect(page.getByTestId("senda-aviso-recargo")).toContainText(
+      `${Math.round(recargo * 100)} %`,
+    );
+    await evidencia(page, "aviso-de-recargo-antes-de-la-batalla");
+
+    // Vigilia: la cabecera la muestra y cada unidad lleva la aflicción de la vigilia.
+    const despierta = enVigilia();
+    const afl = ctx.config.aflicciones.lista.find(
+      (a) => a.id === ctx.config.reloj.vigilia.afliccion,
+    );
+    await reemplazar(page, despierta);
+    await continuar(page);
+    await expect(page.getByTestId("senda-vigilia")).toBeVisible();
+    for (const u of despierta.compania)
+      await expect(page.getByTestId(`senda-agotamiento-${u.key}`)).toContainText(afl?.name ?? "");
+    await evidencia(page, "vigilia-con-agotamiento");
+  });
+
+  test("TC-472 [alternativo] abandonar pide confirmación: cancelar no cambia nada y confirmar termina la senda", async ({
+    page,
+    evidencia,
+  }) => {
+    const run = nueva();
+    await inyectar(page, run);
+    await continuar(page);
+    const antes = await page.evaluate((k) => window.localStorage.getItem(k), CLAVE_SENDA);
+    await page.getByTestId("senda-abandonar").click();
+    await expect(page.getByTestId("senda-abandonar-dialogo")).toBeVisible();
+    await evidencia(page, "confirmacion-de-abandono");
+    await page.getByTestId("senda-abandonar-cancelar").click();
+    await expect(page.getByTestId("senda-abandonar-dialogo")).toHaveCount(0);
+    await expect(page.getByTestId("senda-mapa")).toBeVisible();
+    expect(await page.evaluate((k) => window.localStorage.getItem(k), CLAVE_SENDA)).toBe(antes);
+    await evidencia(page, "cancelado-sigue-en-el-mapa");
+
+    await page.getByTestId("senda-abandonar").click();
+    await page.getByTestId("senda-abandonar-confirmar").click();
+    await expect(page.getByTestId("senda-fin")).toHaveAttribute("data-resultado", "abandono");
+    await expect(page.getByTestId("senda-fin-resultado")).toContainText("abandonada");
+    expect((await leerGuardado(page)).resultado).toBe("abandono");
+    await evidencia(page, "fin-por-abandono");
+  });
+});

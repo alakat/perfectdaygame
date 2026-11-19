@@ -10,6 +10,7 @@ import "./ui/ola1-reto.css";
 import "./ui/ola2-pronostico.css";
 import "./ui/ola2-aprender.css";
 import "./ui/ola2-puzles.css"; // DEC-050
+import "./ui/senda.css"; // DEC-054
 
 const root = document.getElementById("root");
 if (!root) throw new Error("falta #root");
