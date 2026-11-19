@@ -17,14 +17,14 @@ relations:
 
 ## 1. Resumen
 
-- **Una fase 0 y tres rondas.** La fase 0 la hace la sesión principal (§5.1). Cada ronda termina jugable y Miki la prueba antes de abrir la siguiente.
+- **Una fase 0 y tres rondas.** La fase 0 la hace la sesión principal (§5.1). Cada ronda termina jugable y Miki la prueba antes de abrir la siguiente. El 2026-11-19 Miki decidió encadenar R1, R2 y R3 sin probar entre rondas; su prueba es al final de R3.
 - **Tres carriles** por ronda: N (núcleo y datos), C (cliente) y S (simulador y balance). El carril N va primero; C y S van después y en paralelo; la sesión principal integra.
 - **Sin servidor y sin tocar el núcleo de reglas**: La Senda es un modo local como el reto diario ([[DEC-054]]). El reloj de la senda ([[DEC-055]]), la luz ([[DEC-059]]), las provisiones ([[DEC-060]]) y las penalizaciones ([[DEC-061]]) viven enteros en `packages/senda`.
 - **Todo el contenido en datos**: `packages/content/data/senda.json`, validado con un esquema Zod.
 
 | Ronda | Nombre | Qué se puede jugar al terminar | Casos de test (N / C / S) | Estado |
 |---|---|---|---|---|
-| R1 | Esqueleto jugable | Un acto lineal (4 batallas y jefe) con compañía persistente, heridas, caídas, cicatrices, galones, ascensos y botín; reloj de la senda con marchas, franjas y luz; afinidad de luz de los dos bandos; descansos de pago en el mapa; plazo en el alba del día 2 y vigilia; puntuación, abandono y guardado | TC-440..481 (440–457 / 458–473 / 474–481) | Pendiente |
+| R1 | Esqueleto jugable | Un acto lineal (4 batallas y jefe) con compañía persistente, heridas, caídas, cicatrices, galones, ascensos y botín; reloj de la senda con marchas, franjas y luz; afinidad de luz de los dos bandos; descansos de pago en el mapa; plazo en el alba del día 2 y vigilia; puntuación, abandono y guardado | TC-440..481 (440–457 / 458–473 / 474–481) | Hecha el 2026-11-19 (40 casos con evidencia; sin la prueba de Miki, que decidió encadenar las rondas) |
 | R2 | Senda completa | Tres actos y varios días con mapa ramificado, campamento, mercado, 11 encuentros, malos encuentros, aflicciones, reliquias, pactos y maldiciones, élites, jefes, modificadores, peso nocturno de los rivales, días perfectos, despliegue manual y batalla retomable | TC-482..539 (482–505 / 506–529 / 530–539) | Pendiente |
 | R3 | Construcción y rejugabilidad | Enseñanzas (también las de luz), «de noche se ve peor», el duodécimo encuentro, crónica y desbloqueos, ascensiones, senda del día, compartir y calibración final | TC-540..579 (540–553 / 554–571 / 572–579) | Pendiente |
 
@@ -944,6 +944,16 @@ Una batalla ganada deja siempre al menos una unidad viva, así que la compañía
 8. Redondeos: el recargo del plazo a 6 decimales; los precios con `ceil(x − 1e-9)`.
 9. Una opción de botín con un efecto que la ronda aún no implementa se marca no disponible con motivo `NO_DISPONIBLE`, para que `legalActions` y `applyAction` no diverjan. `desplegar` con `casillas` devuelve `NO_DISPONIBLE` antes que `SENDA_TERMINADA`.
 10. `src/index.ts` reexporta también `parseSendaConfig`.
+
+#### Reglas cerradas por los carriles C y S en R1 (2026-11-19)
+
+1. (C) No se pide confirmación al sustituir una senda guardada terminada o que no se puede cargar; una senda terminada no muestra «Continuar».
+2. (C) La cabecera de la senda sigue visible durante la batalla (`abandonar` es legal en esa fase); abandonar desmonta la batalla.
+3. (C) La resolución de la batalla en el cliente es idempotente por fase y parada; la pantalla «Tras la batalla» se muestra también en una derrota, antes del fin.
+4. (C) El tinte del tablero es un `filter` sobre `.columna-tablero canvas` y un marco `::after` sin eventos; no se toca `MatchScreen` ni `BoardView`.
+5. (C) El aviso `senda-sin-guardado` sigue visible hasta que una escritura posterior funcione.
+6. (S) `runSenda().run` es `null` solo cuando `createRun` rechaza la entrada. `parseSimArgs` devuelve `fecha: null` y la fecha del sistema la pone `apps/sim`.
+7. (S) `cauto`: en empate de luz elige la primera parada empatada; si el descanso largo pasaría del plazo y no puede pagar el alto, no descansa; botín en el orden vendas, galón, reliquia y primera que no sea pacto; las horas en vigilia no cuentan el tiempo de una acampada.
 
 ### 4.7 Lo que no se toca
 

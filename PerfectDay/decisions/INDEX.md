@@ -95,6 +95,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-059 — La Senda: la luz se fija al empezar la batalla y actúa por afinidades](DEC-059-la-senda-luz-y-afinidades.md) · nivel alta · vigente
 - [DEC-060 — La Senda: las provisiones son el único recurso y los descansos se pagan](DEC-060-la-senda-provisiones-recurso-unico.md) · nivel media · vigente
 - [DEC-061 — La Senda: aflicciones, maldiciones y malos encuentros con el riesgo a la vista](DEC-061-la-senda-penalizaciones.md) · nivel alta · vigente
+- [DEC-062 — La Senda: calibración de la ronda 1, 3 minutos por UT](DEC-062-la-senda-calibracion-r1.md) · nivel media · vigente
 
 ## Mapas
 
@@ -317,4 +318,7 @@ graph LR
   DEC061[DEC-061] --- DEC055[DEC-055]
   DEC061[DEC-061] --- DEC056[DEC-056]
   DEC061[DEC-061] --- DEC060[DEC-060]
+  DEC062[DEC-062] --- DEC055[DEC-055]
+  DEC062[DEC-062] --- DEC056[DEC-056]
+  DEC062[DEC-062] --- DEC060[DEC-060]
 ```
