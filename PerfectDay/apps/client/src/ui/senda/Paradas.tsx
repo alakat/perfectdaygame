@@ -17,6 +17,7 @@ import {
 import { describirCoste, describirEfecto, reliquiaDef } from "../../game/senda/efectos";
 import { formatDuracion, motivoTexto } from "../../game/senda/format";
 import { TarjetaDescanso } from "./Mapa";
+import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
 
 /** Una elección concreta de unidad u objetivo para una opción, tal como la enumera `legalActions`. */
 interface Eleccion {
@@ -80,6 +81,13 @@ interface OpcionesProps {
 export function Opciones({ ctx, run, opciones, prefijo, onElegir, azar }: OpcionesProps) {
   const [pidiendo, setPidiendo] = useState<string | null>(null);
   const legales = legalActions(ctx, run);
+  const config = effectiveConfig(ctx, run.ascension);
+  const ensenanzaDe = (o: OpcionPendiente) => {
+    const e = o.efectos.find((x) => x.kind === "ensenanza");
+    return e?.kind === "ensenanza" && e.id !== "azar" && e.tipo !== "azar"
+      ? { tipo: e.tipo, id: e.id }
+      : null;
+  };
   const eleccionesDe = (id: string): Eleccion[] =>
     legales.flatMap((a) =>
       a.type === "elegirOpcion" && a.opcionId === id && a.unidad !== undefined
@@ -88,69 +96,92 @@ export function Opciones({ ctx, run, opciones, prefijo, onElegir, azar }: Opcion
     );
   return (
     <ul className="senda-lista">
-      {opciones.map((o) => (
-        <li
-          key={o.id}
-          className="senda-tarjeta"
-          data-testid={`${prefijo}-ficha-${o.id}`}
-          data-disponible={o.disponible ? "true" : "false"}
-        >
-          <h3>{o.texto}</h3>
-          {o.descripcion && <p>{o.descripcion}</p>}
-          <p
-            data-testid={`${prefijo}-coste-${o.id}`}
-            data-provisiones={o.coste.provisiones}
-            data-minutos={o.coste.minutos}
+      {opciones.map((o) => {
+        const ens = ensenanzaDe(o);
+        return (
+          <li
+            key={o.id}
+            className="senda-tarjeta"
+            data-testid={`${prefijo}-ficha-${o.id}`}
+            data-disponible={o.disponible ? "true" : "false"}
           >
-            Coste: {describirCoste(o)}
-          </p>
-          {o.efectos.length > 0 && (
-            <ul data-testid={`${prefijo}-efectos-${o.id}`}>
-              {o.efectos.map((e, i) =>
-                e.kind === "azar" ? (
-                  <li
-                    key={i}
-                    className="senda-aviso"
-                    data-testid={`${prefijo}-azar-${o.id}`}
-                    data-prob={e.prob}
-                  >
-                    {describirEfecto(ctx, e, azar)}
-                  </li>
-                ) : (
-                  <li key={i}>{describirEfecto(ctx, e, azar)}</li>
-                ),
-              )}
-            </ul>
-          )}
-          {o.efectos.length === 0 && <p className="senda-nota">Sin efectos.</p>}
-          <button
-            type="button"
-            data-testid={`${prefijo}-${o.id}`}
-            disabled={!o.disponible}
-            onClick={() => (o.pideUnidad ? setPidiendo(o.id) : onElegir(o.id))}
-          >
-            {o.pideUnidad ? "Elegir unidad…" : "Elegir"}
-          </button>
-          {!o.disponible && (
+            <h3>{o.texto}</h3>
+            {o.descripcion && <p>{o.descripcion}</p>}
+            {ens && (
+              <DetalleEnsenanza
+                ctx={ctx}
+                config={config}
+                tipo={ens.tipo}
+                id={ens.id}
+                testid={`${prefijo}-ensenanza-${o.id}`}
+              />
+            )}
             <p
-              className="senda-nota"
-              data-testid={`${prefijo}-motivo-${o.id}`}
-              data-motivo={o.motivo ?? ""}
+              data-testid={`${prefijo}-coste-${o.id}`}
+              data-provisiones={o.coste.provisiones}
+              data-minutos={o.coste.minutos}
             >
-              {motivoTexto(o.motivo)}
+              Coste: {describirCoste(o)}
             </p>
-          )}
-          {pidiendo === o.id && (
-            <Elecciones
-              ctx={ctx}
-              run={run}
-              prefijo={`${prefijo}-${o.id}-unidad`}
-              elecciones={eleccionesDe(o.id)}
-              onElegir={(e) => onElegir(o.id, e.unidad)}
-            />
-          )}
-        </li>
-      ))}
+            {o.efectos.length > 0 && (
+              <ul data-testid={`${prefijo}-efectos-${o.id}`}>
+                {o.efectos.map((e, i) =>
+                  e.kind === "azar" ? (
+                    <li
+                      key={i}
+                      className="senda-aviso"
+                      data-testid={`${prefijo}-azar-${o.id}`}
+                      data-prob={e.prob}
+                    >
+                      {describirEfecto(ctx, e, azar)}
+                    </li>
+                  ) : (
+                    <li key={i}>{describirEfecto(ctx, e, azar)}</li>
+                  ),
+                )}
+              </ul>
+            )}
+            {o.efectos.length === 0 && <p className="senda-nota">Sin efectos.</p>}
+            <button
+              type="button"
+              data-testid={`${prefijo}-${o.id}`}
+              disabled={!o.disponible}
+              onClick={() => (o.pideUnidad ? setPidiendo(o.id) : onElegir(o.id))}
+            >
+              {o.pideUnidad ? "Elegir unidad…" : "Elegir"}
+            </button>
+            {!o.disponible && (
+              <p
+                className="senda-nota"
+                data-testid={`${prefijo}-motivo-${o.id}`}
+                data-motivo={o.motivo ?? ""}
+              >
+                {motivoTexto(o.motivo)}
+              </p>
+            )}
+            {pidiendo === o.id && ens && (
+              <ElegirAprendiz
+                ctx={ctx}
+                run={run}
+                config={config}
+                tipo={ens.tipo}
+                validas={eleccionesDe(o.id).flatMap((e) => (e.unidad ? [e.unidad] : []))}
+                testid={`${prefijo}-${o.id}-unidad`}
+                onElegir={(key) => onElegir(o.id, key)}
+              />
+            )}
+            {pidiendo === o.id && !ens && (
+              <Elecciones
+                ctx={ctx}
+                run={run}
+                prefijo={`${prefijo}-${o.id}-unidad`}
+                elecciones={eleccionesDe(o.id)}
+                onElegir={(e) => onElegir(o.id, e.unidad)}
+              />
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -328,6 +359,7 @@ export function Mercado({ ctx, run, onComprar, onSalir }: MercadoProps) {
   const [pidiendo, setPidiendo] = useState<string | null>(null);
   const p = run.pendiente;
   if (p?.fase !== "mercado") return null;
+  const config = effectiveConfig(ctx, run.ascension);
   const legales = legalActions(ctx, run);
   const eleccionesDe = (id: string): Eleccion[] =>
     legales.flatMap((x) =>
@@ -362,7 +394,17 @@ export function Mercado({ ctx, run, onComprar, onSalir }: MercadoProps) {
                 ? `${ARTICULO_TIPO[a.tipo]}: ${a.texto}`
                 : a.texto}
             </h3>
-            <p>{detalleArticulo(ctx, a)}</p>
+            {a.tipo === "ensenanza" && a.ensenanza ? (
+              <DetalleEnsenanza
+                ctx={ctx}
+                config={config}
+                tipo={a.ensenanza.tipo}
+                id={a.ensenanza.id}
+                testid={`senda-articulo-ensenanza-${a.id}`}
+              />
+            ) : (
+              <p>{detalleArticulo(ctx, a)}</p>
+            )}
             <p>Precio: {a.coste.provisiones} provisiones</p>
             {a.vendido ? (
               <p className="senda-nota" data-testid={`senda-articulo-vendido-${a.id}`}>
@@ -391,7 +433,21 @@ export function Mercado({ ctx, run, onComprar, onSalir }: MercadoProps) {
                 {motivoTexto(a.motivo)}
               </p>
             )}
-            {pidiendo === a.id && a.disponible && (
+            {pidiendo === a.id && a.disponible && a.tipo === "ensenanza" && a.ensenanza && (
+              <ElegirAprendiz
+                ctx={ctx}
+                run={run}
+                config={config}
+                tipo={a.ensenanza.tipo}
+                validas={eleccionesDe(a.id).flatMap((e) => (e.unidad ? [e.unidad] : []))}
+                testid={`senda-comprar-${a.id}`}
+                onElegir={(key) => {
+                  setPidiendo(null);
+                  onComprar({ type: "comprar", articuloId: a.id, unidad: key });
+                }}
+              />
+            )}
+            {pidiendo === a.id && a.disponible && a.tipo !== "ensenanza" && (
               <Elecciones
                 ctx={ctx}
                 run={run}

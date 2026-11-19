@@ -7,8 +7,11 @@ import { useState } from "react";
 import type { Attr } from "@perfectday/content";
 import {
   deadline,
+  effectiveConfig,
   legalActions,
   runScore,
+  runUnlocks,
+  shareText,
   type ClaseReliquia,
   type OpcionPendiente,
   type RunEvent,
@@ -18,6 +21,8 @@ import {
 import { CLASE_TEXTO, describirCoste } from "../../game/senda/efectos";
 import { ATTR_TEXTO, formatDuracion, formatReloj, motivoTexto } from "../../game/senda/format";
 import { DetallePacto } from "./Compania";
+import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
+import { nombreDesbloqueo } from "./Cronica";
 
 interface BotinProps {
   readonly ctx: SendaCtx;
@@ -39,6 +44,13 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
     run.compania.filter((u) =>
       legales.some((a) => a.type === "elegirBotin" && a.opcionId === id && a.unidad === u.key),
     );
+  const config = effectiveConfig(ctx, run.ascension);
+  const ensenanzaDe = (o: OpcionPendiente) => {
+    const e = o.efectos.find((x) => x.kind === "ensenanza");
+    return e?.kind === "ensenanza" && e.id !== "azar" && e.tipo !== "azar"
+      ? { tipo: e.tipo, id: e.id }
+      : null;
+  };
   const conReliquias = p.opciones.some((o) => claseDe(o) !== null);
   const conPacto = p.opciones.some((o) => claseDe(o) === "pacto");
   return (
@@ -52,6 +64,7 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
       <ul className="senda-lista">
         {p.opciones.map((o, i) => {
           const clase = claseDe(o);
+          const ens = ensenanzaDe(o);
           const def = ctx.config.botin.tabla.find((t) => t.id === o.id);
           const descripcion = o.descripcion || def?.description || "";
           return (
@@ -74,6 +87,15 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
               ) : (
                 descripcion && <p>{descripcion}</p>
               )}
+              {ens && (
+                <DetalleEnsenanza
+                  ctx={ctx}
+                  config={config}
+                  tipo={ens.tipo}
+                  id={ens.id}
+                  testid={`senda-botin-ensenanza-${i}`}
+                />
+              )}
               <p className="senda-nota">Coste: {describirCoste(o)}</p>
               <button
                 type="button"
@@ -89,7 +111,18 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
                     : "Elegir"}
               </button>
               {!o.disponible && <p className="senda-nota">{motivoTexto(o.motivo)}</p>}
-              {pidiendo === o.id && (
+              {pidiendo === o.id && ens && (
+                <ElegirAprendiz
+                  ctx={ctx}
+                  run={run}
+                  config={config}
+                  tipo={ens.tipo}
+                  validas={validas(o.id).map((u) => u.key)}
+                  testid="senda-botin-unidad"
+                  onElegir={(key) => onElegir(o.id, key)}
+                />
+              )}
+              {pidiendo === o.id && !ens && (
                 <div className="botones" data-testid={`senda-botin-unidades-${i}`}>
                   {validas(o.id).map((u) => (
                     <button
@@ -176,13 +209,58 @@ const CONCEPTO_TEXTO: Readonly<Record<string, string>> = {
 interface FinProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
+  /** Lo que dejó la senda en la crónica (desbloqueos nuevos y si se guardó); null si no se anotó. */
+  readonly cierre: { readonly nuevos: readonly string[]; readonly guardada: boolean } | null;
   readonly onOtra: () => void;
   readonly onSalir: () => void;
 }
 
-export function FinSenda({ ctx, run, onOtra, onSalir }: FinProps) {
+/** Texto para compartir (`shareText` del núcleo) con botón de copiar; sin portapapeles, se copia a mano. */
+function Compartir({ texto }: { texto: string }) {
+  const [copia, setCopia] = useState<"no" | "copiado" | "error">("no");
+  const copiar = () => {
+    try {
+      void navigator.clipboard
+        .writeText(texto)
+        .then(() => setCopia("copiado"))
+        .catch(() => setCopia("error"));
+    } catch {
+      setCopia("error");
+    }
+  };
+  return (
+    <section className="senda-tarjeta senda-compartir" data-testid="senda-compartir">
+      <h3>Compartir</h3>
+      <textarea
+        readOnly
+        rows={3}
+        value={texto}
+        aria-label="Texto para compartir"
+        data-testid="senda-compartir-texto"
+        onFocus={(e) => e.currentTarget.select()}
+      />
+      <button type="button" data-testid="senda-compartir-copiar" onClick={copiar}>
+        Copiar
+      </button>
+      {copia === "copiado" && (
+        <p role="status" data-testid="senda-compartir-copiado">
+          Copiado al portapapeles.
+        </p>
+      )}
+      {copia === "error" && (
+        <p role="alert" className="senda-aviso" data-testid="senda-compartir-error">
+          No se pudo copiar: selecciona el texto de arriba y cópialo a mano.
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   const score = runScore(ctx, run);
   const margen = deadline(ctx, run) - run.reloj;
+  const desbloqueos = runUnlocks(ctx, run);
+  const muertes = run.cronica.flatMap((e) => (e.tipo === "unidadMuerta" ? [e] : []));
   return (
     <main className="senda-fin" data-testid="senda-fin" data-resultado={run.resultado}>
       <h2 data-testid="senda-fin-resultado">{RESULTADO_TEXTO[run.resultado]}</h2>
@@ -241,6 +319,45 @@ export function FinSenda({ ctx, run, onOtra, onSalir }: FinProps) {
           muertes ni cicatrices y con todos los días perfectos.
         </p>
       )}
+      <section className="senda-tarjeta" data-testid="senda-fin-cronica">
+        <h3>Crónica de esta senda</h3>
+        {muertes.length > 0 ? (
+          <ul data-testid="senda-fin-epitafios">
+            {muertes.map((m, i) => (
+              <li key={i}>
+                Aquí yace <strong>{m.nombre}</strong>.
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="senda-nota">Nadie de la compañía ha muerto.</p>
+        )}
+        {desbloqueos.length > 0 ? (
+          <ul data-testid="senda-fin-desbloqueos">
+            {desbloqueos.map((id) => (
+              <li
+                key={id}
+                data-testid={`senda-fin-desbloqueo-${id}`}
+                data-nuevo={cierre?.nuevos.includes(id) ? "true" : "false"}
+              >
+                {cierre?.nuevos.includes(id) ? <strong>¡Nuevo! </strong> : null}
+                {nombreDesbloqueo(ctx, id)}:{" "}
+                {ctx.config.desbloqueos.find((d) => d.id === id)?.description ?? ""}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="senda-nota" data-testid="senda-fin-sin-desbloqueos">
+            Esta senda no desbloquea nada nuevo.
+          </p>
+        )}
+        {cierre && !cierre.guardada && (
+          <p className="senda-aviso" role="status" data-testid="senda-fin-cronica-sin-guardar">
+            No se pudo guardar la crónica en este navegador.
+          </p>
+        )}
+      </section>
+      <Compartir texto={shareText(ctx, run)} />
       <div className="botones">
         <button type="button" className="senda-principal" data-testid="senda-otra" onClick={onOtra}>
           Otra senda

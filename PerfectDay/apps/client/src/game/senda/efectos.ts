@@ -106,8 +106,18 @@ export function describirEfecto(ctx: SendaCtx, e: Efecto, azar?: string): string
       const no = e.no.map((x) => describirEfecto(ctx, x, azar)).join(" y ") || "nada";
       return `${pct(e.prob)} de probabilidad de ${si}; si no, ${no}`;
     }
-    case "ensenanza":
-      return "una enseñanza para la unidad que elijas";
+    case "ensenanza": {
+      const tipo = e.tipo === "azar" ? "" : ` de ${e.tipo}`;
+      if (e.id === "azar") return `una enseñanza${tipo} al azar para la unidad que elijas`;
+      const luz = config.ensenanzas.deLuz.find((d) => d.id === e.id);
+      const nombre =
+        luz?.name ??
+        ctx.catalog.weapons[e.id]?.name ??
+        ctx.catalog.spells[e.id]?.name ??
+        ctx.catalog.supports[e.id]?.name ??
+        e.id;
+      return `enseña ${nombre}${tipo}${luz ? " (enseñanza de luz)" : ""} a la unidad que elijas`;
+    }
     default:
       return "";
   }
