@@ -72,7 +72,37 @@ export function malherida(ctx: SendaCtx, run: RunState, u: RunUnit): boolean {
   return u.pv < config.caidas.umbralMalherida * unitMaxPv(ctx, run, u.key);
 }
 
-/** Valor de una luz para la compañía: suma de los `delta` de afinidad que esa luz da a sus unidades. */
+/**
+ * Valor de una enseñanza para cada luz (R3): +1 en las luces en las que una enseñanza de luz mejora a su base y −1 en
+ * las que la empeora; 0 en las demás y en las enseñanzas que no son de luz. Mejora: más fuerza o alcance, menos PM
+ * (`pmFactor` < 1), más efecto o más modificadores (factor > 1). Si una luz mezclara mejoras y empeoras, manda el
+ * signo de la suma. DEC-059.
+ */
+export function ensenanzaLuz(
+  ctx: SendaCtx,
+  run: RunState,
+  id: string,
+): Readonly<Record<Luz, number>> {
+  const def = effectiveConfig(ctx, run.ascension).ensenanzas.deLuz.find((d) => d.id === id);
+  const valor = (luz: Luz): number => {
+    const a = def?.porLuz[luz];
+    if (!a) return 0;
+    const signos = [
+      Math.sign(a.fuerza ?? 0),
+      Math.sign(a.alcance ?? 0),
+      Math.sign(1 - (a.pmFactor ?? 1)),
+      Math.sign((a.efectoFactor ?? 1) - 1),
+      Math.sign((a.modificadoresFactor ?? 1) - 1),
+    ];
+    return Math.sign(signos.reduce((s, x) => s + x, 0));
+  };
+  return { dia: valor("dia"), crepusculo: valor("crepusculo"), noche: valor("noche") };
+}
+
+/**
+ * Valor de una luz para la compañía: suma de los `delta` de afinidad que esa luz da a sus unidades, más ±1 por cada
+ * enseñanza de luz que mejora o empeora con ella (R3, `ensenanzaLuz`).
+ */
 export function valorDeLuz(ctx: SendaCtx, run: RunState, luz: Luz): number {
   const reglas = effectiveConfig(ctx, run.ascension).luz.reglas;
   let total = 0;
@@ -83,6 +113,7 @@ export function valorDeLuz(ctx: SendaCtx, run: RunState, luz: Luz): number {
       if (r.attr === "propio" && def.attr === null) continue;
       total += r.delta;
     }
+    for (const e of u.ensenanzas) total += ensenanzaLuz(ctx, run, e.id)[luz];
   }
   return total;
 }
@@ -206,6 +237,14 @@ function botinCauto(ctx: SendaCtx, run: RunState, legales: readonly RunAction[])
     const vendas = opciones.find((a) => tiene(a, "curar"));
     if (vendas) return vendas;
   }
+  // R3: acepta la enseñanza del botín, para la unidad con más galones que pueda aprenderla.
+  const ensenanza = opciones.find((a) => tiene(a, "ensenanza"));
+  if (ensenanza) {
+    return masGalones(
+      run,
+      opciones.filter((a) => a.opcionId === ensenanza.opcionId),
+    ) as RunAction;
+  }
   const faltan = (key: string | undefined) => {
     const u = run.compania.find((x) => x.key === key);
     const umbral = u ? config.galones.umbrales[String(u.rank + 1)] : undefined;
@@ -236,9 +275,26 @@ function galonesQueFaltan(ctx: SendaCtx, run: RunState, key: string | undefined)
   return u && umbral !== undefined ? umbral - u.galones : Infinity;
 }
 
+/** Galones de la unidad de una acción (−1 si no tiene unidad). */
+const galonesDe = (run: RunState, a: { readonly unidad?: string }): number =>
+  run.compania.find((u) => u.key === a.unidad)?.galones ?? -1;
+
+/** Acción con la unidad de más galones (en empate, la primera): destinataria de una enseñanza (R3). */
+function masGalones<A extends { readonly unidad?: string }>(
+  run: RunState,
+  acciones: readonly A[],
+): A | undefined {
+  return acciones.reduce<A | undefined>(
+    (m, a) => (m === undefined || galonesDe(run, a) > galonesDe(run, m) ? a : m),
+    undefined,
+  );
+}
+
 /**
- * Unidad para una opción que la pide (efectos `a: "elegida"`), entre las acciones legales de esa opción: galones a
- * la que le falten menos para ascender; curar a la más herida; herir a la más sana; en lo demás, la primera.
+ * Unidad para una opción que la pide (efectos `a: "elegida"` y enseñanzas), entre las acciones legales de esa opción:
+ * galones a la que le falten menos para ascender; una enseñanza a la de más galones que pueda aprenderla (las
+ * acciones legales ya excluyen a las que no pueden); curar a la más herida; herir a la más sana; en lo demás, la
+ * primera.
  */
 function conUnidad<A extends RunAction & { unidad?: string }>(
   ctx: SendaCtx,
@@ -257,6 +313,7 @@ function conUnidad<A extends RunAction & { unidad?: string }>(
       undefined,
     );
   if (elegida.includes("galones")) return mejor((a) => galonesQueFaltan(ctx, run, a.unidad));
+  if (efectosPlanos(efectos).some((e) => e.kind === "ensenanza")) return masGalones(run, acciones);
   if (elegida.includes("curar")) return mejor(fr);
   if (elegida.includes("herir")) return mejor((a) => -fr(a));
   return acciones[0];
@@ -405,12 +462,21 @@ function mercadoCodicioso(run: RunState, legales: readonly RunAction[]): RunActi
   const p = run.pendiente;
   const salir = legales.find((a) => a.type === "salirDelMercado");
   if (p?.fase !== "mercado") return salir ?? primeraLegal(legales);
-  let mejor: RunAction | undefined;
+  const compras = deTipo(legales, "comprar");
+  let mejor: Accion<"comprar"> | undefined;
   let precio = -Infinity;
-  for (const a of deTipo(legales, "comprar")) {
+  for (const a of compras) {
     const art = p.articulos.find((x) => x.id === a.articuloId);
     if (!art || !["recluta", "reliquia", "ensenanza"].includes(art.tipo)) continue;
     if (art.coste.provisiones > precio) [precio, mejor] = [art.coste.provisiones, a];
+  }
+  // Una enseñanza, para la unidad con más galones que pueda aprenderla (R3).
+  if (mejor?.unidad !== undefined) {
+    const id = mejor.articuloId;
+    return masGalones(
+      run,
+      compras.filter((a) => a.articuloId === id),
+    ) as RunAction;
   }
   return mejor ?? salir ?? primeraLegal(legales);
 }

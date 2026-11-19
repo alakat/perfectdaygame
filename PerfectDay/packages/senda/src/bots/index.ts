@@ -3,6 +3,7 @@ export {
   CAUTO,
   codicioso,
   efectosPlanos,
+  ensenanzaLuz,
   LUCES,
   POLITICAS,
   aleatorio,
