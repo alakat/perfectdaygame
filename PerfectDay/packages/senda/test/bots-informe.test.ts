@@ -75,10 +75,20 @@ const derrota = (o: Partial<ResumenSenda>): ResumenSenda =>
 describe("TC-476 informe de balance", () => {
   it("TC-476 resumirSenda saca de la crónica descansos, gasto, ingreso, vigilia, caídas y batallas", () => {
     const base = newRun(ctx, 1, "guardia");
+    // Senda de tres actos: el plazo es el de la configuración (4320, la medianoche que cierra el día 3).
+    const despierta = inicio + ctx.config.reloj.vigilia.horas * 60; // empieza la vigilia
+    const alba3 = inicio + 2 * 1440; // alba del día 3
+    const batallaEn = plazo + 60; // pasado el plazo: lleva recargo
     const cronica: RunEvent[] = [
       ...base.cronica,
-      { tipo: "relojAvanzado", minutos: 1540, reloj: 1900, causa: "marcha" },
-      { tipo: "relojAvanzado", minutos: 1340, reloj: 3240, causa: "descanso" },
+      {
+        tipo: "relojAvanzado",
+        minutos: despierta + 100 - inicio,
+        reloj: despierta + 100,
+        causa: "marcha",
+      },
+      { tipo: "diaCerrado", dia: 1, batallas: 0, caidas: 0, perfecto: false },
+      { tipo: "relojAvanzado", minutos: alba3 - despierta - 100, reloj: alba3, causa: "descanso" },
       { tipo: "provisionesCambiadas", cantidad: -6, provisiones: 4, causa: "descanso" },
       {
         tipo: "descansoHecho",
@@ -88,7 +98,8 @@ describe("TC-476 informe de balance", () => {
         comoAlto: false,
         coste: 6,
       },
-      { tipo: "relojAvanzado", minutos: 120, reloj: 3360, causa: "descanso" },
+      { tipo: "diaCerrado", dia: 2, batallas: 0, caidas: 0, perfecto: false },
+      { tipo: "relojAvanzado", minutos: 120, reloj: alba3 + 120, causa: "descanso" },
       {
         tipo: "descansoHecho",
         descanso: "alto",
@@ -96,6 +107,12 @@ describe("TC-476 informe de balance", () => {
         pagado: true,
         comoAlto: false,
         coste: 3,
+      },
+      {
+        tipo: "relojAvanzado",
+        minutos: batallaEn - alba3 - 120,
+        reloj: batallaEn,
+        causa: "marcha",
       },
       { tipo: "provisionesCambiadas", cantidad: 14, provisiones: 15, causa: "batalla" },
       { tipo: "unidadCaida", unidad: "u1", pv: 50, malherida: false },
@@ -108,14 +125,17 @@ describe("TC-476 informe de balance", () => {
         ut: 33,
         rival: "x",
         masValiosa: null,
-        reloj: 3360,
+        reloj: batallaEn,
         luz: "dia",
       },
+      { tipo: "diaCerrado", dia: 3, batallas: 1, caidas: 1, perfecto: false },
     ];
     const run = {
       ...base,
       cronica,
-      reloj: 3400,
+      reloj: batallaEn + 40,
+      diasCerrados: 3,
+      diasPerfectos: 0,
       fase: "fin" as const,
       resultado: "victoria" as const,
     };
@@ -124,7 +144,7 @@ describe("TC-476 informe de balance", () => {
       { politica: "cauto", companyId: "guardia", seed: 1 },
       { run, batallas: [], acciones: [], error: null },
     );
-    // Vigilia: de 1800 (24 h tras la acampada inicial de las 06:00) a 1900; la acampada no cuenta.
+    // Vigilia: 100 min desde las 24 h tras la acampada inicial; la acampada no cuenta; tras ella no se llega a 24 h.
     expect(r.minutosVigilia).toBe(100);
     expect(r.acampadas).toEqual({ raso: 1, campamento: 0 });
     expect(r.altos).toEqual({ raso: 1, campamento: 0 });
@@ -132,6 +152,7 @@ describe("TC-476 informe de balance", () => {
     expect(r.ingreso).toBe(14);
     expect(r.caidas).toBe(1);
     expect(r.botin).toEqual({ vendas: 1 });
+    expect(r.diasCerrados).toBe(3);
     expect(r.batallas).toEqual([
       {
         paradaId: "a1e1p0",
@@ -143,7 +164,7 @@ describe("TC-476 informe de balance", () => {
         conRecargo: true,
       },
     ]);
-    expect(r.relojFinal).toBe(3400);
+    expect(r.relojFinal).toBe(batallaEn + 40);
   });
 
   it("TC-476 con resultados de prueba el informe trae los apartados 1 a 6, 8, 10 y 11 y la tabla final de R1", () => {
@@ -191,7 +212,8 @@ describe("TC-476 informe de balance", () => {
     expect(guardia?.pctGanadas).toBe(75);
     expect(guardia?.histogramaPerdida).toEqual({ a1e3p0: 1 });
     expect(guardia?.medianaParadaPerdida).toBe(3);
-    expect(guardia?.diasMediana).toBe(1);
+    // Medianas de 0,5 días, (plazo − inicio) / 1440 y algo más: la del medio.
+    expect(guardia?.diasMediana).toBe(Math.round(((plazo - inicio) / 1440) * 100) / 100);
     expect(guardia?.pctAntesDelPlazo).toBe(66.7);
     expect(guardia?.horasMargenMediana).toBe(0);
     expect(guardia?.batallasConRecargo).toBe(1);
