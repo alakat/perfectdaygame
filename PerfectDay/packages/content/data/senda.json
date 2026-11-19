@@ -215,7 +215,7 @@
   },
   "rivales": {
     "presupuestoBase": 20,
-    "presupuestoPorParada": 6,
+    "presupuestoPorParada": 2,
     "multElite": 1.25,
     "candidatos": 8,
     "perfilBatalla": "equilibrada",
