@@ -36,7 +36,7 @@ import {
 } from "./core";
 import { curses, loseRelic, removeAffliction } from "./effects";
 import { lootOffer } from "./stops";
-import { runCatalog } from "./score";
+import { battleUnitId, runCatalog } from "./catalog";
 import { subSeed } from "./rng";
 import {
   fail,
@@ -76,7 +76,7 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     }).attrs;
     const pos = p.casillas[i];
     if (!pos) throw new Error(`battleSetup: falta la casilla de ${key}`);
-    return { unitId: u.unitId, rank: u.rank, pos, attrs };
+    return { unitId: battleUnitId(u), rank: u.rank, pos, attrs };
   });
   const posB = autoDeploy(catalog, map, "B", p.rival.units.length);
   const mod = p.modificador ? config.modificadores.find((m) => m.id === p.modificador) : undefined;

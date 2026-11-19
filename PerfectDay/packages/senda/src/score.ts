@@ -1,7 +1,7 @@
 /**
  * Puntuación, guardado y piezas de R3 de La Senda (ESP-009 §3.2, §3.3 regla 5, §4.6 «Puntuación»).
  */
-import { stableHash, type Catalog, type Luz } from "@perfectday/content";
+import { stableHash } from "@perfectday/content";
 import { z } from "zod";
 import { deadline, effectiveConfig } from "./clock";
 import type { RunState, SendaCtx } from "./types";
@@ -163,12 +163,6 @@ export function parseRun(
   if (!r.success) return { ok: false, code: "FORMATO" };
   if (r.data.configHash !== stableHash(ctx.config)) return { ok: false, code: "CONFIG_DISTINTA" };
   return { ok: true, run: raw as RunState };
-}
-
-/** Catálogo de la batalla con esa luz (DEC-057). R3; en R1 y R2 es el catálogo base. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- firma del contrato; R3 usa run y luz
-export function runCatalog(ctx: SendaCtx, _run: RunState, _luz: Luz): Catalog {
-  return ctx.catalog;
 }
 
 /** Desbloqueos que gana esta senda. R3; en R1 y R2, []. */
