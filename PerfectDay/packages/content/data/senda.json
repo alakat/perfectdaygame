@@ -10,7 +10,7 @@
       },
       {
         "id": "dia",
-        "desde": 480,
+        "desde": 450,
         "luz": "dia"
       },
       {
@@ -24,14 +24,14 @@
         "luz": "noche"
       }
     ],
-    "minutosPorUT": 1,
+    "minutosPorUT": 3,
     "marchas": [
       90,
       120,
       150
     ],
     "marchaMin": 15,
-    "plazo": 4320,
+    "plazo": 5040,
     "recargoPorHora": 0.1,
     "recargoMax": 0.5,
     "vigilia": {
@@ -39,7 +39,7 @@
       "afliccion": "agotamiento"
     },
     "diaPerfecto": {
-      "batallas": 2,
+      "batallas": 1,
       "provisiones": 5
     }
   },
