@@ -127,7 +127,7 @@ describe("TC-444 rival, preparación, batalla y victoria", () => {
     expect(a.mapId).toBe(b.mapId);
   });
 
-  it("TC-444 battleSetup y playBattle: termina sin atascarse; con maxEvents 50 se atasca sin lanzar", () => {
+  it("TC-444 battleSetup y playBattle: termina sin atascarse; cortada a mitad se atasca sin lanzar", () => {
     // Primera batalla de jefe que dura más de 50 eventos: sirve para probar el corte.
     let run = toBattle(ctx, reach(ctx, newRun(ctx, 1, "cazadores"), "a1e5p0"));
     let setup = battleSetup(ctx, run);
@@ -140,7 +140,8 @@ describe("TC-444 rival, preparación, batalla y victoria", () => {
     expect(b.atascada).toBe(false);
     expect(b.state.status).toBe("ended");
     expect(b.events.length).toBeGreaterThan(50);
-    const corta = playBattle(ctx, setup, { maxEvents: 50 });
+    // El corte se fija a la mitad de la batalla para no depender del balance (presupuestos de senda.json).
+    const corta = playBattle(ctx, setup, { maxEvents: Math.floor(b.events.length / 2) });
     expect(corta.atascada).toBe(true);
     expect(corta.state.status).toBe("playing");
     // PV iniciales de la partida = RunUnit.pv
@@ -165,7 +166,6 @@ describe("TC-444 rival, preparación, batalla y victoria", () => {
     const out = fakeOutcome(ctx, run, { winner: "A", time: ut, pv: { u1: 50, u2: 9999 } });
     const after = resolve(ctx, run, out);
     expect(after.fase).toBe("botin");
-    expect(after.reloj - run.reloj).toBe(Math.round(ut));
     expect(after.reloj - run.reloj).toBe(battleMinutes(ctx, run, ut));
     expect(after.compania.find((u) => u.key === "u1")?.pv).toBe(50);
     expect(after.compania.find((u) => u.key === "u2")?.pv).toBe(unitMaxPv(ctx, after, "u2"));
