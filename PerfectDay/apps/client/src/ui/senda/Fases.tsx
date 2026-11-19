@@ -1,11 +1,22 @@
 /**
- * Botín, ascenso y fin de la senda (ESP-008 §8.2, §6.4 y §10.1). Las opciones, los atributos ofrecidos y la
+ * Botín (con la oferta de reliquias y pacto tras élite y jefe), ascenso y fin de la senda (ESP-008 §8.2, §6.4,
+ * §6.6 y §10.1). Las opciones, los atributos ofrecidos y la
  * puntuación salen del núcleo (`pendiente` y `runScore`). DEC-054, DEC-056.
  */
 import { useState } from "react";
 import type { Attr } from "@perfectday/content";
-import { deadline, runScore, type RunState, type SendaCtx } from "@perfectday/senda";
+import {
+  deadline,
+  legalActions,
+  runScore,
+  type ClaseReliquia,
+  type OpcionPendiente,
+  type RunState,
+  type SendaCtx,
+} from "@perfectday/senda";
+import { CLASE_TEXTO, describirCoste } from "../../game/senda/efectos";
 import { ATTR_TEXTO, formatDuracion, formatReloj, motivoTexto } from "../../game/senda/format";
+import { DetallePacto } from "./Compania";
 
 interface BotinProps {
   readonly ctx: SendaCtx;
@@ -17,33 +28,52 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
   const [pidiendo, setPidiendo] = useState<string | null>(null);
   const p = run.pendiente;
   if (p?.fase !== "botin") return null;
+  const claseDe = (o: OpcionPendiente): ClaseReliquia | null => {
+    const e = o.efectos.find((x) => x.kind === "reliquia" || x.kind === "pacto");
+    return e?.kind === "pacto" ? "pacto" : e?.kind === "reliquia" ? "reliquia" : null;
+  };
+  // Unidades válidas para una opción que la pide: las que enumera legalActions (p. ej., sin Desánimo).
+  const legales = legalActions(ctx, run);
+  const validas = (id: string) =>
+    run.compania.filter((u) =>
+      legales.some((a) => a.type === "elegirBotin" && a.opcionId === id && a.unidad === u.key),
+    );
+  const conReliquias = p.opciones.some((o) => claseDe(o) !== null);
+  const conPacto = p.opciones.some((o) => claseDe(o) === "pacto");
   return (
-    <main className="senda-botin" data-testid="senda-botin">
-      <h2>Botín</h2>
-      <p>Elige una de las opciones.</p>
+    <main className="senda-botin" data-testid="senda-botin" data-origen={p.origen}>
+      <h2>{conReliquias ? `Botín de ${p.origen === "jefe" ? "jefe" : "élite"}` : "Botín"}</h2>
+      <p>
+        {conPacto
+          ? "Elige una reliquia o acepta el pacto: una ventaja mayor con una contrapartida."
+          : "Elige una de las opciones."}
+      </p>
       <ul className="senda-lista">
         {p.opciones.map((o, i) => {
+          const clase = claseDe(o);
           const def = ctx.config.botin.tabla.find((t) => t.id === o.id);
+          const descripcion = o.descripcion || def?.description || "";
           return (
             <li
               key={o.id}
-              className="senda-tarjeta"
+              className={`senda-tarjeta${clase === "pacto" ? " senda-tarjeta-pacto" : ""}`}
               data-testid={`senda-botin-ficha-${i}`}
               data-opcion={o.id}
+              data-clase={clase ?? ""}
             >
-              <h3>{o.texto}</h3>
-              {def && <p>{def.description}</p>}
-              <p className="senda-nota">
-                Coste:{" "}
-                {o.coste.provisiones === 0 && o.coste.minutos === 0
-                  ? "ninguno"
-                  : [
-                      o.coste.provisiones > 0 ? `${o.coste.provisiones} provisiones` : null,
-                      o.coste.minutos > 0 ? formatDuracion(o.coste.minutos) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" y ")}
-              </p>
+              <h3>
+                {clase && <span className="senda-clase">{CLASE_TEXTO[clase]}: </span>}
+                {o.texto}
+              </h3>
+              {clase === "pacto" ? (
+                <>
+                  {descripcion && <p>{descripcion}</p>}
+                  <DetallePacto ctx={ctx} id={o.id} />
+                </>
+              ) : (
+                descripcion && <p>{descripcion}</p>
+              )}
+              <p className="senda-nota">Coste: {describirCoste(o)}</p>
               <button
                 type="button"
                 data-testid={`senda-botin-${i}`}
@@ -51,12 +81,16 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
                 disabled={!o.disponible}
                 onClick={() => (o.pideUnidad ? setPidiendo(o.id) : onElegir(o.id))}
               >
-                {o.pideUnidad ? "Elegir unidad…" : "Elegir"}
+                {o.pideUnidad
+                  ? "Elegir unidad…"
+                  : clase === "pacto"
+                    ? "Aceptar el pacto"
+                    : "Elegir"}
               </button>
               {!o.disponible && <p className="senda-nota">{motivoTexto(o.motivo)}</p>}
               {pidiendo === o.id && (
                 <div className="botones" data-testid={`senda-botin-unidades-${i}`}>
-                  {run.compania.map((u) => (
+                  {validas(o.id).map((u) => (
                     <button
                       key={u.key}
                       type="button"

@@ -25,6 +25,7 @@ import {
   LUZ_TEXTO,
   pct,
 } from "../../game/senda/format";
+import { ReliquiasCabecera } from "./Compania";
 
 const DIA = 1440;
 
@@ -66,9 +67,11 @@ interface Props {
   readonly sinGuardado: boolean;
   /** null: no se puede abandonar (senda terminada). */
   readonly onAbandonar: (() => void) | null;
+  /** Abre la ficha de una unidad de la compañía. */
+  readonly onFicha?: (key: string) => void;
 }
 
-export function Cabecera({ ctx, run, sinGuardado, onAbandonar }: Props) {
+export function Cabecera({ ctx, run, sinGuardado, onAbandonar, onFicha }: Props) {
   const config = effectiveConfig(ctx, run.ascension);
   const { dia, hora, minuto } = clockParts(run.reloj);
   const franja = slotAt(config, run.reloj);
@@ -171,9 +174,37 @@ export function Cabecera({ ctx, run, sinGuardado, onAbandonar }: Props) {
                 {afl.name}
               </span>
             )}
+            {u.aflicciones.length > 0 && (
+              <span
+                className="senda-etiqueta-aviso"
+                data-testid={`senda-aflicciones-${u.key}`}
+                data-cantidad={u.aflicciones.length}
+              >
+                {" "}
+                ·{" "}
+                {u.aflicciones
+                  .map((a) => config.aflicciones.lista.find((x) => x.id === a.id)?.name ?? a.id)
+                  .join(", ")}
+              </span>
+            )}
+            {onFicha && (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  className="senda-enlace"
+                  data-testid={`senda-ficha-abrir-${u.key}`}
+                  aria-label={`Ficha de ${u.nombre}`}
+                  onClick={() => onFicha(u.key)}
+                >
+                  Ficha
+                </button>
+              </>
+            )}
           </li>
         ))}
       </ul>
+      <ReliquiasCabecera ctx={ctx} run={run} />
       <div className="senda-cabecera-acciones">
         {sinGuardado && (
           <span className="senda-aviso" role="status" data-testid="senda-sin-guardado">
