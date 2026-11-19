@@ -31,6 +31,9 @@ export const CAUTO = {
   campamento: 0.5,
 } as const;
 
+/** Umbral de la política «codicioso»: vendas del botín por debajo de esta fracción de los PV de la compañía (R3). */
+export const CODICIOSO = { vendas: 0.5 } as const;
+
 /** Compras tras las que `aleatorio` sale del mercado (R2). */
 const ALEATORIO_COMPRAS_MAX = 3;
 
@@ -439,21 +442,47 @@ function desplegarCodicioso(
   );
 }
 
+/**
+ * Botín de «codicioso» (R3, pendiente de R2 sobre el galón al 100 %): pacto; si no, reliquia o enseñanza; si no, la
+ * que más le rinde ahora: vendas si los PV de la compañía están por debajo de CODICIOSO.vendas, galón si con él
+ * asciende alguna unidad, y si no, provisiones para el mercado; en último caso, el galón y la primera.
+ */
 function botinCodicioso(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
   const p = run.pendiente;
   if (p?.fase !== "botin") return primeraLegal(legales);
   const acciones = deTipo(legales, "elegirBotin");
-  for (const kinds of [["pacto"], ["reliquia", "ensenanza"], ["galones"]]) {
-    for (const o of p.opciones) {
-      if (!o.disponible || !o.efectos.some((e) => kinds.includes(e.kind))) continue;
-      const a = conUnidad(
-        ctx,
-        run,
-        acciones.filter((x) => x.opcionId === o.id),
-        o.efectos,
-      );
-      if (a) return a;
-    }
+  const de = (o: OpcionPendiente) =>
+    conUnidad(
+      ctx,
+      run,
+      acciones.filter((x) => x.opcionId === o.id),
+      o.efectos,
+    );
+  const disponibles = p.opciones.filter((o) => o.disponible && de(o) !== undefined);
+  const con = (o: OpcionPendiente, kinds: readonly string[]) =>
+    o.efectos.some((e) => kinds.includes(e.kind));
+  /** Acción de galón con la que asciende una unidad que aún no tiene ascenso pendiente. */
+  const asciende = (o: OpcionPendiente): RunAction | undefined => {
+    const cantidad = o.efectos.reduce((n, e) => (e.kind === "galones" ? n + e.cantidad : n), 0);
+    return acciones.find((a) => {
+      if (a.opcionId !== o.id) return false;
+      const f = galonesQueFaltan(ctx, run, a.unidad);
+      return f > 0 && f <= cantidad;
+    });
+  };
+  const herida = pvCompania(ctx, run) < CODICIOSO.vendas;
+  const orden: readonly ((o: OpcionPendiente) => boolean)[] = [
+    (o) => con(o, ["pacto"]),
+    (o) => con(o, ["reliquia", "ensenanza"]),
+    (o) => herida && con(o, ["curar"]),
+    (o) => con(o, ["galones"]) && asciende(o) !== undefined,
+    (o) => con(o, ["provisiones"]),
+    (o) => con(o, ["galones"]),
+  ];
+  for (const regla of orden) {
+    const o = disponibles.find(regla);
+    const a = o ? (asciende(o) ?? de(o)) : undefined;
+    if (a) return a;
   }
   return acciones[0] ?? primeraLegal(legales);
 }
