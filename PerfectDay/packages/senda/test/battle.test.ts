@@ -1,0 +1,351 @@
+/** TC-444 (HU-043, feliz) y TC-445 (HU-043, error): rival, preparación, batalla y resolución. */
+import { ATTRS } from "@perfectday/content";
+import { armyCost, validateArmy } from "@perfectday/protocol";
+import { initMatch } from "@perfectday/rules-core";
+import { describe, expect, it } from "vitest";
+import {
+  battleMinutes,
+  battleSetup,
+  mostValuable,
+  playBattle,
+  resolveBattle,
+  unitMaxPv,
+  type RunState,
+  type SendaCtx,
+} from "../src";
+import { act, fakeOutcome, newRun, resolve, toBattle, winFake, withConfig } from "./helpers";
+import { clone, evidence, sendaCtx } from "./support";
+
+const ctx = sendaCtx();
+
+const despliegue = (c: SendaCtx, run: RunState) => {
+  const p = run.pendiente;
+  if (p?.fase !== "despliegue" && p?.fase !== "batalla")
+    throw new Error("sin pendiente de combate");
+  return p;
+};
+
+/** Lleva la senda a la parada de combate indicada ganando las anteriores. */
+function reach(c: SendaCtx, run: RunState, paradaId: string): RunState {
+  let r = run;
+  for (let guard = 0; guard < 100; guard++) {
+    if (
+      r.fase === "despliegue" &&
+      r.pendiente?.fase === "despliegue" &&
+      r.pendiente.paradaId === paradaId
+    )
+      return r;
+    if (r.fase === "mapa") {
+      const a = {
+        type: "elegirParada" as const,
+        paradaId:
+          Object.values(r.paradas).find((p) => {
+            const last = r.visitadas[r.visitadas.length - 1];
+            return last === undefined
+              ? p.etapa === 1
+              : r.paradas[last]?.siguientes.some((x) => x.a === p.id);
+          })?.id ?? "",
+      };
+      r = act(c, r, a);
+    } else if (r.fase === "despliegue") r = toBattle(c, r);
+    else if (r.fase === "batalla") r = winFake(c, r);
+    else if (r.fase === "botin") r = act(c, r, { type: "elegirBotin", opcionId: "provisiones" });
+    else if (r.fase === "ascenso" && r.pendiente?.fase === "ascenso") {
+      r = act(c, r, {
+        type: "asignarAscenso",
+        unidad: r.pendiente.unidad,
+        attr: r.pendiente.opciones[0] ?? "ATQ",
+      });
+    }
+  }
+  throw new Error(`no se llegó a ${paradaId}`);
+}
+
+/** Batalla en curso con un estado de compañía a medida. */
+const tweak = (run: RunState, f: (r: ReturnType<typeof clone>) => void): RunState => {
+  const r = clone(run);
+  f(r);
+  return r as RunState;
+};
+
+describe("TC-444 rival, preparación, batalla y victoria", () => {
+  it("TC-444 el rival pasa validateArmy con su presupuesto y respeta el tope de rango del acto", () => {
+    const rv = ctx.config.rivales;
+    const info: unknown[] = [];
+    for (let seed = 1; seed <= 15; seed++) {
+      let run = newRun(ctx, seed, "guardia");
+      for (const id of Object.keys(run.paradas).sort()) {
+        run = reach(ctx, run, id);
+        const p = despliegue(ctx, run);
+        const parada = run.paradas[id];
+        const tope = ctx.config.actos[0]?.rangoMaxRival ?? 0;
+        const final = parada?.tipo === "jefe";
+        const nucleo = final ? rv.jefeFinal.units : [];
+        expect(p.rival.units.slice(0, nucleo.length)).toEqual(nucleo);
+        const relleno = p.rival.units.slice(nucleo.length);
+        for (const u of relleno) expect(u.rank).toBeLessThanOrEqual(tope);
+        const presupuesto = Math.max(
+          p.rival.presupuesto,
+          armyCost(ctx.catalog, { units: [...nucleo] }),
+        );
+        const v = validateArmy(
+          ctx.catalog,
+          { units: [...p.rival.units] },
+          {
+            budget: presupuesto,
+            minUnits: rv.reglas.minUnits,
+            maxUnits: rv.reglas.maxUnits,
+            maxPerClass: rv.reglas.maxPerClass,
+            heroRankFrom: ctx.config.compania.rangoHeroe,
+            maxHeroes: 1,
+          },
+        );
+        expect(v.ok, JSON.stringify(v)).toBe(true);
+        expect(p.rival.name).toBe(final ? rv.jefeFinal.name : rv.nombreBatalla);
+        expect(p.rival.profileId).toBe(final ? rv.jefeFinal.profileId : rv.perfilBatalla);
+        const n = parada?.etapa ?? 0;
+        const mult = final ? rv.jefeFinal.mult : 1;
+        expect(p.rival.presupuesto).toBe(
+          Math.round((rv.presupuestoBase + rv.presupuestoPorParada * (n - 1)) * mult),
+        );
+        if (seed === 1) info.push({ id, rival: p.rival, mapa: p.mapId });
+      }
+    }
+    evidence("TC-444", "rivales.json", info);
+  });
+
+  it("TC-444 mismo rival y mapa con la misma semilla", () => {
+    const a = despliegue(
+      ctx,
+      act(ctx, newRun(ctx, 8), { type: "elegirParada", paradaId: "a1e1p0" }),
+    );
+    const b = despliegue(
+      ctx,
+      act(ctx, newRun(ctx, 8), { type: "elegirParada", paradaId: "a1e1p0" }),
+    );
+    expect(a.rival).toEqual(b.rival);
+    expect(a.mapId).toBe(b.mapId);
+  });
+
+  it("TC-444 battleSetup y playBattle: termina sin atascarse; con maxEvents 50 se atasca sin lanzar", () => {
+    // Primera batalla de jefe que dura más de 50 eventos: sirve para probar el corte.
+    let run = toBattle(ctx, reach(ctx, newRun(ctx, 1, "cazadores"), "a1e5p0"));
+    let setup = battleSetup(ctx, run);
+    let b = playBattle(ctx, setup);
+    for (let seed = 2; seed <= 40 && b.events.length <= 50; seed++) {
+      run = toBattle(ctx, reach(ctx, newRun(ctx, seed, "cazadores"), "a1e5p0"));
+      setup = battleSetup(ctx, run);
+      b = playBattle(ctx, setup);
+    }
+    expect(b.atascada).toBe(false);
+    expect(b.state.status).toBe("ended");
+    expect(b.events.length).toBeGreaterThan(50);
+    const corta = playBattle(ctx, setup, { maxEvents: 50 });
+    expect(corta.atascada).toBe(true);
+    expect(corta.state.status).toBe("playing");
+    // PV iniciales de la partida = RunUnit.pv
+    for (const [id, key] of Object.entries(setup.unidades)) {
+      expect(setup.pvIniciales[id]).toBe(run.compania.find((u) => u.key === key)?.pv);
+    }
+    evidence("TC-444", "batalla.json", {
+      seed: setup.seed,
+      mapa: setup.map.id,
+      armies: setup.armies,
+      ganador: b.state.winner,
+      ut: b.state.time,
+      eventos: b.events.length,
+    });
+  });
+
+  it("TC-444 resolveBattle en victoria: reloj, heridas, galones y provisiones desde la configuración", () => {
+    let run = toBattle(ctx, newRun(ctx, 6, "guardia"));
+    run = tweak(run, (r) => (r.compania[0].pv = Math.round(r.compania[0].pv * 0.9)));
+    const setup = battleSetup(ctx, run);
+    const ut = 47;
+    const out = fakeOutcome(ctx, run, { winner: "A", time: ut, pv: { u1: 50, u2: 9999 } });
+    const after = resolve(ctx, run, out);
+    expect(after.fase).toBe("botin");
+    expect(after.reloj - run.reloj).toBe(Math.round(ut));
+    expect(after.reloj - run.reloj).toBe(battleMinutes(ctx, run, ut));
+    expect(after.compania.find((u) => u.key === "u1")?.pv).toBe(50);
+    expect(after.compania.find((u) => u.key === "u2")?.pv).toBe(unitMaxPv(ctx, after, "u2"));
+    const e = ctx.config.economia;
+    const rapidez = Math.min(
+      e.rapidezMax,
+      Math.floor(Math.max(0, e.rapidezUtReferencia - ut) / e.rapidezPaso),
+    );
+    expect(after.provisiones - run.provisiones).toBe(e.batalla + rapidez);
+    const mvp = mostValuable(out.events, out.state, "A");
+    for (const key of Object.values(setup.unidades)) {
+      const extra = mvp && setup.unidades[mvp] === key ? ctx.config.galones.masValiosa : 0;
+      expect(after.compania.find((u) => u.key === key)?.galones).toBe(
+        ctx.config.galones.porBatalla + extra,
+      );
+      expect(after.compania.find((u) => u.key === key)?.historial.batallas).toBe(1);
+    }
+    expect(after.pendiente?.fase === "botin" && after.pendiente.opciones.length).toBe(
+      ctx.config.botin.opciones,
+    );
+    expect(after.cronica.some((x) => x.tipo === "batallaResuelta" && x.ganada)).toBe(true);
+  });
+
+  it("TC-444 victoria real con playBattle y unidad más valiosa con galón extra", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const run = toBattle(ctx, newRun(ctx, seed, "guardia"));
+      const setup = battleSetup(ctx, run);
+      const b = playBattle(ctx, setup);
+      if (b.state.winner !== "A") continue;
+      const after = resolve(ctx, run, b);
+      const mvp = mostValuable(b.events, b.state, "A");
+      expect(mvp).not.toBeNull();
+      const key = setup.unidades[mvp ?? ""];
+      const ev = after.cronica.find((x) => x.tipo === "batallaResuelta");
+      expect(ev?.tipo === "batallaResuelta" && ev.masValiosa).toBe(key);
+      expect(after.reloj - run.reloj).toBe(battleMinutes(ctx, run, b.state.time));
+      evidence("TC-444", "victoria-real.json", {
+        seed,
+        mvp,
+        key,
+        ut: b.state.time,
+        eventos: after.cronica.slice(-12),
+      });
+      return;
+    }
+    throw new Error("ninguna victoria en 20 semillas");
+  });
+
+  it("TC-444 el reloj de la batalla usa reloj.minutosPorUT (1 y 5)", () => {
+    for (const mpu of [1, 5]) {
+      const c = withConfig(ctx, (x) => (x.reloj.minutosPorUT = mpu));
+      const run = toBattle(c, newRun(c, 6, "guardia"));
+      const after = resolve(c, run, fakeOutcome(c, run, { winner: "A", time: 52 }));
+      expect(after.reloj - run.reloj).toBe(Math.max(1, Math.round(52 * mpu)));
+    }
+  });
+});
+
+describe("TC-445 [alternativo] derrota, empate, atascada, caídas, cicatrices y muerte", () => {
+  const casos: Record<string, unknown> = {};
+
+  it("TC-445 [alternativo] derrota, empate y batalla atascada terminan la senda con derrota", () => {
+    for (const [name, o] of [
+      ["derrota", { winner: "B" as const, time: 40 }],
+      ["empate", { winner: null, time: 40 }],
+      ["atascada", { winner: null, time: 40, ended: false }],
+    ] as const) {
+      const run = toBattle(ctx, newRun(ctx, 3, "guardia"));
+      const r = resolveBattle(ctx, run, fakeOutcome(ctx, run, o));
+      expect(r.ok).toBe(true);
+      if (!r.ok) continue;
+      expect(r.run.fase).toBe("fin");
+      expect(r.run.resultado).toBe("derrota");
+      const ev = r.eventos.find((e) => e.tipo === "batallaResuelta");
+      expect(ev?.tipo === "batallaResuelta" && ev.motivo).toBe(name);
+      casos[name] = r.eventos;
+    }
+  });
+
+  it("TC-445 [alternativo] caída en forma: vuelve con pvRetorno y sin cicatriz", () => {
+    const run = toBattle(ctx, newRun(ctx, 3, "guardia"));
+    const after = resolve(ctx, run, fakeOutcome(ctx, run, { winner: "A", time: 40, dead: ["u1"] }));
+    const u = after.compania.find((x) => x.key === "u1");
+    expect(u?.cicatrices).toEqual([]);
+    expect(u?.pv).toBe(
+      Math.max(1, Math.round(ctx.config.caidas.pvRetorno * unitMaxPv(ctx, after, "u1"))),
+    );
+    expect(u?.historial.caidas).toBe(1);
+  });
+
+  it("TC-445 [alternativo] caída malherida: cicatriz con suelo 1, cicatriz sin efecto y muerte con la tercera", () => {
+    const base = toBattle(ctx, newRun(ctx, 3, "guardia"));
+    const malherida = (r: RunState) =>
+      tweak(
+        r,
+        (x) =>
+          (x.compania[0].pv = Math.max(
+            1,
+            Math.floor(unitMaxPv(ctx, r, "u1") * ctx.config.caidas.umbralMalherida) - 1,
+          )),
+      );
+    // Cicatriz normal.
+    let after = resolve(
+      ctx,
+      malherida(base),
+      fakeOutcome(ctx, malherida(base), { winner: "A", time: 40, dead: ["u1"] }),
+    );
+    let u = after.compania.find((x) => x.key === "u1");
+    expect(u?.cicatrices).toHaveLength(1);
+    const scar = u?.cicatrices[0];
+    if (scar?.attr) {
+      const antes = base.compania[0]?.attrs[scar.attr] ?? 0;
+      expect(u?.attrs[scar.attr]).toBe(antes - 1);
+    }
+    expect(u?.pv ?? 0).toBeLessThanOrEqual(unitMaxPv(ctx, after, "u1"));
+    // Todos los atributos a 1: cicatriz sin efecto.
+    const unos = tweak(malherida(base), (x) => {
+      for (const a of ATTRS) x.compania[0].attrs[a] = 1;
+      x.compania[0].pv = 10;
+    });
+    after = resolve(ctx, unos, fakeOutcome(ctx, unos, { winner: "A", time: 40, dead: ["u1"] }));
+    u = after.compania.find((x) => x.key === "u1");
+    expect(u?.cicatrices).toEqual([expect.objectContaining({ attr: null })]);
+    for (const a of ATTRS) expect(u?.attrs[a]).toBe(1);
+    // Con maxCicatrices ya puestas: muere.
+    const tocada = tweak(malherida(base), (x) => {
+      x.compania[0].cicatrices = Array.from({ length: ctx.config.caidas.maxCicatrices }, () => ({
+        id: "cojera",
+        attr: null,
+      }));
+    });
+    after = resolve(ctx, tocada, fakeOutcome(ctx, tocada, { winner: "A", time: 40, dead: ["u1"] }));
+    expect(after.compania.some((x) => x.key === "u1")).toBe(false);
+    expect(after.muertas.map((x) => x.key)).toEqual(["u1"]);
+    expect(after.cronica.some((e) => e.tipo === "unidadMuerta" && e.unidad === "u1")).toBe(true);
+    casos.muerte = after.cronica.slice(-10);
+  });
+
+  it("TC-445 [alternativo] una cicatriz de VIT recorta los PV al nuevo máximo", () => {
+    const c = withConfig(ctx, (x) => {
+      x.caidas.cicatrices = [{ id: "costilla", name: "Costilla hundida", attr: "VIT", delta: -1 }];
+      x.caidas.pvRetorno = 1;
+    });
+    let run = toBattle(c, newRun(c, 3, "guardia"));
+    run = tweak(run, (x) => (x.compania[0].pv = 1));
+    const after = resolve(c, run, fakeOutcome(c, run, { winner: "A", time: 40, dead: ["u1"] }));
+    const u = after.compania.find((x) => x.key === "u1");
+    expect(u?.attrs.VIT).toBe((run.compania[0]?.attrs.VIT ?? 0) - 1);
+    expect(u?.pv).toBe(unitMaxPv(c, after, "u1"));
+  });
+
+  it("TC-445 [alternativo] BATALLA_AJENA con un estado de otra semilla", () => {
+    const run = toBattle(ctx, newRun(ctx, 3, "guardia"));
+    const setup = battleSetup(ctx, run);
+    const ajena = initMatch(setup.catalog, setup.map, setup.armies, setup.seed + 1);
+    const r = resolveBattle(ctx, run, { state: ajena.state, events: ajena.events });
+    expect(r.ok ? "ok" : r.code).toBe("BATALLA_AJENA");
+    expect(() => battleSetup(ctx, newRun(ctx, 3))).toThrow();
+  });
+
+  it("TC-445 [alternativo] atributos extremos (todos a 1 de noche, y por encima de attrMax) sin excepción", () => {
+    const max = ctx.catalog.rules.balance?.attrMax;
+    for (const modo of ["minimos", "maximos"] as const) {
+      let run = toBattle(ctx, newRun(ctx, 9, "guardia"));
+      run = tweak(run, (x) => {
+        for (const u of x.compania) {
+          for (const a of ATTRS) u.attrs[a] = modo === "minimos" ? 1 : (max?.[a] ?? 6) + 3;
+          u.pv = Math.round(u.attrs.VIT * ctx.catalog.rules.damageScale);
+        }
+        if (modo === "minimos") x.pendiente.luz = "noche";
+      });
+      const setup = battleSetup(ctx, run);
+      for (const army of setup.armies)
+        for (const u of army.units)
+          for (const a of ATTRS) expect(u.attrs?.[a]).toBeGreaterThanOrEqual(1);
+      const b = playBattle(ctx, setup);
+      const r = resolveBattle(ctx, run, b);
+      expect(r.ok).toBe(true);
+      casos[modo] = { ganador: b.state.winner, atascada: b.atascada, ut: b.state.time };
+    }
+    evidence("TC-445", "casos.json", casos);
+  }, 30_000);
+});
