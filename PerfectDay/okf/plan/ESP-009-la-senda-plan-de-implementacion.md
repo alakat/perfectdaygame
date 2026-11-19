@@ -986,6 +986,16 @@ Una batalla ganada deja siempre al menos una unidad viva, así que la compañía
 5. (S) Las políticas, en opciones que piden unidad: galones a la que menos le falta para ascender, curar a la más herida y herir a la más sana. `cauto` en el campamento no comprueba el plazo.
 6. (S) `rivales.presupuestoBase` no puede bajar de 20 (coste de las dos unidades más baratas).
 
+#### Reglas cerradas por el carril N en R3 (2026-11-19)
+
+1. Vía de validación del catálogo derivado ([[DEC-057]]): se reescribe como documento de autoría equivalente (todo en línea, sin presets), se carga con `loadCatalog` y se compara su `stableHash`; no se toca `packages/content/src`. `battleSetup` lanza si el derivado no valida. Export nuevo `validateRunCatalog(catalog)`.
+2. Un efecto `ensenanza` va a la unidad elegida; dentro de un `azar` se sortea al aplicarlo (primero el tipo, después el id entre los del catálogo de ese tipo más los de luz, ordenados por id) y, sin hueco de acción, no hace nada. Una opción sin ninguna unidad con hueco queda no disponible con `ACCIONES_MAXIMAS`. Se permite enseñar una acción que la unidad ya tiene.
+3. Ids del catálogo derivado: variante de unidad `unit.senda_<key>` con el nombre de su unidad base; enseñanzas de luz `weapon|spell|support.senda_<nombre>`; `version` igual a la del catálogo base.
+4. `ArticuloMercado.ensenanza: { tipo, id } | null`.
+5. La ascensión n exige un desbloqueo que otorgue el nivel n; el hito `victoria.ascension` se cumple con `run.ascension >= n`. Ids de desbloqueo: `errantes`, `vieja_guardia`, `noctambulos`, `ascension_1..5`, `estandarte_<compañía>`.
+6. `shareText` devuelve `""` en una senda en curso y separa los miles solo en números (no en la semilla ni en la fecha).
+7. Valores provisionales sin fuente en el diseño: La Vieja Guardia con soldado y lancero de rango 2; peso de la enseñanza en el botín 0,25; 2 ofertas de enseñanza por mercado.
+
 ### 4.7 Lo que no se toca
 
 - `packages/rules-core`, `packages/protocol` y `apps/server`: ningún cambio. Si un agente cree necesitar uno, se detiene y lo consulta. La luz no añade ninguna regla al núcleo: entra por `attrs` y por el catálogo de la batalla.
