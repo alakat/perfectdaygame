@@ -403,7 +403,7 @@ Cada enseñanza de luz parte de un arma, hechizo o apoyo del catálogo; las base
 
 ### 7.5 El plazo
 
-La senda tiene un **plazo**: la medianoche que cierra el tercer día. Es lo que impide descansar sin límite.
+La senda tiene un **plazo**: la medianoche que cierra el tercer día. Es lo que impide descansar sin límite. El plazo es un número de los datos: la calibración de la ronda 2, con 3 minutos por UT, lo ha llevado al mediodía del día 4 ([[DEC-063]]); los ejemplos de este documento usan la medianoche del día 3.
 
 - Recorrer un acto por día y acampar cada noche lleva a vencer al jefe final hacia las 20:00 del día 3: quedan unas cuatro horas de margen. Cada alto, cada rodeo y cada batalla lenta se comen ese margen; cada marcha nocturna lo recupera a cambio de riesgo.
 - **Pasado el plazo**, la senda no termina: cada batalla rival cuesta un 10 % más de presupuesto por cada hora de retraso empezada, hasta un máximo del 50 % (**recargo del plazo**).

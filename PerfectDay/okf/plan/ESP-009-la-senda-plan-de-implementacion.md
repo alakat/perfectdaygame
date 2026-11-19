@@ -25,7 +25,7 @@ relations:
 | Ronda | Nombre | Qué se puede jugar al terminar | Casos de test (N / C / S) | Estado |
 |---|---|---|---|---|
 | R1 | Esqueleto jugable | Un acto lineal (4 batallas y jefe) con compañía persistente, heridas, caídas, cicatrices, galones, ascensos y botín; reloj de la senda con marchas, franjas y luz; afinidad de luz de los dos bandos; descansos de pago en el mapa; plazo en el alba del día 2 y vigilia; puntuación, abandono y guardado | TC-440..481 (440–457 / 458–473 / 474–481) | Hecha el 2026-11-19 (40 casos con evidencia; sin la prueba de Miki, que decidió encadenar las rondas) |
-| R2 | Senda completa | Tres actos y varios días con mapa ramificado, campamento, mercado, 11 encuentros, malos encuentros, aflicciones, reliquias, pactos y maldiciones, élites, jefes, modificadores, peso nocturno de los rivales, días perfectos, despliegue manual y batalla retomable | TC-482..539 (482–505 / 506–529 / 530–539) | Pendiente |
+| R2 | Senda completa | Tres actos y varios días con mapa ramificado, campamento, mercado, 11 encuentros, malos encuentros, aflicciones, reliquias, pactos y maldiciones, élites, jefes, modificadores, peso nocturno de los rivales, días perfectos, despliegue manual y batalla retomable | TC-482..539 (482–505 / 506–529 / 530–539) | Hecha el 2026-11-19 (56 casos con evidencia; calibración en [[DEC-063]]) |
 | R3 | Construcción y rejugabilidad | Enseñanzas (también las de luz), «de noche se ve peor», el duodécimo encuentro, crónica y desbloqueos, ascensiones, senda del día, compartir y calibración final | TC-540..579 (540–553 / 554–571 / 572–579) | Pendiente |
 
 Un caso de test (TC) corresponde a un `describe` de Vitest o a un `test` de Playwright; varios `it` del mismo `describe` comparten TC (§7). Los rangos son contiguos, no se solapan entre carriles y empiezan después del último caso existente (TC-438).
@@ -976,6 +976,15 @@ Una batalla ganada deja siempre al menos una unidad viva, así que la compañía
 6. Una unidad elegida sin nada que quitar se rechaza con `OBJETIVO_INVALIDO` solo si la opción es de solo quitar; en las demás, ese quitar se salta.
 7. En los efectos de un mal encuentro, `lugar` es `"mal:" + <última parada visitada>`.
 8. Las reliquias de conversión de ESP-008 §6.6 (Clepsidra, Reloj del coloso, Arena espesa) se añadieron a `senda.json` en la integración: 17 reliquias, 4 pactos y 7 maldiciones.
+
+#### Reglas cerradas por los carriles C y S en R2 (2026-11-19)
+
+1. (C) Las unidades y objetivos que se ofrecen al elegir (botín, campamento, mercado, encrucijadas) salen siempre de `legalActions()`.
+2. (C) El registro de la batalla en curso se guarda tras cada actualización, nunca al crear la conexión, y se borra al resolver o al abandonar. Si el registro de `resume` no trae `MatchStarted`, la partida empieza de nuevo.
+3. (C) El aviso del día perfecto sale de los eventos `diaCerrado` de cualquier acción. En pantallas estrechas el mapa SVG conserva un ancho mínimo y se desplaza dentro de su marco.
+4. (S) `runSenda` admite `maxAcciones` (2 000 por defecto). `dueloDeLuz` devuelve `[]` fuera de la fase batalla; luz propia y contraria se calculan con la compañía del momento, y la entrada al duelo con la inicial.
+5. (S) Las políticas, en opciones que piden unidad: galones a la que menos le falta para ascender, curar a la más herida y herir a la más sana. `cauto` en el campamento no comprueba el plazo.
+6. (S) `rivales.presupuestoBase` no puede bajar de 20 (coste de las dos unidades más baratas).
 
 ### 4.7 Lo que no se toca
 

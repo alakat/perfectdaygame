@@ -2,7 +2,7 @@
 id: DEC-062
 type: decision
 title: "La Senda: calibración de la ronda 1, 3 minutos por UT"
-status: vigente
+status: sustituida
 tags: [decision, roguelite, balance, tiempo, nivel-media]
 relations:
   traces_to: [ESP-008, ESP-009, REQ-075, HU-045]
@@ -38,5 +38,5 @@ Trazabilidad:  Especificación: ESP-008 §7 y §14; ESP-009 §6
                Requisitos/HU: REQ-075, HU-045
                Código: packages/content/data/senda.json
 Relacionadas:  [[DEC-055]], [[DEC-056]], [[DEC-060]]
-Estado:        vigente (calibración del simulador en R1, 2026-11-19; pendiente de la prueba jugando de Miki)
+Estado:        sustituida por DEC-063 (2026-11-19)
 ```
