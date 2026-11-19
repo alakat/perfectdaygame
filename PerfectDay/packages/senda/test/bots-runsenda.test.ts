@@ -5,7 +5,8 @@ import { POLITICAS, primeraLegal, runSenda, type Politica, type RunEvent } from 
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
-const companias = ctx.config.companias.map((c) => c.id);
+// Compañías iniciales: las que no exigen desbloqueo (las desbloqueables se prueban en TC-573).
+const companias = ctx.config.companias.filter((c) => c.desbloqueo === undefined).map((c) => c.id);
 
 describe("TC-474 jugadores automáticos y runSenda", () => {
   it("TC-474 dos ejecuciones con la misma entrada dan el mismo stableHash", () => {

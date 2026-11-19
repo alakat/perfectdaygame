@@ -33,7 +33,11 @@ describe("TC-478 cauto en el botín y en el despliegue", () => {
   const alBotin = (): RunState => {
     const r = winFake(ctx, toBattle(ctx, newRun(ctx, 1, "guardia")));
     expect(r.fase).toBe("botin");
-    return r;
+    // Sin la enseñanza (R3), que cauto acepta antes que el galón: aquí se prueban vendas y galón.
+    const p = r.pendiente;
+    if (p?.fase !== "botin") return r;
+    const opciones = p.opciones.filter((o) => !o.efectos.some((e) => e.kind === "ensenanza"));
+    return { ...r, pendiente: { ...p, opciones } };
   };
   const opcionCon = (run: RunState, kind: string) => {
     const p = run.pendiente;

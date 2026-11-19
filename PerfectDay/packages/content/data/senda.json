@@ -285,7 +285,7 @@
     "presupuestoBase": 20,
     "presupuestoPorParada": 1,
     "multElite": 1,
-    "candidatos": 8,
+    "candidatos": 3,
     "perfilBatalla": "equilibrada",
     "nombreBatalla": "Patrulla enemiga",
     "reglas": {
@@ -335,7 +335,7 @@
     ],
     "jefes": {
       "rangoExtra": 1,
-      "mult": 1
+      "mult": 0.85
     },
     "jefeFinal": {
       "name": "La Estratega",
@@ -358,7 +358,7 @@
     }
   },
   "caidas": {
-    "pvRetorno": 0.6,
+    "pvRetorno": 0.4,
     "umbralMalherida": 0.3,
     "maxCicatrices": 2,
     "cicatrices": [

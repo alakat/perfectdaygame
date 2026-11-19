@@ -135,6 +135,7 @@ function compras(p: Politica, run: RunState): { compradas: string[]; precios: nu
 const RELIQUIA: Efecto = { kind: "reliquia", id: "farol" };
 const PACTO: Efecto = { kind: "pacto", id: "corona_del_eclipse" };
 const GALON: Efecto = { kind: "galones", cantidad: 1, a: "elegida" };
+const VENDAS: Efecto = { kind: "curar", fraccion: 0.4, a: "todas" };
 
 describe("TC-531 codicioso con estados a medida", () => {
   const registro: Record<string, unknown> = {};
@@ -160,10 +161,44 @@ describe("TC-531 codicioso con estados a medida", () => {
     expect(elige(codicioso, conPacto)).toEqual({ type: "elegirBotin", opcionId: "pacto" });
     const sinPacto = botinCon([opcion("provisiones", []), opcion("reliquia", [RELIQUIA])]);
     expect(elige(codicioso, sinPacto)).toEqual({ type: "elegirBotin", opcionId: "reliquia" });
-    const real = winFake(ctx, toBattle(ctx, newRun(ctx, 1, "guardia")));
-    const a = elige(codicioso, real);
+    // Sin pacto, reliquia ni enseñanza: el galón (no depende del botín real de una semilla).
+    const galon = { ...opcion("galon", [GALON]), pideUnidad: true };
+    const sinNada = botinCon([opcion("vendas", [VENDAS]), galon, opcion("provisiones", [])]);
+    const a = elige(codicioso, sinNada);
     expect(a.type === "elegirBotin" && a.opcionId).toBe("galon");
-    registro.botin = { conPacto: "pacto", sinPacto: "reliquia", tabla: a };
+    registro.botin = { conPacto: "pacto", sinPacto: "reliquia", sinNada: a };
+  });
+
+  it("TC-531 sin pacto, reliquia ni enseñanza elige lo que más le rinde: vendas si está herida, galón si asciende y si no provisiones", () => {
+    const galon = { ...opcion("galon", [GALON]), pideUnidad: true };
+    const opciones = [
+      opcion("vendas", [VENDAS]),
+      galon,
+      opcion("provisiones", [{ kind: "provisiones", cantidad: 10 }]),
+    ];
+    const r = botinCon(opciones);
+    const conGalones = (n: number): RunState => ({
+      ...r,
+      compania: r.compania.map((u) => ({ ...u, rank: 1, galones: n })),
+    });
+    // Con 0 galones a todas les falta 1 para el rango 2: el galón asciende a la primera.
+    expect(elige(codicioso, conGalones(0))).toEqual({
+      type: "elegirBotin",
+      opcionId: "galon",
+      unidad: "u1",
+    });
+    // Con el umbral ya alcanzado, el galón no asciende a nadie ahora: provisiones para el mercado.
+    const umbral = ctx.config.galones.umbrales["2"] ?? 1;
+    expect(elige(codicioso, conGalones(umbral))).toEqual({
+      type: "elegirBotin",
+      opcionId: "provisiones",
+    });
+    // Por debajo del 50 % de PV, las vendas.
+    expect(elige(codicioso, conPv(ctx, conGalones(0), { u1: 0.3, u2: 0.3, u3: 0.3 }))).toEqual({
+      type: "elegirBotin",
+      opcionId: "vendas",
+    });
+    registro.botinSinNada = { asciende: "galon", sinAscenso: "provisiones", herida: "vendas" };
   });
 
   it("TC-531 solo descansa con vigilia y marcha de noche aunque la compañía esté herida", () => {

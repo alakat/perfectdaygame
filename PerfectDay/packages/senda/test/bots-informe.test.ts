@@ -40,6 +40,7 @@ function resumen(o: Partial<ResumenSenda>): ResumenSenda {
     politica: "cauto",
     companyId: "guardia",
     seed: 1,
+    ascension: 0,
     resultado: "victoria",
     error: null,
     paradaPerdida: null,
@@ -65,6 +66,7 @@ function resumen(o: Partial<ResumenSenda>): ResumenSenda {
     sendaPerfecta: false,
     elecciones: { mercado: {}, encuentros: {}, malosEncuentros: {}, pactos: {}, campamento: {} },
     duelos: [],
+    ensenanzas: {},
     ...o,
   };
 }

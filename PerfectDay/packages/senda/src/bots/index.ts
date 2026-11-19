@@ -3,6 +3,7 @@ export {
   CAUTO,
   codicioso,
   efectosPlanos,
+  ensenanzaLuz,
   LUCES,
   POLITICAS,
   aleatorio,
@@ -22,6 +23,7 @@ export { MAX_ACCIONES, runSenda, type BatallaJugada, type ResultadoSenda } from 
 export { parseSimArgs, type SimArgs, type SimArgsResult } from "./args";
 export {
   construirInforme,
+  ganadaSinDia,
   informeMarkdown,
   mediana,
   percentil,
