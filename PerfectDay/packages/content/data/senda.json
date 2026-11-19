@@ -226,9 +226,9 @@
     "probModificador": 0.2
   },
   "rivales": {
-    "presupuestoBase": 12,
+    "presupuestoBase": 20,
     "presupuestoPorParada": 1,
-    "multElite": 1.25,
+    "multElite": 1,
     "candidatos": 8,
     "perfilBatalla": "equilibrada",
     "nombreBatalla": "Patrulla enemiga",
@@ -279,7 +279,7 @@
     ],
     "jefes": {
       "rangoExtra": 1,
-      "mult": 1.25
+      "mult": 1
     },
     "jefeFinal": {
       "name": "La Estratega",
