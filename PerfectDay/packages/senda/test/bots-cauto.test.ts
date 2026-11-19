@@ -72,11 +72,13 @@ describe("TC-478 cauto en el botín y en el despliegue", () => {
       if (!p) throw new Error("sin parada");
       return act(ctx, r, p);
     };
-    const una = llegar(conPv(ctx, inicio, { u1: 0.2 }));
+    // Malherida: por debajo de caidas.umbralMalherida (se lee de la configuración, no se fija).
+    const mal = ctx.config.caidas.umbralMalherida / 2;
+    const una = llegar(conPv(ctx, inicio, { u1: mal }));
     expect(una.pendiente?.fase === "despliegue" && una.pendiente.malheridas).toEqual(["u1"]);
     const a = elige(ctx, una);
     expect(a).toEqual({ type: "desplegar", unidades: ["u2", "u3"] });
-    const dos = llegar(conPv(ctx, inicio, { u1: 0.2, u2: 0.3 }));
+    const dos = llegar(conPv(ctx, inicio, { u1: mal, u2: mal }));
     const b = elige(ctx, dos);
     expect(b).toEqual({ type: "desplegar", unidades: ["u1", "u2", "u3"] });
     expect(legalActions(ctx, dos)).toContainEqual(b);
