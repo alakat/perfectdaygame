@@ -7,6 +7,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import type { DomainEvent, MatchState } from "@perfectday/rules-core";
 import type { RunAction, RunState, SendaCtx } from "@perfectday/senda";
 import type { StorageLike } from "../dailyChallenge";
+import { anotarEnCronica } from "./cronica";
 import { aplicar, resolver, type Paso } from "./session";
 import { saveRun } from "./storage";
 
@@ -26,6 +27,11 @@ export interface SendaSesion {
     outcome: { state: MatchState; events: readonly DomainEvent[] },
   ) => Paso | null;
   readonly cerrarError: () => void;
+  /**
+   * Lo que dejó la senda en la crónica al terminar (R3): desbloqueos nuevos y si se pudo guardar. null mientras la
+   * senda sigue en curso.
+   */
+  readonly cierre: { readonly nuevos: readonly string[]; readonly guardada: boolean } | null;
 }
 
 export function useSenda(ctx: SendaCtx, storage: StorageLike | null): SendaSesion {
@@ -33,13 +39,21 @@ export function useSenda(ctx: SendaCtx, storage: StorageLike | null): SendaSesio
   const actual = useRef<RunState | null>(null);
   const [sinGuardado, setSinGuardado] = useState(storage === null);
   const [error, setError] = useState<string | null>(null);
+  const [cierre, setCierre] = useState<SendaSesion["cierre"]>(null);
 
-  const fijar = useCallback((r: RunState, guardado: boolean) => {
-    actual.current = r;
-    setRun(r);
-    setSinGuardado(!guardado);
-    setError(null);
-  }, []);
+  const fijar = useCallback(
+    (r: RunState, guardado: boolean) => {
+      // Al terminar la senda se anota una vez en la crónica (se llama desde manejadores, no desde efectos).
+      if (r.fase === "fin" && actual.current?.fase !== "fin")
+        setCierre(anotarEnCronica(ctx, storage, r));
+      else if (r.fase !== "fin") setCierre(null);
+      actual.current = r;
+      setRun(r);
+      setSinGuardado(!guardado);
+      setError(null);
+    },
+    [ctx, storage],
+  );
 
   const empezar = useCallback((r: RunState) => fijar(r, saveRun(storage, r)), [fijar, storage]);
   const retomar = useCallback((r: RunState) => fijar(r, storage !== null), [fijar, storage]);
@@ -81,7 +95,8 @@ export function useSenda(ctx: SendaCtx, storage: StorageLike | null): SendaSesio
       actuar,
       resolverBatalla,
       cerrarError,
+      cierre,
     }),
-    [run, sinGuardado, error, empezar, retomar, actuar, resolverBatalla, cerrarError],
+    [run, sinGuardado, error, empezar, retomar, actuar, resolverBatalla, cerrarError, cierre],
   );
 }
