@@ -173,11 +173,13 @@ Coste: una batalla tarda entre 6 y 17 ms; una senda de un acto son unas 5 batall
 6. No ajustes para que gane un jugador automático concreto a costa de romper otro indicador: los jugadores automáticos juegan las batallas peor que una persona y los objetivos ya lo descuentan.
 7. Tras cada commit de calibración ejecuta `pnpm test`. Si falla un test del carril N, aplica §2.
 
+**Barrido obligatorio de la conversión** (pedido por Miki, DEC-055): en cada ronda, antes de calibrar lo demás, mide la línea base con `reloj.minutosPorUT` en 1, 2, 3 y 5 (200 sendas por valor, mismas semillas) e incluye en el informe, por valor: días por senda, batallas por luz, sendas antes del plazo y gasto en descansos. Recomienda un valor y justifícalo; el plazo se reajusta junto con él. Para estimar el tiempo de una batalla usa siempre `battleMinutes()`.
+
 Qué grupo de números mueve cada indicador del reloj:
 
 | Indicador fuera de objetivo | Números que tocar primero |
 |---|---|
-| Días por senda, o sendas antes del plazo | `reloj.marchas`, `reloj.plazo`, `descansos.alto.minutos` |
+| Días por senda, o sendas antes del plazo | `reloj.minutosPorUT` (candidatos 1, 2, 3 y 5), `reloj.marchas`, `reloj.plazo`, `descansos.alto.minutos` |
 | Batallas por luz | `reloj.marchas` y las horas de `reloj.franjas` |
 | Ventaja de luz | Los `delta` de `luz.reglas` |
 | Gasto en descansos | `descansos.*.costePorUnidad`, `descansos.campamento.factorCoste`, `economia` |

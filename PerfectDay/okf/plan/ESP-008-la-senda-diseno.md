@@ -70,7 +70,7 @@ Medido con `simulate()` en los tres mapas (40 semillas por caso, IA equilibrada 
 Dos conclusiones mandan sobre todo lo demás:
 
 - **El combate es muy letal**: quien gana una batalla pareja pierde por el camino un tercio de sus unidades, o más. Una muerte definitiva en cada caída hundiría la senda en dos batallas. Por eso las unidades **caen**, no mueren (§6).
-- **Una batalla dura alrededor de una hora de reloj** si 1 UT es 1 minuto. Con marchas de unas dos horas entre paradas, un acto de cinco paradas ocupa unas 14 horas: de sol a sol. Esa coincidencia es la base del reloj de la senda (§7): un acto por día, y la noche para decidir si se duerme o se sigue.
+- **Una batalla dura alrededor de una hora de reloj** si 1 UT es 1 minuto (valor de partida de la conversión, §7.1). Con marchas de unas dos horas entre paradas, un acto de cinco paradas ocupa unas 14 horas: de sol a sol. Esa coincidencia es la base del reloj de la senda (§7): un acto por día, y la noche para decidir si se duerme o se sigue.
 
 ## 3. Pilares de diseño
 
@@ -271,6 +271,7 @@ Reliquias:
 | Gallo de la compañía | Luz | En las batallas que empiezan en el crepúsculo, +1 de iniciativa a todas tus unidades |
 | Reloj de sol | Reloj | Las marchas duran 30 minutos menos |
 | Brasero | Reloj | Acampar al raso no tiene riesgo de mal encuentro |
+| Clepsidra | Conversión | Cada UT de batalla vale la mitad de minutos: las batallas casi no gastan día |
 
 Pactos:
 
@@ -279,6 +280,7 @@ Pactos:
 | Corona del eclipse | De noche, +1 de ataque a todas tus unidades | De día, −1 de ataque a todas tus unidades |
 | Tambor de marcha forzada | Las marchas duran la mitad | Cada marcha quita un 5 % de sus PV a toda la compañía (nunca por debajo de 1 PV) |
 | Cáliz del usurero | +8 provisiones por batalla ganada | Curar en el mercado cuesta el doble |
+| Reloj del coloso | +1 de ataque y +1 de defensa a todas tus unidades | Cada UT de batalla vale el doble de minutos |
 
 Maldiciones:
 
@@ -287,6 +289,7 @@ Maldiciones:
 | Bolsa agujereada | −3 provisiones por batalla ganada |
 | Estandarte roto | −1 de iniciativa a todas tus unidades |
 | Reloj maldito | Las marchas duran 30 minutos más |
+| Arena espesa | Cada UT de batalla vale un 50 % más de minutos |
 | Raciones podridas | Los descansos curan la mitad |
 | Luna de sangre | De noche, las unidades rivales tienen +1 de ataque |
 | Mal de ojo | Las unidades caídas vuelven con el 10 % de sus PV |
@@ -327,12 +330,16 @@ La senda empieza el **día 1 a las 06:00**. Tres cosas mueven el reloj de la sen
 | Qué | Cuánto avanza |
 |---|---|
 | **Marchar** de una parada a la siguiente | La duración del camino: 90, 120 o 150 minutos |
-| **Combatir** | Tantos minutos como UT marcaba el reloj de partida al terminar (1 UT = 1 minuto) |
+| **Combatir** | Las UT que marcaba el reloj de partida al terminar, multiplicadas por la **conversión** (valor de partida: 1 UT = 1 minuto) |
 | **Descansar** | 2 horas un alto; hasta el alba o hasta el ocaso si se acampa (§8.3) |
 
 Ejemplo: son las 09:10 del día 1. La marcha hasta la batalla dura 120 minutos: se llega a las 11:10. La batalla termina con el reloj de partida en 52 UT: pasan a ser las 12:02.
 
 Un acto sin descansos ocupa unas 14 horas (5 marchas, 3 o 4 batallas): quien sale al alba llega al jefe del acto con el sol poniéndose.
+
+**La conversión no es fija.** Cuántos minutos vale 1 UT es un número de los datos, no una regla: se parte de 1 y el simulador mide también 2, 3 y 5 antes de cada prueba. Con 5, una batalla de 52 UT son más de cuatro horas: cada combate se come media jornada, la senda recorre más días y jugar rápido pesa mucho más. El plazo se ajusta con la conversión elegida. Todos los ejemplos de este documento usan 1.
+
+Además, la conversión es una palanca de juego: hay **reliquias de conversión** que la cambian y, con ella, toda la senda (§6.6).
 
 ### 7.2 Franjas y luz
 
@@ -878,6 +885,7 @@ Todos los números de este documento son valores iniciales que viven en datos. A
 | Parada mediana en la que pierde el «cauto» | En el segundo acto |
 | Sendas ganadas que terminan antes del plazo | 50–70 % |
 | Días que dura una senda ganada | Entre 2,5 y 3,5 |
+| Conversión de UT a minutos | Se elige entre 1, 2, 3 y 5 con el barrido del simulador y la prueba de Miki |
 | Batallas que empiezan de noche o en el crepúsculo | 25–45 % |
 | Ventaja de luchar en la luz propia frente a la contraria (misma compañía y rival) | Entre 8 y 15 puntos de victorias |
 | Días perfectos por senda ganada | Entre 0,8 y 1,5 |

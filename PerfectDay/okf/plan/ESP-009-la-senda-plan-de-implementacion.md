@@ -118,6 +118,9 @@ export interface SendaConfig {
     /** Franjas ordenadas por `desde` (minuto del día en que empiezan). Antes de la primera vale la última:
      *  alba 360 (crepusculo), dia 480 (dia), ocaso 1080 (crepusculo), noche 1200 (noche). */
     readonly franjas: readonly { readonly id: Franja; readonly desde: number; readonly luz: Luz }[];
+    /** Minutos del reloj de la senda por cada UT del reloj de partida (DEC-055). Valor de partida 1; se calibra (candidatos 1, 2, 3 y 5).
+     *  Ninguna regla puede dar por hecho que vale 1: toda conversión pasa por `battleMinutes`. */
+    readonly minutosPorUT: number;
     readonly marchas: readonly number[];     // duraciones posibles de un camino: [90, 120, 150]
     readonly marchaMin: number;              // 15: suelo de una marcha tras reliquias, pactos y encuentros
     /** Reloj en el que vence el plazo. R1 (un acto): 1800, el alba del día 2 (ESP-008 §7.5). R2: 4320, la medianoche que cierra el día 3. */
@@ -330,6 +333,7 @@ export type EfectoReliquia =
   | { kind: "curaDescanso"; factor: number }                               // Raciones podridas: 0.5
   | { kind: "costeCurar"; factor: number }                                 // Cáliz del usurero: 2, sobre mercado.curar
   | { kind: "marcha"; minutos: number; factor: number }                    // duración = (base + minutos) × factor; neutro: 0 y 1
+  | { kind: "minutosPorUT"; factor: number }                              // multiplica reloj.minutosPorUT (reliquias de conversión, ESP-008 §7.1); neutro: 1
   | { kind: "herirPorMarcha"; fraccion: number }                           // Tambor de marcha forzada: 0.05
   | { kind: "sinRiesgoAlRaso" };                                           // Brasero
 
@@ -556,6 +560,8 @@ export function slotAt(config: SendaConfig, reloj: number): Franja;             
 export function lightAt(config: SendaConfig, reloj: number): Luz;
 export function clockParts(reloj: number): { readonly dia: number; readonly hora: number; readonly minuto: number }; // 360 → { dia: 1, hora: 6, minuto: 0 }
 export function deadline(ctx: SendaCtx, run: RunState): number;                     // reloj.plazo de la configuración efectiva
+/** Minutos del reloj de la senda que consume una batalla de `ut` UT: aplica reloj.minutosPorUT y los efectos `minutosPorUT` de las reliquias (§4.6). Mínimo 1. */
+export function battleMinutes(ctx: SendaCtx, run: RunState, ut: number): number;
 /** Recargo del plazo en el minuto `reloj` (por defecto run.reloj): 0 hasta el plazo incluido; después, por hora empezada. */
 export function deadlineSurcharge(ctx: SendaCtx, run: RunState, reloj?: number): number;
 export function awakeMinutes(run: RunState): number;                                // run.reloj − run.ultimaAcampada
@@ -887,7 +893,7 @@ Para cada uno de los `candidatos` se añaden unidades sorteadas de la cantera (i
 **Resolución de la batalla (`resolveBattle`).** La batalla está ganada solo si `state.status === "ended"` y `state.winner === "A"`. Empate (`winner: null`), derrota y batalla atascada (estado sin terminar) son **derrota**: la senda pasa a `fin`. En una victoria, en este orden:
 
 1. Día en curso (R2): suma 1 a `diaEnCurso.batallas`. La batalla cuenta para el día en que **empezó**.
-2. El reloj avanza `Math.round(state.time)` minutos (evento `relojAvanzado` con causa `batalla`).
+2. El reloj avanza `battleMinutes(ctx, run, state.time)` minutos (evento `relojAvanzado` con causa `batalla`): `Math.max(1, Math.round(state.time × reloj.minutosPorUT × producto de los `factor` de los efectos `minutosPorUT` de las reliquias))`. `battleMinutes` es una función pura exportada; el cliente y el simulador la usan para mostrar o estimar el tiempo de una batalla y nunca multiplican por su cuenta. El premio de rapidez y `BatallaResuelta.ut` siguen en UT.
 3. Cada unidad desplegada que sigue viva en la partida queda con `maxPv − damage` de la partida, recortado a `unitMaxPv`.
 4. Cada unidad desplegada eliminada **cae** (y suma 1 a `diaEnCurso.caidas`, R2). Si empezó la batalla malherida (PV iniciales por debajo de `umbralMalherida × unitMaxPv`): con menos de `maxCicatrices` cicatrices recibe una; con `maxCicatrices`, muere y pasa a `muertas`. Si no muere, vuelve con `pvRetorno × unitMaxPv` (mínimo 1); `pvRetorno` es el de `caidas` o, si alguna reliquia lleva el efecto `pvRetorno`, el menor de los suyos.
 5. Cicatriz: se sortea una de `caidas.cicatrices`; si su atributo ya vale 1 en esa unidad, se pasa a la siguiente de la lista (circular); si ninguna puede aplicarse, se anota la sorteada con `attr: null` y sin efecto. Cuenta igualmente para el máximo. Quitar una cicatriz (por un efecto o en el mercado) quita siempre la más antigua de la unidad y devuelve el punto si tenía efecto.

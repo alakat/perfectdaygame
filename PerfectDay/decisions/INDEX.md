@@ -88,7 +88,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 ## La Senda, modo roguelite (Ola 3 del roadmap, ESP-008 y ESP-009)
 
 - [DEC-054 — La Senda: modo local determinista en un paquete puro](DEC-054-la-senda-modo-local-paquete-puro.md) · nivel alta · propuesta
-- [DEC-055 — La Senda: reloj de varios días, 1 UT de batalla = 1 minuto, y plazo](DEC-055-la-senda-reloj-de-varios-dias.md) · nivel alta · propuesta (reescrita el 2026-11-19)
+- [DEC-055 — La Senda: reloj de varios días, conversión de UT a minutos configurable, y plazo](DEC-055-la-senda-reloj-de-varios-dias.md) · nivel alta · propuesta (reescrita el 2026-11-19)
 - [DEC-056 — La Senda: caídas, cicatrices y muerte definitiva](DEC-056-la-senda-caidas-cicatrices-muerte.md) · nivel alta · propuesta
 - [DEC-057 — La Senda: enseñanzas mediante un catálogo derivado de la senda](DEC-057-la-senda-catalogo-derivado.md) · nivel media · propuesta
 - [DEC-058 — La Senda: subsemillas por parada](DEC-058-la-senda-subsemillas.md) · nivel media · propuesta

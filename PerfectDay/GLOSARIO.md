@@ -765,6 +765,10 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** luz del día (nombre de la primera propuesta, de un solo día), hora del día, reloj del día, ciclo día/noche.
 - **No confundir con:** reloj de partida (el tiempo dentro de una batalla, en UT).
 
+### Conversión de UT a minutos
+- **Definición:** minutos del reloj de la senda que vale cada UT del reloj de partida de una batalla. Es un número de los datos (`reloj.minutosPorUT`), con valor de partida 1 y candidatos 1, 2, 3 y 5; las reliquias de conversión lo multiplican ([[DEC-055]]).
+- **Sinónimos detectados:** 1 UT = 1 minuto, equivalencia UT-minutos.
+
 ### Franja
 - **Definición:** cada una de las cuatro partes del día de la senda: alba (06-08), día (08-18), ocaso (18-20) y noche (20-06).
 - **Sinónimos detectados:** momento del día.

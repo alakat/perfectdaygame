@@ -59,8 +59,9 @@ No toques nada más de `apps/`, ni `tools/`, ni `packages/senda/src/bots/` despu
 6. **Errores como valores**, con los códigos de ESP-009 §3.3.
 7. **El estado se serializa a JSON sin pérdida**: nada de `Map`, `Set`, funciones ni `undefined` significativos dentro de `RunState`.
 8. **Tests largos con `timeout` propio**: `pnpm test` corta a los 60 segundos. Los tests de sendas completas llevan su tercer argumento de `timeout` (los valores están en las tablas).
-9. **El reloj de la senda no es el del sistema.** `RunState.reloj` es un número que solo cambian tus transiciones. La luz de una batalla se lee siempre de `pendiente.luz` (ESP-009 §3.3, regla 10).
-10. **Términos del glosario** en nombres visibles, textos de `senda.json` y documentos: reloj de la senda, franja, luz, afinidad de luz, marcha, descanso, plazo, recargo del plazo, vigilia, provisiones, reliquia, pacto, maldición, aflicción, mal encuentro, día perfecto, senda perfecta.
+9. **La conversión de UT a minutos no es fija.** El reloj avanza tras una batalla lo que devuelve `battleMinutes()` (ESP-009 §4.6), que aplica `reloj.minutosPorUT` y los efectos `minutosPorUT` de las reliquias. Ningún otro punto del código convierte UT en minutos, y el test del avance por batalla (TC-448) se ejecuta con `minutosPorUT` 1 y con 5 sobre una copia de la configuración.
+10. **El reloj de la senda no es el del sistema.** `RunState.reloj` es un número que solo cambian tus transiciones. La luz de una batalla se lee siempre de `pendiente.luz` (ESP-009 §3.3, regla 10).
+11. **Términos del glosario** en nombres visibles, textos de `senda.json` y documentos: reloj de la senda, franja, luz, afinidad de luz, marcha, descanso, plazo, recargo del plazo, vigilia, provisiones, reliquia, pacto, maldición, aflicción, mal encuentro, día perfecto, senda perfecta.
 
 ## 5. Tareas por ronda
 
@@ -73,7 +74,7 @@ Valores de `senda.json` en R1. Los que ESP-008 no fija son provisionales; el car
 | Campo | Valor inicial en R1 |
 |---|---|
 | `actos` | Solo `marca` («La Marca», 4 etapas, `rangoMaxRival` 2) |
-| `reloj` | `inicio` 360; `franjas` de ESP-008 §7.2 (`alba` 360 `crepusculo`, `dia` 480 `dia`, `ocaso` 1080 `crepusculo`, `noche` 1200 `noche`); `marchas` `[90, 120, 150]`; `marchaMin` 15; **`plazo` 1800** (el alba del día 2, ESP-008 §7.5: así acampar hasta el alba y la vigilia se pueden dar jugando un acto); `recargoPorHora` 0,10; `recargoMax` 0,50; `vigilia` 24 horas y `"agotamiento"`; `diaPerfecto` 2 batallas y 5 provisiones |
+| `reloj` | `inicio` 360; `franjas` de ESP-008 §7.2 (`alba` 360 `crepusculo`, `dia` 480 `dia`, `ocaso` 1080 `crepusculo`, `noche` 1200 `noche`); **`minutosPorUT` 1** (conversión de UT de batalla a minutos; es un número de calibración, no una constante: ESP-009 §3.1); `marchas` `[90, 120, 150]`; `marchaMin` 15; **`plazo` 1800** (el alba del día 2, ESP-008 §7.5: así acampar hasta el alba y la vigilia se pueden dar jugando un acto); `recargoPorHora` 0,10; `recargoMax` 0,50; `vigilia` 24 horas y `"agotamiento"`; `diaPerfecto` 2 batallas y 5 provisiones |
 | `luz.reglas` | Las de ESP-008 §7.3: `diurna` `[dia propio +1, noche propio −1]`; `nocturna` `[noche propio +1, dia propio −1]`; `crepuscular` `[crepusculo propio +2, crepusculo INI +1]`; `neutra` `[]` |
 | `luz.porUnidad` | `unit.soldier` diurna ATQ · `unit.lancer` diurna DEF · `unit.archer` diurna ATQ · `unit.healer` diurna AM · `unit.assassin` nocturna ATQ · `unit.mage` nocturna AM · `unit.druid` crepuscular AM · `unit.goliath` neutra `null` |
 | `luz.porClase`, `luz.pesoNocturnoRival`, `luz.alcanceNoche` | `{}`, 2, y `desde` 3 con `delta` −1 (los dos últimos no actúan hasta R2 y R3) |
