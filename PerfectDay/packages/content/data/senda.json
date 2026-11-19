@@ -1,0 +1,479 @@
+{
+  "version": 1,
+  "reloj": {
+    "inicio": 360,
+    "franjas": [
+      {
+        "id": "alba",
+        "desde": 360,
+        "luz": "crepusculo"
+      },
+      {
+        "id": "dia",
+        "desde": 480,
+        "luz": "dia"
+      },
+      {
+        "id": "ocaso",
+        "desde": 1080,
+        "luz": "crepusculo"
+      },
+      {
+        "id": "noche",
+        "desde": 1200,
+        "luz": "noche"
+      }
+    ],
+    "minutosPorUT": 1,
+    "marchas": [
+      90,
+      120,
+      150
+    ],
+    "marchaMin": 15,
+    "plazo": 1800,
+    "recargoPorHora": 0.1,
+    "recargoMax": 0.5,
+    "vigilia": {
+      "horas": 24,
+      "afliccion": "agotamiento"
+    },
+    "diaPerfecto": {
+      "batallas": 2,
+      "provisiones": 5
+    }
+  },
+  "luz": {
+    "reglas": {
+      "diurna": [
+        {
+          "luz": "dia",
+          "attr": "propio",
+          "delta": 1
+        },
+        {
+          "luz": "noche",
+          "attr": "propio",
+          "delta": -1
+        }
+      ],
+      "nocturna": [
+        {
+          "luz": "noche",
+          "attr": "propio",
+          "delta": 1
+        },
+        {
+          "luz": "dia",
+          "attr": "propio",
+          "delta": -1
+        }
+      ],
+      "crepuscular": [
+        {
+          "luz": "crepusculo",
+          "attr": "propio",
+          "delta": 2
+        },
+        {
+          "luz": "crepusculo",
+          "attr": "INI",
+          "delta": 1
+        }
+      ],
+      "neutra": []
+    },
+    "porUnidad": {
+      "unit.soldier": {
+        "afinidad": "diurna",
+        "attr": "ATQ"
+      },
+      "unit.lancer": {
+        "afinidad": "diurna",
+        "attr": "DEF"
+      },
+      "unit.archer": {
+        "afinidad": "diurna",
+        "attr": "ATQ"
+      },
+      "unit.healer": {
+        "afinidad": "diurna",
+        "attr": "AM"
+      },
+      "unit.assassin": {
+        "afinidad": "nocturna",
+        "attr": "ATQ"
+      },
+      "unit.mage": {
+        "afinidad": "nocturna",
+        "attr": "AM"
+      },
+      "unit.druid": {
+        "afinidad": "crepuscular",
+        "attr": "AM"
+      },
+      "unit.goliath": {
+        "afinidad": "neutra",
+        "attr": null
+      }
+    },
+    "porClase": {},
+    "pesoNocturnoRival": 2,
+    "alcanceNoche": {
+      "desde": 3,
+      "delta": -1
+    }
+  },
+  "compania": {
+    "max": 6,
+    "despliegueMax": 5,
+    "maxPorClase": 2,
+    "maxHeroes": 1,
+    "rangoHeroe": 5,
+    "provisionesBase": 70
+  },
+  "companias": [
+    {
+      "id": "guardia",
+      "name": "La Guardia",
+      "description": "Formación con apoyos; la más fácil. Diurna: rinde de día y sufre de noche.",
+      "units": [
+        {
+          "unitId": "unit.soldier",
+          "rank": 1
+        },
+        {
+          "unitId": "unit.lancer",
+          "rank": 1
+        },
+        {
+          "unitId": "unit.healer",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "id": "cazadores",
+      "name": "Los Cazadores",
+      "description": "Distancia y estados alterados. Mixta: siempre hay alguien en su luz.",
+      "units": [
+        {
+          "unitId": "unit.archer",
+          "rank": 1
+        },
+        {
+          "unitId": "unit.assassin",
+          "rank": 1
+        },
+        {
+          "unitId": "unit.druid",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "id": "circulo",
+      "name": "El Círculo",
+      "description": "Magia y emboscada con un muro delante. Nocturna: quiere llegar de noche a las batallas.",
+      "units": [
+        {
+          "unitId": "unit.mage",
+          "rank": 1
+        },
+        {
+          "unitId": "unit.assassin",
+          "rank": 1
+        },
+        {
+          "unitId": "unit.goliath",
+          "rank": 1
+        }
+      ]
+    }
+  ],
+  "actos": [
+    {
+      "id": "marca",
+      "name": "La Marca",
+      "etapas": 4,
+      "rangoMaxRival": 2
+    }
+  ],
+  "generador": {
+    "paradasPorEtapa": [
+      1,
+      1
+    ],
+    "pesos": {
+      "batalla": 1,
+      "elite": 0,
+      "encrucijada": 0,
+      "campamento": 0,
+      "mercado": 0
+    },
+    "probModificador": 0
+  },
+  "rivales": {
+    "presupuestoBase": 20,
+    "presupuestoPorParada": 6,
+    "multElite": 1.25,
+    "candidatos": 8,
+    "perfilBatalla": "equilibrada",
+    "nombreBatalla": "Patrulla enemiga",
+    "reglas": {
+      "minUnits": 2,
+      "maxUnits": 6,
+      "maxPerClass": 2
+    },
+    "elites": [],
+    "jefes": {
+      "rangoExtra": 1,
+      "mult": 1.25
+    },
+    "jefeFinal": {
+      "name": "La Estratega",
+      "profileId": "equilibrada",
+      "mult": 1,
+      "units": [
+        {
+          "unitId": "unit.soldier",
+          "rank": 3
+        }
+      ]
+    }
+  },
+  "caidas": {
+    "pvRetorno": 0.25,
+    "umbralMalherida": 0.5,
+    "maxCicatrices": 2,
+    "cicatrices": [
+      {
+        "id": "cojera",
+        "name": "Cojera",
+        "attr": "MOV",
+        "delta": -1
+      },
+      {
+        "id": "brazo_roto",
+        "name": "Brazo roto",
+        "attr": "ATQ",
+        "delta": -1
+      },
+      {
+        "id": "costilla_hundida",
+        "name": "Costilla hundida",
+        "attr": "VIT",
+        "delta": -1
+      },
+      {
+        "id": "susto_en_el_cuerpo",
+        "name": "Susto en el cuerpo",
+        "attr": "INI",
+        "delta": -1
+      }
+    ]
+  },
+  "galones": {
+    "porBatalla": 1,
+    "masValiosa": 1,
+    "eliteOJefe": 1,
+    "umbrales": {
+      "2": 2,
+      "3": 5,
+      "4": 9,
+      "5": 14
+    }
+  },
+  "economia": {
+    "batalla": 14,
+    "elite": 22,
+    "jefe": 32,
+    "rapidezUtReferencia": 60,
+    "rapidezPaso": 10,
+    "rapidezMax": 4
+  },
+  "descansos": {
+    "multPrecio": 1,
+    "alto": {
+      "minutos": 120,
+      "cura": 0.2,
+      "costePorUnidad": 1
+    },
+    "acampar": {
+      "cura": 0.5,
+      "costePorUnidad": 2,
+      "minimoMinutos": 360,
+      "hastaAlba": 360,
+      "hastaOcaso": 1080
+    },
+    "campamento": {
+      "factorCoste": 0.5,
+      "quitaAflicciones": 1,
+      "entrenar": {
+        "minutos": 120,
+        "coste": 4,
+        "galones": 2
+      }
+    }
+  },
+  "botin": {
+    "opciones": 3,
+    "tabla": [
+      {
+        "id": "galon",
+        "name": "Galón",
+        "description": "+1 galón a la unidad que elijas.",
+        "peso": 1,
+        "efectos": [
+          {
+            "kind": "galones",
+            "cantidad": 1,
+            "a": "elegida"
+          }
+        ]
+      },
+      {
+        "id": "vendas",
+        "name": "Vendas",
+        "description": "Toda la compañía recupera un 40 % de sus PV.",
+        "peso": 1,
+        "efectos": [
+          {
+            "kind": "curar",
+            "fraccion": 0.4,
+            "a": "todas"
+          }
+        ]
+      },
+      {
+        "id": "provisiones",
+        "name": "Provisiones",
+        "description": "+10 provisiones.",
+        "peso": 1,
+        "efectos": [
+          {
+            "kind": "provisiones",
+            "cantidad": 10
+          }
+        ]
+      }
+    ]
+  },
+  "recompensaElite": {
+    "reliquias": 2,
+    "pactos": 1
+  },
+  "recompensaJefe": {
+    "reliquias": 2,
+    "pactos": 1,
+    "cura": 0.3,
+    "quitaMaldiciones": 1
+  },
+  "mercado": {
+    "multPrecio": 1,
+    "reclutas": {
+      "ofertas": 3,
+      "rangos": {
+        "marca": [
+          1
+        ],
+        "paso": [
+          1,
+          2
+        ],
+        "ciudadela": [
+          1,
+          2
+        ]
+      }
+    },
+    "reliquias": {
+      "ofertas": 2,
+      "precioMin": 25,
+      "precioMax": 40
+    },
+    "ensenanzas": {
+      "ofertas": 0,
+      "arma": 15,
+      "hechizo": 20,
+      "apoyo": 30,
+      "recargoLuz": 5
+    },
+    "curar": 8,
+    "quitarAfliccion": 8,
+    "quitarMaldicion": 20,
+    "quitarCicatriz": 25
+  },
+  "reliquias": {
+    "maxMaldiciones": 2,
+    "lista": []
+  },
+  "aflicciones": {
+    "maxPorUnidad": 2,
+    "lista": [
+      {
+        "id": "agotamiento",
+        "name": "Agotamiento",
+        "description": "−1 de iniciativa. Es la aflicción de la vigilia: dura mientras la compañía no acampe y no ocupa hueco.",
+        "duracion": 2,
+        "efecto": {
+          "kind": "atributo",
+          "attr": "INI",
+          "delta": -1
+        }
+      }
+    ]
+  },
+  "encuentros": [],
+  "malosEncuentros": {
+    "probMarchaNocturna": 0.2,
+    "probAlRaso": 0.25,
+    "maxPorActo": 2,
+    "lista": []
+  },
+  "modificadores": [],
+  "ensenanzas": {
+    "accionesMax": 4,
+    "deLuz": []
+  },
+  "puntuacion": {
+    "batalla": 100,
+    "elite": 200,
+    "jefe": 300,
+    "diaPerfecto": 250,
+    "horaDeMargen": 15,
+    "horasDeMargenMax": 24,
+    "unidadViva": 150,
+    "cicatriz": -50,
+    "maldicion": -75,
+    "muerte": -200
+  },
+  "nombres": [
+    "Berta",
+    "Anselmo",
+    "Celia",
+    "Damián",
+    "Elvira",
+    "Fermín",
+    "Gloria",
+    "Hugo",
+    "Inés",
+    "Julián",
+    "Lucía",
+    "Mauro",
+    "Nieves",
+    "Olegario",
+    "Paloma",
+    "Quintín",
+    "Rosa",
+    "Sancho",
+    "Teresa",
+    "Ulises",
+    "Valeria",
+    "Xavier",
+    "Yolanda",
+    "Zoilo"
+  ],
+  "ascensiones": [],
+  "desbloqueos": []
+}
