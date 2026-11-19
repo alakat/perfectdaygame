@@ -36,7 +36,7 @@ import {
 } from "./core";
 import { curses, loseRelic, removeAffliction } from "./effects";
 import { lootOffer } from "./stops";
-import { battleUnitId, runCatalog } from "./catalog";
+import { battleUnitId, runCatalog, validateRunCatalog } from "./catalog";
 import { subSeed } from "./rng";
 import {
   fail,
@@ -60,6 +60,11 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   const map = ctx.maps.find((m) => m.id === p.mapId);
   if (!map) throw new Error(`battleSetup: mapa desconocido ${p.mapId}`);
   const catalog = runCatalog(ctx, run, p.luz);
+  // DEC-057: el catálogo derivado se valida antes de usarse; si no vale es un error de datos o de programación.
+  if (catalog !== ctx.catalog) {
+    const v = validateRunCatalog(catalog);
+    if (!v.ok) throw new Error(`battleSetup: catálogo derivado no válido: ${v.errors.join("; ")}`);
+  }
   const scale = catalog.rules.damageScale;
   const pvIniciales: Record<string, number> = {};
   const unidades: Record<string, string> = {};

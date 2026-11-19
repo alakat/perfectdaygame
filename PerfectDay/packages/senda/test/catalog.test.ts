@@ -64,6 +64,8 @@ describe("TC-540 catálogo derivado: prueba de concepto", () => {
     const r = validateRunCatalog(runCatalog(ctx, run, pend.luz));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.join(" ")).toContain("weapon.no_existe");
+    // battleSetup no prepara una batalla con un catálogo derivado que no valida.
+    expect(() => battleSetup(ctx, run)).toThrow(/catálogo derivado no válido/);
   });
 
   it("TC-540 la unidad enseñada usa el arma nueva en una batalla jugada con playBattle (20 semillas)", () => {
