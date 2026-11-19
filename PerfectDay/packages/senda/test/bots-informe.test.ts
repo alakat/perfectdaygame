@@ -81,9 +81,9 @@ const derrota = (o: Partial<ResumenSenda>): ResumenSenda =>
 describe("TC-476 informe de balance", () => {
   it("TC-476 resumirSenda saca de la crónica descansos, gasto, ingreso, vigilia, caídas y batallas", () => {
     const base = newRun(ctx, 1, "guardia");
-    // Senda de tres actos: el plazo es el de la configuración (4320, la medianoche que cierra el día 3).
+    // Senda de tres actos: el plazo es el de la configuración (reloj.plazo), sin fijar su valor.
     const despierta = inicio + ctx.config.reloj.vigilia.horas * 60; // empieza la vigilia
-    const alba3 = inicio + 2 * 1440; // alba del día 3
+    const finAcampada = plazo - 600; // fin de la última acampada, 10 h antes del plazo
     const batallaEn = plazo + 60; // pasado el plazo: lleva recargo
     const cronica: RunEvent[] = [
       ...base.cronica,
@@ -94,7 +94,12 @@ describe("TC-476 informe de balance", () => {
         causa: "marcha",
       },
       { tipo: "diaCerrado", dia: 1, batallas: 0, caidas: 0, perfecto: false },
-      { tipo: "relojAvanzado", minutos: alba3 - despierta - 100, reloj: alba3, causa: "descanso" },
+      {
+        tipo: "relojAvanzado",
+        minutos: finAcampada - despierta - 100,
+        reloj: finAcampada,
+        causa: "descanso",
+      },
       { tipo: "provisionesCambiadas", cantidad: -6, provisiones: 4, causa: "descanso" },
       {
         tipo: "descansoHecho",
@@ -105,7 +110,7 @@ describe("TC-476 informe de balance", () => {
         coste: 6,
       },
       { tipo: "diaCerrado", dia: 2, batallas: 0, caidas: 0, perfecto: false },
-      { tipo: "relojAvanzado", minutos: 120, reloj: alba3 + 120, causa: "descanso" },
+      { tipo: "relojAvanzado", minutos: 120, reloj: finAcampada + 120, causa: "descanso" },
       {
         tipo: "descansoHecho",
         descanso: "alto",
@@ -116,7 +121,7 @@ describe("TC-476 informe de balance", () => {
       },
       {
         tipo: "relojAvanzado",
-        minutos: batallaEn - alba3 - 120,
+        minutos: batallaEn - finAcampada - 120,
         reloj: batallaEn,
         causa: "marcha",
       },
