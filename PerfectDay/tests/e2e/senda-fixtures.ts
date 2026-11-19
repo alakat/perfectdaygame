@@ -16,13 +16,17 @@ import {
   playBattle,
   resolveBattle,
   serializeRun,
+  arrivals,
   type Franja,
   type RunAction,
   type RunState,
+  type RunUnit,
   type SendaCtx,
+  type TipoParada,
 } from "../../packages/senda/src/index";
 
 export const CLAVE_SENDA = "perfectday.senda.run.v1";
+export const CLAVE_BATALLA = "perfectday.senda.batalla.v1";
 /** Opciones de URL para acelerar: sin animaciones y sin pausa de la IA rival. */
 export const RAPIDO = "anim=0&ia=0";
 export const SEMILLA = 20261119;
@@ -162,6 +166,131 @@ export function enBotin(galonesU1?: number): RunState {
     ...r.run,
     compania: r.run.compania.map((u, i) => (i === 0 ? { ...u, galones: galonesU1 } : u)),
   };
+}
+
+// ── R2: paradas, reliquias y aflicciones ─────────────────────────────────────────────────────────
+
+/** La misma senda con la primera parada elegible convertida en `tipo` (las paradas son datos planos). */
+export function conPrimeraParada(tipo: TipoParada, base: RunState = nueva()): RunState {
+  const id = arrivals(sendaCtx(), base)[0]?.paradaId;
+  const p = id ? base.paradas[id] : undefined;
+  if (!id || !p) throw new Error("sin parada elegible");
+  return { ...base, paradas: { ...base.paradas, [id]: { ...p, tipo } } };
+}
+
+/** Senda ante una parada de `tipo`: se convierte la primera elegible y se marcha a ella con el núcleo. */
+export function enParada(tipo: TipoParada, base: RunState = nueva()): RunState {
+  const run = marchar(conPrimeraParada(tipo, base));
+  if (run.fase === "malEncuentro") throw new Error("mal encuentro inesperado");
+  return run;
+}
+
+/**
+ * Senda ante la encrucijada `encuentroId`: el encuentro lo sortea el núcleo con la semilla, así que se prueban
+ * semillas a partir de SEMILLA hasta que sale. `preparar` ajusta la senda antes de marchar (provisiones…).
+ */
+export function enEncuentro(
+  encuentroId: string,
+  preparar: (run: RunState) => RunState = (r) => r,
+): RunState {
+  for (let seed = SEMILLA; seed < SEMILLA + 3000; seed++) {
+    const run = enParada("encrucijada", preparar(nueva(seed)));
+    if (run.pendiente?.fase === "encrucijada" && run.pendiente.encuentroId === encuentroId)
+      return run;
+  }
+  throw new Error(`no sale el encuentro ${encuentroId}`);
+}
+
+/** Una aflicción de la configuración que no es la de la vigilia (la vigilia no ocupa hueco). */
+export function afliccionDePrueba(): { readonly id: string; readonly duracion: number } {
+  const c = sendaCtx().config;
+  const a = c.aflicciones.lista.find((x) => x.id !== c.reloj.vigilia.afliccion);
+  if (!a) throw new Error("sin aflicciones");
+  return a;
+}
+
+/** La unidad `key` con una aflicción añadida al final de su lista (con su duración de la configuración). */
+export function conAfliccion(run: RunState, key = "u1", id = afliccionDePrueba().id): RunState {
+  const def = sendaCtx().config.aflicciones.lista.find((a) => a.id === id);
+  if (!def) throw new Error(`aflicción desconocida ${id}`);
+  return {
+    ...run,
+    compania: run.compania.map((u) =>
+      u.key === key
+        ? { ...u, aflicciones: [...u.aflicciones, { id, restantes: def.duracion }] }
+        : u,
+    ),
+  };
+}
+
+/** La compañía herida (un tercio de sus PV), para que curar y descansar se noten. */
+export function herida(base: RunState = nueva()): RunState {
+  return {
+    ...base,
+    compania: base.compania.map((u) => ({ ...u, pv: Math.max(1, Math.floor(u.pv / 3)) })),
+  };
+}
+
+/** La compañía completa (`compania.max`), con copias de sus unidades con keys nuevas. */
+export function companiaLlena(base: RunState = nueva()): RunState {
+  const max = sendaCtx().config.compania.max;
+  const extra: RunUnit[] = [];
+  let n = base.unidadesCreadas;
+  for (let i = base.compania.length; i < max; i++) {
+    const modelo = base.compania[i % base.compania.length];
+    if (!modelo) break;
+    n += 1;
+    extra.push({ ...modelo, key: `u${n}`, nombre: `${modelo.nombre} ${n}` });
+  }
+  return { ...base, compania: [...base.compania, ...extra], unidadesCreadas: n };
+}
+
+/** Sin riesgo de mal encuentro en el acto: el tope de malos encuentros ya alcanzado (BRIEF-C §5.1). */
+export function sinMalosEncuentros(base: RunState = nueva()): RunState {
+  return { ...base, malosEncuentrosActo: sendaCtx().config.malosEncuentros.maxPorActo };
+}
+
+/** Botín tras vencer una parada de `tipo` (élite o jefe dan reliquias y un pacto), con una victoria segura. */
+export function enBotinDe(tipo: "batalla" | "elite" | "jefe", base: RunState = nueva()): RunState {
+  const ctx = sendaCtx();
+  const run = desplegarTodas(victoriaSegura(conPrimeraParada(tipo, base)));
+  const { state, events } = playBattle(ctx, battleSetup(ctx, run));
+  const r = resolveBattle(ctx, run, { state, events });
+  if (!r.ok) throw new Error(`${r.code}: ${r.message}`);
+  if (r.run.fase !== "botin") throw new Error(`la victoria segura acabó en ${r.run.fase}`);
+  return r.run;
+}
+
+/**
+ * Senda en fase «malEncuentro» (BRIEF-C §5.1): se genera con una copia de la configuración con
+ * `probMarchaNocturna` y `probAlRaso` a 1 y el reloj de noche, marchando a la primera parada (origen «marcha»)
+ * o acampando al raso hasta el alba (origen «acampada»). El `configHash` es el de la configuración real. Se
+ * prueban semillas hasta que el encuentro cumple `vale` (por ejemplo, que tenga una opción con coste).
+ */
+export function enMalEncuentro(
+  origen: "marcha" | "acampada",
+  vale: (run: RunState) => boolean = () => true,
+  preparar: (run: RunState) => RunState = (r) => r,
+): RunState {
+  const ctx = sendaCtx();
+  const me = ctx.config.malosEncuentros;
+  const ctxMal: SendaCtx = {
+    ...ctx,
+    config: { ...ctx.config, malosEncuentros: { ...me, probMarchaNocturna: 1, probAlRaso: 1 } },
+  };
+  for (let seed = SEMILLA; seed < SEMILLA + 3000; seed++) {
+    const base = preparar(deNoche(nueva(seed)));
+    const action: RunAction =
+      origen === "marcha"
+        ? { type: "elegirParada", paradaId: arrivals(ctx, base)[0]?.paradaId ?? "" }
+        : { type: "descansar", descanso: "acamparAlba" };
+    const r = applyAction(ctxMal, base, action);
+    if (!r.ok) throw new Error(`${r.code}: ${r.message}`);
+    if (r.run.fase !== "malEncuentro") throw new Error("no sale el mal encuentro");
+    const run = { ...r.run, configHash: base.configHash };
+    if (vale(run)) return run;
+  }
+  throw new Error("ningún mal encuentro cumple la condición");
 }
 
 /** Escribe el guardado solo si la clave está vacía (recargar no pisa lo que guarde el juego). */

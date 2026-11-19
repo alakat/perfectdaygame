@@ -6,9 +6,12 @@
  */
 import { lazy, Suspense, useEffect, useState } from "react";
 import { profileById } from "@perfectday/ai";
-import type { DomainEvent, MatchState } from "@perfectday/rules-core";
+import type { GameMap } from "@perfectday/content";
+import { deployableCells } from "@perfectday/protocol";
+import type { Cell, DomainEvent, MatchState } from "@perfectday/rules-core";
 import {
   battleMinutes,
+  minutesPerUt,
   unitMaxPv,
   type AjusteAtributo,
   type BattleSetup,
@@ -24,10 +27,11 @@ import {
   formatReloj,
   LUZ_ICONO,
   LUZ_TEXTO,
-  minutosPorUT,
   pct,
 } from "../../game/senda/format";
+import type { StorageLike } from "../../game/dailyChallenge";
 import { sendaConnectionOptions } from "../../game/senda/session";
+import { loadBattleLog, saveBattleLog } from "../../game/senda/storage";
 import type { MatchOptions } from "../../game/setup";
 import { LocalConnection } from "../../net/LocalConnection";
 import { BattleReportTable } from "../BattleReportTable";
@@ -64,20 +68,32 @@ function Ajustes({ lista, testid }: { lista: readonly AjusteAtributo[]; testid: 
 interface DespliegueProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
-  readonly onDesplegar: (unidades: readonly string[]) => void;
+  /** Sin `casillas`, el núcleo coloca las unidades con el despliegue automático. */
+  readonly onDesplegar: (unidades: readonly string[], casillas?: readonly Cell[]) => void;
+  /** Abre la ficha de una unidad de la compañía. */
+  readonly onFicha?: (key: string) => void;
 }
 
-export function Despliegue({ ctx, run, onDesplegar }: DespliegueProps) {
+export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) {
   const p = run.pendiente;
   const [elegidas, setElegidas] = useState<readonly string[]>(() =>
     p?.fase === "despliegue" ? run.compania.slice(0, p.maximo).map((u) => u.key) : [],
   );
+  const [colocadas, setColocadas] = useState<Readonly<Record<string, Cell>>>({});
   if (p?.fase !== "despliegue") return null;
   const perfil = profileById(p.rival.profileId);
   const mapa = ctx.maps.find((m) => m.id === p.mapId);
-  const alternar = (key: string) =>
+  const alternar = (key: string) => {
     setElegidas((xs) => (xs.includes(key) ? xs.filter((k) => k !== key) : [...xs, key]));
+    setColocadas((c) => Object.fromEntries(Object.entries(c).filter(([k]) => k !== key)));
+  };
   const orden = run.compania.map((u) => u.key).filter((k) => elegidas.includes(k));
+  const nColocadas = orden.filter((k) => colocadas[k]).length;
+  const aMano = nColocadas > 0;
+  const completo = nColocadas === orden.length;
+  const modificador = p.modificador
+    ? ctx.config.modificadores.find((m) => m.id === p.modificador)
+    : undefined;
 
   return (
     <main
@@ -85,6 +101,7 @@ export function Despliegue({ ctx, run, onDesplegar }: DespliegueProps) {
       data-testid="senda-despliegue"
       data-luz={p.luz}
       data-parada={p.paradaId}
+      data-tipo={p.tipo}
     >
       <h2>
         {TIPO_TEXTO[p.tipo]}: {p.rival.name}
@@ -113,6 +130,16 @@ export function Despliegue({ ctx, run, onDesplegar }: DespliegueProps) {
         <p data-testid="senda-mapa-batalla" data-mapa={p.mapId}>
           Mapa: {mapa?.name ?? p.mapId}
         </p>
+        <p data-testid="senda-modificador" data-modificador={p.modificador ?? ""}>
+          Modificador de la batalla:{" "}
+          {modificador ? (
+            <>
+              <strong>{modificador.name}</strong> · {modificador.description}
+            </>
+          ) : (
+            "ninguno"
+          )}
+        </p>
         <ul className="senda-unidades" data-testid="senda-rival-unidades">
           {p.rival.units.map((u, i) => (
             <li key={i} data-testid={`senda-rival-${i}`}>
@@ -126,7 +153,6 @@ export function Despliegue({ ctx, run, onDesplegar }: DespliegueProps) {
         <h3>
           Tu compañía: despliega hasta {p.maximo} ({orden.length} elegidas)
         </h3>
-        <p className="senda-nota">Las casillas de despliegue son automáticas.</p>
         <ul className="senda-unidades">
           {run.compania.map((u) => {
             const ajustes = p.ajustes[u.key] ?? [];
@@ -147,6 +173,20 @@ export function Despliegue({ ctx, run, onDesplegar }: DespliegueProps) {
                   {u.rank} · PV {u.pv}/{unitMaxPv(ctx, run, u.key)}
                 </label>{" "}
                 · <Ajustes lista={ajustes} testid={`senda-ajustes-${u.key}`} />
+                {onFicha && (
+                  <>
+                    {" "}
+                    <button
+                      type="button"
+                      className="senda-enlace"
+                      data-testid={`senda-despliegue-ficha-${u.key}`}
+                      aria-label={`Ficha de ${u.nombre}`}
+                      onClick={() => onFicha(u.key)}
+                    >
+                      Ficha
+                    </button>
+                  </>
+                )}
                 {desfavorable && (
                   <p
                     className="senda-aviso senda-luz-desfavorable"
@@ -170,16 +210,160 @@ export function Despliegue({ ctx, run, onDesplegar }: DespliegueProps) {
           })}
         </ul>
       </section>
+      {mapa && (
+        <Casillas
+          ctx={ctx}
+          run={run}
+          mapa={mapa}
+          orden={orden}
+          colocadas={colocadas}
+          onColocar={(key, cell) =>
+            setColocadas((c) => ({
+              ...Object.fromEntries(
+                Object.entries(c).filter(
+                  ([k, v]) => k !== key && !(v[0] === cell[0] && v[1] === cell[1]),
+                ),
+              ),
+              [key]: cell,
+            }))
+          }
+          onAutomatico={() => setColocadas({})}
+        />
+      )}
+      {aMano && !completo && (
+        <p className="senda-aviso" data-testid="senda-despliegue-incompleto">
+          Coloca todas las unidades elegidas o pulsa «Despliegue automático».
+        </p>
+      )}
       <button
         type="button"
         className="senda-principal"
         data-testid="senda-desplegar"
-        disabled={orden.length === 0}
-        onClick={() => onDesplegar(orden)}
+        disabled={orden.length === 0 || (aMano && !completo)}
+        onClick={() =>
+          aMano
+            ? onDesplegar(
+                orden,
+                orden.map((k) => colocadas[k] as Cell),
+              )
+            : onDesplegar(orden)
+        }
       >
         Desplegar y empezar la batalla
       </button>
     </main>
+  );
+}
+
+const CELDA = 30;
+
+interface CasillasProps {
+  readonly ctx: SendaCtx;
+  readonly run: RunState;
+  readonly mapa: GameMap;
+  /** Unidades elegidas, en el orden en que se despliegan. */
+  readonly orden: readonly string[];
+  readonly colocadas: Readonly<Record<string, Cell>>;
+  readonly onColocar: (key: string, cell: Cell) => void;
+  readonly onAutomatico: () => void;
+}
+
+/**
+ * Despliegue manual (ESP-008 §11.1): se elige una unidad y después una casilla de la zona de despliegue propia
+ * (`deployableCells` de protocol, la misma que valida el núcleo). Fuera de la zona no se acepta. Sin colocar
+ * ninguna, el núcleo hace el despliegue automático.
+ */
+function Casillas({ ctx, run, mapa, orden, colocadas, onColocar, onAutomatico }: CasillasProps) {
+  const [unidad, setUnidad] = useState<string | null>(null);
+  const [rechazada, setRechazada] = useState<Cell | null>(null);
+  const zona = deployableCells(ctx.catalog, mapa, "A");
+  const zonaB = new Set(mapa.deployZones.B.map(([x, y]) => `${x},${y}`));
+  const enZona = (x: number, y: number) => zona.some(([a, b]) => a === x && b === y);
+  const activa =
+    unidad && orden.includes(unidad) ? unidad : (orden.find((k) => !colocadas[k]) ?? null);
+  const quien = (x: number, y: number) =>
+    orden.find((k) => colocadas[k]?.[0] === x && colocadas[k]?.[1] === y) ?? null;
+  const nombre = (k: string) => run.compania.find((u) => u.key === k)?.nombre ?? k;
+  const pulsar = (x: number, y: number) => {
+    if (!enZona(x, y)) {
+      setRechazada([x, y]);
+      return;
+    }
+    setRechazada(null);
+    if (!activa) return;
+    onColocar(activa, [x, y]);
+    setUnidad(orden.find((k) => k !== activa && !colocadas[k]) ?? null);
+  };
+  return (
+    <section className="senda-tarjeta" data-testid="senda-casillas">
+      <h3>Dónde despliegas</h3>
+      <p className="senda-nota">
+        Elige una unidad y pulsa una casilla de tu zona (resaltada). Si no colocas ninguna, el
+        despliegue es automático.
+      </p>
+      <div className="botones">
+        {orden.map((k) => (
+          <button
+            key={k}
+            type="button"
+            data-testid={`senda-colocar-${k}`}
+            aria-pressed={activa === k}
+            data-colocada={colocadas[k] ? `${colocadas[k][0]},${colocadas[k][1]}` : ""}
+            onClick={() => setUnidad(k)}
+          >
+            {nombre(k)}
+            {colocadas[k] ? ` (${colocadas[k][0]},${colocadas[k][1]})` : ""}
+          </button>
+        ))}
+        <button type="button" data-testid="senda-despliegue-automatico" onClick={onAutomatico}>
+          Despliegue automático
+        </button>
+      </div>
+      <div className="senda-tabla-scroll">
+        <svg
+          className="senda-casillas-svg"
+          viewBox={`0 0 ${mapa.width * CELDA} ${mapa.height * CELDA}`}
+          role="img"
+          aria-label={`Casillas de ${mapa.name}`}
+        >
+          {mapa.terrain.map((fila, y) =>
+            fila.map((t, x) => {
+              const z = enZona(x, y);
+              const q = quien(x, y);
+              const paso = ctx.catalog.terrains[t]?.passable === true;
+              return (
+                <g
+                  key={`${x}-${y}`}
+                  data-testid={`senda-casilla-${x}-${y}`}
+                  data-zona={z ? "A" : zonaB.has(`${x},${y}`) ? "B" : ""}
+                  data-unidad={q ?? ""}
+                  onClick={() => pulsar(x, y)}
+                  className={`senda-casilla${z ? " senda-casilla-zona" : ""}${paso ? "" : " senda-casilla-muro"}${zonaB.has(`${x},${y}`) ? " senda-casilla-rival" : ""}`}
+                >
+                  <rect x={x * CELDA + 1} y={y * CELDA + 1} width={CELDA - 2} height={CELDA - 2} />
+                  {q && (
+                    <text x={x * CELDA + CELDA / 2} y={y * CELDA + CELDA / 2 + 4}>
+                      {nombre(q).slice(0, 2)}
+                    </text>
+                  )}
+                </g>
+              );
+            }),
+          )}
+        </svg>
+      </div>
+      {rechazada && (
+        <p
+          className="senda-aviso"
+          role="alert"
+          data-testid="senda-casilla-rechazada"
+          data-casilla={`${rechazada[0]},${rechazada[1]}`}
+        >
+          La casilla ({rechazada[0]},{rechazada[1]}) está fuera de tu zona de despliegue: no se
+          acepta.
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -213,7 +397,7 @@ function CabeceraBatalla({
       <span data-testid="senda-batalla-minutos" data-ut={ut} data-minutos={minutos}>
         UT {ut} = {formatDuracion(minutos)} del reloj de la senda
       </span>{" "}
-      ({formatEquivalencia(minutosPorUT(ctx, run))})
+      ({formatEquivalencia(minutesPerUt(ctx, run))})
     </div>
   );
 }
@@ -229,33 +413,78 @@ interface BatallaProps {
   readonly run: RunState;
   readonly setup: BattleSetup;
   readonly options: MatchOptions;
+  /** Almacenamiento del registro de la batalla (batalla retomable); null sin almacenamiento. */
+  readonly storage: StorageLike | null;
   /** Se llama cada vez que la conexión informa de una partida terminada; quien lo recibe es idempotente. */
   readonly onTerminada: (fin: FinBatalla) => void;
   /** «Continuar» en la pantalla de fin de la partida. */
   readonly onContinuar: (fin: FinBatalla) => void;
 }
 
-/** Patrón de Puzles.tsx: la conexión se crea en un efecto con limpieza (StrictMode lo monta dos veces). */
-export function BatallaSenda({ ctx, run, setup, options, onTerminada, onContinuar }: BatallaProps) {
+/**
+ * Patrón de Puzles.tsx: la conexión se crea en un efecto con limpieza (StrictMode lo monta dos veces). Batalla
+ * retomable (ESP-009 §4.5): al crearla se lee el registro guardado de esa parada y semilla (`resume`) y, en la
+ * suscripción, se guarda el registro tras cada actualización. Si no cabe, se avisa y se sigue jugando.
+ */
+export function BatallaSenda({
+  ctx,
+  run,
+  setup,
+  options,
+  storage,
+  onTerminada,
+  onContinuar,
+}: BatallaProps) {
   const [conn, setConn] = useState<LocalConnection | null>(null);
+  const [retomada, setRetomada] = useState(false);
+  // Bytes del último registro guardado; null si la última escritura falló o no hay almacenamiento.
+  const [bytes, setBytes] = useState<number | null>(null);
+  const [sinGuardar, setSinGuardar] = useState(false);
   useEffect(() => {
-    const c = new LocalConnection(sendaConnectionOptions(setup, options.aiDelayMs));
+    const resume = loadBattleLog(storage, setup);
+    const c = new LocalConnection(sendaConnectionOptions(setup, options.aiDelayMs, resume));
     const leer = () => {
-      if (c.getState().status === "ended")
-        onTerminada({ state: c.getState(), events: c.eventLog() });
+      const fin = c.getState().status === "ended";
+      if (storage) {
+        const n = saveBattleLog(storage, {
+          paradaId: setup.paradaId,
+          seed: setup.seed,
+          eventos: c.eventLog(),
+        });
+        setBytes(n);
+        setSinGuardar(n === null);
+      }
+      if (fin) onTerminada({ state: c.getState(), events: c.eventLog() });
     };
     const off = c.subscribe(leer);
     setConn(c);
-    leer();
+    setRetomada(resume !== null);
+    if (c.getState().status === "ended") onTerminada({ state: c.getState(), events: c.eventLog() });
     return () => {
       off();
       c.close();
     };
     // onTerminada es estable para cada batalla (la crea el padre con useCallback).
-  }, [setup, options.aiDelayMs, onTerminada]);
+  }, [setup, options.aiDelayMs, onTerminada, storage]);
   const matchOptions: MatchOptions = { ...options, modo: "senda", seed: setup.seed };
   return (
-    <div className="senda-batalla" data-testid="senda-batalla" data-luz={setup.luz}>
+    <div
+      className="senda-batalla"
+      data-testid="senda-batalla"
+      data-luz={setup.luz}
+      data-retomada={retomada ? "true" : "false"}
+      data-bytes={bytes ?? ""}
+    >
+      {sinGuardar && (
+        <p className="senda-aviso" role="status" data-testid="senda-batalla-sin-guardado">
+          No se puede guardar esta batalla: si recargas la página, empezará de nuevo.
+        </p>
+      )}
+      {retomada && (
+        <p className="senda-nota" data-testid="senda-batalla-retomada">
+          Batalla retomada donde la dejaste.
+        </p>
+      )}
       {conn && (
         <Suspense fallback={<p>Cargando tablero…</p>}>
           <MatchScreen
@@ -331,6 +560,13 @@ export function TrasBatalla({ ctx, run, datos, onContinuar }: TrasProps) {
           t: `${nombre(e.unidad)} gana ${e.cantidad} ${e.cantidad === 1 ? "galón" : "galones"}${e.causa === "masValiosa" ? " por ser la más valiosa" : ""}.`,
         });
         break;
+      case "afliccionPasada":
+        lineas.push({
+          k: `a${i}`,
+          testid: `senda-tras-afliccion-${e.unidad}-${e.afliccionId}`,
+          t: `A ${nombre(e.unidad)} se le pasa ${ctx.config.aflicciones.lista.find((a) => a.id === e.afliccionId)?.name ?? e.afliccionId}.`,
+        });
+        break;
       case "provisionesCambiadas":
         lineas.push({
           k: `p${i}`,
@@ -357,9 +593,22 @@ export function TrasBatalla({ ctx, run, datos, onContinuar }: TrasProps) {
       >
         La batalla duró UT {ut}
         {avance ? `: ${formatDuracion(minutos)} del reloj de la senda` : ""} (
-        {formatEquivalencia(minutosPorUT(ctx, datos.runAntes))}). Empezó el{" "}
+        {formatEquivalencia(minutesPerUt(ctx, datos.runAntes))}). Empezó el{" "}
         {formatReloj(datos.relojAntes).toLowerCase()}; ahora es el{" "}
         {formatReloj(run.reloj).toLowerCase()}.
+      </p>
+      <p
+        data-testid="senda-tras-dia"
+        data-dia={run.diaEnCurso.dia}
+        data-batallas={run.diaEnCurso.batallas}
+        data-caidas={run.diaEnCurso.caidas}
+      >
+        Día en curso (el {run.diaEnCurso.dia}, de alba a alba): {run.diaEnCurso.batallas}{" "}
+        {run.diaEnCurso.batallas === 1 ? "batalla ganada" : "batallas ganadas"} y{" "}
+        {run.diaEnCurso.caidas} {run.diaEnCurso.caidas === 1 ? "caída" : "caídas"}.{" "}
+        {run.diaEnCurso.caidas > 0
+          ? "Con alguna caída ya no puede ser un día perfecto."
+          : `Un día perfecto pide ${ctx.config.reloj.diaPerfecto.batallas} batallas ganadas sin caídas antes del alba.`}
       </p>
       {lineas.length > 0 && (
         <ul className="senda-lista-eventos">

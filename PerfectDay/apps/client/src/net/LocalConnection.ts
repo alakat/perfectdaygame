@@ -5,7 +5,7 @@
  */
 import type { Catalog, GameMap, Side } from "@perfectday/content";
 import { chooseIntent, type Evaluator } from "@perfectday/ai";
-import { advance, applyAll, initMatch, step } from "@perfectday/rules-core";
+import { advance, applyAll, initMatch, replay, step } from "@perfectday/rules-core";
 import type { ArmyInput, DomainEvent, Intent, MatchState } from "@perfectday/rules-core";
 import type {
   ConnectionListener,
@@ -50,6 +50,13 @@ export interface LocalConnectionOptions {
    * jugador (se muestra como cualquier rechazo, con código INTENCION_PROHIBIDA) o null si se permite.
    */
   readonly forbid?: (intent: Intent) => string | null;
+  /**
+   * La Senda (ESP-009 §4.5, batalla retomable): registro de una partida a medias. Con él, la partida se
+   * reconstruye en lugar de crearse: se rehace hasta `MatchStarted`, se aplica `prepare` (PV iniciales, que no
+   * son eventos) y se aplican los eventos restantes; el registro continúa desde ahí. Va siempre con `prepare`.
+   * Sin indicar, la partida empieza exactamente como siempre.
+   */
+  readonly resume?: readonly DomainEvent[];
 }
 
 export const INTENCION_PROHIBIDA = "INTENCION_PROHIBIDA";
@@ -81,11 +88,20 @@ export class LocalConnection implements GameConnection {
     this.scheduler = opts.scheduler ?? timeoutScheduler;
     this.rejectNext = opts.rejectNext ?? null;
     this.forbid = opts.forbid;
-    const init = initMatch(opts.catalog, opts.map, opts.armies, opts.seed);
-    const prepared = opts.prepare ? opts.prepare(init.state) : init.state; // DEC-050
-    const first = advance(prepared, opts.catalog);
-    this.state = applyAll(prepared, first);
-    this.log.push(...init.events, ...first);
+    const i = opts.resume ? opts.resume.findIndex((e) => e.type === "MatchStarted") : -1;
+    if (opts.resume && i >= 0) {
+      // Batalla retomable (ESP-009 §4.5).
+      const base = replay(opts.resume.slice(0, i + 1));
+      const preparado = opts.prepare ? opts.prepare(base) : base;
+      this.state = applyAll(preparado, opts.resume.slice(i + 1));
+      this.log.push(...opts.resume);
+    } else {
+      const init = initMatch(opts.catalog, opts.map, opts.armies, opts.seed);
+      const prepared = opts.prepare ? opts.prepare(init.state) : init.state; // DEC-050
+      const first = advance(prepared, opts.catalog);
+      this.state = applyAll(prepared, first);
+      this.log.push(...init.events, ...first);
+    }
     this.scheduleAi();
   }
 

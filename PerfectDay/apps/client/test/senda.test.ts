@@ -9,9 +9,12 @@ import {
   playBattle,
   serializeRun,
   slotAt,
+  type BattleSetup,
   type RunState,
   type SendaCtx,
 } from "@perfectday/senda";
+import { stableHash } from "@perfectday/content";
+import type { DomainEvent } from "@perfectday/rules-core";
 import { battleReport } from "../src/game/battleReport";
 import type { StorageLike } from "../src/game/dailyChallenge";
 import { sendaContext } from "../src/game/senda/context";
@@ -247,5 +250,85 @@ describe("TC-473 La Senda en el cliente: adaptador, sesión, guardado, unidad m�
     expect(parseSemilla("1.5")).toBeNull();
     expect(parseSemilla("")).toBeNull();
     evidence("TC-473", "formato-reloj.json", casos);
+  });
+});
+
+describe("TC-524 batalla retomable: LocalConnection con resume", () => {
+  const ctx = contexto();
+
+  /** Conexión de la batalla con la IA en los dos bandos y planificador manual (la partida avanza al pedirlo). */
+  function conexion(setup: BattleSetup, resume?: readonly DomainEvent[]) {
+    const sched = manualScheduler();
+    const conn = new LocalConnection({
+      ...sendaConnectionOptions(setup, 0, resume ?? null),
+      controllers: { A: "ia", B: "ia" },
+      scheduler: sched,
+    });
+    return { conn, sched };
+  }
+
+  /** Avanza `n` intenciones de la IA (o hasta que no quede ninguna). */
+  const avanzar = (sched: ReturnType<typeof manualScheduler>, n: number) => {
+    for (let k = 0; k < n && sched.pending() > 0; k++) sched.run();
+  };
+
+  it("TC-524 una conexión retomada del registro de otra a medias tiene el mismo estado, los PV iniciales y continúa el registro", () => {
+    const base = nueva(ctx, 5150);
+    // Heridas para que los PV iniciales (prepare) no sean los máximos: el ajuste no es un evento.
+    const herida: RunState = {
+      ...base,
+      compania: base.compania.map((u) => ({ ...u, pv: Math.max(1, Math.floor(u.pv / 2)) })),
+    };
+    const setup = prepararBatalla(ctx, enBatalla(ctx, herida));
+    if (!setup) throw new Error("sin batalla");
+
+    const a = conexion(setup);
+    avanzar(a.sched, 4);
+    expect(a.conn.getState().status).toBe("playing");
+    const registro = [...a.conn.eventLog()];
+
+    const b = conexion(setup, registro);
+    expect(stableHash(b.conn.getState())).toBe(stableHash(a.conn.getState()));
+    expect(b.conn.eventLog()).toEqual(registro);
+
+    // Los PV iniciales se conservan: retomar justo tras el inicio da los PV de battleSetup.
+    const inicio = registro.findIndex((e) => e.type === "MatchStarted");
+    const c = conexion(setup, registro.slice(0, inicio + 1));
+    for (const [id, pv] of Object.entries(setup.pvIniciales)) {
+      const u = c.conn.getState().units[id];
+      expect(u && u.maxPv - u.damage, id).toBe(pv);
+    }
+
+    // El registro continúa: las dos conexiones siguen igual y el de la retomada empieza por el original.
+    avanzar(a.sched, 6);
+    avanzar(b.sched, 6);
+    expect(stableHash(b.conn.getState())).toBe(stableHash(a.conn.getState()));
+    expect(b.conn.eventLog().slice(0, registro.length)).toEqual(registro);
+    expect(b.conn.eventLog().length).toBeGreaterThan(registro.length);
+    expect(b.conn.eventLog()).toEqual(a.conn.eventLog());
+
+    for (const x of [a, b, c]) x.conn.close();
+    evidence("TC-524", "retomada.json", {
+      paradaId: setup.paradaId,
+      eventosAlRetomar: registro.length,
+      eventosAlFinal: b.conn.eventLog().length,
+      hash: stableHash(b.conn.getState()),
+      pvIniciales: setup.pvIniciales,
+    });
+  });
+
+  it("TC-524 sin resume, la conexión empieza la partida como siempre", () => {
+    const setup = prepararBatalla(ctx, enBatalla(ctx, nueva(ctx, 5151)));
+    if (!setup) throw new Error("sin batalla");
+    const con = conexion(setup);
+    const sin = new LocalConnection({
+      ...sendaConnectionOptions(setup, 0),
+      controllers: { A: "ia", B: "ia" },
+      scheduler: manualScheduler(),
+    });
+    expect(stableHash(sin.getState())).toBe(stableHash(con.conn.getState()));
+    expect(sin.eventLog().filter((e) => e.type === "MatchStarted")).toHaveLength(1);
+    con.conn.close();
+    sin.close();
   });
 });

@@ -1,0 +1,21 @@
+---
+id: TC-510
+type: test
+title: "Varios días: día 2 en tres franjas con el plazo del núcleo"
+status: vigente
+tags: [test, happy-path, nivel-e2e, ola-3, senda]
+relations:
+  traces_to: [HU-045, ESP-009]
+  implemented_by: [tests/e2e/ola3-senda-paradas.spec.ts]
+  related: [DEC-054]
+---
+
+# TC-510 — Varios días: día 2 en tres franjas con el plazo del núcleo
+
+- **Tipo:** camino feliz
+- **Nivel:** E2E (Playwright)
+- **Historia de usuario:** [[HU-045]]
+- **Datos de prueba:** tres guardados en el mapa el día 2, 30 minutos después del inicio de las franjas alba, día y noche (horas de `config.reloj.franjas`). Los guardados se construyen en `tests/e2e/senda-fixtures.ts` con createRun, applyAction y serializeRun; lo esperado se lee del núcleo y de la configuración, sin números de balance.
+- **Pasos:** continuar con cada guardado.
+- **Resultado esperado:** la cabecera da el día 2, la hora de clockParts, la franja de slotAt, sol o luna y los minutos hasta el plazo de deadline(); el fondo del mapa sigue la franja.
+- **Evidencia:** `tests/evidence/<fecha>/TC-510/`: `01-dia-2-alba.png`, `02-dia-2-dia.png`, `03-dia-2-noche.png`.

@@ -4,19 +4,21 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import type { Attr } from "@perfectday/content";
-import type { BattleSetup, RunState, SendaCtx, TipoDescanso } from "@perfectday/senda";
+import type { BattleSetup, RunEvent, RunState, SendaCtx, TipoDescanso } from "@perfectday/senda";
 import { battleReport } from "../../game/battleReport";
 import { browserStorage, type StorageLike } from "../../game/dailyChallenge";
 import { sendaContext } from "../../game/senda/context";
 import { prepararBatalla } from "../../game/senda/session";
-import { loadRun } from "../../game/senda/storage";
+import { clearBattleLog, loadRun } from "../../game/senda/storage";
 import { useSenda, type SendaSesion } from "../../game/senda/useSenda";
 import type { MatchOptions } from "../../game/setup";
 import { BatallaSenda, Despliegue, TrasBatalla, type DatosTras, type FinBatalla } from "./Batalla";
 import { Cabecera } from "./Cabecera";
-import { Ascenso, Botin, FinSenda } from "./Fases";
+import { FichaUnidad } from "./Compania";
+import { Ascenso, AvisoDia, Botin, FinSenda } from "./Fases";
 import { ElegirCompania, InicioSenda } from "./Inicio";
 import { Descansar, Mapa } from "./Mapa";
+import { Campamento, Encrucijada, MalEncuentro, Mercado } from "./Paradas";
 
 interface Props {
   readonly options: MatchOptions;
@@ -83,6 +85,7 @@ function Senda({
   if (vista.kind === "juego" && sesion.run) {
     return (
       <Juego
+        storage={storage}
         key={`${sesion.run.seed}-${sesion.run.companyId}`}
         ctx={ctx}
         sesion={sesion}
@@ -119,6 +122,7 @@ interface BatallaEnCurso {
 }
 
 interface JuegoProps {
+  readonly storage: StorageLike | null;
   readonly ctx: SendaCtx;
   readonly sesion: SendaSesion;
   readonly run: RunState;
@@ -127,9 +131,9 @@ interface JuegoProps {
   readonly onSalir: () => void;
 }
 
-function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
+function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoProps) {
   // La batalla se calcula una sola vez al entrar en la fase «batalla» (al desplegar o al retomar una senda
-  // guardada en esa fase: en R1 recargar reinicia la batalla). Se mantiene montada hasta «Continuar».
+  // guardada en esa fase, que retoma su registro: ESP-009 §4.5). Se mantiene montada hasta «Continuar».
   const [batalla, setBatalla] = useState<BatallaEnCurso | null>(() => {
     const setup = prepararBatalla(ctx, run);
     return setup ? { runAntes: run, setup, tras: null } : null;
@@ -137,12 +141,20 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
   const [tras, setTras] = useState<DatosTras | null>(null);
   const [descansando, setDescansando] = useState(false);
   const [abandonando, setAbandonando] = useState(false);
+  const [ficha, setFicha] = useState<string | null>(null);
+  // Eventos del último cierre de día (al cruzar un alba), para el aviso del día perfecto.
+  const [avisoDia, setAvisoDia] = useState<readonly RunEvent[]>([]);
+  const notarDia = useCallback((eventos: readonly RunEvent[]) => {
+    if (eventos.some((e) => e.tipo === "diaCerrado")) setAvisoDia(eventos);
+  }, []);
 
   const resolverBatalla = sesion.resolverBatalla;
   const resolver = useCallback(
     (setup: BattleSetup, runAntes: RunState, fin: FinBatalla): DatosTras | null => {
       const p = resolverBatalla(setup.paradaId, fin);
       if (!p?.ok) return null;
+      clearBattleLog(storage); // ESP-009 §4.5: la batalla resuelta ya no se retoma.
+      notarDia(p.eventos);
       return {
         eventos: p.eventos,
         informe: battleReport(fin.events, fin.state),
@@ -150,7 +162,7 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
         runAntes,
       };
     },
-    [resolverBatalla],
+    [resolverBatalla, storage, notarDia],
   );
 
   // Estable mientras dure la batalla (depende solo de su preparación): si cambiara, la conexión se volvería a
@@ -168,6 +180,7 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
 
   const actuar = (action: Parameters<SendaSesion["actuar"]>[0]) => {
     const p = sesion.actuar(action);
+    if (p?.ok) notarDia(p.eventos);
     if (p?.ok && action.type === "desplegar") {
       const setup = prepararBatalla(ctx, p.run);
       if (setup) setBatalla({ runAntes: p.run, setup, tras: null });
@@ -178,6 +191,7 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
   const abandonar = () => {
     const p = sesion.actuar({ type: "abandonar" });
     if (p?.ok) {
+      clearBattleLog(storage);
       setBatalla(null);
       setTras(null);
       setDescansando(false);
@@ -189,6 +203,7 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
   if (batalla) {
     cuerpo = (
       <BatallaSenda
+        storage={storage}
         ctx={ctx}
         run={batalla.runAntes}
         setup={batalla.setup}
@@ -229,7 +244,12 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
         key={run.pendiente?.fase === "despliegue" ? run.pendiente.paradaId : ""}
         ctx={ctx}
         run={run}
-        onDesplegar={(unidades) => actuar({ type: "desplegar", unidades })}
+        onDesplegar={(unidades, casillas) =>
+          actuar(
+            casillas ? { type: "desplegar", unidades, casillas } : { type: "desplegar", unidades },
+          )
+        }
+        onFicha={setFicha}
       />
     );
   } else if (run.fase === "botin") {
@@ -254,14 +274,61 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
         onElegir={(unidad: string, attr: Attr) => actuar({ type: "asignarAscenso", unidad, attr })}
       />
     );
+  } else if (run.fase === "campamento") {
+    cuerpo = (
+      <Campamento
+        key={run.pendiente?.fase === "campamento" ? run.pendiente.paradaId : ""}
+        ctx={ctx}
+        run={run}
+        onAccion={(accion, unidad) =>
+          actuar(
+            unidad === undefined
+              ? { type: "campamento", accion }
+              : { type: "campamento", accion, unidad },
+          )
+        }
+      />
+    );
+  } else if (run.fase === "mercado") {
+    cuerpo = (
+      <Mercado
+        key={run.pendiente?.fase === "mercado" ? run.pendiente.paradaId : ""}
+        ctx={ctx}
+        run={run}
+        onComprar={(a) => actuar(a)}
+        onSalir={() => actuar({ type: "salirDelMercado" })}
+      />
+    );
+  } else if (run.fase === "encrucijada") {
+    cuerpo = (
+      <Encrucijada
+        key={run.pendiente?.fase === "encrucijada" ? run.pendiente.paradaId : ""}
+        ctx={ctx}
+        run={run}
+        onElegir={(opcionId, unidad) =>
+          actuar(
+            unidad === undefined
+              ? { type: "elegirOpcion", opcionId }
+              : { type: "elegirOpcion", opcionId, unidad },
+          )
+        }
+      />
+    );
   } else if (run.fase === "fin") {
     cuerpo = <FinSenda ctx={ctx} run={run} onOtra={onOtra} onSalir={onSalir} />;
-  } else {
-    // Fases de rondas posteriores (campamento, mercado, encrucijada, mal encuentro).
+  } else if (run.fase === "malEncuentro") {
     cuerpo = (
-      <main className="senda-inicio" data-testid="senda-fase-no-disponible">
-        <p>Esta parte de La Senda llega en una versión posterior.</p>
-      </main>
+      <MalEncuentro
+        ctx={ctx}
+        run={run}
+        onElegir={(opcionId, unidad) =>
+          actuar(
+            unidad === undefined
+              ? { type: "elegirOpcion", opcionId }
+              : { type: "elegirOpcion", opcionId, unidad },
+          )
+        }
+      />
     );
   }
 
@@ -272,7 +339,12 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
         run={run}
         sinGuardado={sesion.sinGuardado}
         onAbandonar={run.fase === "fin" ? null : () => setAbandonando(true)}
+        onFicha={setFicha}
       />
+      {avisoDia.length > 0 && (
+        <AvisoDia ctx={ctx} eventos={avisoDia} onCerrar={() => setAvisoDia([])} />
+      )}
+      {ficha && <FichaUnidad ctx={ctx} run={run} unidad={ficha} onCerrar={() => setFicha(null)} />}
       {sesion.error && (
         <p className="aviso-error" role="alert" data-testid="senda-error">
           {sesion.error}{" "}

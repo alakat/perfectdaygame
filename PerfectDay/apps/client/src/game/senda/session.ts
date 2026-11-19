@@ -67,13 +67,16 @@ export function prepararBatalla(ctx: SendaCtx, run: RunState): BattleSetup | nul
 
 /**
  * Adaptador a LocalConnection (BRIEF-C §4, paso 2): los atributos de los dos bandos ya llevan la luz y el
- * catálogo es el de la batalla; los PV iniciales se aplican con `prepare`, como en los puzles (DEC-050).
+ * catálogo es el de la batalla; los PV iniciales se aplican con `prepare`, como en los puzles (DEC-050). Con
+ * `resume` (R2), la partida se retoma desde el registro guardado (ESP-009 §4.5); `prepare` va siempre con él.
  */
 export function sendaConnectionOptions(
   setup: BattleSetup,
   aiDelayMs: number,
+  resume?: readonly DomainEvent[] | null,
 ): LocalConnectionOptions {
   return {
+    ...(resume ? { resume } : {}),
     catalog: setup.catalog,
     map: setup.map,
     armies: setup.armies,

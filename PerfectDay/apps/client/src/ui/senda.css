@@ -286,3 +286,134 @@
 .senda-lista-eventos {
   padding-left: 18px;
 }
+
+/* R2: mapa ramificado, reliquias por clase, ficha de unidad y paradas sin combate (DEC-060, DEC-061). */
+.senda-camino-abierto {
+  stroke: #93c5fd;
+  stroke-width: 4;
+}
+
+.senda-nodo-llegada {
+  fill: #bfdbfe;
+  font-size: 10px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.senda-mapa-svg {
+  max-height: 260px;
+}
+
+.senda-reliquias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  width: 100%;
+}
+
+.senda-reliquias-grupo ul {
+  margin: 2px 0;
+  padding-left: 18px;
+}
+
+.senda-reliquias-pacto strong {
+  color: #c4b5fd;
+}
+
+.senda-reliquias-maldicion strong {
+  color: #fca5a5;
+}
+
+.senda-tarjeta-pacto {
+  border-color: #a78bfa;
+}
+
+.senda-clase {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.senda-ficha h4 {
+  margin: 8px 0 2px;
+}
+
+.senda-tabla-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.senda-mercado > .senda-lista,
+.senda-encrucijada > .senda-lista,
+.senda-campamento > .senda-lista,
+.senda-botin > .senda-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 0 12px;
+}
+
+.senda-tabla-scroll table {
+  overflow-wrap: normal;
+}
+
+.senda-tabla-scroll th,
+.senda-tabla-scroll td {
+  white-space: nowrap;
+}
+
+/* En pantallas estrechas el mapa conserva un tamaño legible y se desplaza dentro de su marco. */
+.senda-mapa-marco {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.senda-mapa-marco .senda-mapa-svg {
+  min-width: 560px;
+}
+
+/* Despliegue manual: zona propia resaltada, la del rival marcada; solo presentación. */
+.senda-casillas-svg {
+  width: 100%;
+  max-width: 480px;
+  min-width: 300px;
+  height: auto;
+}
+
+.senda-casilla rect {
+  fill: #334155;
+  stroke: #1e293b;
+}
+
+.senda-casilla-muro rect {
+  fill: #0f172a;
+}
+
+.senda-casilla-rival rect {
+  fill: #4c1d1d;
+}
+
+.senda-casilla-zona rect {
+  fill: #1d4ed8;
+  cursor: pointer;
+}
+
+.senda-casilla text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.senda-casilla-zona:hover rect {
+  fill: #2563eb;
+}
+
+.senda-nodo-elegible {
+  cursor: pointer;
+}
+
+.senda-nodo-elegible:hover circle,
+.senda-nodo-elegible:focus-visible circle {
+  fill: #3b82f6;
+  stroke: #fff;
+}
