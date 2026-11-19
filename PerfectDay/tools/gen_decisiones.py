@@ -190,13 +190,13 @@ def render(d):
 # Decisiones escritas a mano (DEC-036 en adelante, F4): el script no las genera ni las toca, pero el índice las
 # incluye leyendo su frontmatter. Área del índice explícita; si falta, la primera etiqueta que sea un área.
 AREAS_MANUALES = {"DEC-036": "contenido", "DEC-037": "contenido", "DEC-038": "contenido", "DEC-039": "contenido",
-                  "DEC-040": "arquitectura"}
-INTRO = ("Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 "
-         "(DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en "
-         "F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 "
-         "al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el "
-         "carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el "
-         "carril C de F4, también pendientes.")
+                  "DEC-040": "arquitectura", "DEC-041": "contenido",
+                  **{f"DEC-{n:03d}": "ola1" for n in range(42, 48)},
+                  **{f"DEC-{n:03d}": "ola2" for n in range(48, 54)},
+                  **{f"DEC-{n:03d}": "senda" for n in range(54, 62)}}
+# Orden de las entradas escritas a mano dentro de su área cuando no es el numérico (DEC-053 sustituye a DEC-049).
+ORDEN_MANUAL = {"DEC-053": 49.5}
+INTRO = 'Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009); DEC-055 reescrita y DEC-059..061 propuestas el 2026-11-19 tras sus indicaciones (varios días y noches, luz, descansos de pago, penalizaciones y conversión de UT configurable); todas aprobadas por Miki el 2026-11-19.'
 
 
 def manuales(generated, areas_validas):
@@ -212,8 +212,9 @@ def manuales(generated, areas_validas):
         tags = fm.get("tags") or []
         nivel = next((t[len("nivel-"):] for t in tags if str(t).startswith("nivel-")), "media")
         area = AREAS_MANUALES.get(fm["id"]) or next((t for t in tags if t in areas_validas), "contenido")
-        rel = (fm.get("relations") or {}).get("related") or []
-        out.append((fm["id"], m.group(2), nivel, area, fm["title"], fm.get("status"), rel))
+        rels = fm.get("relations") or {}
+        rel = rels.get("related") or []
+        out.append((fm["id"], m.group(2), nivel, area, fm["title"], fm.get("status"), rel, rels.get("supersedes") or []))
     return out
 
 
@@ -232,14 +233,19 @@ def main():
         areas.setdefault(d[3], []).append(d)
     names = {"estrategia": "Estrategia y alcance", "tecnologia": "Tecnología", "arquitectura": "Arquitectura",
              "multijugador": "Multijugador", "reglas": "Reglas de juego", "contenido": "Contenido y unidades",
-             "mapas": "Mapas", "documentacion": "Documentación y repositorio"}
+             "mapas": "Mapas", "documentacion": "Documentación y repositorio",
+             "ola1": "Ola 1 del roadmap (rama experimental `perfectday/fable-creatividad`, ESP-007)",
+             "ola2": "Ola 2 del roadmap (rama experimental `perfectday/fable-creatividad`, ESP-007)",
+             "senda": "La Senda, modo roguelite (Ola 3 del roadmap, ESP-008 y ESP-009)"}
     idx = ["---", "id: DEC-INDEX", "type: indice", "title: Registro de decisiones", "status: vigente",
            "tags: [indice, decisiones]", "relations:", "  related: [OKF-INDEX]", "---", "",
            "# Registro de decisiones de PerfectDay", "",
            "Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).",
            INTRO, ""]
     extra = manuales(generated, names)
-    for a in ["estrategia", "tecnologia", "arquitectura", "multijugador", "reglas", "contenido", "mapas", "documentacion"]:
+    extra.sort(key=lambda e: ORDEN_MANUAL.get(e[0], int(e[0][4:])))
+    for a in ["estrategia", "tecnologia", "arquitectura", "multijugador", "reglas", "contenido", "ola1", "ola2", "senda",
+              "mapas", "documentacion"]:
         extra_a = [e for e in extra if e[3] == a]
         if a not in areas and not extra_a: continue
         idx.append(f"## {names[a]}")
@@ -247,7 +253,10 @@ def main():
         for d in areas.get(a, []):
             idx.append(f"- [{d[0]} — {d[4]}]({d[0]}-{d[1]}.md) · nivel {d[2]} · {'vigente' if d[0] in VIGENTES else 'propuesta'}")
         for e in extra_a:
-            idx.append(f"- [{e[0]} — {e[4]}]({e[0]}-{e[1]}.md) · nivel {e[2]} · {'vigente' if e[5] == 'vigente' else 'sustituida' if e[5] == 'sustituida' else 'propuesta'}")
+            por = [x[0] for x in extra if e[0] in x[7]]
+            estado = ("vigente" if e[5] == "vigente" else
+                      ("sustituida por " + ", ".join(por) if por else "sustituida") if e[5] == "sustituida" else "propuesta")
+            idx.append(f"- [{e[0]} — {e[4]}]({e[0]}-{e[1]}.md) · nivel {e[2]} · {estado}")
         idx.append("")
     idx += ["## Grafo", "", "```mermaid", "graph LR"]
     for d in D:

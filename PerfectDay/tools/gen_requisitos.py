@@ -330,6 +330,17 @@ R = [
  ["docker compose up levanta servidor, cliente estático y base de datos.",
   "Healthcheck del servidor verificable."],
  ["REQ-073"], ["DEC-002"], "No existía despliegue."),
+# ---------------- La Senda (Ola 3 del roadmap, ESP-008) ----------------
+("REQ-075","la-senda","unjugador","should","2","La Senda (modo roguelite)",
+ "El juego ofrece un modo de un jugador en el que una compañía persistente recorre una senda de paradas generada con una semilla, encadenando batallas contra la IA durante varios días y noches, con heridas, galones, botín, reloj de la senda, luz, provisiones, penalizaciones y derrota definitiva.",
+ ["Misma semilla, misma compañía y mismas decisiones producen la misma senda.",
+  "Las unidades conservan atributos, heridas, galones, cicatrices y aflicciones entre batallas.",
+  "El reloj de la senda recorre varios días; la luz de cada batalla ajusta atributos por afinidad.",
+  "Las provisiones son el único recurso: pagan el mercado y los descansos.",
+  "La derrota en una batalla termina la senda.",
+  "La senda se guarda sola y se puede continuar tras cerrar el navegador.",
+  "Todo el contenido (compañías, reliquias, afinidades, penalizaciones, encuentros, rivales, números) está en datos."],
+ ["REQ-040","REQ-041"], ["ESP-008","ESP-009","DEC-054","DEC-055","DEC-059","DEC-060","DEC-061"], "No existía en el juego original."),
 ]
 
 PRIO = {"must": "Must", "should": "Should", "could": "Could"}

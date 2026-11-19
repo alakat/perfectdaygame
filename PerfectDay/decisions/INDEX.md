@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009), pendientes de revisión de Miki; DEC-055 reescrita y DEC-059..061 propuestas el 2026-11-19 tras sus indicaciones (varios días y noches, luz, descansos de pago y penalizaciones).
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009); DEC-055 reescrita y DEC-059..061 propuestas el 2026-11-19 tras sus indicaciones (varios días y noches, luz, descansos de pago, penalizaciones y conversión de UT configurable); todas aprobadas por Miki el 2026-11-19.
 
 ## Estrategia y alcance
 
@@ -80,21 +80,21 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 
 - [DEC-048 — Pronóstico de combate y línea de tiempo predictiva](DEC-048-pronostico-y-linea-de-tiempo-predictiva.md) · nivel media · vigente
 - [DEC-049 — Deshacer el movimiento: fuera de esta iteración](DEC-049-deshacer-movimiento.md) · nivel media · sustituida por DEC-053
-- [DEC-053 — Movimiento en borrador con «Deshacer», solo en el cliente](DEC-053-movimiento-en-borrador.md) · nivel media · vigente
+- [DEC-053 — Movimiento en borrador con «Deshacer» (solo cliente)](DEC-053-movimiento-en-borrador.md) · nivel media · vigente
 - [DEC-050 — Puzles tácticos «gana en N activaciones» con solución comprobada por búsqueda exhaustiva](DEC-050-puzles-tacticos.md) · nivel media · vigente
 - [DEC-051 — Enciclopedia autogenerada desde el catálogo vigente](DEC-051-enciclopedia-autogenerada.md) · nivel media · vigente
 - [DEC-052 — Tutorial jugable: lecciones como datos sobre el motor real](DEC-052-tutorial-jugable.md) · nivel media · vigente
 
 ## La Senda, modo roguelite (Ola 3 del roadmap, ESP-008 y ESP-009)
 
-- [DEC-054 — La Senda: modo local determinista en un paquete puro](DEC-054-la-senda-modo-local-paquete-puro.md) · nivel alta · propuesta
-- [DEC-055 — La Senda: reloj de varios días, conversión de UT a minutos configurable, y plazo](DEC-055-la-senda-reloj-de-varios-dias.md) · nivel alta · propuesta (reescrita el 2026-11-19)
-- [DEC-056 — La Senda: caídas, cicatrices y muerte definitiva](DEC-056-la-senda-caidas-cicatrices-muerte.md) · nivel alta · propuesta
-- [DEC-057 — La Senda: enseñanzas mediante un catálogo derivado de la senda](DEC-057-la-senda-catalogo-derivado.md) · nivel media · propuesta
-- [DEC-058 — La Senda: subsemillas por parada](DEC-058-la-senda-subsemillas.md) · nivel media · propuesta
-- [DEC-059 — La Senda: la luz se fija al empezar la batalla y actúa por afinidades](DEC-059-la-senda-luz-y-afinidades.md) · nivel alta · propuesta
-- [DEC-060 — La Senda: las provisiones son el único recurso y los descansos se pagan](DEC-060-la-senda-provisiones-recurso-unico.md) · nivel media · propuesta
-- [DEC-061 — La Senda: aflicciones, maldiciones y malos encuentros con el riesgo a la vista](DEC-061-la-senda-penalizaciones.md) · nivel alta · propuesta
+- [DEC-054 — La Senda: modo local determinista en un paquete puro](DEC-054-la-senda-modo-local-paquete-puro.md) · nivel alta · vigente
+- [DEC-055 — La Senda: reloj de varios días, conversión de UT a minutos configurable, y plazo](DEC-055-la-senda-reloj-de-varios-dias.md) · nivel alta · vigente
+- [DEC-056 — La Senda: caídas, cicatrices y muerte definitiva](DEC-056-la-senda-caidas-cicatrices-muerte.md) · nivel alta · vigente
+- [DEC-057 — La Senda: enseñanzas mediante un catálogo derivado de la senda](DEC-057-la-senda-catalogo-derivado.md) · nivel media · vigente
+- [DEC-058 — La Senda: subsemillas por parada](DEC-058-la-senda-subsemillas.md) · nivel media · vigente
+- [DEC-059 — La Senda: la luz se fija al empezar la batalla y actúa por afinidades](DEC-059-la-senda-luz-y-afinidades.md) · nivel alta · vigente
+- [DEC-060 — La Senda: las provisiones son el único recurso y los descansos se pagan](DEC-060-la-senda-provisiones-recurso-unico.md) · nivel media · vigente
+- [DEC-061 — La Senda: aflicciones, maldiciones y malos encuentros con el riesgo a la vista](DEC-061-la-senda-penalizaciones.md) · nivel alta · vigente
 
 ## Mapas
 
@@ -220,4 +220,101 @@ graph LR
   DEC041[DEC-041] --- DEC036[DEC-036]
   DEC041[DEC-041] --- DEC037[DEC-037]
   DEC041[DEC-041] --- DEC040[DEC-040]
+  DEC042[DEC-042] --- DEC020[DEC-020]
+  DEC042[DEC-042] --- DEC030[DEC-030]
+  DEC042[DEC-042] --- DEC039[DEC-039]
+  DEC042[DEC-042] --- DEC009[DEC-009]
+  DEC042[DEC-042] --- DEC014[DEC-014]
+  DEC043[DEC-043] --- DEC008[DEC-008]
+  DEC043[DEC-043] --- DEC030[DEC-030]
+  DEC043[DEC-043] --- DEC034[DEC-034]
+  DEC043[DEC-043] --- DEC044[DEC-044]
+  DEC043[DEC-043] --- DEC045[DEC-045]
+  DEC044[DEC-044] --- DEC009[DEC-009]
+  DEC044[DEC-044] --- DEC030[DEC-030]
+  DEC044[DEC-044] --- DEC043[DEC-043]
+  DEC045[DEC-045] --- DEC028[DEC-028]
+  DEC045[DEC-045] --- DEC038[DEC-038]
+  DEC045[DEC-045] --- DEC043[DEC-043]
+  DEC046[DEC-046] --- DEC003[DEC-003]
+  DEC046[DEC-046] --- DEC012[DEC-012]
+  DEC046[DEC-046] --- DEC016[DEC-016]
+  DEC046[DEC-046] --- DEC031[DEC-031]
+  DEC046[DEC-046] --- DEC033[DEC-033]
+  DEC046[DEC-046] --- DEC041[DEC-041]
+  DEC046[DEC-046] --- DEC047[DEC-047]
+  DEC047[DEC-047] --- DEC016[DEC-016]
+  DEC047[DEC-047] --- DEC036[DEC-036]
+  DEC047[DEC-047] --- DEC037[DEC-037]
+  DEC047[DEC-047] --- DEC041[DEC-041]
+  DEC047[DEC-047] --- DEC046[DEC-046]
+  DEC048[DEC-048] --- DEC003[DEC-003]
+  DEC048[DEC-048] --- DEC006[DEC-006]
+  DEC048[DEC-048] --- DEC008[DEC-008]
+  DEC048[DEC-048] --- DEC009[DEC-009]
+  DEC048[DEC-048] --- DEC015[DEC-015]
+  DEC048[DEC-048] --- DEC018[DEC-018]
+  DEC048[DEC-048] --- DEC030[DEC-030]
+  DEC048[DEC-048] --- DEC042[DEC-042]
+  DEC048[DEC-048] --- DEC049[DEC-049]
+  DEC048[DEC-048] --- DEC053[DEC-053]
+  DEC049[DEC-049] --- DEC003[DEC-003]
+  DEC049[DEC-049] --- DEC009[DEC-009]
+  DEC049[DEC-049] --- DEC015[DEC-015]
+  DEC049[DEC-049] --- DEC030[DEC-030]
+  DEC049[DEC-049] --- DEC048[DEC-048]
+  DEC049[DEC-049] --- DEC053[DEC-053]
+  DEC053[DEC-053] --- DEC003[DEC-003]
+  DEC053[DEC-053] --- DEC042[DEC-042]
+  DEC053[DEC-053] --- DEC048[DEC-048]
+  DEC050[DEC-050] --- DEC008[DEC-008]
+  DEC050[DEC-050] --- DEC009[DEC-009]
+  DEC050[DEC-050] --- DEC028[DEC-028]
+  DEC050[DEC-050] --- DEC043[DEC-043]
+  DEC051[DEC-051] --- DEC005[DEC-005]
+  DEC051[DEC-051] --- DEC016[DEC-016]
+  DEC051[DEC-051] --- DEC036[DEC-036]
+  DEC051[DEC-051] --- DEC039[DEC-039]
+  DEC051[DEC-051] --- DEC043[DEC-043]
+  DEC051[DEC-051] --- DEC052[DEC-052]
+  DEC052[DEC-052] --- DEC005[DEC-005]
+  DEC052[DEC-052] --- DEC006[DEC-006]
+  DEC052[DEC-052] --- DEC007[DEC-007]
+  DEC052[DEC-052] --- DEC009[DEC-009]
+  DEC052[DEC-052] --- DEC043[DEC-043]
+  DEC052[DEC-052] --- DEC048[DEC-048]
+  DEC052[DEC-052] --- DEC050[DEC-050]
+  DEC052[DEC-052] --- DEC051[DEC-051]
+  DEC054[DEC-054] --- DEC003[DEC-003]
+  DEC054[DEC-054] --- DEC005[DEC-005]
+  DEC054[DEC-054] --- DEC008[DEC-008]
+  DEC054[DEC-054] --- DEC043[DEC-043]
+  DEC054[DEC-054] --- DEC055[DEC-055]
+  DEC054[DEC-054] --- DEC056[DEC-056]
+  DEC054[DEC-054] --- DEC057[DEC-057]
+  DEC054[DEC-054] --- DEC058[DEC-058]
+  DEC055[DEC-055] --- DEC006[DEC-006]
+  DEC055[DEC-055] --- DEC054[DEC-054]
+  DEC055[DEC-055] --- DEC056[DEC-056]
+  DEC055[DEC-055] --- DEC059[DEC-059]
+  DEC055[DEC-055] --- DEC060[DEC-060]
+  DEC055[DEC-055] --- DEC061[DEC-061]
+  DEC056[DEC-056] --- DEC054[DEC-054]
+  DEC056[DEC-056] --- DEC055[DEC-055]
+  DEC056[DEC-056] --- DEC018[DEC-018]
+  DEC057[DEC-057] --- DEC005[DEC-005]
+  DEC057[DEC-057] --- DEC036[DEC-036]
+  DEC057[DEC-057] --- DEC054[DEC-054]
+  DEC057[DEC-057] --- DEC059[DEC-059]
+  DEC058[DEC-058] --- DEC008[DEC-008]
+  DEC058[DEC-058] --- DEC054[DEC-054]
+  DEC059[DEC-059] --- DEC057[DEC-057]
+  DEC059[DEC-059] --- DEC027[DEC-027]
+  DEC059[DEC-059] --- DEC014[DEC-014]
+  DEC060[DEC-060] --- DEC055[DEC-055]
+  DEC060[DEC-060] --- DEC038[DEC-038]
+  DEC060[DEC-060] --- DEC061[DEC-061]
+  DEC061[DEC-061] --- DEC055[DEC-055]
+  DEC061[DEC-061] --- DEC056[DEC-056]
+  DEC061[DEC-061] --- DEC060[DEC-060]
 ```

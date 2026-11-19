@@ -2,7 +2,7 @@
 id: DEC-057
 type: decision
 title: "La Senda: enseñanzas mediante un catálogo derivado de la senda"
-status: borrador
+status: vigente
 tags: [decision, roguelite, contenido, catalogo, nivel-media]
 relations:
   traces_to: [ESP-008, ESP-009, REQ-040]
@@ -44,5 +44,5 @@ Trazabilidad:  Especificación: ESP-008 §6.5, §6.6 y §7.4, ESP-009 §4.4
                Requisitos/HU: REQ-040
                Código: packages/senda (previsto)
 Relacionadas:  [[DEC-005]], [[DEC-036]], [[DEC-054]], [[DEC-059]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (aprobada por Miki el 2026-11-19)
 ```

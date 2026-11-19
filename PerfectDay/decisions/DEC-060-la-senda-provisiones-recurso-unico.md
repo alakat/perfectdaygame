@@ -2,7 +2,7 @@
 id: DEC-060
 type: decision
 title: "La Senda: las provisiones son el único recurso y los descansos se pagan"
-status: borrador
+status: vigente
 tags: [decision, roguelite, diseno-de-juego, economia, nivel-media]
 relations:
   traces_to: [ESP-008, REQ-040]
@@ -33,5 +33,5 @@ Trazabilidad:  Especificación: ESP-008 §8.1 y §8.3
                Requisitos/HU: REQ-040
                Código: packages/senda (previsto), packages/content/data/senda.json (previsto)
 Relacionadas:  [[DEC-055]], [[DEC-038]], [[DEC-061]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (aprobada por Miki el 2026-11-19)
 ```

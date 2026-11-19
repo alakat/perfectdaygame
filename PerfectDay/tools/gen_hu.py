@@ -27,13 +27,17 @@ EPICAS = {
     "plataforma": "Plataforma y calidad",
 }
 
+# hito: (nombre, fase, especificación, iteración de las HU del hito)
 HITOS = {
-    "H1": ("Simulación determinista", "F1"),
-    "H2": ("Vertical slice", "F2"),
-    "H3": ("Alfa jugable", "F3"),
-    "H4": ("Creación de unidades", "F4"),
-    "H5": ("Iteración cerrada", "F5"),
+    "H1": ("Simulación determinista", "F1", "ESP-003", "1"),
+    "H2": ("Vertical slice", "F2", "ESP-003", "1"),
+    "H3": ("Alfa jugable", "F3", "ESP-003", "1"),
+    "H4": ("Creación de unidades", "F4", "ESP-003", "1"),
+    "H5": ("Iteración cerrada", "F5", "ESP-003", "1"),
+    "S": ("La Senda", "R1 a R3", "ESP-009", "2"),
 }
+# Hitos cuyas HU no llevan casos generados (los escriben a mano sus carriles).
+HITOS_SIN_TC = {"S": "TC-440..TC-579, escritos por los carriles de [[ESP-009]] §7"}
 
 NIVELES = {
     "u": ("unitario", "unitario (Vitest sobre el paquete afectado, sin red ni UI)",
@@ -938,6 +942,88 @@ H("HU-040", "construir-probar-y-desplegar", "plataforma", "H5", "Construir, prob
          "Caso de test forzado a fallar; servidor arrancado con una variable obligatoria ausente.",
          "Ejecutar el lanzador de tests y docker compose up.",
          "El informe marca FAIL ese caso y ejecuta el resto; el servicio queda unhealthy con log del motivo.")]),
+# ======================================================================= La Senda (hito S, ESP-008 §13)
+# Sin casos generados: sus casos (TC-440..TC-579) los escriben a mano los carriles de ESP-009 §7.
+H('HU-041', 'empezar-una-senda', "unjugador", "S", 'Empezar una senda',
+  'Jugador',
+  'elige una compañía y comienza una senda nueva, con semilla propia o sorteada',
+  'jugar una partida larga distinta cada vez y poder repetir una concreta',
+  'Desde el inicio el jugador entra en La Senda, ve las compañías disponibles con sus unidades y provisiones, elige una y aparece el mapa del primer acto.',
+  'Ana pulsa «La Senda», elige «La Guardia» y ve el mapa del primer acto.',
+  'Se crea la senda con su semilla, se guarda y se muestra el mapa en el día 1 a las 06:00.',
+  'Una semilla no válida se rechaza con aviso y se propone una sorteada; si hay una senda guardada se pide confirmar antes de sustituirla.',
+  ['La semilla se muestra y se puede copiar.', 'Dos sendas con la misma semilla y compañía generan el mismo mapa.', 'Empezar una senda nueva con otra guardada pide confirmación.'],
+  ["REQ-075"], mand=['HU-031'], weak=['HU-027'], rel=["ESP-008", "ESP-009"]),
+H('HU-042', 'recorrer-el-mapa-de-la-senda', "unjugador", "S", 'Recorrer el mapa de la senda',
+  'Jugador',
+  'elige la siguiente parada entre las conectadas con la actual',
+  'planificar la ruta según el estado de su compañía, la hora y la luz de llegada',
+  'El mapa del acto muestra todas las paradas, su tipo y los caminos. Solo se pueden elegir las paradas conectadas con la última visitada.',
+  'Ana ve que el camino de arriba pasa por una élite y el de abajo por un mercado.',
+  'Al elegir una parada válida se abre su pantalla (batalla, campamento, mercado o encrucijada) y la parada queda marcada como visitada.',
+  'Una parada no conectada no se puede elegir y explica por qué.',
+  ['Se ven el tipo de cada parada, los caminos de todo el acto y la duración de cada marcha.', 'Cada parada conectada muestra la hora y la luz con las que se llegaría.', 'Solo son elegibles las paradas conectadas.', 'El mapa cumple las reglas del generador (§5.2 de ESP-008).'],
+  ["REQ-075"], mand=['HU-041'], weak=[], rel=["ESP-008", "ESP-009"]),
+H('HU-043', 'combatir-con-la-compania', "unjugador", "S", 'Combatir con la compañía',
+  'Jugador',
+  'despliega hasta 5 unidades de su compañía y libra la batalla de la parada',
+  'que cada batalla cuente para la siguiente',
+  'La batalla usa el núcleo de reglas sin cambios. Las unidades entran con sus atributos, heridas y ajustes de luz; al ganar se aplican caídas, cicatrices, galones, tiempo gastado y provisiones; al perder termina la senda.',
+  'Ana despliega 3 unidades, gana en 52 UT y pierde a su lancero, que estaba sano.',
+  'El lancero vuelve con el 25 % de sus PV y sin cicatriz, las desplegadas ganan galones, la hora avanza 52 minutos y se ofrece el botín.',
+  'Si la compañía pierde, se muestra el fin de la senda con su crónica. Si se cierra el navegador a mitad de batalla, al volver se retoma en el mismo punto.',
+  ['Los PV iniciales de cada unidad son los que tenía al acabar la batalla anterior.', 'Una unidad que cae habiendo empezado malherida recibe una cicatriz.', 'Una unidad con 2 cicatrices que recibe otra muere.', 'El reloj de la senda avanza exactamente el reloj de partida final.'],
+  ["REQ-075"], mand=['HU-042', 'HU-031'], weak=['HU-028'], rel=["ESP-008", "ESP-009"]),
+H('HU-044', 'hacer-crecer-la-compania', "unjugador", "S", 'Hacer crecer la compañía',
+  'Jugador',
+  'elige botín, asciende unidades, recluta, compra reliquias y enseñanzas, y acepta o rechaza pactos',
+  'construir una compañía propia a lo largo de la senda',
+  'Tras cada batalla se elige 1 de 3 botines. Al alcanzar los galones de un rango, el jugador reparte los puntos eligiendo entre 2 atributos por punto. En el mercado gasta provisiones en reclutas, reliquias, enseñanzas y curas.',
+  'Ana asciende a su soldado a rango 2 y le enseña el apoyo «Muro de escudos».',
+  'Los cambios se aplican a la unidad y se ven en su ficha y en la batalla siguiente.',
+  'No se puede comprar sin provisiones suficientes, reclutar con la compañía llena ni enseñar una quinta acción; cada caso explica el motivo.',
+  ['Cada punto de ascenso ofrece 2 atributos distintos según la clase de unidad.', 'Una enseñanza se usa en la batalla siguiente.', 'El precio de reclutar es el coste en puntos de la unidad.'],
+  ["REQ-075"], mand=['HU-043'], weak=['HU-018'], rel=["ESP-008", "ESP-009"]),
+H('HU-045', 'administrar-el-reloj-de-la-senda', "unjugador", "S", 'Administrar el reloj de la senda',
+  'Jugador',
+  'consulta el día y la hora y decide cuándo marchar, cuándo descansar y a qué hora llegar a cada batalla',
+  'que el tiempo sea un recurso también entre batallas y que la senda dure varios días con sus noches',
+  'La cabecera muestra el día, la hora, la franja y las horas que quedan hasta el plazo. Marchar, combatir y descansar mueven el reloj. Descansar cuesta provisiones. Pasado el plazo los rivales cuestan más; más de 24 horas sin acampar ponen a la compañía en vigilia.',
+  'Son las 19:10 del día 1 y la siguiente parada de Ana es una élite a 120 minutos: con su compañía diurna de 3 unidades decide acampar hasta el alba, antes de marchar, pagando 6 provisiones.',
+  'Cada opción muestra antes de elegirla su coste en provisiones, la hora de llegada y la luz resultante; al elegirla el reloj se actualiza.',
+  'Sin provisiones el descanso se permite avisando de que no cura. Pasado el plazo, la pantalla previa a la batalla avisa del recargo rival.',
+  ['La senda empieza el día 1 a las 06:00 y el plazo es la medianoche que cierra el día 3.', 'El reloj avanza la duración de cada marcha, las UT finales de cada batalla y cada descanso.', 'Un alto cuesta 1 provisión por unidad y acampar 2; en una parada de campamento, la mitad.', 'Pasado el plazo el presupuesto rival sube un 10 % por hora empezada, hasta el 50 %.', 'Con más de 24 horas sin acampar, todas las unidades sufren Agotamiento hasta acampar.'],
+  ["REQ-075"], mand=['HU-043'], weak=['HU-034'], rel=["ESP-008", "ESP-009"]),
+H('HU-046', 'terminar-puntuar-y-continuar-una-senda', "unjugador", "S", 'Terminar, puntuar y continuar una senda',
+  'Jugador',
+  'termina una senda, ve su crónica y puntuación, y puede retomarla si la dejó a medias',
+  'cerrar cada partida con un resultado que compartir y motivos para otra',
+  'Al ganar o perder se muestra la crónica con la puntuación, los desbloqueos y un texto para compartir. Una senda sin terminar se guarda sola y se continúa desde el inicio de La Senda.',
+  'Ana cierra el navegador en el mercado del segundo acto y vuelve al día siguiente.',
+  '«Continuar» la devuelve al mercado con la misma compañía, día, hora y provisiones.',
+  'Una senda guardada con un formato antiguo o dañado no se carga: se avisa y se ofrece empezar otra, sin romper la pantalla.',
+  ['La puntuación sigue la tabla de §10.1 de ESP-008.', 'Un día perfecto exige 2 batallas ganadas y ninguna caída entre un alba y la siguiente.', 'La senda perfecta exige victoria final antes del plazo, cero muertes, cero cicatrices y todos los días perfectos.', 'Los desbloqueos no dan ventaja de fuerza a la siguiente senda.'],
+  ["REQ-075"], mand=['HU-043'], weak=['HU-022'], rel=["ESP-008", "ESP-009"]),
+H('HU-047', 'jugar-con-la-luz', "unjugador", "S", 'Jugar con la luz',
+  'Jugador',
+  'elige con qué luz libra cada batalla sabiendo cómo afecta a sus unidades y al rival',
+  'que el ciclo de día y noche cambie la táctica y la construcción de la compañía',
+  'Cada batalla se libra con la luz del minuto en que empieza: día, crepúsculo o noche. Cada unidad tiene una afinidad de luz que sube o baja un atributo. Hay enseñanzas y reliquias cuyo efecto depende de la luz.',
+  'Ana ve en el mapa que por el camino corto llega a la batalla a las 19:40 (crepúsculo) y por el largo a las 20:10 (noche), con su asesino en su luz.',
+  'El mapa muestra la hora y la luz de llegada a cada parada conectada; la pantalla previa a la batalla lista el efecto de la luz en cada unidad propia y rival, y la batalla aplica exactamente esos ajustes.',
+  'Si una unidad queda penalizada por la luz, la pantalla previa lo avisa antes de desplegarla; ningún ajuste deja un atributo por debajo de 1.',
+  ['La luz de la batalla es la de su minuto de inicio y no cambia durante la batalla.', 'Las afinidades se aplican igual a la compañía y al rival.', 'Las batallas que empiezan de noche sortean a los rivales con peso doble para unidades nocturnas.', 'Una enseñanza de luz usa en cada batalla los números de la luz de esa batalla.'],
+  ["REQ-075"], mand=['HU-045'], weak=['HU-044'], rel=["ESP-008", "ESP-009"]),
+H('HU-048', 'afrontar-penalizaciones', "unjugador", "S", 'Afrontar penalizaciones',
+  'Jugador',
+  'recibe aflicciones, maldiciones y malos encuentros, y decide cómo evitarlos, sobrellevarlos o quitarlos',
+  'que el riesgo tenga consecuencias que se puedan gestionar y no decida la senda por pura mala suerte',
+  'Marchar de noche y acampar al raso pueden provocar un mal encuentro, que deja elegir entre dos males. Una aflicción penaliza a una unidad durante unas batallas; una maldición penaliza a toda la compañía hasta que se quita.',
+  'Ana marcha de noche, le sale «Fiebres del pantano» y prefiere pagar 6 provisiones antes que dejar con fiebre a una unidad.',
+  'El riesgo se muestra en porcentaje antes de marchar o acampar; el mal encuentro ofrece dos opciones con su efecto; la penalización aparece en la ficha de la unidad o en la lista de reliquias, con lo que le queda y cómo quitarla.',
+  'Si una opción no se puede pagar aparece desactivada con su motivo y siempre queda al menos una opción elegible.',
+  ['Marchar de noche tiene un 20 % de mal encuentro y acampar al raso un 25 %.', 'No hay más de 2 malos encuentros no elegidos por acto.', 'Una aflicción se pasa tras las batallas ganadas que indica y se puede quitar por 8 provisiones.', 'Una maldición dura hasta quitarla: 20 provisiones, vencer a un jefe o «La ermita».', 'Ninguna penalización mata, deja cicatriz ni baja un atributo de 1.'],
+  ["REQ-075"], mand=['HU-045'], weak=['HU-044'], rel=["ESP-008", "ESP-009"]),
 ]
 
 
@@ -979,7 +1065,7 @@ def assign_tcs():
 def render_hu(h):
     rel = h["weak"] + h["rel"]
     fm = ["---", f"id: {h['id']}", "type: hu", f"title: {json.dumps(h['titulo'], ensure_ascii=False)}",
-          "status: borrador", f"tags: [hu, {h['epica']}, hito-{h['hito']}, iteracion-1]", "relations:",
+          "status: borrador", f"tags: [hu, {h['epica']}, hito-{h['hito']}, iteracion-{HITOS[h['hito']][3]}]", "relations:",
           f"  traces_to: [{', '.join(h['reqs'])}]"]
     if h["mand"]:
         fm.append(f"  depends_on: [{', '.join(h['mand'])}]")
@@ -1001,10 +1087,10 @@ def render_hu(h):
         body += [PAD + "  " + l for l in cw[1:]]
     body += deps_lines(h)
     body.append("```")
-    hname, fase = HITOS[h["hito"]]
-    tcs = " · ".join(f"[[{t['id']}]] ({'camino feliz' if t['camino'] == 'h' else 'camino de error'}, "
+    hname, fase, esp, _ = HITOS[h["hito"]]
+    tcs = HITOS_SIN_TC.get(h["hito"]) or " · ".join(f"[[{t['id']}]] ({'camino feliz' if t['camino'] == 'h' else 'camino de error'}, "
                      f"{NIVELES[t['nivel']][0]})" for t in h["tcs"])
-    body += ["", f"- **Hito:** {h['hito']} — {hname} (fase {fase} de [[ESP-003]])",
+    body += ["", f"- **Hito:** {h['hito']} — {hname} (fase {fase} de [[{esp}]])",
              f"- **Épica:** {EPICAS[h['epica']]}",
              f"- **Requisitos:** {', '.join('[[' + r + ']]' for r in h['reqs'])}",
              f"- **Casos de test:** {tcs}"]
@@ -1102,7 +1188,7 @@ IMPLEMENTADOS = {
 def render_tc(h, t):
     camino = "happy-path" if t["camino"] == "h" else "error-path"
     nivel_tag, nivel_txt, evid = NIVELES[t["nivel"]]
-    hname, fase = HITOS[h["hito"]]
+    hname, fase, _, _ = HITOS[h["hito"]]
     imp = IMPLEMENTADOS.get(t["id"])
     rels = [f"  traces_to: [{', '.join([h['id']] + h['reqs'])}]"]
     for key in ("depends_on", "implemented_by", "related"):
@@ -1137,7 +1223,8 @@ def read_reqs():
         rid = re.search(r"^id: (\S+)", text, re.M).group(1)
         title = json.loads(re.search(r"^title: (.+)$", text, re.M).group(1))
         tags = re.search(r"^tags: \[(.*)\]", text, re.M).group(1)
-        reqs[rid] = dict(file=os.path.basename(f), title=title, it1="iteracion-1" in tags)
+        it = re.search(r"iteracion-(\d+)", tags).group(1)
+        reqs[rid] = dict(file=os.path.basename(f), title=title, it=it, it1=it == "1")
     return reqs
 
 
@@ -1149,8 +1236,12 @@ def check(reqs):
         for d in h["mand"] + h["weak"]:
             assert d in ids and d != h["id"], f"{h['id']}: dependencia {d} no existe"
         for r in h["reqs"]:
-            assert r in reqs and reqs[r]["it1"], f"{h['id']}: {r} no es un REQ de iteración 1"
-        assert any(t["camino"] == "h" for t in h["tcs"]) and any(t["camino"] == "e" for t in h["tcs"]), h["id"]
+            it = HITOS[h["hito"]][3]
+            assert r in reqs and reqs[r]["it"] == it, f"{h['id']}: {r} no es un REQ de iteración {it}"
+        if h["hito"] in HITOS_SIN_TC:
+            assert not h["tcs"], f"{h['id']}: las HU del hito {h['hito']} no llevan casos generados"
+        else:
+            assert any(t["camino"] == "h" for t in h["tcs"]) and any(t["camino"] == "e" for t in h["tcs"]), h["id"]
     covered = {r for h in HU for r in h["reqs"]}
     missing = sorted(r for r, m in reqs.items() if m["it1"] and r not in covered)
     assert not missing, f"REQ de iteración 1 sin HU: {missing}"
@@ -1182,21 +1273,22 @@ def render_index(reqs):
         hs = [h for h in HU if h["epica"] == e]
         idx += [f"## {name}", "", "| ID | Título | Actor | Requisitos | Hito | Casos de test |", "|---|---|---|---|---|---|"]
         for h in hs:
-            tcs = ", ".join(f"{t['id']} ({'F' if t['camino'] == 'h' else 'E'})" for t in h["tcs"])
+            tcs = ("TC-440..TC-579" if h["hito"] in HITOS_SIN_TC
+                   else ", ".join(f"{t['id']} ({'F' if t['camino'] == 'h' else 'E'})" for t in h["tcs"]))
             idx.append(f"| [{h['id']}]({hu_file[h['id']]}) | {h['titulo']} | {h['actor']} | "
                        f"{', '.join(h['reqs'])} | {h['hito']} | {tcs} |")
         idx.append("")
     idx += ["F = camino feliz · E = camino de error.", "",
             "## Matriz de trazabilidad REQ ↔ HU", "",
-            "Requisitos de la iteración 1 (los de iteración 2 —REQ-026, REQ-042, REQ-052— quedan fuera).", "",
+            "Requisitos de la iteración 1 y REQ-075 (iteración 2, La Senda); el resto de la iteración 2 —REQ-026, REQ-042, REQ-052— queda fuera.", "",
             "| Requisito | Título | Historias de usuario | Hito |", "|---|---|---|---|"]
-    for rid in sorted(r for r in reqs if reqs[r]["it1"]):
+    for rid in sorted(r for r in reqs if reqs[r]["it1"] or any(r in h["reqs"] for h in HU)):
         hs = [h for h in HU if rid in h["reqs"]]
         idx.append(f"| [{rid}](../requisitos/{reqs[rid]['file']}) | {reqs[rid]['title']} | "
                    f"{', '.join(f'[{h['id']}]({hu_file[h['id']]})' for h in hs)} | "
                    f"{', '.join(sorted({h['hito'] for h in hs}))} |")
     idx += ["", "## Resumen por hito", "", "| Hito | Nombre | HU | Casos de test |", "|---|---|---:|---:|"]
-    for k, (name, _) in HITOS.items():
+    for k, (name, _, _, _) in HITOS.items():
         hs = [h for h in HU if h["hito"] == k]
         idx.append(f"| {k} | {name} | {len(hs)} | {sum(len(h['tcs']) for h in hs)} |")
     n_tc = sum(len(h["tcs"]) for h in HU)
@@ -1208,7 +1300,7 @@ def render_index(reqs):
             "## Grafo de dependencias", "",
             "Flecha continua: dependencia obligatoria (Mandatory, `depends_on`); discontinua: dependencia débil (Weak). La flecha va de la HU requerida a la que la necesita.", "",
             "```mermaid", "graph LR"]
-    for k, (name, _) in HITOS.items():
+    for k, (name, _, _, _) in HITOS.items():
         idx.append(f"  subgraph {k}[\"{k} {name}\"]")
         for h in HU:
             if h["hito"] == k:

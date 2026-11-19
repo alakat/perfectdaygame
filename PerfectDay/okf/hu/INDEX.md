@@ -69,6 +69,14 @@ Cada HU traza a sus requisitos ([[REQ-INDEX]]), indica su hito (H1..H5) y tiene 
 |---|---|---|---|---|---|
 | [HU-030](HU-030-simular-ia-contra-ia.md) | Simular partidas IA contra IA | Desarrollador | REQ-041, REQ-013 | H1 | TC-160 (F), TC-161 (E) |
 | [HU-031](HU-031-jugar-contra-la-ia.md) | Jugar una partida contra la IA | Jugador | REQ-040, REQ-041 | H3 | TC-162 (F), TC-163 (E) |
+| [HU-041](HU-041-empezar-una-senda.md) | Empezar una senda | Jugador | REQ-075 | S | TC-440..TC-579 |
+| [HU-042](HU-042-recorrer-el-mapa-de-la-senda.md) | Recorrer el mapa de la senda | Jugador | REQ-075 | S | TC-440..TC-579 |
+| [HU-043](HU-043-combatir-con-la-compania.md) | Combatir con la compañía | Jugador | REQ-075 | S | TC-440..TC-579 |
+| [HU-044](HU-044-hacer-crecer-la-compania.md) | Hacer crecer la compañía | Jugador | REQ-075 | S | TC-440..TC-579 |
+| [HU-045](HU-045-administrar-el-reloj-de-la-senda.md) | Administrar el reloj de la senda | Jugador | REQ-075 | S | TC-440..TC-579 |
+| [HU-046](HU-046-terminar-puntuar-y-continuar-una-senda.md) | Terminar, puntuar y continuar una senda | Jugador | REQ-075 | S | TC-440..TC-579 |
+| [HU-047](HU-047-jugar-con-la-luz.md) | Jugar con la luz | Jugador | REQ-075 | S | TC-440..TC-579 |
+| [HU-048](HU-048-afrontar-penalizaciones.md) | Afrontar penalizaciones | Jugador | REQ-075 | S | TC-440..TC-579 |
 
 ## Interfaz de partida
 
@@ -93,7 +101,7 @@ F = camino feliz · E = camino de error.
 
 ## Matriz de trazabilidad REQ ↔ HU
 
-Requisitos de la iteración 1 (los de iteración 2 —REQ-026, REQ-042, REQ-052— quedan fuera).
+Requisitos de la iteración 1 y REQ-075 (iteración 2, La Senda); el resto de la iteración 2 —REQ-026, REQ-042, REQ-052— queda fuera.
 
 | Requisito | Título | Historias de usuario | Hito |
 |---|---|---|---|
@@ -142,6 +150,7 @@ Requisitos de la iteración 1 (los de iteración 2 —REQ-026, REQ-042, REQ-052�
 | [REQ-072](../requisitos/REQ-072-calidad-evidencias.md) | Calidad y evidencias | [HU-040](HU-040-construir-probar-y-desplegar.md) | H5 |
 | [REQ-073](../requisitos/REQ-073-build-reproducible.md) | Build reproducible | [HU-040](HU-040-construir-probar-y-desplegar.md) | H5 |
 | [REQ-074](../requisitos/REQ-074-despliegue-contenedores.md) | Despliegue en contenedores | [HU-040](HU-040-construir-probar-y-desplegar.md) | H5 |
+| [REQ-075](../requisitos/REQ-075-la-senda.md) | La Senda (modo roguelite) | [HU-041](HU-041-empezar-una-senda.md), [HU-042](HU-042-recorrer-el-mapa-de-la-senda.md), [HU-043](HU-043-combatir-con-la-compania.md), [HU-044](HU-044-hacer-crecer-la-compania.md), [HU-045](HU-045-administrar-el-reloj-de-la-senda.md), [HU-046](HU-046-terminar-puntuar-y-continuar-una-senda.md), [HU-047](HU-047-jugar-con-la-luz.md), [HU-048](HU-048-afrontar-penalizaciones.md) | S |
 
 ## Resumen por hito
 
@@ -152,8 +161,9 @@ Requisitos de la iteración 1 (los de iteración 2 —REQ-026, REQ-042, REQ-052�
 | H3 | Alfa jugable | 12 | 24 |
 | H4 | Creación de unidades | 4 | 8 |
 | H5 | Iteración cerrada | 3 | 7 |
+| S | La Senda | 8 | 0 |
 
-- Total: 40 HU y 83 casos de test (42 de camino feliz, 41 de camino de error).
+- Total: 48 HU y 83 casos de test (42 de camino feliz, 41 de camino de error).
 - Niveles: 34 unitarios, 25 de integración, 24 E2E.
 
 ## Grafo de dependencias
@@ -211,6 +221,16 @@ graph LR
     HU038["HU-038 Jugar desde el navegador sin instalar nada"]
     HU039["HU-039 Protegerse de entradas maliciosas"]
     HU040["HU-040 Construir, probar y desplegar de forma reproducible"]
+  end
+  subgraph S["S La Senda"]
+    HU041["HU-041 Empezar una senda"]
+    HU042["HU-042 Recorrer el mapa de la senda"]
+    HU043["HU-043 Combatir con la compañía"]
+    HU044["HU-044 Hacer crecer la compañía"]
+    HU045["HU-045 Administrar el reloj de la senda"]
+    HU046["HU-046 Terminar, puntuar y continuar una senda"]
+    HU047["HU-047 Jugar con la luz"]
+    HU048["HU-048 Afrontar penalizaciones"]
   end
   HU001 --> HU002
   HU001 --> HU004
@@ -293,4 +313,20 @@ graph LR
   HU021 --> HU039
   HU024 --> HU039
   HU017 --> HU039
+  HU031 --> HU041
+  HU027 -.-> HU041
+  HU041 --> HU042
+  HU042 --> HU043
+  HU031 --> HU043
+  HU028 -.-> HU043
+  HU043 --> HU044
+  HU018 -.-> HU044
+  HU043 --> HU045
+  HU034 -.-> HU045
+  HU043 --> HU046
+  HU022 -.-> HU046
+  HU045 --> HU047
+  HU044 -.-> HU047
+  HU045 --> HU048
+  HU044 -.-> HU048
 ```

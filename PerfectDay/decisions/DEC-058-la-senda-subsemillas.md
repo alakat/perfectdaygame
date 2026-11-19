@@ -2,7 +2,7 @@
 id: DEC-058
 type: decision
 title: "La Senda: subsemillas por parada"
-status: borrador
+status: vigente
 tags: [decision, roguelite, determinismo, rng, nivel-media]
 relations:
   traces_to: [ESP-009, REQ-040]
@@ -32,5 +32,5 @@ Trazabilidad:  Especificación: ESP-009 §4.2
                Requisitos/HU: REQ-040
                Código: packages/senda/src/rng.ts (previsto)
 Relacionadas:  [[DEC-008]], [[DEC-054]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (aprobada por Miki el 2026-11-19)
 ```

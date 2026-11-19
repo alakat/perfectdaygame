@@ -2,7 +2,7 @@
 id: DEC-059
 type: decision
 title: "La Senda: la luz se fija al empezar la batalla y actúa por afinidades"
-status: borrador
+status: vigente
 tags: [decision, roguelite, diseno-de-juego, luz, nivel-alta]
 relations:
   traces_to: [ESP-008, REQ-040]
@@ -40,5 +40,5 @@ Trazabilidad:  Especificación: ESP-008 §7.2 a §7.4
                Requisitos/HU: REQ-040
                Código: packages/senda (previsto), packages/content/data/senda.json (previsto)
 Relacionadas:  [[DEC-055]], [[DEC-057]], [[DEC-027]], [[DEC-014]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (aprobada por Miki el 2026-11-19)
 ```

@@ -2,7 +2,7 @@
 id: DEC-056
 type: decision
 title: "La Senda: caídas, cicatrices y muerte definitiva"
-status: borrador
+status: vigente
 tags: [decision, roguelite, diseno-de-juego, progresion, nivel-alta]
 relations:
   traces_to: [ESP-008, REQ-040]
@@ -33,5 +33,5 @@ Trazabilidad:  Especificación: ESP-008 §2.4 y §6.3
                Requisitos/HU: REQ-040
                Código: packages/senda (previsto)
 Relacionadas:  [[DEC-054]], [[DEC-055]], [[DEC-018]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (aprobada por Miki el 2026-11-19)
 ```

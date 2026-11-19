@@ -67,6 +67,7 @@ Prioridad MoSCoW e iteración de desarrollo en cada requisito. Matriz de feature
 | [REQ-040](REQ-040-partida-contra-ia.md) | Partida contra IA | Must | 1 |
 | [REQ-041](REQ-041-ia-heuristica.md) | IA heurística | Must | 1 |
 | [REQ-042](REQ-042-misiones-datos.md) | Misiones en datos | Could | 2 |
+| [REQ-075](REQ-075-la-senda.md) | La Senda (modo roguelite) | Should | 2 |
 
 ## Campo de batalla y mapas
 
@@ -99,5 +100,5 @@ Prioridad MoSCoW e iteración de desarrollo en cada requisito. Matriz de feature
 
 ## Resumen
 
-- Total: 48 requisitos; iteración 1: 45; iteración 2: 3.
-- Must: 38 · Should: 7 · Could: 3.
+- Total: 49 requisitos; iteración 1: 45; iteración 2: 4.
+- Must: 38 · Should: 8 · Could: 3.

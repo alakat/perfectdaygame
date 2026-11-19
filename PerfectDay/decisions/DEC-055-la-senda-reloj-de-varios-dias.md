@@ -2,7 +2,7 @@
 id: DEC-055
 type: decision
 title: "La Senda: reloj de varios días, conversión de UT a minutos configurable, y plazo"
-status: borrador
+status: vigente
 tags: [decision, roguelite, diseno-de-juego, tiempo, nivel-alta]
 relations:
   traces_to: [ESP-008, REQ-040]
@@ -49,5 +49,5 @@ Trazabilidad:  Especificación: ESP-008 §7
                Requisitos/HU: REQ-040
                Código: packages/senda (previsto), apps/client/src/ui/senda (previsto)
 Relacionadas:  [[DEC-006]], [[DEC-054]], [[DEC-056]], [[DEC-059]], [[DEC-060]], [[DEC-061]]
-Estado:        propuesta (reescrita el 2026-11-19 con las indicaciones de Miki; pendiente de su revisión)
+Estado:        vigente (aprobada por Miki el 2026-11-19)
 ```

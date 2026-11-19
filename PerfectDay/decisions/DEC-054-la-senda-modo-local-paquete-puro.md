@@ -2,7 +2,7 @@
 id: DEC-054
 type: decision
 title: "La Senda: modo local determinista en un paquete puro"
-status: borrador
+status: vigente
 tags: [decision, roguelite, arquitectura, unjugador, nivel-alta]
 relations:
   traces_to: [ESP-008, ESP-009, REQ-040, REQ-041]
@@ -34,5 +34,5 @@ Trazabilidad:  Especificación: ESP-008, ESP-009 §2 y §3
                Requisitos/HU: REQ-040, REQ-041
                Código: packages/senda (previsto), packages/content/src/senda.ts (previsto), packages/content/data/senda.json (previsto)
 Relacionadas:  [[DEC-003]], [[DEC-005]], [[DEC-008]], [[DEC-043]], [[DEC-055]], [[DEC-056]], [[DEC-057]], [[DEC-058]]
-Estado:        propuesta (pendiente de revisión de Miki)
+Estado:        vigente (aprobada por Miki el 2026-11-19)
 ```
