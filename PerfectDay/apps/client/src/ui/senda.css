@@ -417,3 +417,30 @@
   fill: #3b82f6;
   stroke: #fff;
 }
+
+/* R3: compartir, compañías bloqueadas, enseñanzas y crónica. */
+.senda-compartir textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 6px;
+  font: inherit;
+  resize: vertical;
+}
+
+.senda-bloqueada {
+  opacity: 0.75;
+}
+
+.senda-ensenanza ul,
+.senda-cronica ol,
+.senda-cronica ul {
+  margin: 4px 0;
+}
+
+.senda-aprendiz {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}

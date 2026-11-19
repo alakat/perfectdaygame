@@ -6,14 +6,38 @@
 import { useMemo, useState } from "react";
 import {
   createRun,
+  deadline,
   unitAffinity,
   unitMaxPv,
   type RunState,
   type SendaCtx,
 } from "@perfectday/senda";
+import type { LecturaCronica } from "../../game/senda/cronica";
 import type { Guardado } from "../../game/senda/storage";
-import { ATTR_TEXTO, MAX_SEMILLA, parseSemilla, semillaAlAzar } from "../../game/senda/format";
+import {
+  ATTR_TEXTO,
+  formatReloj,
+  MAX_SEMILLA,
+  parseSemilla,
+  semillaAlAzar,
+} from "../../game/senda/format";
 import { ATTRS } from "@perfectday/content";
+import { CronicaVista } from "./Cronica";
+
+/** Cómo se empieza una senda: con una semilla o como senda del día (la semilla la pone el núcleo). */
+export interface Arranque {
+  readonly seed: number;
+  readonly dia: string | null;
+}
+
+/**
+ * ¿Es un día válido para la senda del día? Lo decide el núcleo: `createRun` comprueba el día antes que nada y
+ * devuelve DIA_INVALIDO si no tiene la forma AAAA-MM-DD o no es una fecha real (ESP-009 §3.3).
+ */
+export function diaValido(ctx: SendaCtx, dia: string): boolean {
+  const r = createRun(ctx, { seed: 0, companyId: "", dia });
+  return r.ok || r.code !== "DIA_INVALIDO";
+}
 
 const AVISO_GUARDADO: Readonly<Record<string, string>> = {
   FORMATO: "La senda guardada está dañada y no se puede cargar.",
@@ -22,19 +46,32 @@ const AVISO_GUARDADO: Readonly<Record<string, string>> = {
 };
 
 interface InicioProps {
+  readonly ctx: SendaCtx;
   readonly guardado: Guardado;
   readonly sinAlmacenamiento: boolean;
   /** Texto crudo de ?semilla= (null si no llegó). */
   readonly semillaUrl: string | null;
+  /** Texto crudo de ?dia= (null si no llegó). */
+  readonly diaUrl: string | null;
+  /** Fecha de hoy (UTC, AAAA-MM-DD). */
+  readonly hoy: string;
+  readonly cronica: LecturaCronica;
+  /** El tutorial jugable tiene lecciones sin completar (R3: se sugiere antes de la senda). */
+  readonly tutorialPendiente: boolean;
   readonly onContinuar: (run: RunState) => void;
-  readonly onNueva: (seed: number) => void;
+  readonly onNueva: (arranque: Arranque) => void;
   readonly onSalir: () => void;
 }
 
 export function InicioSenda({
+  ctx,
   guardado,
   sinAlmacenamiento,
   semillaUrl,
+  diaUrl,
+  hoy,
+  cronica,
+  tutorialPendiente,
   onContinuar,
   onNueva,
   onSalir,
@@ -45,8 +82,14 @@ export function InicioSenda({
     semillaUrl !== null && !urlValida ? semillaUrl : null,
   );
   const [propuesta, setPropuesta] = useState(semillaAlAzar);
-  const [confirmar, setConfirmar] = useState<number | null>(null);
+  const [confirmar, setConfirmar] = useState<Arranque | null>(null);
   const enCurso = guardado.kind === "valido" && guardado.run.fase !== "fin";
+  // Senda del día: la de ?dia= si es válida; si no, la de hoy, con aviso (como el reto diario).
+  const diaInvalido = diaUrl !== null && !diaValido(ctx, diaUrl);
+  const delDia = diaUrl !== null && !diaInvalido ? diaUrl : hoy;
+  const mejorDelDia = cronica.cronica.mejoresDelDia[delDia];
+
+  const arrancar = (a: Arranque) => (enCurso ? setConfirmar(a) : onNueva(a));
 
   const nueva = () => {
     const t = texto.trim();
@@ -62,8 +105,7 @@ export function InicioSenda({
       seed = s;
     }
     setErrorSemilla(null);
-    if (enCurso) setConfirmar(seed);
-    else onNueva(seed);
+    arrancar({ seed, dia: null });
   };
 
   return (
@@ -73,6 +115,15 @@ export function InicioSenda({
         Lleva a tu compañía de batalla en batalla por La Marca. El reloj de la senda no se para: la
         hora de llegada decide la luz con la que lucharás.
       </p>
+      {tutorialPendiente && (
+        <p className="senda-aviso" data-testid="senda-tutorial">
+          ¿Primera vez? La Senda encadena muchas batallas: te recomendamos completar antes el{" "}
+          <a href="?modo=tutorial" data-testid="senda-tutorial-ir">
+            tutorial jugable
+          </a>
+          .
+        </p>
+      )}
       {guardado.kind === "invalido" && (
         <p
           className="aviso-error"
@@ -143,6 +194,36 @@ export function InicioSenda({
           </p>
         )}
       </section>
+      <section
+        className="senda-tarjeta"
+        data-testid="senda-dia"
+        data-dia={delDia}
+        data-mejor={mejorDelDia ?? ""}
+      >
+        <h3>Senda del día</h3>
+        {diaInvalido && (
+          <p className="aviso-error" role="alert" data-testid="senda-dia-invalido">
+            El día indicado en la dirección no es válido: se juega la senda del día de hoy.
+          </p>
+        )}
+        <p>
+          La senda del <strong data-testid="senda-dia-fecha">{delDia}</strong>: la misma para todos
+          ese día.{" "}
+          <span data-testid="senda-dia-mejor">
+            {mejorDelDia === undefined
+              ? "Aún no la has terminado."
+              : `Tu mejor puntuación: ${mejorDelDia}.`}
+          </span>
+        </p>
+        <button
+          type="button"
+          data-testid="senda-del-dia"
+          onClick={() => arrancar({ seed: 0, dia: delDia })}
+        >
+          Jugar la senda del día
+        </button>
+      </section>
+      <CronicaVista ctx={ctx} lectura={cronica} />
       {confirmar !== null && (
         <div
           className="senda-dialogo"
@@ -159,9 +240,9 @@ export function InicioSenda({
               type="button"
               data-testid="senda-confirmar-si"
               onClick={() => {
-                const s = confirmar;
+                const a = confirmar;
                 setConfirmar(null);
-                onNueva(s);
+                onNueva(a);
               }}
             >
               Empezar otra
@@ -192,69 +273,173 @@ const AFINIDAD_TEXTO = {
 
 interface CompaniaProps {
   readonly ctx: SendaCtx;
-  readonly seed: number;
+  readonly arranque: Arranque;
+  /** Desbloqueos de la crónica: abren compañías y ascensiones (ESP-008 §10.2). */
+  readonly desbloqueos: readonly string[];
   readonly onElegir: (run: RunState) => void;
   readonly onVolver: () => void;
 }
 
-/** Las compañías con su vista previa: `createRun(ctx, { seed, companyId })`, sin guardarla. */
-export function ElegirCompania({ ctx, seed, onElegir, onVolver }: CompaniaProps) {
+/**
+ * Las compañías con su vista previa: `createRun(ctx, { seed, companyId, ascension, dia, desbloqueos })`, sin
+ * guardarla. Una compañía bloqueada (COMPANIA_BLOQUEADA) se ve con lo que hay que hacer para conseguirla, y una
+ * ascensión no desbloqueada (ASCENSION_BLOQUEADA) no se puede elegir: lo decide el núcleo.
+ */
+export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver }: CompaniaProps) {
+  const [ascension, setAscension] = useState(0);
+  const { seed, dia } = arranque;
+  const crear = (companyId: string, asc: number) =>
+    createRun(ctx, { seed, companyId, ascension: asc, dia, desbloqueos });
   const previas = useMemo(
-    () => ctx.config.companias.map((c) => ({ c, r: createRun(ctx, { seed, companyId: c.id }) })),
-    [ctx, seed],
+    () =>
+      ctx.config.companias.map((c) => ({
+        c,
+        r: createRun(ctx, { seed, companyId: c.id, ascension, dia, desbloqueos }),
+      })),
+    [ctx, seed, dia, ascension, desbloqueos],
   );
+  // Una compañía siempre disponible sirve para preguntar al núcleo por cada ascensión.
+  const libre = ctx.config.companias.find((c) => !c.desbloqueo)?.id ?? "";
+  const ascensiones = [...ctx.config.ascensiones]
+    .sort((a, b) => a.nivel - b.nivel)
+    .map((a) => {
+      const r = crear(libre, a.nivel);
+      const abierta = r.ok || r.code !== "ASCENSION_BLOQUEADA";
+      const requisito = ctx.config.desbloqueos.find(
+        (d) => d.otorga.kind === "ascension" && d.otorga.nivel === a.nivel,
+      );
+      return { a, abierta, requisito, plazo: r.ok ? deadline(ctx, r.run) : null };
+    });
+  const elegida = ascensiones.find((x) => x.a.nivel === ascension);
+  const semillaReal = previas.find((p) => p.r.ok)?.r;
+  const seedMostrada = semillaReal?.ok ? semillaReal.run.seed : seed;
   return (
-    <main className="senda-companias" data-testid="senda-companias" data-semilla={seed}>
+    <main
+      className="senda-companias"
+      data-testid="senda-companias"
+      data-semilla={seedMostrada}
+      data-dia={dia ?? ""}
+      data-ascension={ascension}
+    >
       <h2>Elige tu compañía</h2>
       <p>
-        Semilla <code data-testid="senda-semilla-elegida">{seed}</code>. Cada compañía empieza con
-        menos provisiones cuanto más vale.
+        {dia ? (
+          <>
+            Senda del día <strong data-testid="senda-dia-elegido">{dia}</strong> · semilla{" "}
+            <code data-testid="senda-semilla-elegida">{seedMostrada}</code>.
+          </>
+        ) : (
+          <>
+            Semilla <code data-testid="senda-semilla-elegida">{seed}</code>.
+          </>
+        )}{" "}
+        Cada compañía empieza con menos provisiones cuanto más vale.
       </p>
+      <section className="senda-tarjeta" data-testid="senda-ascensiones">
+        <h3>Ascensión</h3>
+        <label>
+          Dificultad:{" "}
+          <select
+            data-testid="senda-ascension"
+            value={ascension}
+            onChange={(e) => setAscension(Number(e.target.value))}
+          >
+            <option value={0}>Sin ascensión</option>
+            {ascensiones.map((x) => (
+              <option
+                key={x.a.nivel}
+                value={x.a.nivel}
+                disabled={!x.abierta}
+                data-testid={`senda-ascension-${x.a.nivel}`}
+              >
+                {x.a.name}
+                {x.abierta ? "" : " (bloqueada)"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="senda-nota" data-testid="senda-ascension-detalle">
+          {elegida
+            ? `${elegida.a.description} Las ascensiones se acumulan: valen también las anteriores.${
+                elegida.plazo !== null ? ` Plazo: ${formatReloj(elegida.plazo).toLowerCase()}.` : ""
+              }`
+            : "La senda con sus reglas de siempre."}
+        </p>
+        <ul className="senda-nota" data-testid="senda-ascensiones-bloqueadas">
+          {ascensiones
+            .filter((x) => !x.abierta)
+            .map((x) => (
+              <li key={x.a.nivel} data-testid={`senda-ascension-bloqueada-${x.a.nivel}`}>
+                {x.a.name}: {x.requisito?.description ?? "bloqueada"}
+              </li>
+            ))}
+        </ul>
+      </section>
       <ul className="senda-lista">
-        {previas.map(({ c, r }) => (
-          <li key={c.id} className="senda-tarjeta" data-testid={`senda-compania-ficha-${c.id}`}>
-            <h3>{c.name}</h3>
-            <p>{c.description}</p>
-            {r.ok ? (
-              <>
-                <p
-                  data-testid={`senda-compania-provisiones-${c.id}`}
-                  data-valor={r.run.provisiones}
-                >
-                  Provisiones iniciales: {r.run.provisiones}
-                </p>
-                <ul className="senda-unidades">
-                  {r.run.compania.map((u) => {
-                    const af = unitAffinity(ctx, u.unitId);
-                    return (
-                      <li key={u.key}>
-                        <strong>{u.nombre}</strong>, {ctx.catalog.units[u.unitId]?.name ?? u.unitId}{" "}
-                        · PV {unitMaxPv(ctx, r.run, u.key)} · luz {AFINIDAD_TEXTO[af.afinidad]}
-                        {af.attr ? ` (${ATTR_TEXTO[af.attr]})` : ""}
-                        <br />
-                        <small>
-                          {ATTRS.filter((a) => a !== "VIT")
-                            .map((a) => `${a} ${u.attrs[a]}`)
-                            .join(" · ")}
-                        </small>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <button
-                  type="button"
-                  className="senda-principal"
-                  data-testid={`senda-compania-${c.id}`}
-                  onClick={() => onElegir(r.run)}
-                >
-                  Elegir {c.name}
-                </button>
-              </>
-            ) : (
-              <p className="aviso-error">No disponible: {r.message}</p>
-            )}
-          </li>
-        ))}
+        {previas.map(({ c, r }) => {
+          const requisito = c.desbloqueo
+            ? ctx.config.desbloqueos.find((d) => d.id === c.desbloqueo)
+            : undefined;
+          return (
+            <li
+              key={c.id}
+              className={`senda-tarjeta${!r.ok && r.code === "COMPANIA_BLOQUEADA" ? " senda-bloqueada" : ""}`}
+              data-testid={`senda-compania-ficha-${c.id}`}
+              data-bloqueada={!r.ok && r.code === "COMPANIA_BLOQUEADA" ? "true" : "false"}
+            >
+              <h3>{c.name}</h3>
+              <p>{c.description}</p>
+              {r.ok ? (
+                <>
+                  <p
+                    data-testid={`senda-compania-provisiones-${c.id}`}
+                    data-valor={r.run.provisiones}
+                  >
+                    Provisiones iniciales: {r.run.provisiones}
+                  </p>
+                  <ul className="senda-unidades">
+                    {r.run.compania.map((u) => {
+                      const af = unitAffinity(ctx, u.unitId);
+                      return (
+                        <li key={u.key}>
+                          <strong>{u.nombre}</strong>,{" "}
+                          {ctx.catalog.units[u.unitId]?.name ?? u.unitId} · rango {u.rank} · PV{" "}
+                          {unitMaxPv(ctx, r.run, u.key)} · luz {AFINIDAD_TEXTO[af.afinidad]}
+                          {af.attr ? ` (${ATTR_TEXTO[af.attr]})` : ""}
+                          <br />
+                          <small>
+                            {ATTRS.filter((a) => a !== "VIT")
+                              .map((a) => `${a} ${u.attrs[a]}`)
+                              .join(" · ")}
+                          </small>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <button
+                    type="button"
+                    className="senda-principal"
+                    data-testid={`senda-compania-${c.id}`}
+                    onClick={() => onElegir(r.run)}
+                  >
+                    Elegir {c.name}
+                  </button>
+                </>
+              ) : r.code === "COMPANIA_BLOQUEADA" ? (
+                <>
+                  <p className="senda-aviso" data-testid={`senda-compania-bloqueada-${c.id}`}>
+                    Bloqueada. {requisito?.description ?? "Se desbloquea en la crónica."}
+                  </p>
+                  <button type="button" data-testid={`senda-compania-${c.id}`} disabled>
+                    Bloqueada
+                  </button>
+                </>
+              ) : (
+                <p className="aviso-error">No disponible: {r.message}</p>
+              )}
+            </li>
+          );
+        })}
       </ul>
       <button type="button" data-testid="senda-companias-volver" onClick={onVolver}>
         Volver
