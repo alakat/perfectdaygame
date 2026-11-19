@@ -23,6 +23,7 @@ import {
   reemplazar,
   sendaCtx,
   sinDesplazamientoHorizontal,
+  sinMalosEncuentros,
   victoriaSegura,
 } from "./senda-fixtures";
 
@@ -62,10 +63,12 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     await expect(page.getByTestId("senda-acto")).toHaveText(ctx.config.actos[0]?.name ?? "");
     await evidencia(page, "mapa-del-acto");
 
+    // R2: el mapa enseña el acto en curso (el primero); las paradas de los otros actos no se pintan.
     const elegibles = new Set(llegadas.map((l) => l.paradaId));
-    for (const id of Object.keys(run.paradas)) {
+    for (const [id, parada] of Object.entries(run.paradas)) {
       const b = page.getByTestId(`senda-parada-${id}`);
-      if (elegibles.has(id)) await expect(b).toBeEnabled();
+      if (parada.acto !== 1) await expect(b).toHaveCount(0);
+      else if (elegibles.has(id)) await expect(b).toBeEnabled();
       else await expect(b).toBeDisabled();
     }
     for (const l of llegadas) {
@@ -159,7 +162,8 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     evidencia,
   }) => {
     const ctx = sendaCtx();
-    const run = herida();
+    // R2: acampar al raso tiene riesgo de mal encuentro; con el tope del acto alcanzado no se sortea.
+    const run = sinMalosEncuentros(herida());
     const opcion = restOptions(ctx, run).find((o) => o.descanso === "acamparAlba");
     if (!opcion) throw new Error("sin acampada");
     const esperado = aplicar(run, { type: "descansar", descanso: "acamparAlba" });

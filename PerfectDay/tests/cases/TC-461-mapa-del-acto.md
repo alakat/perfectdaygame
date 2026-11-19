@@ -17,5 +17,5 @@ relations:
 - **Historia de usuario:** [[HU-042]]
 - **Datos de prueba:** senda recién creada (semilla 20261119) inyectada; llegadas esperadas de arrivals() en senda-fixtures.ts. Los guardados se construyen en `tests/e2e/senda-fixtures.ts` con createRun, applyAction y serializeRun.
 - **Pasos:** continuar la senda; comprobar qué paradas se pueden pulsar y los datos de llegada; pasar a 390×844; marchar a la parada elegible.
-- **Resultado esperado:** solo la parada elegible está activa; sus minutos, hora, franja y luz de llegada son los de arrivals(); en 390×844 no hay desplazamiento horizontal ni en el mapa ni en la pantalla previa, que enseña el rival, sus unidades y la luz de la batalla.
+- **Resultado esperado:** solo las paradas elegibles están activas y, desde R2, solo se pintan las paradas del acto en curso; sus minutos, hora, franja y luz de llegada son los de arrivals(); en 390×844 no hay desplazamiento horizontal ni en el mapa ni en la pantalla previa, que enseña el rival, sus unidades y la luz de la batalla.
 - **Evidencia:** `tests/evidence/<fecha>/TC-461/`: `01-mapa-del-acto.png`, `02-mapa-en-390.png`, `03-antes-de-la-batalla-en-390.png`.

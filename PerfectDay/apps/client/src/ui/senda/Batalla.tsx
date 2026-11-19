@@ -9,6 +9,7 @@ import { profileById } from "@perfectday/ai";
 import type { DomainEvent, MatchState } from "@perfectday/rules-core";
 import {
   battleMinutes,
+  minutesPerUt,
   unitMaxPv,
   type AjusteAtributo,
   type BattleSetup,
@@ -24,7 +25,6 @@ import {
   formatReloj,
   LUZ_ICONO,
   LUZ_TEXTO,
-  minutosPorUT,
   pct,
 } from "../../game/senda/format";
 import { sendaConnectionOptions } from "../../game/senda/session";
@@ -65,9 +65,11 @@ interface DespliegueProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
   readonly onDesplegar: (unidades: readonly string[]) => void;
+  /** Abre la ficha de una unidad de la compañía. */
+  readonly onFicha?: (key: string) => void;
 }
 
-export function Despliegue({ ctx, run, onDesplegar }: DespliegueProps) {
+export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) {
   const p = run.pendiente;
   const [elegidas, setElegidas] = useState<readonly string[]>(() =>
     p?.fase === "despliegue" ? run.compania.slice(0, p.maximo).map((u) => u.key) : [],
@@ -147,6 +149,20 @@ export function Despliegue({ ctx, run, onDesplegar }: DespliegueProps) {
                   {u.rank} · PV {u.pv}/{unitMaxPv(ctx, run, u.key)}
                 </label>{" "}
                 · <Ajustes lista={ajustes} testid={`senda-ajustes-${u.key}`} />
+                {onFicha && (
+                  <>
+                    {" "}
+                    <button
+                      type="button"
+                      className="senda-enlace"
+                      data-testid={`senda-despliegue-ficha-${u.key}`}
+                      aria-label={`Ficha de ${u.nombre}`}
+                      onClick={() => onFicha(u.key)}
+                    >
+                      Ficha
+                    </button>
+                  </>
+                )}
                 {desfavorable && (
                   <p
                     className="senda-aviso senda-luz-desfavorable"
@@ -213,7 +229,7 @@ function CabeceraBatalla({
       <span data-testid="senda-batalla-minutos" data-ut={ut} data-minutos={minutos}>
         UT {ut} = {formatDuracion(minutos)} del reloj de la senda
       </span>{" "}
-      ({formatEquivalencia(minutosPorUT(ctx, run))})
+      ({formatEquivalencia(minutesPerUt(ctx, run))})
     </div>
   );
 }
@@ -357,7 +373,7 @@ export function TrasBatalla({ ctx, run, datos, onContinuar }: TrasProps) {
       >
         La batalla duró UT {ut}
         {avance ? `: ${formatDuracion(minutos)} del reloj de la senda` : ""} (
-        {formatEquivalencia(minutosPorUT(ctx, datos.runAntes))}). Empezó el{" "}
+        {formatEquivalencia(minutesPerUt(ctx, datos.runAntes))}). Empezó el{" "}
         {formatReloj(datos.relojAntes).toLowerCase()}; ahora es el{" "}
         {formatReloj(run.reloj).toLowerCase()}.
       </p>

@@ -3,15 +3,7 @@
  * formato a lo que calcula el núcleo (`clockParts`, `slotAt`, `lightAt`…); no contiene reglas. DEC-055, DEC-059.
  */
 import type { Attr } from "@perfectday/content";
-import {
-  clockParts,
-  effectiveConfig,
-  type AjusteAtributo,
-  type Franja,
-  type Luz,
-  type RunState,
-  type SendaCtx,
-} from "@perfectday/senda";
+import { clockParts, type AjusteAtributo, type Franja, type Luz } from "@perfectday/senda";
 
 const dos = (n: number) => String(n).padStart(2, "0");
 
@@ -97,22 +89,9 @@ export function semillaAlAzar(): number {
 }
 
 /**
- * Equivalencia vigente de la conversión de UT a minutos (DEC-055): `reloj.minutosPorUT` de la configuración
- * efectiva por los factores `minutosPorUT` de las reliquias que lleva la compañía. Solo se muestra: el tiempo
- * que consume una batalla lo da siempre `battleMinutes()` del núcleo.
+ * «1 UT = 1 min», «1 UT = 2,5 min». La equivalencia vigente la da `minutesPerUt()` del núcleo (configuración
+ * efectiva y reliquias de conversión); el cliente solo le da formato. DEC-055.
  */
-export function minutosPorUT(ctx: SendaCtx, run: RunState): number {
-  const config = effectiveConfig(ctx, run.ascension);
-  let f = config.reloj.minutosPorUT;
-  for (const id of run.reliquias) {
-    for (const e of config.reliquias.lista.find((r) => r.id === id)?.efectos ?? []) {
-      if (e.kind === "minutosPorUT") f *= e.factor;
-    }
-  }
-  return f;
-}
-
-/** «1 UT = 1 min», «1 UT = 2,5 min». */
 export function formatEquivalencia(minutos: number): string {
   const n = Math.round(minutos * 100) / 100;
   return `1 UT = ${String(n).replace(".", ",")} min`;
@@ -128,6 +107,8 @@ const MOTIVOS: Readonly<Record<string, string>> = {
   OBJETIVO_INVALIDO: "No hay nada a lo que aplicarlo.",
   ARTICULO_VENDIDO: "Ya está vendido.",
   NO_DISPONIBLE: "Llega en una versión posterior de La Senda.",
+  PARADA_NO_CONECTADA: "No hay camino hasta aquí desde tu parada actual.",
+  FALTA_UNIDAD: "Elige antes a qué unidad se aplica.",
 };
 
 export function motivoTexto(codigo: string | null): string {
