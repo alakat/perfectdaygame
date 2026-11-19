@@ -932,6 +932,19 @@ Una batalla ganada deja siempre al menos una unidad viva, así que la compañía
 | 2 | Victoria: `<jefe final> vencida el día <d> a las <hh:mm> · <n> batallas · <m> muertes`. Derrota: `Derrota ante <rival> el día <d> a las <hh:mm> · <n> batallas · <m> muertes`. Abandono: `Senda abandonada el día <d> a las <hh:mm> · <n> batallas · <m> muertes`. `<n>` son las batallas ganadas |
 | 3 | `<k> días perfectos · <p> puntos` (`1 día perfecto` en singular); en una senda perfecta empieza por `Senda perfecta · ` |
 
+#### Reglas cerradas por el carril N en R1 (2026-11-19)
+
+1. `pendiente.maximo` es `compania.despliegueMax`.
+2. Una acción con `unidad` en una opción que no la pide se rechaza con `UNIDAD_DESCONOCIDA`; una acción con `type` desconocido, con `OPCION_DESCONOCIDA`.
+3. `vigiliaIniciada` se emite con el reloj tras el avance que la provoca; una acampada real solo emite `vigiliaTerminada` si la compañía estaba en vigilia al empezarla.
+4. Los galones son acumulados y no se reinician al ascender: el umbral `galones.umbrales[rango + 1]` se compara con el total.
+5. Un jefe de acto no final sin élites disponibles usa la cantera de todo el catálogo con `perfilBatalla` y `nombreBatalla`.
+6. `createRun` comprueba ya `COMPANIA_BLOQUEADA` y `ASCENSION_BLOQUEADA` (ascensión inexistente); que el desbloqueo llegue en `desbloqueos` se comprueba en R3.
+7. `recompensaJefe.cura` se aplica también tras el jefe final, antes de cerrar la senda (no afecta a la puntuación).
+8. Redondeos: el recargo del plazo a 6 decimales; los precios con `ceil(x − 1e-9)`.
+9. Una opción de botín con un efecto que la ronda aún no implementa se marca no disponible con motivo `NO_DISPONIBLE`, para que `legalActions` y `applyAction` no diverjan. `desplegar` con `casillas` devuelve `NO_DISPONIBLE` antes que `SENDA_TERMINADA`.
+10. `src/index.ts` reexporta también `parseSendaConfig`.
+
 ### 4.7 Lo que no se toca
 
 - `packages/rules-core`, `packages/protocol` y `apps/server`: ningún cambio. Si un agente cree necesitar uno, se detiene y lo consulta. La luz no añade ninguna regla al núcleo: entra por `attrs` y por el catálogo de la batalla.
