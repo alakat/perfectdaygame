@@ -2,23 +2,12 @@
  * Piezas comunes de la máquina de estados de La Senda (ESP-009 §3.4, §4.6): avance del reloj, PV, entrada en
  * paradas, botín, efectos y ascensos. Funciones puras: reciben el estado y devuelven el siguiente. DEC-054.
  */
-import { ATTRS, type Attr, type Efecto, type Luz } from "@perfectday/content";
-import { autoDeploy, deployableCells } from "@perfectday/protocol";
+import { ATTRS, type Attr } from "@perfectday/content";
 import { pickWeightedAttr } from "@perfectday/rules-core";
-import { afflictionEffects, companyAttrs, rivalAttrs, unitMaxPv } from "./attrs";
-import { deadline, effectiveConfig, inVigil, lightAt } from "./clock";
-import { generateRival } from "./rival";
-import { pickWeightedIndex, rngFor, subSeed } from "./rng";
-import type {
-  AjusteAtributo,
-  OpcionPendiente,
-  Parada,
-  Pendiente,
-  RunEvent,
-  RunState,
-  RunUnit,
-  SendaCtx,
-} from "./types";
+import { afflictionEffects, unitMaxPv } from "./attrs";
+import { deadline, effectiveConfig, inVigil } from "./clock";
+import { rngFor } from "./rng";
+import type { Parada, RunEvent, RunState, RunUnit, SendaCtx } from "./types";
 
 /** Orden por key numérica: u1, u2 … u10. */
 export const keyNum = (key: string): number => Number(key.slice(1));
@@ -39,7 +28,7 @@ export function advanceClock(
   minutos: number,
   causa: Extract<RunEvent, { tipo: "relojAvanzado" }>["causa"],
   ev: RunEvent[],
-  opts: { readonly sinVigilia?: boolean } = {},
+  opts: { readonly sinVigilia?: boolean; readonly sinCierre?: boolean } = {},
 ): RunState {
   const m = Math.max(0, Math.round(minutos));
   if (m === 0) return run;
@@ -51,7 +40,67 @@ export function advanceClock(
   if (!opts.sinVigilia && !inVigil(ctx, run, antes) && inVigil(ctx, next)) {
     ev.push({ tipo: "vigiliaIniciada", reloj: next.reloj });
   }
-  return next;
+  return opts.sinCierre ? next : closeDays(ctx, next, ev);
+}
+
+/** Cierra el día en curso (ESP-009 §3.4): evento diaCerrado y, si fue perfecto, sus provisiones (si `dar`). */
+export function closeDay(ctx: SendaCtx, run: RunState, ev: RunEvent[], dar: boolean): RunState {
+  const dp = effectiveConfig(ctx, run.ascension).reloj.diaPerfecto;
+  const d = run.diaEnCurso;
+  const perfecto = d.batallas >= dp.batallas && d.caidas === 0;
+  ev.push({ tipo: "diaCerrado", dia: d.dia, batallas: d.batallas, caidas: d.caidas, perfecto });
+  let r: RunState = {
+    ...run,
+    diasCerrados: run.diasCerrados + 1,
+    diasPerfectos: run.diasPerfectos + (perfecto ? 1 : 0),
+    diaEnCurso: { dia: d.dia + 1, batallas: 0, caidas: 0 },
+  };
+  if (perfecto && dar) r = addProvisiones(r, dp.provisiones, "diaPerfecto", ev);
+  return r;
+}
+
+/** Cierra cada día (de alba a alba) que el reloj haya dejado atrás. 1440: minutos de un día. */
+export function closeDays(ctx: SendaCtx, run: RunState, ev: RunEvent[]): RunState {
+  const inicio = effectiveConfig(ctx, run.ascension).reloj.inicio;
+  const dia = Math.floor((run.reloj - inicio) / 1440) + 1;
+  let r = run;
+  for (let guard = 0; r.diaEnCurso.dia < dia && guard < 1000; guard++)
+    r = closeDay(ctx, r, ev, true);
+  return r;
+}
+
+/** Cicatriz de una caída malherida o de un efecto (ESP-009 §4.6, paso 5; ESP-008 §6.3). */
+export function addScar(
+  ctx: SendaCtx,
+  run: RunState,
+  key: string,
+  etiqueta: string,
+  ev: RunEvent[],
+): RunState {
+  const list = effectiveConfig(ctx, run.ascension).caidas.cicatrices;
+  const u = unitOf(run, key);
+  if (!u || list.length === 0) return run;
+  const start =
+    Math.floor(rngFor(run.seed, "cicatriz", key, etiqueta)() * list.length) % list.length;
+  let chosen: { id: string; attr: Attr | null; delta: number } | null = null;
+  for (let k = 0; k < list.length; k++) {
+    const c = list[(start + k) % list.length];
+    if (c && u.attrs[c.attr] > 1) {
+      chosen = c;
+      break;
+    }
+  }
+  const sorteada = list[start];
+  const scar = chosen ?? { id: sorteada?.id ?? "", attr: null, delta: 0 };
+  ev.push({ tipo: "cicatrizRecibida", unidad: key, cicatrizId: scar.id, attr: scar.attr });
+  return updateUnit(run, key, (x) => ({
+    ...x,
+    attrs:
+      scar.attr === null
+        ? x.attrs
+        : { ...x.attrs, [scar.attr]: Math.max(1, x.attrs[scar.attr] + scar.delta) },
+    cicatrices: [...x.cicatrices, { id: scar.id, attr: scar.attr }],
+  }));
 }
 
 /** Fija los PV de una unidad (entre 1 y su máximo) con su evento. */
@@ -165,195 +214,6 @@ export function initialPv(
     if (e.kind === "pvInicial" && e.bando !== "rival") pv = Math.max(1, Math.round(pv * e.factor));
   }
   return pv;
-}
-
-/** Entra en una parada (ESP-009 §3.4): visitadas, descanso del tramo y, si es de combate, su `pendiente`. */
-export function enterStop(ctx: SendaCtx, run: RunState, parada: Parada, ev: RunEvent[]): RunState {
-  const config = effectiveConfig(ctx, run.ascension);
-  ev.push({ tipo: "paradaVisitada", paradaId: parada.id, tipoParada: parada.tipo });
-  let r: RunState = { ...run, visitadas: [...run.visitadas, parada.id], descansoUsado: false };
-  if (parada.tipo !== "batalla" && parada.tipo !== "elite" && parada.tipo !== "jefe") {
-    // Encrucijada, campamento y mercado llegan en R2.
-    return { ...r, fase: "mapa", pendiente: null };
-  }
-  const reloj = r.reloj;
-  const luz: Luz = lightAt(config, reloj);
-  const rival = generateRival(ctx, r, parada, reloj);
-  // Modificador: el fijado por un encuentro (R2). El sorteo por probModificador llega con los modificadores (R2).
-  const modificador = r.modificadorSiguiente;
-  r = { ...r, modificadorSiguiente: null };
-  const maps = [...ctx.maps].sort((a, b) => a.id.localeCompare(b.id));
-  const needA = Math.min(config.compania.despliegueMax, r.compania.length);
-  const i0 = subSeed(r.seed, "mapa-batalla", parada.id) % Math.max(1, maps.length);
-  let map = maps[i0];
-  for (let k = 0; k < maps.length; k++) {
-    const m = maps[(i0 + k) % maps.length];
-    if (!m) continue;
-    if (
-      deployableCells(ctx.catalog, m, "A").length >= needA &&
-      deployableCells(ctx.catalog, m, "B").length >= rival.units.length
-    ) {
-      map = m;
-      break;
-    }
-  }
-  if (!map) throw new Error("La Senda necesita al menos un mapa");
-  const ajustes: Record<string, readonly AjusteAtributo[]> = {};
-  const malheridas: string[] = [];
-  for (const u of r.compania) {
-    ajustes[u.key] = companyAttrs(ctx, r, u, { luz, reloj, modificador }).batalla;
-    if (
-      initialPv(ctx, r, u, reloj, modificador) <
-      config.caidas.umbralMalherida * unitMaxPv(ctx, r, u.key)
-    ) {
-      malheridas.push(u.key);
-    }
-  }
-  const ajustesRival = rival.units.map(
-    (x) =>
-      rivalAttrs(ctx, r, x.unitId, ctx.catalog.units[x.unitId]?.baseAttrs ?? UNOS, luz, modificador)
-        .batalla,
-  );
-  const pendiente: Pendiente = {
-    fase: "despliegue",
-    paradaId: parada.id,
-    tipo: parada.tipo,
-    mapId: map.id,
-    rival,
-    modificador,
-    reloj,
-    luz,
-    ajustes,
-    ajustesRival,
-    maximo: config.compania.despliegueMax,
-    malheridas,
-  };
-  return { ...r, fase: "despliegue", pendiente };
-}
-
-const UNOS = Object.fromEntries(ATTRS.map((a) => [a, 1])) as Record<Attr, number>;
-
-/** Casillas de despliegue automático del bando A para n unidades en el mapa de la batalla. */
-export function autoCells(ctx: SendaCtx, mapId: string, n: number) {
-  const map = ctx.maps.find((m) => m.id === mapId);
-  if (!map) throw new Error(`mapa desconocido: ${mapId}`);
-  return autoDeploy(ctx.catalog, map, "A", n);
-}
-
-// ── Opciones y efectos ──────────────────────────────────────────────────────────────────────────
-
-/** Kinds de Efecto que aplica el núcleo en esta ronda; el resto deja la opción no disponible (NO_DISPONIBLE). */
-const EFECTOS_R1 = new Set<Efecto["kind"]>(["provisiones", "reloj", "curar", "herir", "galones"]);
-
-export function buildOption(
-  ctx: SendaCtx,
-  run: RunState,
-  id: string,
-  texto: string,
-  efectos: readonly Efecto[],
-  provisiones = 0,
-): OpcionPendiente {
-  const minutos = efectos.reduce((s, e) => s + (e.kind === "reloj" ? e.minutos : 0), 0);
-  const pideUnidad = efectos.some((e) => "a" in e && e.a === "elegida");
-  let motivo: string | null = null;
-  if (efectos.some((e) => !EFECTOS_R1.has(e.kind))) motivo = "NO_DISPONIBLE";
-  else if (run.provisiones < provisiones) motivo = "PROVISIONES_INSUFICIENTES";
-  return {
-    id,
-    texto,
-    coste: { provisiones, minutos },
-    efectos,
-    pideUnidad,
-    disponible: motivo === null,
-    motivo,
-  };
-}
-
-/** Unidades válidas como `unidad` de una opción (las que no la rechazarían con OBJETIVO_INVALIDO). */
-export function validTargets(ctx: SendaCtx, run: RunState, o: OpcionPendiente): RunUnit[] {
-  return [...run.compania].sort(byKey).filter((u) => {
-    for (const e of o.efectos) {
-      if (e.kind === "galones" && e.a === "elegida" && sinGalones(ctx, run, u)) return false;
-    }
-    return true;
-  });
-}
-
-/** Aplica los efectos de una opción (los de R1). `lugar` identifica la subsemilla de los sorteos. */
-export function applyEffects(
-  ctx: SendaCtx,
-  run: RunState,
-  efectos: readonly Efecto[],
-  unidad: string | undefined,
-  lugar: string,
-  opcionId: string,
-  causa: "botin" | "encuentro",
-  ev: RunEvent[],
-): RunState {
-  let r = run;
-  efectos.forEach((e, i) => {
-    const targets = (a: "todas" | "elegida" | "azar"): string[] => {
-      const keys = [...r.compania].sort(byKey).map((u) => u.key);
-      if (a === "todas") return keys;
-      if (a === "elegida") return unidad ? [unidad] : [];
-      const rand = rngFor(r.seed, "efecto", lugar, opcionId, i);
-      const k = keys[Math.floor(rand() * keys.length) % keys.length];
-      return k ? [k] : [];
-    };
-    switch (e.kind) {
-      case "provisiones":
-        r = addProvisiones(r, e.cantidad, causa, ev);
-        break;
-      case "reloj":
-        r = advanceClock(ctx, r, e.minutos, "encuentro", ev);
-        break;
-      case "curar":
-        for (const k of targets(e.a)) r = healFraction(ctx, r, k, e.fraccion, "cura", ev);
-        break;
-      case "herir":
-        for (const k of targets(e.a)) r = healFraction(ctx, r, k, -e.fraccion, "herida", ev);
-        break;
-      case "galones":
-        for (const k of targets(e.a)) r = addGalones(ctx, r, k, e.cantidad, causa, ev);
-        break;
-      default:
-        break; // R2/R3: buildOption ya deja la opción no disponible
-    }
-  });
-  return r;
-}
-
-/** Oferta de botín tras una victoria (ESP-009 §4.6, paso 11). */
-export function lootOffer(
-  ctx: SendaCtx,
-  run: RunState,
-  paradaId: string,
-  origen: "batalla" | "elite" | "jefe",
-): OpcionPendiente[] {
-  const config = effectiveConfig(ctx, run.ascension);
-  const rand = rngFor(run.seed, "botin", paradaId);
-  const out: OpcionPendiente[] = [];
-  const tabla = [...config.botin.tabla];
-  const fromTabla = (n: number) => {
-    for (let k = 0; k < n; k++) {
-      const idx = pickWeightedIndex(
-        tabla.map((t) => t.peso),
-        rand,
-      );
-      const t = idx >= 0 ? tabla[idx] : undefined;
-      if (!t) return;
-      tabla.splice(idx, 1);
-      out.push(buildOption(ctx, run, t.id, t.name, t.efectos));
-    }
-  };
-  if (origen === "batalla") {
-    fromTabla(config.botin.opciones);
-    return out;
-  }
-  // Élite y jefe: reliquias y pactos (R2); los que falten se sustituyen por entradas de la tabla.
-  const rec = origen === "elite" ? config.recompensaElite : config.recompensaJefe;
-  fromTabla(rec.reliquias + rec.pactos);
-  return out;
 }
 
 // ── Ascensos ────────────────────────────────────────────────────────────────────────────────────

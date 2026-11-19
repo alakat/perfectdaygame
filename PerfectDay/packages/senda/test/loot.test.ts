@@ -2,11 +2,11 @@
 import { ATTRS } from "@perfectday/content";
 import { describe, expect, it } from "vitest";
 import { applyAction, legalActions, unitMaxPv, type RunAction, type RunState } from "../src";
-import { act, newRun, toBattle, winFake, withConfig } from "./helpers";
+import { act, newRun, toBattle, winFake, withConfig, lineal } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 // Botín de prueba: las tres entradas de R1 siempre ofrecidas (los números salen de la propia configuración).
-const ctx = withConfig(sendaCtx(), (c) => {
+const ctx = withConfig(lineal(sendaCtx()), (c) => {
   c.botin.opciones = 3;
   c.botin.tabla = c.botin.tabla.filter((t: { id: string }) =>
     ["galon", "vendas", "provisiones"].includes(t.id),

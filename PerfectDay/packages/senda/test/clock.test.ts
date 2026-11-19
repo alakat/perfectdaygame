@@ -12,10 +12,10 @@ import {
   type RunAction,
   type RunState,
 } from "../src";
-import { act, fakeOutcome, newRun, resolve, toBattle, withConfig } from "./helpers";
+import { act, fakeOutcome, newRun, resolve, toBattle, withConfig, lineal } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
-const ctx = sendaCtx();
+const ctx = lineal(sendaCtx());
 const at = (run: RunState, reloj: number): RunState => ({ ...clone(run), reloj });
 
 describe("TC-448 reloj de la senda: franjas, marchas, llegadas y batallas", () => {
@@ -56,8 +56,10 @@ describe("TC-448 reloj de la senda: franjas, marchas, llegadas y batallas", () =
         expect(ctx.config.reloj.marchas).toContain(ll?.minutos);
         expect(next.reloj).toBe(ll?.reloj);
         expect(slotAt(ctx.config, next.reloj)).toBe(ll?.franja);
-        expect(next.pendiente?.fase === "despliegue" && next.pendiente.luz).toBe(ll?.luz);
-        expect(next.pendiente?.fase === "despliegue" && next.pendiente.reloj).toBe(next.reloj);
+        if (next.pendiente?.fase === "despliegue") {
+          expect(next.pendiente.luz).toBe(ll?.luz);
+          expect(next.pendiente.reloj).toBe(next.reloj);
+        }
         log.push(ll);
         run = next;
       } else if (run.fase === "despliegue") run = toBattle(ctx, run);

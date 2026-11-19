@@ -3,7 +3,8 @@
  * validateArmy de packages/protocol (randomArmy sortea rangos de 1 a 4 fijos y no sirve). DEC-058.
  */
 import { armyCost, unitCost, validateArmy, type ArmyRules } from "@perfectday/protocol";
-import { deadlineSurcharge, effectiveConfig } from "./clock";
+import { unitAffinity } from "./attrs";
+import { deadlineSurcharge, effectiveConfig, lightAt } from "./clock";
 import { pick, pickWeightedIndex, rngFor } from "./rng";
 import type { Parada, RivalPendiente, RunState, SendaCtx } from "./types";
 
@@ -85,6 +86,11 @@ export function generateRival(
     maxHeroes: 1,
   };
 
+  // Peso nocturno (ESP-008 §5.3): de noche las unidades nocturnas de la cantera pesan luz.pesoNocturnoRival.
+  const noche = lightAt(config, relojLlegada) === "noche";
+  const pesos = cantera.map((id) =>
+    noche && unitAffinity(ctx, id).afinidad === "nocturna" ? config.luz.pesoNocturnoRival : 1,
+  );
   let best: UnitPick[] | null = null;
   let bestCost = -1;
   for (let c = 0; c < rv.candidatos; c++) {
@@ -92,11 +98,7 @@ export function generateRival(
     const units: UnitPick[] = [...nucleo];
     let fails = 0;
     while (units.length < rv.reglas.maxUnits && fails < 40) {
-      // Peso nocturno: R2. En R1 todas las unidades de la cantera pesan 1 (ESP-009 §4.6).
-      const idx = pickWeightedIndex(
-        cantera.map(() => 1),
-        rand,
-      );
+      const idx = pickWeightedIndex(pesos, rand);
       const cand = { unitId: cantera[idx] ?? "", rank: 1 + Math.floor(rand() * tope) };
       if (validateArmy(ctx.catalog, { units: [...units, cand] }, rules).ok) units.push(cand);
       else fails++;

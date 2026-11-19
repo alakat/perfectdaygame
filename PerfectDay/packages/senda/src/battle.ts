@@ -3,7 +3,7 @@
  * interfaz (`playBattle`, el único bucle de batalla) y resolución. No toca el núcleo de reglas: todo entra por
  * `attrs` y por los PV iniciales. DEC-055, DEC-056, DEC-059.
  */
-import type { Attr, Side } from "@perfectday/content";
+import type { Side } from "@perfectday/content";
 import { chooseIntent, profileById, type Evaluator } from "@perfectday/ai";
 import { autoDeploy } from "@perfectday/protocol";
 import {
@@ -27,13 +27,17 @@ import {
   byKey,
   clampAll,
   healFraction,
+  addScar,
+  closeDay,
+  closeDays,
   initialPv,
-  lootOffer,
   unitOf,
   updateUnit,
 } from "./core";
+import { curses, loseRelic, removeAffliction } from "./effects";
+import { lootOffer } from "./stops";
 import { runCatalog } from "./score";
-import { rngFor, subSeed } from "./rng";
+import { subSeed } from "./rng";
 import {
   fail,
   type BattleSetup,
@@ -296,8 +300,10 @@ export function resolveBattle(
     return finish({ ...r, fase: "fin", resultado: "derrota", pendiente: null }, ev);
   }
 
-  // 2. Reloj (la única conversión de UT a minutos es battleMinutes, DEC-055).
-  r = advanceClock(ctx, r, battleMinutes(ctx, r, state.time), "batalla", ev);
+  // 1. Día en curso: la batalla cuenta para el día en que empezó.
+  r = { ...r, diaEnCurso: { ...r.diaEnCurso, batallas: r.diaEnCurso.batallas + 1 } };
+  // 2. Reloj (la única conversión de UT a minutos es battleMinutes, DEC-055). El cierre de día va en el paso 10.
+  r = advanceClock(ctx, r, battleMinutes(ctx, r, state.time), "batalla", ev, { sinCierre: true });
 
   // 3 a 5. Heridas, caídas, cicatrices y muertes.
   const rep = reportOf(events);
@@ -340,6 +346,7 @@ export function resolveBattle(
       ...x,
       historial: { ...x.historial, caidas: x.historial.caidas + 1 },
     }));
+    r = { ...r, diaEnCurso: { ...r.diaEnCurso, caidas: r.diaEnCurso.caidas + 1 } };
     if (malherida) {
       const actual = unitOf(r, key) ?? u;
       if (actual.cicatrices.length >= config.caidas.maxCicatrices) {
@@ -395,10 +402,32 @@ export function resolveBattle(
   for (const f of curas) {
     for (const u of [...r.compania].sort(byKey)) r = healFraction(ctx, r, u.key, f, "cura", ev);
   }
+  if (p.tipo === "jefe") {
+    for (let k = 0; k < config.recompensaJefe.quitaMaldiciones; k++) {
+      const vieja = curses(ctx, r)[0];
+      if (vieja !== undefined) r = loseRelic(ctx, r, vieja, "jefe", ev);
+    }
+  }
+
+  // 9. Aflicciones: cada batalla ganada resta 1 a todas, desplegada o no la unidad.
+  for (const u of [...r.compania].sort(byKey)) {
+    for (const a of u.aflicciones) {
+      if (a.restantes <= 1) r = removeAffliction(ctx, r, u.key, a.id, "tiempo", ev);
+    }
+    r = updateUnit(r, u.key, (x) => ({
+      ...x,
+      aflicciones: x.aflicciones.map((a) => ({ ...a, restantes: a.restantes - 1 })),
+    }));
+  }
+  r = clampAll(ctx, r, ev);
+
+  // 10. Cierre de día, por si el paso 2 cruzó un alba.
+  r = closeDays(ctx, r, ev);
 
   // 11. Fin de la senda o botín.
   const parada = r.paradas[p.paradaId];
   if (parada?.tipo === "jefe" && parada.acto === config.actos.length) {
+    r = closeDay(ctx, r, ev, false);
     ev.push({ tipo: "sendaTerminada", resultado: "victoria", paradaId: p.paradaId });
     return finish({ ...r, fase: "fin", resultado: "victoria", pendiente: null }, ev);
   }
@@ -412,40 +441,6 @@ export function resolveBattle(
     },
     ev,
   );
-}
-
-/** Cicatriz de una caída malherida (ESP-009 §4.6, paso 5; ESP-008 §6.3). */
-function addScar(
-  ctx: SendaCtx,
-  run: RunState,
-  key: string,
-  paradaId: string,
-  ev: RunEvent[],
-): RunState {
-  const list = effectiveConfig(ctx, run.ascension).caidas.cicatrices;
-  const u = unitOf(run, key);
-  if (!u || list.length === 0) return run;
-  const start =
-    Math.floor(rngFor(run.seed, "cicatriz", key, paradaId)() * list.length) % list.length;
-  let chosen: { id: string; attr: Attr | null; delta: number } | null = null;
-  for (let k = 0; k < list.length; k++) {
-    const c = list[(start + k) % list.length];
-    if (c && u.attrs[c.attr] > 1) {
-      chosen = c;
-      break;
-    }
-  }
-  const sorteada = list[start];
-  const scar = chosen ?? { id: sorteada?.id ?? "", attr: null, delta: 0 };
-  ev.push({ tipo: "cicatrizRecibida", unidad: key, cicatrizId: scar.id, attr: scar.attr });
-  return updateUnit(run, key, (x) => ({
-    ...x,
-    attrs:
-      scar.attr === null
-        ? x.attrs
-        : { ...x.attrs, [scar.attr]: Math.max(1, x.attrs[scar.attr] + scar.delta) },
-    cicatrices: [...x.cicatrices, { id: scar.id, attr: scar.attr }],
-  }));
 }
 
 const finish = (run: RunState, eventos: RunEvent[]): RunResult => ({

@@ -67,13 +67,15 @@ export function deadline(ctx: SendaCtx, run: RunState): number {
   return effectiveConfig(ctx, run.ascension).reloj.plazo;
 }
 
+/** Minutos por UT vigentes: reloj.minutosPorUT por el producto de los efectos `minutosPorUT` de las reliquias. */
+export function minutesPerUt(ctx: SendaCtx, run: RunState): number {
+  const config = effectiveConfig(ctx, run.ascension);
+  return config.reloj.minutosPorUT * relicFactor(ctx, run, "minutosPorUT");
+}
+
 /** Minutos del reloj de la senda que consume una batalla de `ut` UT (DEC-055). Única conversión de UT a minutos. */
 export function battleMinutes(ctx: SendaCtx, run: RunState, ut: number): number {
-  const config = effectiveConfig(ctx, run.ascension);
-  return Math.max(
-    1,
-    Math.round(ut * config.reloj.minutosPorUT * relicFactor(ctx, run, "minutosPorUT")),
-  );
+  return Math.max(1, Math.round(ut * minutesPerUt(ctx, run)));
 }
 
 /** Recargo del plazo: 0 hasta el plazo incluido; después, recargoPorHora por hora empezada, con tope. */

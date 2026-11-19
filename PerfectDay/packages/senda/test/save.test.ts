@@ -1,10 +1,10 @@
 /** TC-454 (HU-046, feliz) y TC-455 (HU-046, error): puntuación, guardado y abandono. */
 import { describe, expect, it } from "vitest";
 import { deadline, parseRun, runScore, serializeRun, type RunState } from "../src";
-import { act, newRun, toBattle, winFake, withConfig } from "./helpers";
+import { act, newRun, toBattle, winFake, withConfig, lineal } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
-const ctx = sendaCtx();
+const ctx = lineal(sendaCtx());
 const pts = ctx.config.puntuacion;
 
 /** Senda ganada a medida con el reloj final indicado. */

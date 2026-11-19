@@ -1,0 +1,452 @@
+/**
+ * Vocabulario cerrado de efectos (ESP-009 §3.1, reglas 1 a 9 de los efectos): disponibilidad de las opciones,
+ * sorteos visibles y ocultos, y aplicación. Reliquias, pactos, maldiciones, aflicciones, cicatrices y reclutas.
+ * DEC-058, DEC-061.
+ */
+import type { ClaseReliquia, Efecto, UnidadRef } from "@perfectday/content";
+import { createRng, rollRankAttrs } from "@perfectday/rules-core";
+import { unitMaxPv } from "./attrs";
+import { effectiveConfig } from "./clock";
+import {
+  addGalones,
+  addProvisiones,
+  addScar,
+  advanceClock,
+  byKey,
+  clampAll,
+  healFraction,
+  sinGalones,
+  unitOf,
+  updateUnit,
+} from "./core";
+import { pick, rngFor, subSeed } from "./rng";
+import type { OpcionPendiente, RunEvent, RunState, RunUnit, SendaCtx } from "./types";
+
+// ── Reliquias, pactos y maldiciones ─────────────────────────────────────────────────────────────
+
+export const relicClass = (ctx: SendaCtx, run: RunState, id: string): ClaseReliquia | undefined =>
+  effectiveConfig(ctx, run.ascension).reliquias.lista.find((r) => r.id === id)?.clase;
+
+/** Ids que aún se pueden conseguir de una clase: reliquias y pactos no conseguidos; maldiciones que no se llevan. */
+export function availableRelics(ctx: SendaCtx, run: RunState, clase: ClaseReliquia): string[] {
+  return effectiveConfig(ctx, run.ascension)
+    .reliquias.lista.filter((r) => r.clase === clase && !run.reliquias.includes(r.id))
+    .map((r) => r.id);
+}
+
+export const curses = (ctx: SendaCtx, run: RunState): string[] =>
+  run.reliquias.filter((id) => relicClass(ctx, run, id) === "maldicion");
+
+/** Consigue una reliquia, pacto o maldición. Una maldición de más sustituye a la más antigua (regla 7). */
+export function gainRelic(ctx: SendaCtx, run: RunState, id: string, ev: RunEvent[]): RunState {
+  const clase = relicClass(ctx, run, id);
+  if (!clase || run.reliquias.includes(id)) return run;
+  let r = run;
+  if (clase === "maldicion") {
+    const max = effectiveConfig(ctx, run.ascension).reliquias.maxMaldiciones;
+    const actuales = curses(ctx, r);
+    if (actuales.length >= max && actuales[0] !== undefined) {
+      r = loseRelic(ctx, r, actuales[0], "sustituida", ev);
+    }
+  }
+  ev.push({ tipo: "reliquiaObtenida", reliquiaId: id, clase });
+  r = { ...r, reliquias: [...r.reliquias, id] };
+  return clampAll(ctx, r, ev);
+}
+
+export function loseRelic(
+  ctx: SendaCtx,
+  run: RunState,
+  id: string,
+  causa: Extract<RunEvent, { tipo: "reliquiaPerdida" }>["causa"],
+  ev: RunEvent[],
+): RunState {
+  if (!run.reliquias.includes(id)) return run;
+  ev.push({ tipo: "reliquiaPerdida", reliquiaId: id, causa });
+  return clampAll(ctx, { ...run, reliquias: run.reliquias.filter((x) => x !== id) }, ev);
+}
+
+// ── Aflicciones y cicatrices ────────────────────────────────────────────────────────────────────
+
+/** Pone una aflicción. «Poner» que no cabe no hace nada: hueco lleno o aflicción repetida (regla 7). */
+export function giveAffliction(
+  ctx: SendaCtx,
+  run: RunState,
+  key: string,
+  id: string,
+  ev: RunEvent[],
+): RunState {
+  const config = effectiveConfig(ctx, run.ascension);
+  const u = unitOf(run, key);
+  const def = config.aflicciones.lista.find((a) => a.id === id);
+  if (!u || !def) return run;
+  if (u.aflicciones.length >= config.aflicciones.maxPorUnidad) return run;
+  if (u.aflicciones.some((a) => a.id === id)) return run;
+  ev.push({ tipo: "afliccionRecibida", unidad: key, afliccionId: id, restantes: def.duracion });
+  const r = updateUnit(run, key, (x) => ({
+    ...x,
+    aflicciones: [...x.aflicciones, { id, restantes: def.duracion }],
+  }));
+  return clampAll(ctx, r, ev);
+}
+
+/** Quita una aflicción concreta o, sin `id`, la más antigua. */
+export function removeAffliction(
+  ctx: SendaCtx,
+  run: RunState,
+  key: string,
+  id: string | undefined,
+  causa: Extract<RunEvent, { tipo: "afliccionPasada" }>["causa"],
+  ev: RunEvent[],
+): RunState {
+  const u = unitOf(run, key);
+  const quitada = id === undefined ? u?.aflicciones[0] : u?.aflicciones.find((a) => a.id === id);
+  if (!u || !quitada) return run;
+  ev.push({ tipo: "afliccionPasada", unidad: key, afliccionId: quitada.id, causa });
+  const idx = u.aflicciones.indexOf(quitada);
+  const r = updateUnit(run, key, (x) => ({
+    ...x,
+    aflicciones: x.aflicciones.filter((_, i) => i !== idx),
+  }));
+  return clampAll(ctx, r, ev);
+}
+
+/** Quita la cicatriz más antigua de la unidad y devuelve su punto si tenía efecto. */
+export function removeScar(ctx: SendaCtx, run: RunState, key: string, ev: RunEvent[]): RunState {
+  const u = unitOf(run, key);
+  const c = u?.cicatrices[0];
+  if (!u || !c) return run;
+  const def = effectiveConfig(ctx, run.ascension).caidas.cicatrices.find((x) => x.id === c.id);
+  ev.push({ tipo: "cicatrizQuitada", unidad: key, cicatrizId: c.id });
+  const attr = c.attr;
+  return updateUnit(run, key, (x) => ({
+    ...x,
+    attrs: attr === null || !def ? x.attrs : { ...x.attrs, [attr]: x.attrs[attr] - def.delta },
+    cicatrices: x.cicatrices.slice(1),
+  }));
+}
+
+// ── Reclutas ────────────────────────────────────────────────────────────────────────────────────
+
+const classOf = (ctx: SendaCtx, unitId: string) => ctx.catalog.units[unitId]?.classId;
+
+/** COMPANIA_LLENA o LIMITE_DE_CLASE si no cabe una unidad más de ese id ("azar": solo el tope de la compañía). */
+export function recruitBlock(ctx: SendaCtx, run: RunState, unitId: string): string | null {
+  const c = effectiveConfig(ctx, run.ascension).compania;
+  if (run.compania.length >= c.max) return "COMPANIA_LLENA";
+  if (unitId !== "azar") {
+    const cls = classOf(ctx, unitId);
+    if (run.compania.filter((u) => classOf(ctx, u.unitId) === cls).length >= c.maxPorClase) {
+      return "LIMITE_DE_CLASE";
+    }
+  }
+  return null;
+}
+
+/** Une una unidad a la compañía con su key, nombre, atributos y PV al máximo (ESP-009 §4.2). */
+export function recruit(
+  ctx: SendaCtx,
+  run: RunState,
+  ref: UnidadRef,
+  cicatrices: number,
+  rand: () => number,
+  lugar: string,
+  ev: RunEvent[],
+): RunState {
+  const config = effectiveConfig(ctx, run.ascension);
+  let unitId = ref.unitId;
+  if (unitId === "azar") {
+    const libres = Object.keys(ctx.catalog.units)
+      .sort()
+      .filter((id) => recruitBlock(ctx, run, id) === null);
+    if (libres.length === 0) return run;
+    unitId = pick(libres, rand);
+  }
+  if (recruitBlock(ctx, run, unitId) !== null || !ctx.catalog.units[unitId]) return run;
+  const key = `u${run.unidadesCreadas + 1}`;
+  const usados = new Set([...run.compania, ...run.muertas].map((u) => u.nombre));
+  const nombres = config.nombres;
+  let n = Math.floor(rngFor(run.seed, "nombre", key)() * nombres.length) % nombres.length;
+  for (let k = 0; k < nombres.length && usados.has(nombres[n] ?? ""); k++) {
+    n = (n + 1) % nombres.length;
+  }
+  const attrs = rollRankAttrs(
+    ctx.catalog,
+    unitId,
+    ref.rank,
+    createRng(subSeed(run.seed, "atributos", key)),
+  ).attrs;
+  const unit: RunUnit = {
+    key,
+    unitId,
+    nombre: nombres[n] ?? key,
+    rank: ref.rank,
+    attrs,
+    pv: 1,
+    galones: 0,
+    cicatrices: [],
+    aflicciones: [],
+    ensenanzas: [],
+    historial: { batallas: 0, bajas: 0, masValiosa: 0, caidas: 0 },
+  };
+  let r: RunState = {
+    ...run,
+    compania: [...run.compania, unit],
+    unidadesCreadas: run.unidadesCreadas + 1,
+  };
+  ev.push({ tipo: "unidadReclutada", unidad: key, unitId, rank: ref.rank });
+  for (let k = 0; k < cicatrices; k++) r = addScar(ctx, r, key, `${lugar}:${k}`, ev);
+  return updateUnit(r, key, (x) => ({ ...x, pv: unitMaxPv(ctx, r, key) }));
+}
+
+// ── Opciones ────────────────────────────────────────────────────────────────────────────────────
+
+/** Todos los efectos de una lista, incluidos los de dentro de un `azar`. */
+export const flatEffects = (efectos: readonly Efecto[]): Efecto[] =>
+  efectos.flatMap((e) =>
+    e.kind === "azar" ? [e, ...flatEffects(e.si), ...flatEffects(e.no)] : [e],
+  );
+
+const isRemoval = (e: Efecto): boolean =>
+  (e.kind === "cicatriz" || e.kind === "afliccion" || e.kind === "maldicion") &&
+  e.accion === "quitar";
+
+/** ¿Hay algo que quitar para un efecto «quitar»? Con `u`, en esa unidad. */
+function canRemove(ctx: SendaCtx, run: RunState, e: Efecto, u?: RunUnit): boolean {
+  const units = u ? [u] : run.compania;
+  if (e.kind === "cicatriz") return units.some((x) => x.cicatrices.length > 0);
+  if (e.kind === "afliccion") return units.some((x) => x.aflicciones.length > 0);
+  if (e.kind === "maldicion") return curses(ctx, run).length > 0;
+  return true;
+}
+
+/** ¿Todos los efectos de la opción (sin contar `reloj`) son de quitar? */
+const onlyRemovals = (efectos: readonly Efecto[]): boolean => {
+  const xs = efectos.filter((e) => e.kind !== "reloj");
+  return xs.length > 0 && xs.every(isRemoval);
+};
+
+/** Unidades válidas como `unidad` de unos efectos (las que no se rechazarían con OBJETIVO_INVALIDO). */
+export function targetsFor(ctx: SendaCtx, run: RunState, efectos: readonly Efecto[]): RunUnit[] {
+  const solo = onlyRemovals(efectos);
+  return [...run.compania].sort(byKey).filter((u) =>
+    flatEffects(efectos).every((e) => {
+      if (!("a" in e) || e.a !== "elegida") return true;
+      if (e.kind === "galones") return !sinGalones(ctx, run, u);
+      if (isRemoval(e) && solo) return canRemove(ctx, run, e, u);
+      return true;
+    }),
+  );
+}
+
+/** Motivo por el que una opción no está disponible, o null (ESP-009 §3.1, regla 5). */
+export function optionBlock(
+  ctx: SendaCtx,
+  run: RunState,
+  efectos: readonly Efecto[],
+  provisiones: number,
+): string | null {
+  const todos = flatEffects(efectos);
+  if (todos.some((e) => e.kind === "ensenanza")) return "NO_DISPONIBLE"; // R3
+  if (run.provisiones < provisiones) return "PROVISIONES_INSUFICIENTES";
+  for (const e of efectos) {
+    if (e.kind === "reclutar") {
+      const b = recruitBlock(ctx, run, e.unidad.unitId);
+      if (b) return b;
+    }
+    if (e.kind === "reliquia" || e.kind === "pacto") {
+      const clase = e.kind === "reliquia" ? "reliquia" : "pacto";
+      const libres = availableRelics(ctx, run, clase);
+      if (e.id === "azar" ? libres.length === 0 : !libres.includes(e.id)) return "SIN_RELIQUIAS";
+    }
+  }
+  if (onlyRemovals(efectos) && !efectos.some((e) => isRemoval(e) && canRemove(ctx, run, e))) {
+    return "OBJETIVO_INVALIDO";
+  }
+  if (
+    todos.some((e) => "a" in e && e.a === "elegida") &&
+    targetsFor(ctx, run, efectos).length === 0
+  )
+    return "OBJETIVO_INVALIDO";
+  return null;
+}
+
+export function buildOption(
+  ctx: SendaCtx,
+  run: RunState,
+  id: string,
+  texto: string,
+  efectos: readonly Efecto[],
+  provisiones = 0,
+  descripcion = "",
+): OpcionPendiente {
+  const minutos = efectos.reduce((s, e) => s + (e.kind === "reloj" ? e.minutos : 0), 0);
+  const pideUnidad = flatEffects(efectos).some((e) => "a" in e && e.a === "elegida");
+  const motivo = optionBlock(ctx, run, efectos, provisiones);
+  return {
+    id,
+    texto,
+    descripcion,
+    coste: { provisiones, minutos },
+    efectos,
+    pideUnidad,
+    disponible: motivo === null,
+    motivo,
+  };
+}
+
+/** Siempre hay salida (regla 6): sin ninguna opción disponible se añade «Seguir el camino». */
+export function withExit(
+  ctx: SendaCtx,
+  run: RunState,
+  opciones: OpcionPendiente[],
+): OpcionPendiente[] {
+  if (opciones.some((o) => o.disponible)) return opciones;
+  return [...opciones, buildOption(ctx, run, "seguir", "Seguir el camino", [])];
+}
+
+/** Sorteos visibles (regla 2): los ids "azar" directos de reliquia, pacto y maldición se resuelven al ofrecer. */
+export function resolveVisible(
+  ctx: SendaCtx,
+  run: RunState,
+  efectos: readonly Efecto[],
+  rand: () => number,
+): Efecto[] {
+  return efectos.map((e): Efecto => {
+    if ((e.kind === "reliquia" || e.kind === "pacto") && e.id === "azar") {
+      const libres = availableRelics(ctx, run, e.kind === "reliquia" ? "reliquia" : "pacto");
+      return libres.length > 0 ? { ...e, id: pick(libres, rand) } : e;
+    }
+    if (e.kind === "maldicion" && e.accion === "poner" && e.id === "azar") {
+      const libres = availableRelics(ctx, run, "maldicion");
+      return libres.length > 0 ? { ...e, id: pick(libres, rand) } : e;
+    }
+    return e;
+  });
+}
+
+// ── Aplicación ──────────────────────────────────────────────────────────────────────────────────
+
+export interface EffectOpts {
+  readonly lugar: string; // paradaId o "mal:" + origen
+  readonly opcionId: string;
+  readonly causa: "botin" | "encuentro" | "malEncuentro";
+  readonly unidad?: string | undefined;
+  readonly unidadAzar?: string | null;
+}
+
+/** Aplica los efectos de una opción. Devuelve además si el descanso en curso no debe curar. */
+export function applyEffects(
+  ctx: SendaCtx,
+  run: RunState,
+  efectos: readonly Efecto[],
+  o: EffectOpts,
+  ev: RunEvent[],
+): { readonly run: RunState; readonly sinCura: boolean } {
+  const config = effectiveConfig(ctx, run.ascension);
+  let r = run;
+  let sinCura = false;
+  const causaGal = o.causa === "botin" ? "botin" : "encuentro";
+  const causaProv = o.causa;
+  const causaReloj = o.causa === "malEncuentro" ? "malEncuentro" : "encuentro";
+  const apply = (lista: readonly Efecto[], prefijo: string) => {
+    lista.forEach((e, i) => {
+      const idx: string | number = prefijo === "" ? i : `${prefijo}.${i}`;
+      const rand = rngFor(r.seed, "efecto", o.lugar, o.opcionId, idx);
+      const targets = (
+        a: "todas" | "elegida" | "azar",
+        sirve: (u: RunUnit) => boolean = () => true,
+      ) => {
+        const units = [...r.compania].sort(byKey);
+        if (a === "todas") return units.filter(sirve).map((u) => u.key);
+        if (a === "elegida") {
+          const u = o.unidad ? unitOf(r, o.unidad) : undefined;
+          return u && sirve(u) ? [u.key] : [];
+        }
+        if (o.unidadAzar) {
+          const u = unitOf(r, o.unidadAzar);
+          return u && sirve(u) ? [u.key] : [];
+        }
+        const cands = units.filter(sirve);
+        return cands.length > 0 ? [pick(cands, rand).key] : [];
+      };
+      switch (e.kind) {
+        case "provisiones":
+          r = addProvisiones(r, e.cantidad, causaProv, ev);
+          break;
+        case "reloj":
+          r = advanceClock(ctx, r, e.minutos, causaReloj, ev);
+          break;
+        case "curar":
+          for (const k of targets(e.a)) r = healFraction(ctx, r, k, e.fraccion, "cura", ev);
+          break;
+        case "herir":
+          for (const k of targets(e.a)) r = healFraction(ctx, r, k, -e.fraccion, "herida", ev);
+          break;
+        case "galones":
+          for (const k of targets(e.a)) r = addGalones(ctx, r, k, e.cantidad, causaGal, ev);
+          break;
+        case "cicatriz":
+          if (e.accion === "quitar") {
+            for (const k of targets(e.a, (u) => u.cicatrices.length > 0))
+              r = removeScar(ctx, r, k, ev);
+          } else {
+            const max = config.caidas.maxCicatrices;
+            for (const k of targets(e.a, (u) => u.cicatrices.length < max)) {
+              r = clampAll(ctx, addScar(ctx, r, k, `${o.lugar}:${o.opcionId}`, ev), ev);
+            }
+          }
+          break;
+        case "afliccion":
+          if (e.accion === "quitar") {
+            for (const k of targets(e.a, (u) => u.aflicciones.length > 0)) {
+              r = removeAffliction(ctx, r, k, undefined, "encuentro", ev);
+            }
+          } else {
+            const vigilia = config.reloj.vigilia.afliccion;
+            const pool = config.aflicciones.lista.map((a) => a.id).filter((x) => x !== vigilia);
+            const id = e.id === "azar" ? (pool.length > 0 ? pick(pool, rand) : null) : e.id;
+            if (id !== null) for (const k of targets(e.a)) r = giveAffliction(ctx, r, k, id, ev);
+          }
+          break;
+        case "reliquia":
+        case "pacto": {
+          const libres = availableRelics(ctx, r, e.kind === "reliquia" ? "reliquia" : "pacto");
+          const id = e.id === "azar" ? (libres.length > 0 ? pick(libres, rand) : null) : e.id;
+          if (id !== null && libres.includes(id)) r = gainRelic(ctx, r, id, ev);
+          break;
+        }
+        case "maldicion":
+          if (e.accion === "quitar") {
+            const vieja = curses(ctx, r)[0];
+            if (vieja !== undefined) r = loseRelic(ctx, r, vieja, "encuentro", ev);
+          } else {
+            const libres = availableRelics(ctx, r, "maldicion");
+            const id = e.id === "azar" ? (libres.length > 0 ? pick(libres, rand) : null) : e.id;
+            if (id !== null) r = gainRelic(ctx, r, id, ev);
+          }
+          break;
+        case "reclutar":
+          r = recruit(ctx, r, e.unidad, e.cicatrices ?? 0, rand, `${o.lugar}:${o.opcionId}`, ev);
+          break;
+        case "modificadorSiguiente":
+          r = { ...r, modificadorSiguiente: e.id };
+          ev.push({ tipo: "modificadorFijado", id: e.id });
+          break;
+        case "marchaSiguiente":
+          r = { ...r, marchaSiguiente: e.factor };
+          break;
+        case "descansoSinCura":
+          sinCura = true;
+          break;
+        case "azar":
+          apply(rand() < e.prob ? e.si : e.no, String(idx));
+          break;
+        case "ensenanza":
+          break; // R3: optionBlock ya deja la opción no disponible
+      }
+    });
+  };
+  apply(efectos, "");
+  return { run: r, sinCura };
+}

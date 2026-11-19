@@ -4,10 +4,10 @@ import { unitCost } from "@perfectday/protocol";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { describe, expect, it } from "vitest";
 import { clockParts, createRun, subSeed, unitMaxPv } from "../src";
-import { newRun, withConfig } from "./helpers";
+import { newRun, withConfig, lineal } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
-const ctx = sendaCtx();
+const ctx = lineal(sendaCtx());
 
 describe("TC-440 crear una senda", () => {
   it("TC-440 misma entrada, mismo estado (stableHash) y semillas distintas dan sendas distintas", () => {
@@ -17,7 +17,7 @@ describe("TC-440 crear una senda", () => {
     expect(stableHash(newRun(ctx, 43, "guardia"))).not.toBe(stableHash(a));
   });
 
-  it("TC-440 la senda lineal de un acto: 4 batallas y el jefe, con sus 5 marchas entre reloj.marchas", () => {
+  it("TC-440 la senda lineal de un acto: batallas, el campamento de la última etapa y el jefe, con sus 5 marchas", () => {
     const run = newRun(ctx, 7, "cazadores");
     const ids = Object.keys(run.paradas).sort();
     const etapas = ctx.config.actos[0]?.etapas ?? 0;
@@ -25,7 +25,10 @@ describe("TC-440 crear una senda", () => {
     const marchas: number[] = [];
     for (const id of ids) {
       const p = run.paradas[id];
-      expect(p?.tipo).toBe(p?.etapa === etapas + 1 ? "jefe" : "batalla");
+      // Regla 2 del generador: la última etapa lleva un campamento aunque el sorteo solo dé batallas.
+      expect(p?.tipo).toBe(
+        p?.etapa === etapas + 1 ? "jefe" : p?.etapa === etapas ? "campamento" : "batalla",
+      );
       if (p?.entrada !== null && p?.entrada !== undefined) marchas.push(p.entrada);
       for (const c of p?.siguientes ?? []) marchas.push(c.minutos);
     }
