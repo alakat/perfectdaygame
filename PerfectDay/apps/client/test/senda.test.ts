@@ -198,7 +198,8 @@ describe("TC-473 La Senda en el cliente: adaptador, sesión, guardado, unidad m�
       mostValuable: string | null;
       mvp: string | null;
     }[] = [];
-    const companias = ctx.config.companias.map((c) => c.id);
+    // Solo las compañías sin desbloqueo: las bloqueadas las rechaza createRun (COMPANIA_BLOQUEADA).
+    const companias = ctx.config.companias.filter((c) => !c.desbloqueo).map((c) => c.id);
     for (let i = 0; i < 20; i++) {
       const seed = 1000 + i;
       const companyId = companias[i % companias.length] ?? "";
