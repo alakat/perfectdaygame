@@ -332,3 +332,130 @@ export async function sinDesplazamientoHorizontal(page: Page): Promise<boolean> 
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
   );
 }
+
+// ── R3: enseñanzas, crónica y desbloqueos ─────────────────────────────────────────────────────────
+
+export const CLAVE_CRONICA = "perfectday.senda.cronica.v1";
+
+/** La unidad `key` con una enseñanza añadida (id del catálogo o de `ensenanzas.deLuz`). */
+export function conEnsenanza(
+  run: RunState,
+  tipo: "arma" | "hechizo" | "apoyo",
+  id: string,
+  key = "u1",
+): RunState {
+  return {
+    ...run,
+    compania: run.compania.map((u) =>
+      u.key === key ? { ...u, ensenanzas: [...u.ensenanzas, { tipo, id }] } : u,
+    ),
+  };
+}
+
+/** Senda en el mapa con el reloj al empezar la franja `franja` del día 1 (sin vigilia). */
+export function enFranja(franja: Franja, base: RunState = nueva()): RunState {
+  return enMapaA(inicioFranja(franja), base);
+}
+
+/** Ids de desbloqueo de la configuración: el de una compañía y el que otorga una ascensión. */
+export function desbloqueoDeCompania(companyId: string): string {
+  const c = sendaCtx().config.companias.find((x) => x.id === companyId);
+  if (!c?.desbloqueo) throw new Error(`la compañía ${companyId} no tiene desbloqueo`);
+  return c.desbloqueo;
+}
+export function desbloqueoDeAscension(nivel: number): string {
+  const d = sendaCtx().config.desbloqueos.find(
+    (x) => x.otorga.kind === "ascension" && x.otorga.nivel === nivel,
+  );
+  if (!d) throw new Error(`sin desbloqueo para la ascensión ${nivel}`);
+  return d.id;
+}
+
+/** Crónica mínima con estos desbloqueos (formato de apps/client/src/game/senda/cronica.ts). */
+export function cronicaCon(desbloqueos: readonly string[]): string {
+  return JSON.stringify({
+    version: 1,
+    sendas: 0,
+    victorias: 0,
+    diasPerfectos: 0,
+    sendasPerfectas: 0,
+    mejores: [],
+    epitafios: [],
+    desbloqueos,
+    mejoresDelDia: {},
+    firmas: [],
+  });
+}
+
+/** Escribe la crónica antes de cargar la página, solo si la clave está vacía. */
+export async function inyectarCronica(page: Page, texto: string): Promise<void> {
+  await page.addInitScript(
+    ([clave, valor]) => {
+      if (window.localStorage.getItem(clave) === null) window.localStorage.setItem(clave, valor);
+    },
+    [CLAVE_CRONICA, texto] as const,
+  );
+}
+
+/** Lee la crónica que el juego ha guardado (null si no hay). */
+export async function leerCronica(page: Page): Promise<Record<string, unknown> | null> {
+  const t = await page.evaluate((k) => window.localStorage.getItem(k), CLAVE_CRONICA);
+  return t === null ? null : (JSON.parse(t) as Record<string, unknown>);
+}
+
+/** Senda con la victoria sobre el jefe del primer acto anotada en su crónica de eventos (hito de desbloqueo). */
+export function conJefeDelPrimerActo(run: RunState = nueva()): RunState {
+  const jefe = Object.values(run.paradas).find((p) => p.tipo === "jefe" && p.acto === 1);
+  if (!jefe) throw new Error("sin jefe del primer acto");
+  return {
+    ...run,
+    cronica: [
+      ...run.cronica,
+      {
+        tipo: "batallaResuelta",
+        paradaId: jefe.id,
+        ganada: true,
+        motivo: "victoria",
+        ut: 1,
+        rival: "jefe",
+        masValiosa: null,
+        reloj: run.reloj,
+        luz: "dia",
+      },
+    ],
+  };
+}
+
+/**
+ * Senda en un mercado que vende una enseñanza que cumple `vale` (las ofertas las sortea el núcleo con la semilla:
+ * se prueban semillas). Las provisiones se suben al precio del artículo más caro para poder comprar.
+ */
+export function enMercadoConEnsenanza(
+  vale: (e: { readonly tipo: string; readonly id: string }) => boolean = () => true,
+  preparar: (run: RunState) => RunState = (r) => r,
+): { readonly run: RunState; readonly articuloId: string } {
+  for (let seed = SEMILLA; seed < SEMILLA + 3000; seed++) {
+    const run = enParada("mercado", preparar(nueva(seed)));
+    const p = run.pendiente;
+    if (p?.fase !== "mercado") continue;
+    const a = p.articulos.find((x) => x.tipo === "ensenanza" && x.ensenanza && vale(x.ensenanza));
+    if (!a) continue;
+    const caro = Math.max(...p.articulos.map((x) => x.coste.provisiones));
+    return { run: { ...run, provisiones: Math.max(run.provisiones, caro) }, articuloId: a.id };
+  }
+  throw new Error("ningún mercado vende esa enseñanza");
+}
+
+/** Botín de una victoria segura que ofrece una enseñanza (se prueban semillas). */
+export function enBotinConEnsenanza(): RunState {
+  const ctx = sendaCtx();
+  for (let seed = SEMILLA; seed < SEMILLA + 200; seed++) {
+    const run = desplegarTodas(victoriaSegura(nueva(seed)));
+    const { state, events } = playBattle(ctx, battleSetup(ctx, run));
+    const r = resolveBattle(ctx, run, { state, events });
+    if (!r.ok || r.run.pendiente?.fase !== "botin") continue;
+    if (r.run.pendiente.opciones.some((o) => o.efectos.some((e) => e.kind === "ensenanza")))
+      return r.run;
+  }
+  throw new Error("ningún botín ofrece una enseñanza");
+}

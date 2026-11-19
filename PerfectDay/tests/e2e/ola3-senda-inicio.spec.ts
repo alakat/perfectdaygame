@@ -38,6 +38,11 @@ test.describe("La Senda: inicio y guardado", () => {
     const companias = page.getByTestId("senda-companias");
     await expect(companias).toHaveAttribute("data-semilla", String(SEMILLA));
     for (const c of ctx.config.companias) {
+      // R3: las compañías con desbloqueo se ven bloqueadas hasta que la crónica lo tenga.
+      if (c.desbloqueo) {
+        await expect(page.getByTestId(`senda-compania-bloqueada-${c.id}`)).toBeVisible();
+        continue;
+      }
       await expect(page.getByTestId(`senda-compania-provisiones-${c.id}`)).toHaveAttribute(
         "data-valor",
         String(nueva(SEMILLA, c.id).provisiones),
