@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   arrivals,
   battleMinutes,
+  minutesPerUt,
   clockParts,
   deadline,
   deadlineSurcharge,
@@ -76,7 +77,7 @@ describe("TC-448 reloj de la senda: franjas, marchas, llegadas y batallas", () =
     evidence("TC-448", "llegadas.json", log);
   });
 
-  it("TC-448 la batalla avanza battleMinutes con minutosPorUT 1 y 5", () => {
+  it("TC-448 la batalla avanza battleMinutes con minutosPorUT 1 y 5; minutesPerUt aplica las reliquias", () => {
     const filas: unknown[] = [];
     for (const mpu of [1, 5]) {
       const c = withConfig(ctx, (x) => (x.reloj.minutosPorUT = mpu));
@@ -85,6 +86,31 @@ describe("TC-448 reloj de la senda: franjas, marchas, llegadas y batallas", () =
       expect(after.reloj - run.reloj).toBe(Math.max(1, Math.round(52 * mpu)));
       expect(battleMinutes(c, run, 52)).toBe(Math.max(1, Math.round(52 * mpu)));
       expect(battleMinutes(c, run, 0)).toBe(1);
+      // minutesPerUt: reloj.minutosPorUT por el producto de los factores minutosPorUT de las reliquias.
+      expect(minutesPerUt(c, run)).toBe(mpu);
+      const conv = withConfig(c, (x) => {
+        x.reliquias.lista = [
+          {
+            id: "r1",
+            name: "R1",
+            description: "",
+            clase: "reliquia",
+            familia: "reloj",
+            efectos: [{ kind: "minutosPorUT", factor: 0.5 }],
+          },
+          {
+            id: "r2",
+            name: "R2",
+            description: "",
+            clase: "pacto",
+            familia: "reloj",
+            efectos: [{ kind: "minutosPorUT", factor: 3 }],
+          },
+        ];
+      });
+      const conReliquias = { ...run, reliquias: ["r1", "r2"] };
+      expect(minutesPerUt(conv, conReliquias)).toBeCloseTo(mpu * 0.5 * 3);
+      expect(battleMinutes(conv, conReliquias, 52)).toBe(Math.max(1, Math.round(52 * mpu * 1.5)));
       const ev = after.cronica.find((e) => e.tipo === "relojAvanzado" && e.causa === "batalla");
       expect(ev?.tipo === "relojAvanzado" && ev.minutos).toBe(after.reloj - run.reloj);
       filas.push({ minutosPorUT: mpu, ut: 52, minutos: after.reloj - run.reloj });
