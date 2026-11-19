@@ -966,6 +966,17 @@ Una batalla ganada deja siempre al menos una unidad viva, así que la compañía
 6. (S) `runSenda().run` es `null` solo cuando `createRun` rechaza la entrada. `parseSimArgs` devuelve `fecha: null` y la fecha del sistema la pone `apps/sim`.
 7. (S) `cauto`: en empate de luz elige la primera parada empatada; si el descanso largo pasaría del plazo y no puede pagar el alto, no descansa; botín en el orden vendas, galón, reliquia y primera que no sea pacto; las horas en vigilia no cuentan el tiempo de una acampada.
 
+#### Reglas cerradas por el carril N en R2 (2026-11-19)
+
+1. Al pasar a tres actos, los números calibrados en R1 ([[DEC-062]]) volvieron a los de ESP-008; el carril S los recalibra sobre la senda completa.
+2. El generador impone sus reglas sobre los pesos: etapa 1 toda de batallas; un campamento sorteado en la etapa 4 si no hay ninguno; si un camino tiene dos paradas seguidas sin combate, la primera pasa a batalla; si aun así falla la regla 5, todas las etapas salvo la última pasan a combate. Los caminos se sortean entre los conjuntos válidos de 1 o 2 paradas contiguas sin cruces.
+3. El azar de `afliccion poner` excluye la aflicción de la vigilia; el de `maldicion poner` excluye las que ya se llevan, y una maldición concreta que ya se lleva no hace nada.
+4. `cicatriz poner` sobre una unidad con `maxCicatrices` no hace nada: fuera de una batalla no hay muerte.
+5. Mercado: «curar» solo para unidades por debajo de su máximo (si no, `OBJETIVO_INVALIDO`); `objetivo` es obligatorio al quitar aflicción o maldición y en los demás artículos da `OBJETIVO_INVALIDO`. Ids de artículos: `recluta.<i>`, `reliquia.<id>`, `curar`, `quitarAfliccion`, `quitarMaldicion`, `quitarCicatriz`. Salir del mercado vuelve al mapa sin comprobar ascensos.
+6. Una unidad elegida sin nada que quitar se rechaza con `OBJETIVO_INVALIDO` solo si la opción es de solo quitar; en las demás, ese quitar se salta.
+7. En los efectos de un mal encuentro, `lugar` es `"mal:" + <última parada visitada>`.
+8. Las reliquias de conversión de ESP-008 §6.6 (Clepsidra, Reloj del coloso, Arena espesa) se añadieron a `senda.json` en la integración: 17 reliquias, 4 pactos y 7 maldiciones.
+
 ### 4.7 Lo que no se toca
 
 - `packages/rules-core`, `packages/protocol` y `apps/server`: ningún cambio. Si un agente cree necesitar uno, se detiene y lo consulta. La luz no añade ninguna regla al núcleo: entra por `attrs` y por el catálogo de la batalla.
