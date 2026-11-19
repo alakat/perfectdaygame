@@ -11,6 +11,7 @@ import {
   unitAttrs,
   unitMaxPv,
   type Luz,
+  type Parada,
   type Pendiente,
   type RunState,
   type SendaCtx,
@@ -36,12 +37,9 @@ function enter(
 ): RunState {
   const r = clone(run);
   const p = r.paradas[paradaId];
-  const prev = Object.values(r.paradas).find((x: { siguientes: { a: string }[] }) =>
-    x.siguientes.some((s) => s.a === paradaId),
-  ) as { id: string } | undefined;
-  const jefePrevio = Object.values(r.paradas).find(
-    (x: { acto: number; tipo: string }) => x.acto === p.acto - 1 && x.tipo === "jefe",
-  ) as { id: string } | undefined;
+  const todas = Object.values(r.paradas) as Parada[];
+  const prev = todas.find((x) => x.siguientes.some((s) => s.a === paradaId));
+  const jefePrevio = todas.find((x) => x.acto === p.acto - 1 && x.tipo === "jefe");
   r.visitadas = prev ? [prev.id] : jefePrevio ? [jefePrevio.id] : [];
   f(r);
   return act(c, r as RunState, { type: "elegirParada", paradaId });
@@ -147,6 +145,7 @@ describe("TC-499 [alternativo] élites y jefes en los bordes", () => {
         0,
       ),
     );
+    evidence("TC-499", "nucleo-jefe-final.json", p.rival);
   });
 });
 
@@ -257,6 +256,11 @@ describe("TC-500 modificadores de batalla", () => {
     const run0 = newRun(c, 5);
     expect(dep(enter(c, run0, anyStop(run0, 1, 1))).modificador).not.toBeNull();
     expect(dep(enter(c, run0, jefeDe(run0, 1))).modificador).toBeNull();
+    evidence(
+      "TC-500",
+      "modificadores.json",
+      cfg.modificadores.map((m) => m.id),
+    );
   });
 });
 

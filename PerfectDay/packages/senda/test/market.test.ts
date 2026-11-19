@@ -86,7 +86,7 @@ describe("TC-486 mercado", () => {
         r.compania[0].pv = 1;
         r.compania[0].aflicciones = [{ id: afl, restantes: 2 }];
         r.reliquias = [maldicion];
-        const c = cfg.caidas.cicatrices[0];
+        const c = cfg.caidas.cicatrices[0] as (typeof cfg.caidas.cicatrices)[number];
         r.compania[1].cicatrices = [{ id: c.id, attr: c.attr }];
         r.compania[1].attrs[c.attr] += c.delta;
       }),

@@ -12,6 +12,7 @@ import {
   restOptions,
   serializeRun,
   type MalEncuentroDef,
+  type Parada,
   type RunAction,
   type RunState,
   type SendaCtx,
@@ -147,9 +148,9 @@ describe("TC-497 [alternativo] límites de los malos encuentros", () => {
     r.visitadas = Object.keys(r.paradas).filter((id) => id.startsWith("a1e4"));
     r.visitadas = [r.visitadas[0]];
     r.malosEncuentrosActo = max;
-    const jefe = Object.values(r.paradas).find(
-      (p: { acto: number; tipo: string }) => p.acto === 1 && p.tipo === "jefe",
-    ) as { id: string };
+    const jefe = (Object.values(r.paradas) as Parada[]).find(
+      (p) => p.acto === 1 && p.tipo === "jefe",
+    ) as Parada;
     const b = toBattle(dos, act(dos, r as RunState, { type: "elegirParada", paradaId: jefe.id }));
     const after = resolve(dos, b, fakeOutcome(dos, b, { winner: "A", time: 50 }));
     expect(after.malosEncuentrosActo).toBe(0);

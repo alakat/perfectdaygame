@@ -202,6 +202,10 @@ describe("TC-493 [alternativo] límites de las aflicciones", () => {
     expect(unitAttrs(c, conVig, "u2")[vdef.efecto.attr]).toBe(
       unitAttrs(c, sinNada as RunState, "u2")[vdef.efecto.attr],
     );
+    evidence("TC-493", "limites-aflicciones.json", {
+      maxPorUnidad: cfg.aflicciones.maxPorUnidad,
+      vigilia: vig,
+    });
   });
 });
 
@@ -278,6 +282,9 @@ describe("TC-495 [alternativo] límites de las maldiciones", () => {
     expect(applyAction(c, run, { type: "elegirOpcion", opcionId: "o" })).toMatchObject({
       ok: false,
       code: "OBJETIVO_INVALIDO",
+    });
+    evidence("TC-495", "limites-maldiciones.json", {
+      maxMaldiciones: cfg.reliquias.maxMaldiciones,
     });
   });
 });
