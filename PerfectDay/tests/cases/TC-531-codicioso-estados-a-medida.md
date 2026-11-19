@@ -1,0 +1,20 @@
+---
+id: TC-531
+type: test
+title: "«codicioso» con estados a medida"
+status: vigente
+tags: [test, happy-path, nivel-unitario, ola-3, senda]
+relations:
+  traces_to: [REQ-075, ESP-009]
+  implemented_by: [packages/senda/test/bots-politicas-senda.test.ts]
+---
+
+# TC-531 — «codicioso» con estados a medida
+
+- **Tipo:** camino feliz
+- **Nivel:** unitario (vitest)
+- **Requisito:** [[REQ-075]] (carril S, ESP-009 §6)
+- **Datos de prueba:** sendas en el mapa con las paradas de la etapa 1 cambiadas a élite, mercado o batalla; botín con pacto, reliquia o la tabla real; mapa a las 22:00 con la compañía herida y en vigilia; mercado y campamento generados por el núcleo; mal encuentro y encrucijada fabricados.
+- **Pasos:** pedir a «codicioso» la acción en cada estado; en el mercado, aplicar sus compras hasta que sale.
+- **Resultado esperado:** elige la élite (si no, el mercado; si no, la primera); acepta el pacto; solo descansa con vigilia y marcha de noche; compra lo más caro que puede pagar hasta que no puede más y sale; en un mal encuentro elige la opción sin coste; en una encrucijada, la que da reliquia; en el campamento entrena a la unidad con más galones.
+- **Evidencia:** `tests/evidence/<fecha>/TC-531/codicioso.json`.

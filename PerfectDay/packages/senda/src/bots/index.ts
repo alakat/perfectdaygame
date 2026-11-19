@@ -1,6 +1,8 @@
 // Jugadores automáticos de La Senda, runSenda e informe de balance (ESP-009 §6, carril S).
 export {
   CAUTO,
+  codicioso,
+  efectosPlanos,
   LUCES,
   POLITICAS,
   aleatorio,
