@@ -1,0 +1,455 @@
+/**
+ * Batallas de La Senda (ESP-009 §4.3 y §4.6): preparación con la compañía y la luz de `pendiente`, juego sin
+ * interfaz (`playBattle`, el único bucle de batalla) y resolución. No toca el núcleo de reglas: todo entra por
+ * `attrs` y por los PV iniciales. DEC-055, DEC-056, DEC-059.
+ */
+import type { Attr, Side } from "@perfectday/content";
+import { chooseIntent, profileById, type Evaluator } from "@perfectday/ai";
+import { autoDeploy } from "@perfectday/protocol";
+import {
+  advance,
+  applyAll,
+  createRng,
+  initMatch,
+  rollRankAttrs,
+  step,
+  type ArmyInput,
+  type DomainEvent,
+  type MatchState,
+  type UnitState,
+} from "@perfectday/rules-core";
+import { companyAttrs, rivalAttrs, unitMaxPv } from "./attrs";
+import { battleMinutes, effectiveConfig, relicEffects } from "./clock";
+import {
+  addGalones,
+  addProvisiones,
+  advanceClock,
+  byKey,
+  clampAll,
+  healFraction,
+  initialPv,
+  lootOffer,
+  unitOf,
+  updateUnit,
+} from "./core";
+import { runCatalog } from "./score";
+import { rngFor, subSeed } from "./rng";
+import {
+  fail,
+  type BattleSetup,
+  type RunEvent,
+  type RunResult,
+  type RunState,
+  type SendaCtx,
+} from "./types";
+
+/** Constante de DEC-044 (no es un número de balance): valor de una baja para la unidad más valiosa. */
+const VALOR_BAJA = 100;
+
+/** Prepara la batalla de la fase "batalla". Fuera de ella lanza: es un error de programación. */
+export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
+  const p = run.pendiente;
+  if (run.fase !== "batalla" || p?.fase !== "batalla") {
+    throw new Error(`battleSetup: la senda está en fase ${run.fase}, no en batalla`);
+  }
+  const config = effectiveConfig(ctx, run.ascension);
+  const map = ctx.maps.find((m) => m.id === p.mapId);
+  if (!map) throw new Error(`battleSetup: mapa desconocido ${p.mapId}`);
+  const catalog = runCatalog(ctx, run, p.luz);
+  const scale = catalog.rules.damageScale;
+  const pvIniciales: Record<string, number> = {};
+  const unidades: Record<string, string> = {};
+  const unitsA = p.desplegadas.map((key, i) => {
+    const u = unitOf(run, key);
+    if (!u) throw new Error(`battleSetup: unidad desconocida ${key}`);
+    const id = `A${i + 1}`;
+    unidades[id] = key;
+    pvIniciales[id] = initialPv(ctx, run, u, p.reloj, p.modificador);
+    const attrs = companyAttrs(ctx, run, u, {
+      luz: p.luz,
+      reloj: p.reloj,
+      modificador: p.modificador,
+    }).attrs;
+    const pos = p.casillas[i];
+    if (!pos) throw new Error(`battleSetup: falta la casilla de ${key}`);
+    return { unitId: u.unitId, rank: u.rank, pos, attrs };
+  });
+  const posB = autoDeploy(catalog, map, "B", p.rival.units.length);
+  const mod = p.modificador ? config.modificadores.find((m) => m.id === p.modificador) : undefined;
+  const unitsB = p.rival.units.map((x, i) => {
+    const base = rollRankAttrs(
+      catalog,
+      x.unitId,
+      x.rank,
+      createRng(subSeed(run.seed, "atributos-rival", p.paradaId, i)),
+    ).attrs;
+    const attrs = rivalAttrs(ctx, run, x.unitId, base, p.luz, p.modificador).attrs;
+    let pv = Math.round(attrs.VIT * scale);
+    for (const e of mod?.efectos ?? []) {
+      if (e.kind === "pvInicial" && e.bando !== "compania")
+        pv = Math.max(1, Math.round(pv * e.factor));
+    }
+    pvIniciales[`B${i + 1}`] = pv;
+    return { unitId: x.unitId, rank: x.rank, pos: posB[i] as readonly [number, number], attrs };
+  });
+  const armies: ArmyInput[] = [
+    { side: "A", units: unitsA },
+    { side: "B", units: unitsB },
+  ];
+  return {
+    paradaId: p.paradaId,
+    map,
+    catalog,
+    armies,
+    seed: subSeed(run.seed, "batalla", p.paradaId),
+    rival: { name: p.rival.name, profileId: p.rival.profileId, presupuesto: p.rival.presupuesto },
+    modificador: p.modificador,
+    reloj: p.reloj,
+    luz: p.luz,
+    pvIniciales,
+    unidades,
+  };
+}
+
+/** Fija los PV iniciales de todas las unidades (modelo de applyPuzzlePv, DEC-050). Para LocalConnection.prepare. */
+export function applyInitialPv(state: MatchState, setup: BattleSetup): MatchState {
+  const units: Record<string, UnitState> = { ...state.units };
+  for (const [id, pv] of Object.entries(setup.pvIniciales)) {
+    const u = units[id];
+    if (!u) continue;
+    const v = Math.max(1, Math.min(u.maxPv, pv));
+    units[id] = { ...u, damage: u.maxPv - v };
+  }
+  return { ...state, units };
+}
+
+/** Juega una batalla entera sin interfaz (ESP-009 §4.3). Corta con atascada: true sin lanzar. */
+export function playBattle(
+  _ctx: SendaCtx,
+  setup: BattleSetup,
+  opts: { maxEvents?: number; evaluatorsA?: readonly Evaluator[] } = {},
+): {
+  readonly state: MatchState;
+  readonly events: readonly DomainEvent[];
+  readonly atascada: boolean;
+} {
+  const maxEvents = opts.maxEvents ?? 10_000;
+  const evals: Record<Side, readonly Evaluator[]> = {
+    A: opts.evaluatorsA ?? profileById("equilibrada").evaluators,
+    B: profileById(setup.rival.profileId).evaluators,
+  };
+  const init = initMatch(setup.catalog, setup.map, setup.armies, setup.seed);
+  const events: DomainEvent[] = [...init.events];
+  let state = applyInitialPv(init.state, setup);
+  const first = advance(state, setup.catalog);
+  events.push(...first);
+  state = applyAll(state, first);
+  let atascada = false;
+  while (state.status === "playing") {
+    if (events.length > maxEvents) {
+      atascada = true;
+      break;
+    }
+    try {
+      const side = state.active ? state.units[state.active.unitId]?.side : undefined;
+      const intent = chooseIntent(state, setup.catalog, evals[side ?? "A"]);
+      const r = step(state, intent, setup.catalog);
+      if (!r.ok) {
+        atascada = true;
+        break;
+      }
+      events.push(...r.events);
+      state = r.state;
+    } catch {
+      atascada = true;
+      break;
+    }
+  }
+  return { state, events, atascada: atascada || state.status !== "ended" };
+}
+
+interface Report {
+  readonly value: number;
+  readonly kills: number;
+}
+
+/** Valor por unidad con la regla de battleReport() del cliente (DEC-044). */
+function reportOf(
+  events: readonly DomainEvent[],
+): Map<string, Report & { dealt: number; healing: number }> {
+  const acc = new Map<string, { dealt: number; healing: number; kills: number; value: number }>();
+  const of = (id: string) => {
+    let a = acc.get(id);
+    if (!a) acc.set(id, (a = { dealt: 0, healing: 0, kills: 0, value: 0 }));
+    return a;
+  };
+  const lastHitBy = new Map<string, string>();
+  const stateSource = new Map<string, string>();
+  const damage = (src: string | undefined, target: string, pv: number) => {
+    of(target);
+    if (src === undefined) return;
+    of(src).dealt += pv;
+    lastHitBy.set(target, src);
+  };
+  for (const e of events) {
+    switch (e.type) {
+      case "AttackResolved":
+      case "CounterAttackResolved":
+        if (e.damage > 0) damage(e.attackerId, e.defenderId, e.damage);
+        else lastHitBy.set(e.defenderId, e.attackerId);
+        break;
+      case "SpellEffectResolved":
+        if (e.damageDelta > 0) damage(e.casterId, e.targetId, e.damageDelta);
+        else if (e.damageDelta < 0) of(e.casterId).healing += -e.damageDelta;
+        else if (e.effect === "applyState" && e.casterId !== e.targetId)
+          lastHitBy.set(e.targetId, e.casterId);
+        break;
+      case "StateApplied": {
+        const s = lastHitBy.get(e.targetId);
+        if (s !== undefined) stateSource.set(e.instanceId, s);
+        break;
+      }
+      case "StateTicked": {
+        const s = stateSource.get(e.instanceId);
+        if (e.damageDelta > 0) damage(s, e.targetId, e.damageDelta);
+        else if (e.damageDelta < 0 && s !== undefined) of(s).healing += -e.damageDelta;
+        break;
+      }
+      case "UnitDied": {
+        const k = lastHitBy.get(e.unitId);
+        if (k !== undefined && k !== e.unitId) of(k).kills += 1;
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  for (const a of acc.values()) a.value = a.dealt + a.healing + VALOR_BAJA * a.kills;
+  return acc;
+}
+
+/** Unidad más valiosa de un bando (id de partida): la regla de battleReport() del cliente (DEC-044). */
+export function mostValuable(
+  events: readonly DomainEvent[],
+  state: MatchState,
+  side: "A" | "B",
+): string | null {
+  const rep = reportOf(events);
+  let best: { id: string; value: number; kills: number } | null = null;
+  for (const id of state.unitOrder) {
+    const u = state.units[id];
+    if (!u || u.side !== side) continue;
+    const a = rep.get(id) ?? { value: 0, kills: 0 };
+    if (a.value <= 0) continue;
+    if (!best || a.value > best.value || (a.value === best.value && a.kills > best.kills)) {
+      best = { id, value: a.value, kills: a.kills };
+    }
+  }
+  return best?.id ?? null;
+}
+
+/** Resuelve la batalla de la fase "batalla" con el resultado de la partida (ESP-009 §4.6). */
+export function resolveBattle(
+  ctx: SendaCtx,
+  run: RunState,
+  outcome: { state: MatchState; events: readonly DomainEvent[] },
+): RunResult {
+  const p = run.pendiente;
+  if (run.fase === "fin") return fail("SENDA_TERMINADA", "la senda ya ha terminado");
+  if (run.fase !== "batalla" || p?.fase !== "batalla") {
+    return fail("FASE_INCORRECTA", `no hay batalla en curso (fase ${run.fase})`);
+  }
+  const setup = battleSetup(ctx, run);
+  if (outcome.state.seed !== setup.seed) {
+    return fail("BATALLA_AJENA", "el resultado no es de la batalla de esta parada");
+  }
+  const config = effectiveConfig(ctx, run.ascension);
+  const { state, events } = outcome;
+  const ganada = state.status === "ended" && state.winner === "A";
+  const motivo =
+    state.status !== "ended"
+      ? "atascada"
+      : state.winner === "A"
+        ? "victoria"
+        : state.winner === null
+          ? "empate"
+          : "derrota";
+  const ut = Math.round(state.time);
+  const mvpId = mostValuable(events, state, "A");
+  const mvpKey = mvpId ? (setup.unidades[mvpId] ?? null) : null;
+  const ev: RunEvent[] = [
+    {
+      tipo: "batallaResuelta",
+      paradaId: p.paradaId,
+      ganada,
+      motivo,
+      ut,
+      rival: p.rival.name,
+      masValiosa: mvpKey,
+      reloj: p.reloj,
+      luz: p.luz,
+    },
+  ];
+  let r: RunState = run;
+  if (!ganada) {
+    ev.push({ tipo: "sendaTerminada", resultado: "derrota", paradaId: p.paradaId });
+    return finish({ ...r, fase: "fin", resultado: "derrota", pendiente: null }, ev);
+  }
+
+  // 2. Reloj (la única conversión de UT a minutos es battleMinutes, DEC-055).
+  r = advanceClock(ctx, r, battleMinutes(ctx, r, state.time), "batalla", ev);
+
+  // 3 a 5. Heridas, caídas, cicatrices y muertes.
+  const rep = reportOf(events);
+  const relics = relicEffects(ctx, r);
+  const retornos = relics.flatMap((e) => (e.kind === "pvRetorno" ? [e.fraccion] : []));
+  const pvRetorno = retornos.length > 0 ? Math.min(...retornos) : config.caidas.pvRetorno;
+  const vivas = new Set<string>();
+  for (const [mid, key] of Object.entries(setup.unidades)) {
+    const mu = state.units[mid];
+    const u = unitOf(r, key);
+    if (!mu || !u) continue;
+    r = updateUnit(r, key, (x) => ({
+      ...x,
+      historial: {
+        ...x.historial,
+        batallas: x.historial.batallas + 1,
+        bajas: x.historial.bajas + (rep.get(mid)?.kills ?? 0),
+        masValiosa: x.historial.masValiosa + (mid === mvpId ? 1 : 0),
+      },
+    }));
+    if (mu.alive) {
+      vivas.add(key);
+      const pv = Math.min(unitMaxPv(ctx, r, key), mu.maxPv - mu.damage);
+      if (pv !== u.pv) {
+        const nuevo = Math.max(1, pv);
+        ev.push({
+          tipo: "pvCambiados",
+          unidad: key,
+          delta: nuevo - u.pv,
+          pv: nuevo,
+          causa: "batalla",
+        });
+        r = updateUnit(r, key, (x) => ({ ...x, pv: nuevo }));
+      }
+      continue;
+    }
+    const inicio = setup.pvIniciales[mid] ?? u.pv;
+    const malherida = inicio < config.caidas.umbralMalherida * unitMaxPv(ctx, r, key);
+    r = updateUnit(r, key, (x) => ({
+      ...x,
+      historial: { ...x.historial, caidas: x.historial.caidas + 1 },
+    }));
+    if (malherida) {
+      const actual = unitOf(r, key) ?? u;
+      if (actual.cicatrices.length >= config.caidas.maxCicatrices) {
+        ev.push({ tipo: "unidadCaida", unidad: key, pv: 0, malherida });
+        ev.push({ tipo: "unidadMuerta", unidad: key, nombre: actual.nombre, paradaId: p.paradaId });
+        r = {
+          ...r,
+          compania: r.compania.filter((x) => x.key !== key),
+          muertas: [...r.muertas, { ...actual, pv: 0 }],
+        };
+        continue;
+      }
+      r = addScar(ctx, r, key, p.paradaId, ev);
+    }
+    vivas.add(key);
+    const pv = Math.max(1, Math.round(pvRetorno * unitMaxPv(ctx, r, key)));
+    const antes = unitOf(r, key)?.pv ?? 0;
+    ev.push({ tipo: "unidadCaida", unidad: key, pv, malherida });
+    if (pv !== antes)
+      ev.push({ tipo: "pvCambiados", unidad: key, delta: pv - antes, pv, causa: "batalla" });
+    r = updateUnit(r, key, (x) => ({ ...x, pv }));
+  }
+  r = clampAll(ctx, r, ev);
+
+  // 6. Galones.
+  const masValiosa =
+    relics.reduce<number | null>(
+      (acc, e) => (e.kind === "galonesMasValiosa" ? e.cantidad : acc),
+      null,
+    ) ?? config.galones.masValiosa;
+  for (const key of [...vivas].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))) {
+    r = addGalones(ctx, r, key, config.galones.porBatalla, "batalla", ev);
+    if (key === mvpKey) r = addGalones(ctx, r, key, masValiosa, "masValiosa", ev);
+    if (p.tipo !== "batalla")
+      r = addGalones(ctx, r, key, config.galones.eliteOJefe, "eliteOJefe", ev);
+  }
+
+  // 7. Provisiones: tipo de parada + rapidez + reliquias.
+  const e = config.economia;
+  const rapidez = Math.min(
+    e.rapidezMax,
+    Math.floor(Math.max(0, e.rapidezUtReferencia - ut) / e.rapidezPaso),
+  );
+  const extra = relics.reduce(
+    (s, x) => s + (x.kind === "provisionesPorBatalla" ? x.cantidad : 0),
+    0,
+  );
+  r = addProvisiones(r, e[p.tipo] + rapidez + extra, "batalla", ev);
+
+  // 8. Curas tras la batalla.
+  const curas = relics.flatMap((x) => (x.kind === "curaTrasBatalla" ? [x.fraccion] : []));
+  if (p.tipo === "jefe") curas.push(config.recompensaJefe.cura);
+  for (const f of curas) {
+    for (const u of [...r.compania].sort(byKey)) r = healFraction(ctx, r, u.key, f, "cura", ev);
+  }
+
+  // 11. Fin de la senda o botín.
+  const parada = r.paradas[p.paradaId];
+  if (parada?.tipo === "jefe" && parada.acto === config.actos.length) {
+    ev.push({ tipo: "sendaTerminada", resultado: "victoria", paradaId: p.paradaId });
+    return finish({ ...r, fase: "fin", resultado: "victoria", pendiente: null }, ev);
+  }
+  const opciones = lootOffer(ctx, r, p.paradaId, p.tipo);
+  return finish(
+    {
+      ...r,
+      fase: "botin",
+      malosEncuentrosActo: p.tipo === "jefe" ? 0 : r.malosEncuentrosActo,
+      pendiente: { fase: "botin", paradaId: p.paradaId, origen: p.tipo, opciones },
+    },
+    ev,
+  );
+}
+
+/** Cicatriz de una caída malherida (ESP-009 §4.6, paso 5; ESP-008 §6.3). */
+function addScar(
+  ctx: SendaCtx,
+  run: RunState,
+  key: string,
+  paradaId: string,
+  ev: RunEvent[],
+): RunState {
+  const list = effectiveConfig(ctx, run.ascension).caidas.cicatrices;
+  const u = unitOf(run, key);
+  if (!u || list.length === 0) return run;
+  const start =
+    Math.floor(rngFor(run.seed, "cicatriz", key, paradaId)() * list.length) % list.length;
+  let chosen: { id: string; attr: Attr | null; delta: number } | null = null;
+  for (let k = 0; k < list.length; k++) {
+    const c = list[(start + k) % list.length];
+    if (c && u.attrs[c.attr] > 1) {
+      chosen = c;
+      break;
+    }
+  }
+  const sorteada = list[start];
+  const scar = chosen ?? { id: sorteada?.id ?? "", attr: null, delta: 0 };
+  ev.push({ tipo: "cicatrizRecibida", unidad: key, cicatrizId: scar.id, attr: scar.attr });
+  return updateUnit(run, key, (x) => ({
+    ...x,
+    attrs:
+      scar.attr === null
+        ? x.attrs
+        : { ...x.attrs, [scar.attr]: Math.max(1, x.attrs[scar.attr] + scar.delta) },
+    cicatrices: [...x.cicatrices, { id: scar.id, attr: scar.attr }],
+  }));
+}
+
+const finish = (run: RunState, eventos: RunEvent[]): RunResult => ({
+  ok: true,
+  run: { ...run, cronica: [...run.cronica, ...eventos] },
+  eventos,
+});

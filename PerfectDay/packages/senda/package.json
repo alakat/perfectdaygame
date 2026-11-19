@@ -1,0 +1,19 @@
+{
+  "name": "@perfectday/senda",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@perfectday/ai": "workspace:*",
+    "@perfectday/content": "workspace:*",
+    "@perfectday/protocol": "workspace:*",
+    "@perfectday/rules-core": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

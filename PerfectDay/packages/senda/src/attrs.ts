@@ -1,0 +1,183 @@
+/**
+ * Atributos de las unidades en la senda y en cada batalla: reliquias, aflicciones, vigilia, afinidad de luz y
+ * modificador, con suelo 1 al final (ESP-009 §3.3 reglas 6 y 7, §4.3). DEC-059, DEC-061.
+ */
+import {
+  ATTRS,
+  type AfinidadDef,
+  type Attr,
+  type Attrs,
+  type EfectoAfliccion,
+  type FiltroUnidad,
+  type Luz,
+} from "@perfectday/content";
+import { effectiveConfig, inVigil, relicEffects } from "./clock";
+import type { AjusteAtributo, RunState, RunUnit, SendaCtx } from "./types";
+
+const NEUTRA: AfinidadDef = { afinidad: "neutra", attr: null };
+
+/** Afinidad de luz de una unidad del catálogo: la de la unidad, la de su clase o neutra. */
+export function unitAffinity(ctx: SendaCtx, unitId: string): AfinidadDef {
+  const luz = ctx.config.luz;
+  const own = luz.porUnidad[unitId];
+  if (own) return own;
+  const classId = ctx.catalog.units[unitId]?.classId;
+  return (classId !== undefined ? luz.porClase[classId] : undefined) ?? NEUTRA;
+}
+
+/** Ajustes de afinidad de una unidad con una luz; `anulaNegativos` aplica «sinPenaDeLuz». */
+export function affinityAdjust(
+  ctx: SendaCtx,
+  unitId: string,
+  luz: Luz,
+  anulaNegativos = false,
+): AjusteAtributo[] {
+  const def = unitAffinity(ctx, unitId);
+  const out: AjusteAtributo[] = [];
+  for (const r of ctx.config.luz.reglas[def.afinidad]) {
+    if (r.luz !== luz) continue;
+    const attr = r.attr === "propio" ? def.attr : r.attr;
+    if (attr === null) continue;
+    if (anulaNegativos && r.delta < 0) continue;
+    out.push({ attr, delta: r.delta, causa: "afinidad" });
+  }
+  return out;
+}
+
+function matchesFilter(ctx: SendaCtx, u: RunUnit, f: FiltroUnidad): boolean {
+  const def = ctx.catalog.units[u.unitId];
+  switch (f.kind) {
+    case "todas":
+      return true;
+    case "clases":
+      return def !== undefined && f.classIds.includes(def.classId);
+    case "rangoMin":
+      return u.rank >= f.rank;
+    case "rangoMax":
+      return u.rank <= f.rank;
+    case "atributoMax":
+      return u.attrs[f.attr] <= f.valor;
+    case "conHechizo":
+      return (def?.actions ?? []).some((a) => ctx.catalog.spells[a] !== undefined);
+  }
+}
+
+/** Efectos de aflicción de una unidad: los suyos más el de la vigilia si la hay (sin duplicar). */
+export function afflictionEffects(
+  ctx: SendaCtx,
+  run: RunState,
+  u: RunUnit,
+  reloj: number,
+): { readonly efecto: EfectoAfliccion; readonly vigilia: boolean }[] {
+  const config = effectiveConfig(ctx, run.ascension);
+  const out: { efecto: EfectoAfliccion; vigilia: boolean }[] = [];
+  for (const a of u.aflicciones) {
+    const def = config.aflicciones.lista.find((x) => x.id === a.id);
+    if (def) out.push({ efecto: def.efecto, vigilia: false });
+  }
+  const vid = config.reloj.vigilia.afliccion;
+  if (inVigil(ctx, run, reloj) && !u.aflicciones.some((a) => a.id === vid)) {
+    const def = config.aflicciones.lista.find((x) => x.id === vid);
+    if (def) out.push({ efecto: def.efecto, vigilia: true });
+  }
+  return out;
+}
+
+const floor1 = (base: Attrs, ajustes: readonly { attr: Attr; delta: number }[]): Attrs => {
+  const r: Record<Attr, number> = { ...base };
+  for (const a of ajustes) r[a.attr] += a.delta;
+  for (const k of ATTRS) r[k] = Math.max(1, r[k]);
+  return r;
+};
+
+/**
+ * Atributos de una unidad de la compañía. Devuelve también los sumandos que dependen de la batalla (afinidad,
+ * reliquias y aflicciones con luz, vigilia y modificador), como valores nominales para `pendiente.ajustes`.
+ */
+export function companyAttrs(
+  ctx: SendaCtx,
+  run: RunState,
+  u: RunUnit,
+  opts: { readonly luz?: Luz; readonly reloj: number; readonly modificador?: string | null },
+): { readonly attrs: Attrs; readonly batalla: readonly AjusteAtributo[] } {
+  const config = effectiveConfig(ctx, run.ascension);
+  const fijos: { attr: Attr; delta: number }[] = [];
+  const batalla: AjusteAtributo[] = [];
+  const relics = relicEffects(ctx, run);
+  for (const e of relics) {
+    if (e.kind !== "atributo" || (e.bando ?? "compania") !== "compania") continue;
+    if (!matchesFilter(ctx, u, e.filtro)) continue;
+    if (e.luz === undefined) fijos.push(e);
+    else if (e.luz === opts.luz) batalla.push({ attr: e.attr, delta: e.delta, causa: "reliquia" });
+  }
+  for (const { efecto, vigilia } of afflictionEffects(ctx, run, u, opts.reloj)) {
+    if (efecto.kind !== "atributo") continue;
+    if (vigilia) {
+      if (efecto.luz === undefined || efecto.luz === opts.luz) {
+        batalla.push({ attr: efecto.attr, delta: efecto.delta, causa: "vigilia" });
+      }
+    } else if (efecto.luz === undefined) fijos.push(efecto);
+    else if (efecto.luz === opts.luz) {
+      batalla.push({ attr: efecto.attr, delta: efecto.delta, causa: "afliccion" });
+    }
+  }
+  if (opts.luz !== undefined) {
+    const def = unitAffinity(ctx, u.unitId);
+    const anula = relics.some((e) => e.kind === "sinPenaDeLuz" && e.afinidad === def.afinidad);
+    batalla.push(...affinityAdjust(ctx, u.unitId, opts.luz, anula));
+  }
+  const mod = opts.modificador
+    ? config.modificadores.find((m) => m.id === opts.modificador)
+    : undefined;
+  for (const e of mod?.efectos ?? []) {
+    if (e.kind === "atributo" && e.bando !== "rival") {
+      batalla.push({ attr: e.attr, delta: e.delta, causa: "modificador" });
+    }
+  }
+  return { attrs: floor1(u.attrs, [...fijos, ...batalla]), batalla };
+}
+
+/** Atributos de una unidad rival en una batalla: sorteados + afinidad + reliquias de bando rival + modificador. */
+export function rivalAttrs(
+  ctx: SendaCtx,
+  run: RunState,
+  unitId: string,
+  base: Attrs,
+  luz: Luz,
+  modificador: string | null,
+): { readonly attrs: Attrs; readonly batalla: readonly AjusteAtributo[] } {
+  const config = effectiveConfig(ctx, run.ascension);
+  const batalla: AjusteAtributo[] = [...affinityAdjust(ctx, unitId, luz)];
+  for (const e of relicEffects(ctx, run)) {
+    if (e.kind === "atributo" && e.bando === "rival" && (e.luz === undefined || e.luz === luz)) {
+      batalla.push({ attr: e.attr, delta: e.delta, causa: "reliquia" });
+    }
+  }
+  const mod = modificador ? config.modificadores.find((m) => m.id === modificador) : undefined;
+  for (const e of mod?.efectos ?? []) {
+    if (e.kind === "atributo" && e.bando !== "compania") {
+      batalla.push({ attr: e.attr, delta: e.delta, causa: "modificador" });
+    }
+  }
+  return { attrs: floor1(base, batalla), batalla };
+}
+
+const unitByKey = (run: RunState, key: string): RunUnit => {
+  const u = run.compania.find((x) => x.key === key);
+  if (!u) throw new Error(`unidad desconocida: ${key}`);
+  return u;
+};
+
+/**
+ * Atributos de una unidad de la compañía con suelo 1. Sin `luz`: persistentes + reliquias y aflicciones que no
+ * dependen de la luz + vigilia. Con `luz`: además la afinidad de luz y lo condicionado a esa luz.
+ */
+export function unitAttrs(ctx: SendaCtx, run: RunState, key: string, luz?: Luz): Attrs {
+  const opts = luz === undefined ? { reloj: run.reloj } : { reloj: run.reloj, luz };
+  return companyAttrs(ctx, run, unitByKey(run, key), opts).attrs;
+}
+
+/** PV máximos de una unidad de la compañía; no dependen de la luz (ESP-009 §3.1, validación 4). */
+export function unitMaxPv(ctx: SendaCtx, run: RunState, key: string): number {
+  return Math.round(unitAttrs(ctx, run, key).VIT * ctx.catalog.rules.damageScale);
+}
