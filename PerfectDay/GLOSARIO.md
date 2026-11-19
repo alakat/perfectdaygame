@@ -747,23 +747,57 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ## La Senda (Ola 3 del roadmap, ESP-008)
 
 ### La Senda
-- **Definición:** modo roguelite de un jugador: una compañía recorre en un día una sucesión de paradas generada con una semilla, encadenando batallas contra la IA; perder una batalla termina la senda ([[DEC-054]], [[ESP-008]]). «Una senda» es cada partida de este modo.
+- **Definición:** modo roguelite de un jugador: una compañía recorre durante varios días y noches una sucesión de paradas generada con una semilla, encadenando batallas contra la IA; perder una batalla termina la senda ([[DEC-054]], [[ESP-008]]). «Una senda» es cada partida de este modo.
 - **Sinónimos detectados:** roguelite, modo roguelite, O3-1, run.
 - **No confundir con:** misión (una batalla suelta definida en datos) ni reto diario (una sola batalla con la semilla de la fecha).
 
 ### Compañía
-- **Definición:** el grupo de unidades persistente del jugador en una senda: como máximo 6 unidades, de las que despliega hasta 5 por batalla. Sus unidades conservan nombre propio, atributos, heridas, galones y cicatrices.
+- **Definición:** el grupo de unidades persistente del jugador en una senda: como máximo 6 unidades, de las que despliega hasta 5 por batalla. Sus unidades conservan nombre propio, atributos, heridas, galones, cicatrices y aflicciones.
 - **Sinónimos detectados:** plantilla, roster, reserva (las unidades de la compañía que no se despliegan).
 - **No confundir con:** ejército (las unidades de una sola partida).
 
 ### Parada
-- **Definición:** cada punto del mapa de la senda que el jugador puede visitar: batalla, élite, jefe, encrucijada, campamento o mercado. Las paradas se agrupan en etapas y las etapas en actos (Alba, Mediodía y Ocaso).
+- **Definición:** cada punto del mapa de la senda que el jugador puede visitar: batalla, élite, jefe, encrucijada, campamento o mercado. Las paradas se agrupan en etapas y las etapas en tres actos (La Marca, El Paso y La Ciudadela). Un acto es un tramo del mapa, no un día.
 - **Sinónimos detectados:** nodo, etapa (grupo de paradas entre las que se elige una), acto.
 
-### Luz del día
-- **Definición:** recurso de tiempo de una senda: 720 minutos (06:00 a 18:00). Cada UT del reloj de partida de una batalla y cada descanso la consumen, a razón de 1 UT = 1 minuto; cuando se agota cae la noche y los rivales cuestan más ([[DEC-055]]).
-- **Sinónimos detectados:** luz, hora del día, reloj de la jornada, noche.
+### Reloj de la senda
+- **Definición:** reloj continuo de una senda, en día, hora y minutos; empieza el día 1 a las 06:00 y recorre varios días con sus noches. Lo mueven las marchas, las batallas (1 UT del reloj de partida = 1 minuto) y los descansos ([[DEC-055]]).
+- **Sinónimos detectados:** luz del día (nombre de la primera propuesta, de un solo día), hora del día, reloj del día, ciclo día/noche.
 - **No confundir con:** reloj de partida (el tiempo dentro de una batalla, en UT).
+
+### Franja
+- **Definición:** cada una de las cuatro partes del día de la senda: alba (06-08), día (08-18), ocaso (18-20) y noche (20-06).
+- **Sinónimos detectados:** momento del día.
+- **No confundir con:** luz (alba y ocaso comparten la luz «crepúsculo»).
+
+### Luz
+- **Definición:** condición con la que se libra una batalla de la senda: día, crepúsculo o noche. Es la de la franja del minuto en que empieza la batalla y no cambia mientras dura ([[DEC-059]]).
+- **Sinónimos detectados:** luz de la batalla, día/noche.
+
+### Afinidad de luz
+- **Definición:** rasgo de cada unidad del catálogo (diurna, nocturna, crepuscular o neutra) que suma o resta a su atributo de luz según la luz de la batalla; vale igual para la compañía y para el rival ([[DEC-059]]).
+- **Sinónimos detectados:** unidad diurna, unidad nocturna, atributo de luz (el atributo al que afecta).
+
+### Enseñanza de luz
+- **Definición:** enseñanza (arma, hechizo o apoyo) cuyos números cambian con la luz de la batalla; se genera en el catálogo derivado de cada batalla ([[DEC-057]], [[DEC-059]]).
+- **Sinónimos detectados:** arma de luz, habilidad que cambia con la luz.
+
+### Marcha
+- **Definición:** desplazamiento de una parada a la siguiente; cada camino tiene una duración visible de 90, 120 o 150 minutos que avanza el reloj de la senda.
+- **Sinónimos detectados:** viaje, camino, tramo.
+
+### Descanso
+- **Definición:** acción de pago que avanza el reloj de la senda y cura a la compañía: hacer un alto (2 horas, 20 %) o acampar hasta el alba o hasta el ocaso (50 % y fin de la vigilia). Cuesta provisiones por unidad; en una parada de campamento, la mitad y sin riesgo ([[DEC-060]]).
+- **Sinónimos detectados:** alto, acampar, acampada, hacer noche, al raso (descansar fuera de una parada de campamento).
+- **No confundir con:** campamento (el tipo de parada).
+
+### Plazo
+- **Definición:** momento límite de la senda: la medianoche que cierra el día 3. Pasado el plazo la senda continúa, con recargo del plazo ([[DEC-055]]).
+- **Sinónimos detectados:** fecha límite, margen (las horas que faltan para el plazo).
+
+### Vigilia
+- **Definición:** estado de la compañía que lleva más de 24 horas sin acampar: todas sus unidades sufren Agotamiento hasta que acampe.
+- **Sinónimos detectados:** falta de sueño, horas despierta.
 
 ### Herida
 - **Definición:** PV perdidos por una unidad de la compañía que se arrastran a la batalla siguiente. Una unidad está malherida cuando empieza una batalla con menos de la mitad de sus PV.
@@ -783,8 +817,8 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** experiencia, XP, ascenso (la subida de rango que provoca).
 
 ### Provisiones
-- **Definición:** moneda de una senda; se gana en batallas y se gasta en el mercado. El precio de reclutar una unidad es su coste en puntos.
-- **Sinónimos detectados:** oro, monedas.
+- **Definición:** único recurso de una senda; se gana en batallas y se gasta en el mercado y en cada descanso ([[DEC-060]]). El precio de reclutar una unidad es su coste en puntos.
+- **Sinónimos detectados:** oro, monedas, cristales, rupias, recurso.
 - **No confundir con:** presupuesto de ejército (el límite de puntos de una partida normal).
 
 ### Botín
@@ -792,8 +826,28 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** recompensa.
 
 ### Reliquia
-- **Definición:** mejora pasiva que dura toda la senda (atributos al desplegar, curación, economía o luz del día), definida en datos con un vocabulario cerrado de efectos.
-- **Sinónimos detectados:** objeto pasivo.
+- **Definición:** objeto que lleva la compañía, no una unidad, y cuyo efecto vale para todo el ejército o para toda la senda mientras se tenga; definida en datos con un vocabulario cerrado de efectos. Tiene tres clases: reliquia (solo ayuda), pacto y maldición ([[DEC-061]]).
+- **Sinónimos detectados:** objeto pasivo, objeto de la compañía.
+- **No confundir con:** enseñanza (modifica a una sola unidad).
+
+### Pacto
+- **Definición:** reliquia con una ventaja fuerte y una contrapartida, que el jugador acepta a sabiendas y carga toda la senda.
+- **Sinónimos detectados:** reliquia de doble filo.
+
+### Maldición
+- **Definición:** reliquia maldita: penaliza a toda la compañía hasta que se quita (20 provisiones en un mercado, vencer a un jefe o un encuentro). Máximo 2 a la vez ([[DEC-061]]).
+- **Sinónimos detectados:** reliquia negativa, reliquia maldita.
+- **No confundir con:** aflicción (temporal y de una sola unidad).
+
+### Aflicción
+- **Definición:** penalización temporal de una unidad de la compañía (Fiebre, Torcedura, Miedo a la oscuridad, Deslumbrada, Agotamiento, Desánimo); dura un número de batallas ganadas por la compañía. Máximo 2 por unidad ([[DEC-061]]).
+- **Sinónimos detectados:** penalización a una mini, penalización a una unidad, estado de la senda.
+- **No confundir con:** cicatriz (permanente) ni estado alterado (dentro de una batalla).
+
+### Mal encuentro
+- **Definición:** encuentro no elegido que sale al marchar de noche (20 %) o al acampar al raso (25 %) y que deja escoger entre dos males. Máximo 2 por acto ([[DEC-061]]).
+- **Sinónimos detectados:** evento malo, evento negativo.
+- **No confundir con:** encrucijada (parada que el jugador elige pisar).
 
 ### Enseñanza
 - **Definición:** arma, hechizo o apoyo adicional que aprende una unidad concreta de la compañía; se materializa como una variante de la unidad en el catálogo derivado de la senda ([[DEC-057]]).
@@ -801,8 +855,13 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 
 ### Encrucijada
 - **Definición:** parada sin combate con un encuentro: un texto breve y 2 o 3 opciones con efectos definidos en datos.
-- **Sinónimos detectados:** encuentro, evento, suceso de la senda.
+- **Sinónimos detectados:** evento, suceso de la senda.
 - **No confundir con:** suceso (entrada de la pila de activación) ni evento de dominio.
+
+### Encuentro
+- **Definición:** texto breve con 2 o 3 opciones de efectos definidos en datos. Es el contenido de una parada de encrucijada; un mal encuentro es un encuentro no elegido.
+- **Sinónimos detectados:** evento.
+- **No confundir con:** encrucijada (el tipo de parada), suceso (entrada de la pila de activación) ni evento de dominio.
 
 ### Élite y jefe
 - **Definición:** rivales con nombre de la senda: un perfil de IA con ejército temático. La élite es una parada opcional más cara que da una reliquia; el jefe cierra cada acto.
@@ -822,7 +881,12 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** ascenso (subida de rango de una unidad).
 
 ### Día perfecto
-- **Definición:** logro mayor de La Senda: vencer al jefe del Ocaso con luz sobrante, sin muertes y sin cicatrices.
+- **Definición:** día de la senda, de alba a alba, en el que la compañía gana al menos 2 batallas y no sufre ninguna caída. Da puntos y provisiones.
+- **Sinónimos detectados:** —
+- **No confundir con:** senda perfecta.
+
+### Senda perfecta
+- **Definición:** logro mayor de La Senda: vencer al jefe final antes del plazo, sin muertes, sin cicatrices y con todos los días perfectos.
 - **Sinónimos detectados:** —
 
 ### Jugador automático
@@ -834,11 +898,16 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** lista de unidades de la que se sortea el ejército de una élite o de un jefe hasta agotar su presupuesto.
 - **Sinónimos detectados:** pool de unidades.
 
-### Recargo de la noche
-- **Definición:** aumento del presupuesto de los rivales de La Senda cuando la luz del día se ha agotado: un 10 % por cada hora de retraso empezada, hasta el 50 % ([[DEC-055]]).
-- **Sinónimos detectados:** penalización nocturna.
+### Recargo del plazo
+- **Definición:** aumento del presupuesto de los rivales de La Senda una vez pasado el plazo: un 10 % por cada hora de retraso empezada, hasta el 50 % ([[DEC-055]]).
+- **Sinónimos detectados:** recargo de la noche (nombre de la primera propuesta), penalización por retraso.
 
 ### Representante canónico
 - **Definición:** forma única con la que la lista de acciones legales de La Senda representa una familia de acciones equivalentes (por ejemplo, un despliegue por cada conjunto de unidades, sin casillas), para que la lista sea finita.
 - **Sinónimos detectados:** —
 
+
+### Duelo de luz
+- **Definición:** medición del simulador de La Senda que repite una misma batalla (misma compañía, mismo rival y misma semilla) con la luz propia de la compañía y con la contraria, para calcular la ventaja de luchar en la luz propia ([[ESP-009]] §6, [[DEC-059]]).
+- **Sinónimos detectados:** —
+- **No confundir con:** duelo de calibración (el de IA contra IA que fija el coste en puntos de una unidad, [[DEC-038]]).

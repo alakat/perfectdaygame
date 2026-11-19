@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009), pendientes de revisión de Miki.
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009), pendientes de revisión de Miki; DEC-055 reescrita y DEC-059..061 propuestas el 2026-11-19 tras sus indicaciones (varios días y noches, luz, descansos de pago y penalizaciones).
 
 ## Estrategia y alcance
 
@@ -88,10 +88,13 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 ## La Senda, modo roguelite (Ola 3 del roadmap, ESP-008 y ESP-009)
 
 - [DEC-054 — La Senda: modo local determinista en un paquete puro](DEC-054-la-senda-modo-local-paquete-puro.md) · nivel alta · propuesta
-- [DEC-055 — La Senda: la luz del día, 1 UT de batalla = 1 minuto](DEC-055-la-senda-luz-del-dia.md) · nivel alta · propuesta
+- [DEC-055 — La Senda: reloj de varios días, 1 UT de batalla = 1 minuto, y plazo](DEC-055-la-senda-reloj-de-varios-dias.md) · nivel alta · propuesta (reescrita el 2026-11-19)
 - [DEC-056 — La Senda: caídas, cicatrices y muerte definitiva](DEC-056-la-senda-caidas-cicatrices-muerte.md) · nivel alta · propuesta
 - [DEC-057 — La Senda: enseñanzas mediante un catálogo derivado de la senda](DEC-057-la-senda-catalogo-derivado.md) · nivel media · propuesta
 - [DEC-058 — La Senda: subsemillas por parada](DEC-058-la-senda-subsemillas.md) · nivel media · propuesta
+- [DEC-059 — La Senda: la luz se fija al empezar la batalla y actúa por afinidades](DEC-059-la-senda-luz-y-afinidades.md) · nivel alta · propuesta
+- [DEC-060 — La Senda: las provisiones son el único recurso y los descansos se pagan](DEC-060-la-senda-provisiones-recurso-unico.md) · nivel media · propuesta
+- [DEC-061 — La Senda: aflicciones, maldiciones y malos encuentros con el riesgo a la vista](DEC-061-la-senda-penalizaciones.md) · nivel alta · propuesta
 
 ## Mapas
 
