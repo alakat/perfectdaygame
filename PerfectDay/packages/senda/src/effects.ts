@@ -1,9 +1,9 @@
 /**
  * Vocabulario cerrado de efectos (ESP-009 §3.1, reglas 1 a 9 de los efectos): disponibilidad de las opciones,
- * sorteos visibles y ocultos, y aplicación. Reliquias, pactos, maldiciones, aflicciones, cicatrices y reclutas.
- * DEC-058, DEC-061.
+ * sorteos visibles y ocultos, y aplicación. Reliquias, pactos, maldiciones, aflicciones, cicatrices, reclutas y
+ * enseñanzas. DEC-057, DEC-058, DEC-061.
  */
-import type { ClaseReliquia, Efecto, UnidadRef } from "@perfectday/content";
+import type { ClaseReliquia, Efecto, TipoEnsenanza, UnidadRef } from "@perfectday/content";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { unitMaxPv } from "./attrs";
 import { effectiveConfig } from "./clock";
@@ -126,6 +126,114 @@ export function removeScar(ctx: SendaCtx, run: RunState, key: string, ev: RunEve
   }));
 }
 
+// ── Enseñanzas (ESP-008 §6.5, DEC-057) ──────────────────────────────────────────────────────────
+
+export const TIPOS_ENSENANZA: readonly TipoEnsenanza[] = ["arma", "hechizo", "apoyo"];
+
+/** Tipo de una enseñanza por su id: del catálogo o de `ensenanzas.deLuz`; undefined si no existe. */
+export function teachingType(ctx: SendaCtx, run: RunState, id: string): TipoEnsenanza | undefined {
+  const luz = effectiveConfig(ctx, run.ascension).ensenanzas.deLuz.find((d) => d.id === id);
+  if (luz) return luz.tipo;
+  if (ctx.catalog.weapons[id]) return "arma";
+  if (ctx.catalog.spells[id]) return "hechizo";
+  if (ctx.catalog.supports[id]) return "apoyo";
+  return undefined;
+}
+
+/** Nombre visible de una enseñanza. */
+export function teachingName(ctx: SendaCtx, run: RunState, id: string): string {
+  const luz = effectiveConfig(ctx, run.ascension).ensenanzas.deLuz.find((d) => d.id === id);
+  return (
+    luz?.name ??
+    ctx.catalog.weapons[id]?.name ??
+    ctx.catalog.spells[id]?.name ??
+    ctx.catalog.supports[id]?.name ??
+    id
+  );
+}
+
+/** Enseñanzas de un tipo entre las que se sortea un id "azar": las del catálogo y las de luz, por id. */
+export function teachingPool(ctx: SendaCtx, run: RunState, tipo: TipoEnsenanza): string[] {
+  const cat =
+    tipo === "arma"
+      ? ctx.catalog.weapons
+      : tipo === "hechizo"
+        ? ctx.catalog.spells
+        : ctx.catalog.supports;
+  const luz = effectiveConfig(ctx, run.ascension)
+    .ensenanzas.deLuz.filter((d) => d.tipo === tipo)
+    .map((d) => d.id);
+  return [...Object.keys(cat), ...luz].sort();
+}
+
+/** Acciones (armas y hechizos) que tiene una unidad: las de su unidad del catálogo más las enseñadas. */
+export function actionCount(ctx: SendaCtx, u: RunUnit): number {
+  const base = ctx.catalog.units[u.unitId]?.actions.length ?? 0;
+  return base + u.ensenanzas.filter((e) => e.tipo !== "apoyo").length;
+}
+
+/** ACCIONES_MAXIMAS si la unidad no puede aprender una enseñanza de ese tipo; el apoyo siempre cabe (sustituye). */
+export function teachBlock(
+  ctx: SendaCtx,
+  run: RunState,
+  u: RunUnit,
+  tipo: TipoEnsenanza | "azar",
+): string | null {
+  if (tipo !== "arma" && tipo !== "hechizo") return null;
+  const max = effectiveConfig(ctx, run.ascension).ensenanzas.accionesMax;
+  return actionCount(ctx, u) >= max ? "ACCIONES_MAXIMAS" : null;
+}
+
+/** Motivo por el que la unidad no puede recibir las enseñanzas directas de unos efectos, o null. */
+export function teachingsBlock(
+  ctx: SendaCtx,
+  run: RunState,
+  efectos: readonly Efecto[],
+  u: RunUnit,
+): string | null {
+  for (const e of efectos) {
+    if (e.kind === "ensenanza" && teachBlock(ctx, run, u, e.tipo)) return "ACCIONES_MAXIMAS";
+  }
+  return null;
+}
+
+/** Enseña a una unidad (ESP-008 §6.5): un apoyo nuevo sustituye al anterior; sin hueco de acción, no hace nada. */
+export function teach(
+  ctx: SendaCtx,
+  run: RunState,
+  key: string,
+  tipo: TipoEnsenanza,
+  id: string,
+  ev: RunEvent[],
+): RunState {
+  const u = unitOf(run, key);
+  if (!u || teachBlock(ctx, run, u, tipo) !== null) return run;
+  ev.push({ tipo: "ensenanzaAprendida", unidad: key, tipoEnsenanza: tipo, id });
+  return updateUnit(run, key, (x) => ({
+    ...x,
+    ensenanzas: [
+      ...x.ensenanzas.filter((e) => tipo !== "apoyo" || e.tipo !== "apoyo"),
+      { tipo, id },
+    ],
+  }));
+}
+
+/** Resuelve los "azar" de una enseñanza (tipo e id) con un generador. */
+export function resolveTeaching(
+  ctx: SendaCtx,
+  run: RunState,
+  e: Extract<Efecto, { kind: "ensenanza" }>,
+  rand: () => number,
+): { readonly tipo: TipoEnsenanza; readonly id: string } | null {
+  if (e.id !== "azar") {
+    const tipo = teachingType(ctx, run, e.id);
+    return tipo ? { tipo, id: e.id } : null;
+  }
+  const tipo = e.tipo === "azar" ? pick(TIPOS_ENSENANZA, rand) : e.tipo;
+  const pool = teachingPool(ctx, run, tipo);
+  return pool.length > 0 ? { tipo, id: pick(pool, rand) } : null;
+}
+
 // ── Reclutas ────────────────────────────────────────────────────────────────────────────────────
 
 const classOf = (ctx: SendaCtx, unitId: string) => ctx.catalog.units[unitId]?.classId;
@@ -207,6 +315,10 @@ export const flatEffects = (efectos: readonly Efecto[]): Efecto[] =>
     e.kind === "azar" ? [e, ...flatEffects(e.si), ...flatEffects(e.no)] : [e],
   );
 
+/** ¿El efecto se aplica a la unidad elegida? La enseñanza siempre es para la unidad que se elige (ESP-008 §8.2). */
+export const toChosen = (e: Efecto): boolean =>
+  e.kind === "ensenanza" || ("a" in e && e.a === "elegida");
+
 const isRemoval = (e: Efecto): boolean =>
   (e.kind === "cicatriz" || e.kind === "afliccion" || e.kind === "maldicion") &&
   e.accion === "quitar";
@@ -231,7 +343,9 @@ export function targetsFor(ctx: SendaCtx, run: RunState, efectos: readonly Efect
   const solo = onlyRemovals(efectos);
   return [...run.compania].sort(byKey).filter((u) =>
     flatEffects(efectos).every((e) => {
-      if (!("a" in e) || e.a !== "elegida") return true;
+      if (!toChosen(e)) return true;
+      if (e.kind === "ensenanza")
+        return !efectos.includes(e) || teachBlock(ctx, run, u, e.tipo) === null;
       if (e.kind === "galones") return !sinGalones(ctx, run, u);
       if (isRemoval(e) && solo) return canRemove(ctx, run, e, u);
       return true;
@@ -247,7 +361,6 @@ export function optionBlock(
   provisiones: number,
 ): string | null {
   const todos = flatEffects(efectos);
-  if (todos.some((e) => e.kind === "ensenanza")) return "NO_DISPONIBLE"; // R3
   if (run.provisiones < provisiones) return "PROVISIONES_INSUFICIENTES";
   for (const e of efectos) {
     if (e.kind === "reclutar") {
@@ -263,11 +376,10 @@ export function optionBlock(
   if (onlyRemovals(efectos) && !efectos.some((e) => isRemoval(e) && canRemove(ctx, run, e))) {
     return "OBJETIVO_INVALIDO";
   }
-  if (
-    todos.some((e) => "a" in e && e.a === "elegida") &&
-    targetsFor(ctx, run, efectos).length === 0
-  )
-    return "OBJETIVO_INVALIDO";
+  if (todos.some(toChosen) && targetsFor(ctx, run, efectos).length === 0) {
+    const sinHueco = run.compania.some((u) => teachingsBlock(ctx, run, efectos, u) !== null);
+    return sinHueco ? "ACCIONES_MAXIMAS" : "OBJETIVO_INVALIDO";
+  }
   return null;
 }
 
@@ -281,7 +393,7 @@ export function buildOption(
   descripcion = "",
 ): OpcionPendiente {
   const minutos = efectos.reduce((s, e) => s + (e.kind === "reloj" ? e.minutos : 0), 0);
-  const pideUnidad = flatEffects(efectos).some((e) => "a" in e && e.a === "elegida");
+  const pideUnidad = flatEffects(efectos).some(toChosen);
   const motivo = optionBlock(ctx, run, efectos, provisiones);
   return {
     id,
@@ -305,7 +417,7 @@ export function withExit(
   return [...opciones, buildOption(ctx, run, "seguir", "Seguir el camino", [])];
 }
 
-/** Sorteos visibles (regla 2): los ids "azar" directos de reliquia, pacto y maldición se resuelven al ofrecer. */
+/** Sorteos visibles (regla 2): los ids "azar" directos de reliquia, pacto, maldición y enseñanza se resuelven al ofrecer. */
 export function resolveVisible(
   ctx: SendaCtx,
   run: RunState,
@@ -320,6 +432,10 @@ export function resolveVisible(
     if (e.kind === "maldicion" && e.accion === "poner" && e.id === "azar") {
       const libres = availableRelics(ctx, run, "maldicion");
       return libres.length > 0 ? { ...e, id: pick(libres, rand) } : e;
+    }
+    if (e.kind === "ensenanza" && (e.id === "azar" || e.tipo === "azar")) {
+      const t = resolveTeaching(ctx, run, e, rand);
+      return t ? { kind: "ensenanza", tipo: t.tipo, id: t.id } : e;
     }
     return e;
   });
@@ -442,8 +558,13 @@ export function applyEffects(
         case "azar":
           apply(rand() < e.prob ? e.si : e.no, String(idx));
           break;
-        case "ensenanza":
-          break; // R3: optionBlock ya deja la opción no disponible
+        case "ensenanza": {
+          // Dentro de un `azar` el tipo y el id se sortean al aplicar; sin hueco de acción no hace nada.
+          const t = resolveTeaching(ctx, r, e, rand);
+          const [k] = targets("elegida");
+          if (t && k !== undefined) r = teach(ctx, r, k, t.tipo, t.id, ev);
+          break;
+        }
       }
     });
   };

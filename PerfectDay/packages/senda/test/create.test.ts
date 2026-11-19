@@ -38,7 +38,7 @@ describe("TC-440 crear una senda", () => {
   });
 
   it("TC-440 compañía: keys, nombres distintos, atributos de rollRankAttrs y PV al máximo", () => {
-    for (const company of ctx.config.companias) {
+    for (const company of ctx.config.companias.filter((c) => c.desbloqueo === undefined)) {
       const run = newRun(ctx, 99, company.id);
       expect(run.compania.map((u) => u.key)).toEqual(company.units.map((_, i) => `u${i + 1}`));
       expect(new Set(run.compania.map((u) => u.nombre)).size).toBe(run.compania.length);
@@ -60,7 +60,7 @@ describe("TC-440 crear una senda", () => {
 
   it("TC-440 provisiones = provisionesBase − coste; reloj al alba del día 1; configHash", () => {
     const resumen: Record<string, unknown> = {};
-    for (const company of ctx.config.companias) {
+    for (const company of ctx.config.companias.filter((c) => c.desbloqueo === undefined)) {
       const run = newRun(ctx, 5, company.id);
       const coste = company.units.reduce(
         (s, u) => s + (unitCost(ctx.catalog, u.unitId, u.rank) ?? 0),

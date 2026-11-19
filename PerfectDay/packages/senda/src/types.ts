@@ -126,6 +126,8 @@ export interface ArticuloMercado extends OpcionPendiente {
   /** Ampliación de R2: la unidad que se recluta (tipo "recluta") y la reliquia que se vende (tipo "reliquia"). */
   readonly unidad: { readonly unitId: string; readonly rank: number } | null;
   readonly reliquiaId: string | null;
+  /** Ampliación de R3: la enseñanza que se vende (tipo "ensenanza"); null en los demás. */
+  readonly ensenanza: { readonly tipo: TipoEnsenanza; readonly id: string } | null;
 }
 export type Pendiente =
   | {

@@ -189,6 +189,62 @@
           "rank": 1
         }
       ]
+    },
+    {
+      "id": "errantes",
+      "name": "Los Errantes",
+      "description": "Tres unidades al azar: cada senda, una compañía distinta.",
+      "units": [
+        {
+          "unitId": "azar",
+          "rank": 1
+        },
+        {
+          "unitId": "azar",
+          "rank": 1
+        },
+        {
+          "unitId": "azar",
+          "rank": 1
+        }
+      ],
+      "desbloqueo": "errantes"
+    },
+    {
+      "id": "vieja_guardia",
+      "name": "La Vieja Guardia",
+      "description": "Dos veteranos de rango 2: pocos, pero curtidos.",
+      "units": [
+        {
+          "unitId": "unit.soldier",
+          "rank": 2
+        },
+        {
+          "unitId": "unit.lancer",
+          "rank": 2
+        }
+      ],
+      "desbloqueo": "vieja_guardia"
+    },
+    {
+      "id": "noctambulos",
+      "name": "Los Noctámbulos",
+      "description": "Asesino, Mago y Druida. Nocturna: hecha para luchar de noche.",
+      "units": [
+        {
+          "unitId": "unit.assassin",
+          "rank": 1
+        },
+        {
+          "unitId": "unit.mage",
+          "rank": 1
+        },
+        {
+          "unitId": "unit.druid",
+          "rank": 1
+        }
+      ],
+      "desbloqueo": "noctambulos"
     }
   ],
   "actos": [
@@ -415,6 +471,19 @@
             "cantidad": 10
           }
         ]
+      },
+      {
+        "id": "ensenanza",
+        "name": "Enseñanza",
+        "description": "Un arma, hechizo o apoyo concreto para la unidad que elijas.",
+        "peso": 0.25,
+        "efectos": [
+          {
+            "kind": "ensenanza",
+            "tipo": "azar",
+            "id": "azar"
+          }
+        ]
       }
     ]
   },
@@ -452,7 +521,7 @@
       "precioMax": 40
     },
     "ensenanzas": {
-      "ofertas": 0,
+      "ofertas": 2,
       "arma": 15,
       "hechizo": 20,
       "apoyo": 30,
@@ -1209,6 +1278,32 @@
       ]
     },
     {
+      "id": "ofrenda_tumulo",
+      "name": "La ofrenda del túmulo",
+      "texto": "Un túmulo antiguo con un cuenco de ofrendas. Dicen que quien deja algo se lleva un saber.",
+      "opciones": [
+        {
+          "id": "ofrecer",
+          "texto": "Ofrecer 15 provisiones (una enseñanza de apoyo para una unidad)",
+          "coste": {
+            "provisiones": 15
+          },
+          "efectos": [
+            {
+              "kind": "ensenanza",
+              "tipo": "apoyo",
+              "id": "azar"
+            }
+          ]
+        },
+        {
+          "id": "pasar",
+          "texto": "Pasar de largo",
+          "efectos": []
+        }
+      ]
+    },
+    {
       "id": "veterano",
       "name": "El veterano sin compañía",
       "texto": "Un veterano sin compañía busca a quien servir.",
@@ -1645,7 +1740,92 @@
   ],
   "ensenanzas": {
     "accionesMax": 4,
-    "deLuz": []
+    "deLuz": [
+      {
+        "id": "luz.hoja_del_alba",
+        "name": "Hoja del alba",
+        "description": "Arma de luz: de día, +2 de fuerza; de noche, −1.",
+        "tipo": "arma",
+        "baseId": "weapon.blade",
+        "porLuz": {
+          "dia": {
+            "fuerza": 2
+          },
+          "noche": {
+            "fuerza": -1
+          }
+        }
+      },
+      {
+        "id": "luz.daga_de_sombra",
+        "name": "Daga de sombra",
+        "description": "Arma de luz: de noche, +2 de fuerza; de día, −1.",
+        "tipo": "arma",
+        "baseId": "weapon.knife",
+        "porLuz": {
+          "noche": {
+            "fuerza": 2
+          },
+          "dia": {
+            "fuerza": -1
+          }
+        }
+      },
+      {
+        "id": "luz.arco_del_ocaso",
+        "name": "Arco del ocaso",
+        "description": "Arma de luz: en el crepúsculo, +1 de alcance.",
+        "tipo": "arma",
+        "baseId": "weapon.bow",
+        "porLuz": {
+          "crepusculo": {
+            "alcance": 1
+          }
+        }
+      },
+      {
+        "id": "luz.fuego_solar",
+        "name": "Fuego solar",
+        "description": "Hechizo de luz: de día cuesta la mitad de PM; de noche, el doble.",
+        "tipo": "hechizo",
+        "baseId": "spell.magic_missile",
+        "porLuz": {
+          "dia": {
+            "pmFactor": 0.5
+          },
+          "noche": {
+            "pmFactor": 2
+          }
+        }
+      },
+      {
+        "id": "luz.luz_de_luna",
+        "name": "Luz de luna",
+        "description": "Hechizo de curación de luz: de noche cura un 50 % más; de día cuesta el doble de PM.",
+        "tipo": "hechizo",
+        "baseId": "spell.heal",
+        "porLuz": {
+          "noche": {
+            "efectoFactor": 1.5
+          },
+          "dia": {
+            "pmFactor": 2
+          }
+        }
+      },
+      {
+        "id": "luz.velo_del_crepusculo",
+        "name": "Velo del crepúsculo",
+        "description": "Apoyo de luz: en el crepúsculo, sus modificadores valen el doble.",
+        "tipo": "apoyo",
+        "baseId": "support.shields",
+        "porLuz": {
+          "crepusculo": {
+            "modificadoresFactor": 2
+          }
+        }
+      }
+    ]
   },
   "puntuacion": {
     "batalla": 100,
@@ -1685,6 +1865,253 @@
     "Yolanda",
     "Zoilo"
   ],
-  "ascensiones": [],
-  "desbloqueos": []
+  "ascensiones": [
+    {
+      "nivel": 1,
+      "name": "Ascensión 1",
+      "description": "El plazo se adelanta 6 horas.",
+      "ajustes": [
+        {
+          "ruta": "reloj.plazo",
+          "op": "sumar",
+          "valor": -360
+        }
+      ]
+    },
+    {
+      "nivel": 2,
+      "name": "Ascensión 2",
+      "description": "Las élites son un 15 % más caras.",
+      "ajustes": [
+        {
+          "ruta": "rivales.multElite",
+          "op": "multiplicar",
+          "valor": 1.15
+        }
+      ]
+    },
+    {
+      "nivel": 3,
+      "name": "Ascensión 3",
+      "description": "Las caídas vuelven con el 10 % de los PV.",
+      "ajustes": [
+        {
+          "ruta": "caidas.pvRetorno",
+          "op": "fijar",
+          "valor": 0.1
+        }
+      ]
+    },
+    {
+      "nivel": 4,
+      "name": "Ascensión 4",
+      "description": "El mercado y los descansos son un 25 % más caros.",
+      "ajustes": [
+        {
+          "ruta": "mercado.multPrecio",
+          "op": "multiplicar",
+          "valor": 1.25
+        },
+        {
+          "ruta": "descansos.multPrecio",
+          "op": "multiplicar",
+          "valor": 1.25
+        }
+      ]
+    },
+    {
+      "nivel": 5,
+      "name": "Ascensión 5",
+      "description": "El jefe final cuesta un 20 % más.",
+      "ajustes": [
+        {
+          "ruta": "rivales.jefeFinal.mult",
+          "op": "multiplicar",
+          "valor": 1.2
+        }
+      ]
+    }
+  ],
+  "desbloqueos": [
+    {
+      "id": "errantes",
+      "name": "Los Errantes",
+      "description": "Terminar el primer acto desbloquea la compañía «Los Errantes».",
+      "hito": {
+        "kind": "actoTerminado",
+        "acto": "marca"
+      },
+      "otorga": {
+        "kind": "compania",
+        "id": "errantes"
+      }
+    },
+    {
+      "id": "vieja_guardia",
+      "name": "La Vieja Guardia",
+      "description": "Vencer al jefe final desbloquea la compañía «La Vieja Guardia».",
+      "hito": {
+        "kind": "victoria"
+      },
+      "otorga": {
+        "kind": "compania",
+        "id": "vieja_guardia"
+      }
+    },
+    {
+      "id": "noctambulos",
+      "name": "Los Noctámbulos",
+      "description": "Vencer al jefe final sin luchar ninguna batalla de día desbloquea la compañía «Los Noctámbulos».",
+      "hito": {
+        "kind": "victoria",
+        "sinLuz": "dia"
+      },
+      "otorga": {
+        "kind": "compania",
+        "id": "noctambulos"
+      }
+    },
+    {
+      "id": "ascension_1",
+      "name": "Ascensión 1",
+      "description": "Vencer al jefe final desbloquea la ascensión 1.",
+      "hito": {
+        "kind": "victoria"
+      },
+      "otorga": {
+        "kind": "ascension",
+        "nivel": 1
+      }
+    },
+    {
+      "id": "ascension_2",
+      "name": "Ascensión 2",
+      "description": "Superar la ascensión 1 desbloquea la ascensión 2.",
+      "hito": {
+        "kind": "victoria",
+        "ascension": 1
+      },
+      "otorga": {
+        "kind": "ascension",
+        "nivel": 2
+      }
+    },
+    {
+      "id": "ascension_3",
+      "name": "Ascensión 3",
+      "description": "Superar la ascensión 2 desbloquea la ascensión 3.",
+      "hito": {
+        "kind": "victoria",
+        "ascension": 2
+      },
+      "otorga": {
+        "kind": "ascension",
+        "nivel": 3
+      }
+    },
+    {
+      "id": "ascension_4",
+      "name": "Ascensión 4",
+      "description": "Superar la ascensión 3 desbloquea la ascensión 4.",
+      "hito": {
+        "kind": "victoria",
+        "ascension": 3
+      },
+      "otorga": {
+        "kind": "ascension",
+        "nivel": 4
+      }
+    },
+    {
+      "id": "ascension_5",
+      "name": "Ascensión 5",
+      "description": "Superar la ascensión 4 desbloquea la ascensión 5.",
+      "hito": {
+        "kind": "victoria",
+        "ascension": 4
+      },
+      "otorga": {
+        "kind": "ascension",
+        "nivel": 5
+      }
+    },
+    {
+      "id": "estandarte_guardia",
+      "name": "Estandarte de La Guardia",
+      "description": "Vencer con La Guardia pone su estandarte en la crónica (solo decorativo).",
+      "hito": {
+        "kind": "victoria",
+        "companyId": "guardia"
+      },
+      "otorga": {
+        "kind": "estandarte",
+        "companyId": "guardia"
+      }
+    },
+    {
+      "id": "estandarte_cazadores",
+      "name": "Estandarte de Los Cazadores",
+      "description": "Vencer con Los Cazadores pone su estandarte en la crónica (solo decorativo).",
+      "hito": {
+        "kind": "victoria",
+        "companyId": "cazadores"
+      },
+      "otorga": {
+        "kind": "estandarte",
+        "companyId": "cazadores"
+      }
+    },
+    {
+      "id": "estandarte_circulo",
+      "name": "Estandarte de El Círculo",
+      "description": "Vencer con El Círculo pone su estandarte en la crónica (solo decorativo).",
+      "hito": {
+        "kind": "victoria",
+        "companyId": "circulo"
+      },
+      "otorga": {
+        "kind": "estandarte",
+        "companyId": "circulo"
+      }
+    },
+    {
+      "id": "estandarte_errantes",
+      "name": "Estandarte de Los Errantes",
+      "description": "Vencer con Los Errantes pone su estandarte en la crónica (solo decorativo).",
+      "hito": {
+        "kind": "victoria",
+        "companyId": "errantes"
+      },
+      "otorga": {
+        "kind": "estandarte",
+        "companyId": "errantes"
+      }
+    },
+    {
+      "id": "estandarte_vieja_guardia",
+      "name": "Estandarte de La Vieja Guardia",
+      "description": "Vencer con La Vieja Guardia pone su estandarte en la crónica (solo decorativo).",
+      "hito": {
+        "kind": "victoria",
+        "companyId": "vieja_guardia"
+      },
+      "otorga": {
+        "kind": "estandarte",
+        "companyId": "vieja_guardia"
+      }
+    },
+    {
+      "id": "estandarte_noctambulos",
+      "name": "Estandarte de Los Noctámbulos",
+      "description": "Vencer con Los Noctámbulos pone su estandarte en la crónica (solo decorativo).",
+      "hito": {
+        "kind": "victoria",
+        "companyId": "noctambulos"
+      },
+      "otorga": {
+        "kind": "estandarte",
+        "companyId": "noctambulos"
+      }
+    }
+  ]
 }

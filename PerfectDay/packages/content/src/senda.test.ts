@@ -37,9 +37,8 @@ describe("TC-441 [alternativo] parseSendaConfig rechaza datos no válidos", () =
     expect(r.ok).toBe(false);
     if (!r.ok) {
       casos.idRepetido = [...r.errors];
-      expect(r.errors.some((e) => e.startsWith("companias.3") && e.includes("repetido"))).toBe(
-        true,
-      );
+      const ultima = `companias.${c.companias.length - 1}`;
+      expect(r.errors.some((e) => e.startsWith(ultima) && e.includes("repetido"))).toBe(true);
     }
   });
 
