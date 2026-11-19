@@ -2,7 +2,7 @@
  * Mapa ramificado del acto y pantalla de descansar (ESP-008 §7, §8.3 y §11.1). Las llegadas salen de
  * `arrivals()` y los descansos de `restOptions()`: el cliente no calcula horas, costes ni curas. DEC-055, DEC-060.
  */
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import {
   arrivals,
   clockParts,
@@ -194,6 +194,20 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
                 data-testid={`senda-nodo-${p.id}`}
                 data-estado={e}
                 data-tipo={p.tipo}
+                {...(l
+                  ? {
+                      role: "button",
+                      tabIndex: 0,
+                      "aria-label": `Marchar a ${TIPO_TEXTO[p.tipo]} (etapa ${p.etapa})`,
+                      onClick: () => onElegir(p.id),
+                      onKeyDown: (ev: KeyboardEvent<SVGGElement>) => {
+                        if (ev.key === "Enter" || ev.key === " ") {
+                          ev.preventDefault();
+                          onElegir(p.id);
+                        }
+                      },
+                    }
+                  : {})}
               >
                 <circle cx={q.x} cy={q.y} r={14} />
                 <text x={q.x} y={q.y + 5} className="senda-nodo-icono">
@@ -256,7 +270,16 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
                       · recargo del plazo +{pct(l.recargoPlazo)}
                     </span>
                   )}
-                  {l.riesgo > 0 && <> · riesgo de mal encuentro {pct(l.riesgo)}</>}
+                  {l.riesgo > 0 && (
+                    <span
+                      className="senda-aviso"
+                      data-testid={`senda-llegada-riesgo-${p.id}`}
+                      data-riesgo={l.riesgo}
+                    >
+                      {" "}
+                      · marcha nocturna: riesgo de mal encuentro {pct(l.riesgo)}
+                    </span>
+                  )}
                 </p>
               )}
             </li>

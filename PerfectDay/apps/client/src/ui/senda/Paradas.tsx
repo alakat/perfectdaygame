@@ -15,7 +15,7 @@ import {
   type TipoDescanso,
 } from "@perfectday/senda";
 import { describirCoste, describirEfecto, reliquiaDef } from "../../game/senda/efectos";
-import { motivoTexto } from "../../game/senda/format";
+import { formatDuracion, motivoTexto } from "../../game/senda/format";
 import { TarjetaDescanso } from "./Mapa";
 
 /** Una elección concreta de unidad u objetivo para una opción, tal como la enumera `legalActions`. */
@@ -72,10 +72,12 @@ interface OpcionesProps {
   /** Prefijo de los data-testid de cada opción («senda-opcion»). */
   readonly prefijo: string;
   readonly onElegir: (opcionId: string, unidad?: string) => void;
+  /** Nombre de la unidad ya sorteada por el núcleo (mal encuentro), para nombrarla en los efectos. */
+  readonly azar?: string;
 }
 
 /** Opciones de una encrucijada (y de un mal encuentro): coste, efectos y, si hay azar, su probabilidad. */
-export function Opciones({ ctx, run, opciones, prefijo, onElegir }: OpcionesProps) {
+export function Opciones({ ctx, run, opciones, prefijo, onElegir, azar }: OpcionesProps) {
   const [pidiendo, setPidiendo] = useState<string | null>(null);
   const legales = legalActions(ctx, run);
   const eleccionesDe = (id: string): Eleccion[] =>
@@ -112,10 +114,10 @@ export function Opciones({ ctx, run, opciones, prefijo, onElegir }: OpcionesProp
                     data-testid={`${prefijo}-azar-${o.id}`}
                     data-prob={e.prob}
                   >
-                    {describirEfecto(ctx, e)}
+                    {describirEfecto(ctx, e, azar)}
                   </li>
                 ) : (
-                  <li key={i}>{describirEfecto(ctx, e)}</li>
+                  <li key={i}>{describirEfecto(ctx, e, azar)}</li>
                 ),
               )}
             </ul>
@@ -412,6 +414,69 @@ export function Mercado({ ctx, run, onComprar, onSalir }: MercadoProps) {
       >
         Salir del mercado
       </button>
+    </main>
+  );
+}
+
+// ── Mal encuentro ───────────────────────────────────────────────────────────────────────────────
+
+const DESCANSO_TEXTO = {
+  alto: "un alto",
+  acamparAlba: "la acampada hasta el alba",
+  acamparOcaso: "la acampada hasta el ocaso",
+} as const;
+
+interface MalEncuentroProps {
+  readonly ctx: SendaCtx;
+  readonly run: RunState;
+  readonly onElegir: (opcionId: string, unidad?: string) => void;
+}
+
+/**
+ * Mal encuentro (ESP-008 §8.5): sale sin elegirlo al marchar de noche o al acampar al raso. Enseña el texto, la
+ * unidad afectada (sorteada por el núcleo) y las dos opciones con su efecto; después se completa lo que quedó en
+ * curso (la marcha o el descanso). DEC-061.
+ */
+export function MalEncuentro({ ctx, run, onElegir }: MalEncuentroProps) {
+  const p = run.pendiente;
+  if (p?.fase !== "malEncuentro") return null;
+  const def = ctx.config.malosEncuentros.lista.find((e) => e.id === p.encuentroId);
+  const afectada = p.unidadAzar ? run.compania.find((u) => u.key === p.unidadAzar) : undefined;
+  const destino = p.destino ? run.paradas[p.destino] : undefined;
+  return (
+    <main
+      className="senda-mal-encuentro"
+      data-testid="senda-mal-encuentro"
+      data-encuentro={p.encuentroId}
+      data-origen={p.origen}
+      data-unidad={p.unidadAzar ?? ""}
+    >
+      <h2>Mal encuentro: {def?.name ?? p.encuentroId}</h2>
+      <p className="senda-nota" data-testid="senda-mal-encuentro-origen">
+        {p.origen === "marcha"
+          ? `Te ha salido al marchar de noche${destino ? ` hacia la etapa ${destino.etapa}` : ""}; tras resolverlo, la marcha sigue (${formatDuracion(p.enCurso.minutos)}).`
+          : `Te ha salido al acampar al raso; tras resolverlo, termina ${p.descanso ? DESCANSO_TEXTO[p.descanso] : "el descanso"}${p.enCurso.pagado ? "" : " (sin provisiones: no cura)"}.`}
+      </p>
+      <p data-testid="senda-encuentro-texto">{p.texto}</p>
+      {afectada && (
+        <p
+          className="senda-aviso"
+          data-testid="senda-mal-encuentro-unidad"
+          data-unidad={afectada.key}
+        >
+          Afecta a {afectada.nombre} ({ctx.catalog.units[afectada.unitId]?.name ?? afectada.unitId}
+          ).
+        </p>
+      )}
+      <p>Elige el mal menor:</p>
+      <Opciones
+        ctx={ctx}
+        run={run}
+        opciones={p.opciones}
+        prefijo="senda-opcion"
+        onElegir={onElegir}
+        {...(afectada ? { azar: afectada.nombre } : {})}
+      />
     </main>
   );
 }

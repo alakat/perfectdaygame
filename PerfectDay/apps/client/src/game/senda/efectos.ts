@@ -15,7 +15,7 @@ import type {
 } from "@perfectday/senda";
 import { formatDuracion, LUZ_TEXTO, pct } from "./format";
 
-const QUIEN: Readonly<Record<"todas" | "elegida" | "azar", string>> = {
+const QUIEN_BASE: Readonly<Record<"todas" | "elegida" | "azar", string>> = {
   todas: "toda la compañía",
   elegida: "la unidad que elijas",
   azar: "una unidad al azar",
@@ -39,7 +39,15 @@ export const CLASE_TEXTO: Readonly<Record<ClaseReliquia, string>> = {
 };
 
 /** Una frase por efecto: «+10 provisiones», «35 %: una maldición (Bolsa agujereada); si no: …». */
-export function describirEfecto(ctx: SendaCtx, e: Efecto): string {
+/**
+ * `azar`: nombre de la unidad ya sorteada (en un mal encuentro, `pendiente.unidadAzar`); sin él, «una unidad al
+ * azar».
+ */
+export function describirEfecto(ctx: SendaCtx, e: Efecto, azar?: string): string {
+  const QUIEN: Readonly<Record<"todas" | "elegida" | "azar", string>> = {
+    ...QUIEN_BASE,
+    ...(azar ? { azar } : {}),
+  };
   const config = ctx.config;
   switch (e.kind) {
     case "provisiones":
@@ -94,8 +102,8 @@ export function describirEfecto(ctx: SendaCtx, e: Efecto): string {
     case "descansoSinCura":
       return "este descanso no cura a nadie";
     case "azar": {
-      const si = e.si.map((x) => describirEfecto(ctx, x)).join(" y ") || "nada";
-      const no = e.no.map((x) => describirEfecto(ctx, x)).join(" y ") || "nada";
+      const si = e.si.map((x) => describirEfecto(ctx, x, azar)).join(" y ") || "nada";
+      const no = e.no.map((x) => describirEfecto(ctx, x, azar)).join(" y ") || "nada";
       return `${pct(e.prob)} de probabilidad de ${si}; si no, ${no}`;
     }
     case "ensenanza":

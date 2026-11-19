@@ -11,6 +11,7 @@ import {
   runScore,
   type ClaseReliquia,
   type OpcionPendiente,
+  type RunEvent,
   type RunState,
   type SendaCtx,
 } from "@perfectday/senda";
@@ -224,7 +225,22 @@ export function FinSenda({ ctx, run, onOtra, onSalir }: FinProps) {
           </tr>
         </tfoot>
       </table>
-      {score.sendaPerfecta && <p data-testid="senda-perfecta">¡Senda perfecta!</p>}
+      <p
+        data-testid="senda-fin-dias"
+        data-perfectos={score.diasPerfectos}
+        data-cerrados={run.diasCerrados}
+      >
+        Días perfectos: {score.diasPerfectos} de {run.diasCerrados}{" "}
+        {run.diasCerrados === 1 ? "día cerrado" : "días cerrados"}.
+      </p>
+      {score.sendaPerfecta ? (
+        <p data-testid="senda-perfecta">¡Senda perfecta!</p>
+      ) : (
+        <p className="senda-nota" data-testid="senda-no-perfecta">
+          No ha sido una senda perfecta: hace falta vencer al jefe final antes del plazo, sin
+          muertes ni cicatrices y con todos los días perfectos.
+        </p>
+      )}
       <div className="botones">
         <button type="button" className="senda-principal" data-testid="senda-otra" onClick={onOtra}>
           Otra senda
@@ -234,5 +250,53 @@ export function FinSenda({ ctx, run, onOtra, onSalir }: FinProps) {
         </button>
       </div>
     </main>
+  );
+}
+
+interface AvisoDiaProps {
+  readonly ctx: SendaCtx;
+  /** Eventos de la última acción: los `diaCerrado` y las provisiones del día perfecto. */
+  readonly eventos: readonly RunEvent[];
+  readonly onCerrar: () => void;
+}
+
+/** Aviso al cruzar un alba (ESP-008 §7.8): cómo fue el día que se cierra y, si fue perfecto, lo ganado. */
+export function AvisoDia({ ctx, eventos, onCerrar }: AvisoDiaProps) {
+  const dias = eventos.flatMap((e) => (e.tipo === "diaCerrado" ? [e] : []));
+  if (dias.length === 0) return null;
+  const ganadas = eventos.reduce(
+    (n, e) => (e.tipo === "provisionesCambiadas" && e.causa === "diaPerfecto" ? n + e.cantidad : n),
+    0,
+  );
+  const necesarias = ctx.config.reloj.diaPerfecto.batallas;
+  return (
+    <section
+      className="senda-dialogo"
+      role="status"
+      data-testid="senda-dia-cerrado"
+      data-perfecto={dias.some((d) => d.perfecto) ? "true" : "false"}
+      data-provisiones={ganadas}
+    >
+      <ul className="senda-lista">
+        {dias.map((d) => (
+          <li key={d.dia} data-testid={`senda-dia-cerrado-${d.dia}`} data-perfecto={d.perfecto}>
+            Amanece. {d.perfecto ? <strong>¡Día perfecto!</strong> : null} El día {d.dia} terminó
+            con {d.batallas} {d.batallas === 1 ? "batalla ganada" : "batallas ganadas"} y {d.caidas}{" "}
+            {d.caidas === 1 ? "caída" : "caídas"}
+            {d.perfecto
+              ? "."
+              : ` (un día perfecto pide ${necesarias} batallas ganadas sin ninguna caída).`}
+          </li>
+        ))}
+      </ul>
+      {ganadas > 0 && (
+        <p className="senda-aviso" data-testid="senda-dia-perfecto-provisiones">
+          +{ganadas} provisiones por el día perfecto.
+        </p>
+      )}
+      <button type="button" data-testid="senda-dia-cerrado-cerrar" onClick={onCerrar}>
+        Entendido
+      </button>
+    </section>
   );
 }

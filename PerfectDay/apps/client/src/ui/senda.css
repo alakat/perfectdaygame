@@ -369,3 +369,51 @@
 .senda-mapa-marco .senda-mapa-svg {
   min-width: 560px;
 }
+
+/* Despliegue manual: zona propia resaltada, la del rival marcada; solo presentación. */
+.senda-casillas-svg {
+  width: 100%;
+  max-width: 480px;
+  min-width: 300px;
+  height: auto;
+}
+
+.senda-casilla rect {
+  fill: #334155;
+  stroke: #1e293b;
+}
+
+.senda-casilla-muro rect {
+  fill: #0f172a;
+}
+
+.senda-casilla-rival rect {
+  fill: #4c1d1d;
+}
+
+.senda-casilla-zona rect {
+  fill: #1d4ed8;
+  cursor: pointer;
+}
+
+.senda-casilla text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.senda-casilla-zona:hover rect {
+  fill: #2563eb;
+}
+
+.senda-nodo-elegible {
+  cursor: pointer;
+}
+
+.senda-nodo-elegible:hover circle,
+.senda-nodo-elegible:focus-visible circle {
+  fill: #3b82f6;
+  stroke: #fff;
+}
