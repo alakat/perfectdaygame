@@ -28,7 +28,7 @@ export const DEFAULT_ARMY = [
 ] as const;
 
 /** «reto» es el reto diario (DEC-043): local contra la IA, con mapa, ejércitos y rival fijados por la fecha. */
-export type Modo = "practica" | "hotseat" | "online" | "reto" | "tutorial" | "puzle"; // DEC-052, DEC-050
+export type Modo = "practica" | "hotseat" | "online" | "reto" | "tutorial" | "puzle" | "senda"; // DEC-052, DEC-050, DEC-054
 
 export interface MatchOptions {
   readonly modo: Modo;
@@ -47,6 +47,11 @@ export interface MatchOptions {
   readonly leccion?: number | null;
   /** Puzle táctico pedido por URL (?modo=puzle&id=<id>, sin validar); null = la lista (DEC-050). */
   readonly puzleId?: string | null;
+  /**
+   * La Senda (DEC-054): texto crudo de ?semilla=, sin validar. `seed` sustituye en silencio una semilla no
+   * válida por una al azar; La Senda valida la suya aparte y avisa.
+   */
+  readonly semillaTexto?: string | null;
 }
 
 const INTENT_TYPES: readonly Intent["type"][] = [
@@ -88,7 +93,9 @@ export function parseOptions(search: string): MatchOptions {
           ? "reto"
           : modo === "puzle"
             ? "puzle"
-            : "practica",
+            : modo === "senda"
+              ? "senda"
+              : "practica",
     seed: Math.trunc(num("semilla", Math.floor(Math.random() * 1_000_000))),
     army: ejercito && ejercito.length > 0 ? ejercito : DEFAULT_ARMY,
     animSpeed: num("anim", 1),
@@ -98,6 +105,7 @@ export function parseOptions(search: string): MatchOptions {
     dia: q.get("dia"),
     rival: isProfileId(rival) ? rival : null,
     puzleId: q.get("id"),
+    ...(modo === "senda" ? { semillaTexto: q.get("semilla") } : {}), // DEC-054
   };
 }
 

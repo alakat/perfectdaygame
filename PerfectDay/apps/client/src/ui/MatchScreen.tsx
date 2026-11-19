@@ -64,12 +64,25 @@ interface Props {
   readonly vsAi?: boolean;
   /** Panel de guía sobre los demás paneles (tutorial jugable, DEC-052). */
   readonly guide?: ReactNode;
+  /** Texto del botón de la pantalla de fin; por defecto «Volver al inicio» (La Senda: «Continuar», DEC-054). */
+  readonly exitLabel?: string;
+  /** Contenido sobre el tablero; por defecto nada (La Senda: día, hora y luz de la batalla, DEC-054). */
+  readonly header?: ReactNode;
 }
 
 /** DEC-053: localStorage puede no existir o lanzar (modo privado, permisos). */
 const storage = (): Storage | null => (typeof window === "undefined" ? null : window.localStorage);
 
-export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, guide }: Props) {
+export function MatchScreen({
+  connection,
+  options,
+  onExit,
+  extraPanel,
+  vsAi,
+  guide,
+  exitLabel,
+  header,
+}: Props) {
   // DEC-053: movimiento en borrador. La vista entera (tablero, resaltados, zona de peligro, barra de
   // coste, pronóstico y pila) se alimenta de esta conexión, que da el estado proyectado.
   const offerDraft = draftAllowed(options.modo);
@@ -268,6 +281,7 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
       data-semilla={options.seed}
     >
       <div className="columna-tablero">
+        {header}
         <div className="barra-turno">
           <span data-testid="turno" data-mi-turno={myTurn ? "true" : "false"}>
             {turnText}
@@ -416,6 +430,7 @@ export function MatchScreen({ connection, options, onExit, extraPanel, vsAi, gui
           reason={state.endReason}
           vsAi={vsAi ?? options.modo !== "online"}
           onExit={onExit}
+          {...(exitLabel !== undefined ? { exitLabel } : {})}
           report={battleReport(connection.eventLog?.() ?? connection.history?.() ?? [], state)}
         >
           {options.modo === "reto" && <RetoResultado dia={options.dia} state={state} />}
