@@ -16,6 +16,6 @@ relations:
 - **Nivel:** E2E (Playwright)
 - **Historia de usuario:** [[HU-042]]
 - **Datos de prueba:** senda al inicio (primera semilla con dos paradas elegibles de llegada distinta) y la misma senda tras la primera parada (fase mapa, `visitadas` con la parada de la etapa 1). Los guardados se construyen en `tests/e2e/senda-fixtures.ts` con createRun, applyAction y serializeRun; lo esperado se lee del núcleo y de la configuración, sin números de balance.
-- **Pasos:** continuar; comprobar nodos, tipos y caminos del acto; comprobar la llegada de cada elegible; inyectar la senda tras la primera parada; elegir uno de sus caminos; pasar a 390×844.
-- **Resultado esperado:** se ven todas las paradas del acto 1 con su tipo y cada camino con su duración; cada elegible enseña su hora, franja y luz de arrivals() y al menos dos difieren; se avanza por un camino (visitadas y reloj del guardado son los de la llegada) y en 390×844 no hay desplazamiento horizontal.
+- **Pasos:** continuar; comprobar nodos, tipos y caminos del acto; comprobar la llegada de cada elegible; inyectar la senda tras la primera parada; elegir uno de sus caminos pulsando su nodo del SVG; pasar a 390×844.
+- **Resultado esperado:** se ven todas las paradas del acto 1 con su tipo y cada camino con su duración; cada elegible enseña su hora, franja y luz de arrivals() y al menos dos difieren; se avanza por un camino pulsando el nodo elegible del SVG (visitadas y reloj del guardado son los de la llegada) y en 390×844 no hay desplazamiento horizontal.
 - **Evidencia:** `tests/evidence/<fecha>/TC-506/`: `01-acto-entero-con-dos-llegadas.png`, `02-caminos-desde-la-primera-parada.png`, `03-parada-alcanzada-por-el-camino.png`.

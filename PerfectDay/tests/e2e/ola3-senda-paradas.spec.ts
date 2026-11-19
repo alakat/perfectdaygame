@@ -113,7 +113,12 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     for (const l of siguientes)
       await expect(page.getByTestId(`senda-parada-${l.paradaId}`)).toBeEnabled();
     await evidencia(page, "caminos-desde-la-primera-parada");
-    await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    // El nodo elegible del SVG también se pulsa (los botones de la lista siguen ahí).
+    await expect(page.getByTestId(`senda-nodo-${destino.paradaId}`)).toHaveAttribute(
+      "role",
+      "button",
+    );
+    await page.getByTestId(`senda-nodo-${destino.paradaId}`).click();
     await expect
       .poll(async () => (await leerGuardado(page)).visitadas.at(-1))
       .toBe(destino.paradaId);

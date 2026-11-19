@@ -26,6 +26,7 @@ import {
 } from "../../packages/senda/src/index";
 
 export const CLAVE_SENDA = "perfectday.senda.run.v1";
+export const CLAVE_BATALLA = "perfectday.senda.batalla.v1";
 /** Opciones de URL para acelerar: sin animaciones y sin pausa de la IA rival. */
 export const RAPIDO = "anim=0&ia=0";
 export const SEMILLA = 20261119;
@@ -258,6 +259,38 @@ export function enBotinDe(tipo: "batalla" | "elite" | "jefe", base: RunState = n
   if (!r.ok) throw new Error(`${r.code}: ${r.message}`);
   if (r.run.fase !== "botin") throw new Error(`la victoria segura acabó en ${r.run.fase}`);
   return r.run;
+}
+
+/**
+ * Senda en fase «malEncuentro» (BRIEF-C §5.1): se genera con una copia de la configuración con
+ * `probMarchaNocturna` y `probAlRaso` a 1 y el reloj de noche, marchando a la primera parada (origen «marcha»)
+ * o acampando al raso hasta el alba (origen «acampada»). El `configHash` es el de la configuración real. Se
+ * prueban semillas hasta que el encuentro cumple `vale` (por ejemplo, que tenga una opción con coste).
+ */
+export function enMalEncuentro(
+  origen: "marcha" | "acampada",
+  vale: (run: RunState) => boolean = () => true,
+  preparar: (run: RunState) => RunState = (r) => r,
+): RunState {
+  const ctx = sendaCtx();
+  const me = ctx.config.malosEncuentros;
+  const ctxMal: SendaCtx = {
+    ...ctx,
+    config: { ...ctx.config, malosEncuentros: { ...me, probMarchaNocturna: 1, probAlRaso: 1 } },
+  };
+  for (let seed = SEMILLA; seed < SEMILLA + 3000; seed++) {
+    const base = preparar(deNoche(nueva(seed)));
+    const action: RunAction =
+      origen === "marcha"
+        ? { type: "elegirParada", paradaId: arrivals(ctx, base)[0]?.paradaId ?? "" }
+        : { type: "descansar", descanso: "acamparAlba" };
+    const r = applyAction(ctxMal, base, action);
+    if (!r.ok) throw new Error(`${r.code}: ${r.message}`);
+    if (r.run.fase !== "malEncuentro") throw new Error("no sale el mal encuentro");
+    const run = { ...r.run, configHash: base.configHash };
+    if (vale(run)) return run;
+  }
+  throw new Error("ningún mal encuentro cumple la condición");
 }
 
 /** Escribe el guardado solo si la clave está vacía (recargar no pisa lo que guarde el juego). */
