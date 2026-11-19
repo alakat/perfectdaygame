@@ -3,12 +3,19 @@
  * las legales. Deciden también el reloj de la senda: cuándo descansar y con qué luz llegar a cada batalla.
  * DEC-055 (reloj), DEC-059 (luz), DEC-060 (descansos de pago).
  */
-import type { Luz, TipoDescanso } from "@perfectday/content";
+import type { Efecto, Luz, TipoDescanso } from "@perfectday/content";
 import { unitAffinity, unitMaxPv } from "../attrs";
 import { deadline, effectiveConfig, inVigil, slotAt } from "../clock";
 import { mulberry32, subSeed } from "../rng";
 import { arrivals, restOptions } from "../run";
-import type { OpcionDescanso, RunAction, RunState, RunUnit, SendaCtx } from "../types";
+import type {
+  OpcionDescanso,
+  OpcionPendiente,
+  RunAction,
+  RunState,
+  RunUnit,
+  SendaCtx,
+} from "../types";
 
 /** Una política elige una acción entre `legales` (las de `legalActions`, `abandonar` incluida). */
 export type Politica = (ctx: SendaCtx, run: RunState, legales: readonly RunAction[]) => RunAction;
@@ -213,6 +220,243 @@ function botinCauto(ctx: SendaCtx, run: RunState, legales: readonly RunAction[])
   return opciones.find((a) => tiene(a, "reliquia")) ?? opciones[0] ?? primeraLegal(legales);
 }
 
+// ── Senda completa (R2): opciones con unidad, encuentros, campamento y mercado ─────────────────────
+
+/** Efectos de una opción, con los de dentro de un `azar` (sus dos ramas). */
+export function efectosPlanos(efectos: readonly Efecto[]): readonly Efecto[] {
+  return efectos.flatMap((e) => (e.kind === "azar" ? [e, ...e.si, ...e.no] : [e]));
+}
+
+/** Galones que le faltan a una unidad para su rango siguiente (Infinity si no puede ascender más). */
+function galonesQueFaltan(ctx: SendaCtx, run: RunState, key: string | undefined): number {
+  const u = run.compania.find((x) => x.key === key);
+  const umbral = u
+    ? effectiveConfig(ctx, run.ascension).galones.umbrales[String(u.rank + 1)]
+    : undefined;
+  return u && umbral !== undefined ? umbral - u.galones : Infinity;
+}
+
+/**
+ * Unidad para una opción que la pide (efectos `a: "elegida"`), entre las acciones legales de esa opción: galones a
+ * la que le falten menos para ascender; curar a la más herida; herir a la más sana; en lo demás, la primera.
+ */
+function conUnidad<A extends RunAction & { unidad?: string }>(
+  ctx: SendaCtx,
+  run: RunState,
+  acciones: readonly A[],
+  efectos: readonly Efecto[],
+): A | undefined {
+  const fr = (a: A) => {
+    const u = run.compania.find((x) => x.key === a.unidad);
+    return u ? fraccionPv(ctx, run, u) : 1;
+  };
+  const elegida = efectos.filter((e) => "a" in e && e.a === "elegida").map((e) => e.kind);
+  const mejor = (peso: (a: A) => number) =>
+    acciones.reduce<A | undefined>(
+      (m, a) => (m === undefined || peso(a) < peso(m) ? a : m),
+      undefined,
+    );
+  if (elegida.includes("galones")) return mejor((a) => galonesQueFaltan(ctx, run, a.unidad));
+  if (elegida.includes("curar")) return mejor(fr);
+  if (elegida.includes("herir")) return mejor((a) => -fr(a));
+  return acciones[0];
+}
+
+/** Acción legal de una opción de encrucijada o de mal encuentro (con su unidad si la pide). */
+function accionDeOpcion(
+  ctx: SendaCtx,
+  run: RunState,
+  legales: readonly RunAction[],
+  o: OpcionPendiente,
+): RunAction | undefined {
+  const acciones = deTipo(legales, "elegirOpcion").filter((a) => a.opcionId === o.id);
+  return conUnidad(ctx, run, acciones, o.efectos);
+}
+
+/** Opciones disponibles de la encrucijada o del mal encuentro en curso, en su orden. */
+function opcionesDisponibles(run: RunState): readonly OpcionPendiente[] {
+  const p = run.pendiente;
+  if (p?.fase !== "encrucijada" && p?.fase !== "malEncuentro") return [];
+  return p.opciones.filter((o) => o.disponible);
+}
+
+/** Primera opción disponible que cumple `filtro` y tiene acción legal; si no hay, la primera disponible. */
+function primeraOpcion(
+  ctx: SendaCtx,
+  run: RunState,
+  legales: readonly RunAction[],
+  filtro: (o: OpcionPendiente) => boolean,
+): RunAction {
+  const opciones = opcionesDisponibles(run);
+  for (const o of [...opciones.filter(filtro), ...opciones]) {
+    const a = accionDeOpcion(ctx, run, legales, o);
+    if (a) return a;
+  }
+  return primeraLegal(legales);
+}
+
+/** Efectos que `cauto` evita en una encrucijada: herir, poner cicatriz, aflicción o maldición, y el azar. */
+const arriesgada = (e: Efecto): boolean =>
+  e.kind === "herir" ||
+  e.kind === "azar" ||
+  ((e.kind === "cicatriz" || e.kind === "afliccion" || e.kind === "maldicion") &&
+    e.accion === "poner");
+
+/** Compras ya hechas de un artículo en el mercado en curso. */
+function comprasAqui(run: RunState, articuloId: string): number {
+  const p = run.pendiente;
+  if (p?.fase !== "mercado") return 0;
+  return run.cronica.filter(
+    (e) => e.tipo === "compra" && e.paradaId === p.paradaId && e.articuloId === articuloId,
+  ).length;
+}
+
+function mercadoCauto(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
+  const compras = deTipo(legales, "comprar");
+  const salir = legales.find((a) => a.type === "salirDelMercado");
+  const malheridas = compras.filter((a) => {
+    const u = run.compania.find((x) => x.key === a.unidad);
+    return a.articuloId === "curar" && u !== undefined && malherida(ctx, run, u);
+  });
+  const curar = conUnidad(ctx, run, malheridas, [{ kind: "curar", fraccion: 1, a: "elegida" }]);
+  if (curar) return curar;
+  for (const articuloId of ["quitarMaldicion", "quitarAfliccion", "quitarCicatriz"]) {
+    if (comprasAqui(run, articuloId) > 0) continue;
+    const a = compras.find((x) => x.articuloId === articuloId);
+    if (a) return a;
+  }
+  return salir ?? primeraLegal(legales);
+}
+
+function campamentoCauto(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
+  const p = run.pendiente;
+  const seguir = deTipo(legales, "campamento").find((a) => a.accion === "seguir");
+  if (p?.fase !== "campamento") return seguir ?? primeraLegal(legales);
+  const conAfliccion = run.compania.some((u) => u.aflicciones.length > 0);
+  if (pvCompania(ctx, run) < CAUTO.descansoLargo || inVigil(ctx, run) || conAfliccion) {
+    const largo = descansoLargo(
+      p.descansos.filter((d) => d.disponible),
+      lucesDe(ctx, run)?.propia ?? null,
+    );
+    const a = largo
+      ? deTipo(legales, "campamento").find((x) => x.accion === largo.descanso)
+      : undefined;
+    if (a) return a;
+  }
+  return seguir ?? primeraLegal(legales);
+}
+
+// ── codicioso (R2) ──────────────────────────────────────────────────────────────────────────────
+
+function mapaCodicioso(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
+  const descansos = deTipo(legales, "descansar");
+  if (descansos.length > 0 && inVigil(ctx, run)) {
+    const opciones = restOptions(ctx, run).filter((o) => o.disponible);
+    const largo = descansoLargo(opciones, lucesDe(ctx, run)?.propia ?? null);
+    const a = largo ? descansos.find((x) => x.descanso === largo.descanso) : undefined;
+    if (a) return a;
+  }
+  const paradas = deTipo(legales, "elegirParada");
+  const de = (tipo: string) => paradas.find((a) => run.paradas[a.paradaId]?.tipo === tipo);
+  return de("elite") ?? de("mercado") ?? paradas[0] ?? primeraLegal(legales);
+}
+
+function desplegarCodicioso(
+  ctx: SendaCtx,
+  run: RunState,
+  legales: readonly RunAction[],
+): RunAction {
+  const p = run.pendiente;
+  const max =
+    p?.fase === "despliegue"
+      ? p.maximo
+      : effectiveConfig(ctx, run.ascension).compania.despliegueMax;
+  const elegidas = [...run.compania]
+    .sort((a, b) => b.galones - a.galones || keyNum(a.key) - keyNum(b.key))
+    .slice(0, max);
+  const keys = new Set(elegidas.map((u) => u.key));
+  return (
+    deTipo(legales, "desplegar").find(
+      (a) => a.unidades.length === keys.size && a.unidades.every((k) => keys.has(k)),
+    ) ?? primeraLegal(legales)
+  );
+}
+
+function botinCodicioso(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
+  const p = run.pendiente;
+  if (p?.fase !== "botin") return primeraLegal(legales);
+  const acciones = deTipo(legales, "elegirBotin");
+  for (const kinds of [["pacto"], ["reliquia", "ensenanza"], ["galones"]]) {
+    for (const o of p.opciones) {
+      if (!o.disponible || !o.efectos.some((e) => kinds.includes(e.kind))) continue;
+      const a = conUnidad(
+        ctx,
+        run,
+        acciones.filter((x) => x.opcionId === o.id),
+        o.efectos,
+      );
+      if (a) return a;
+    }
+  }
+  return acciones[0] ?? primeraLegal(legales);
+}
+
+function mercadoCodicioso(run: RunState, legales: readonly RunAction[]): RunAction {
+  const p = run.pendiente;
+  const salir = legales.find((a) => a.type === "salirDelMercado");
+  if (p?.fase !== "mercado") return salir ?? primeraLegal(legales);
+  let mejor: RunAction | undefined;
+  let precio = -Infinity;
+  for (const a of deTipo(legales, "comprar")) {
+    const art = p.articulos.find((x) => x.id === a.articuloId);
+    if (!art || !["recluta", "reliquia", "ensenanza"].includes(art.tipo)) continue;
+    if (art.coste.provisiones > precio) [precio, mejor] = [art.coste.provisiones, a];
+  }
+  return mejor ?? salir ?? primeraLegal(legales);
+}
+
+function campamentoCodicioso(run: RunState, legales: readonly RunAction[]): RunAction {
+  const acciones = deTipo(legales, "campamento");
+  const galones = (a: Accion<"campamento">) =>
+    run.compania.find((u) => u.key === a.unidad)?.galones ?? -1;
+  const entrenar = acciones
+    .filter((a) => a.accion === "entrenar")
+    .reduce<Accion<"campamento"> | undefined>(
+      (m, a) => (m === undefined || galones(a) > galones(m) ? a : m),
+      undefined,
+    );
+  return entrenar ?? acciones.find((a) => a.accion === "seguir") ?? primeraLegal(legales);
+}
+
+/** Opciones que dan reliquia, recluta o galones (también dentro de un `azar`). */
+const daAlgo = (o: OpcionPendiente): boolean =>
+  efectosPlanos(o.efectos).some((e) => ["reliquia", "reclutar", "galones"].includes(e.kind));
+const sinCoste = (o: OpcionPendiente): boolean => o.coste.provisiones === 0;
+
+/** `codicioso` (R2): busca élites y reliquias, acepta los pactos, marcha a cualquier hora y solo acampa en vigilia. */
+export const codicioso: Politica = (ctx, run, legales) => {
+  switch (run.fase) {
+    case "mapa":
+      return mapaCodicioso(ctx, run, legales);
+    case "malEncuentro":
+      return primeraOpcion(ctx, run, legales, sinCoste);
+    case "despliegue":
+      return desplegarCodicioso(ctx, run, legales);
+    case "botin":
+      return botinCodicioso(ctx, run, legales);
+    case "ascenso":
+      return deTipo(legales, "asignarAscenso")[0] ?? primeraLegal(legales);
+    case "campamento":
+      return campamentoCodicioso(run, legales);
+    case "mercado":
+      return mercadoCodicioso(run, legales);
+    case "encrucijada":
+      return primeraOpcion(ctx, run, legales, daAlgo);
+    default:
+      return primeraLegal(legales);
+  }
+};
+
 /** `aleatorio`: al azar entre las acciones legales (descansos incluidos), con su propia subsemilla. */
 export const aleatorio: Politica = (_ctx, run, legales) => {
   let opciones = sinAbandonar(legales);
@@ -245,10 +489,18 @@ export const cauto: Politica = (ctx, run, legales) => {
       return botinCauto(ctx, run, legales);
     case "ascenso":
       return deTipo(legales, "asignarAscenso")[0] ?? primeraLegal(legales);
+    case "malEncuentro":
+      return primeraOpcion(ctx, run, legales, (o) => o.coste.provisiones > 0);
+    case "campamento":
+      return campamentoCauto(ctx, run, legales);
+    case "mercado":
+      return mercadoCauto(ctx, run, legales);
+    case "encrucijada":
+      return primeraOpcion(ctx, run, legales, (o) => sinCoste(o) && !o.efectos.some(arriesgada));
     default:
       return primeraLegal(legales);
   }
 };
 
-/** Políticas por nombre. `codicioso` llega en R2. */
-export const POLITICAS: Readonly<Record<string, Politica>> = { aleatorio, cauto };
+/** Políticas por nombre. */
+export const POLITICAS: Readonly<Record<string, Politica>> = { aleatorio, cauto, codicioso };

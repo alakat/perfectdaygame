@@ -39,6 +39,8 @@ export function runSenda(
     ascension?: number;
     desbloqueos?: readonly string[];
     maxEvents?: number;
+    /** Acciones de la política tras las que corta con `LIMITE_DE_ACCIONES` (por defecto MAX_ACCIONES). Ampliación del contrato (R2). */
+    maxAcciones?: number;
     /** Se llama con el RunState en fase "batalla", justo antes de jugarla. Su valor de retorno se ignora. */
     onBatalla?: (run: RunState) => void;
   },
@@ -82,7 +84,7 @@ export function runSenda(
       run = r.run;
       continue;
     }
-    if (acciones.length >= MAX_ACCIONES) return corte("LIMITE_DE_ACCIONES");
+    if (acciones.length >= (input.maxAcciones ?? MAX_ACCIONES)) return corte("LIMITE_DE_ACCIONES");
     const accion = input.politica(ctx, run, legalActions(ctx, run));
     acciones.push(accion);
     const r = applyAction(ctx, run, accion);

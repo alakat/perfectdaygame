@@ -107,9 +107,12 @@ describe("TC-479 cauto con el reloj de la senda", () => {
     return a;
   };
   const plazo = ctx.config.reloj.plazo;
+  const inicio = ctx.config.reloj.inicio;
 
   it("TC-479 con vigilia o por debajo del 50 % hace el descanso largo: acamparAlba La Guardia y acamparOcaso El Círculo", () => {
-    const vigilia = plazo + 100; // más de 24 h despierta desde la acampada inicial
+    // Más de vigilia.horas despierta desde la acampada inicial, con el plazo de la senda completa aún lejos.
+    const vigilia = inicio + ctx.config.reloj.vigilia.horas * 60 + 100;
+    expect(vigilia).toBeLessThan(plazo);
     expect(caso("vigilia-guardia", estado("guardia", { reloj: vigilia }))).toEqual({
       type: "descansar",
       descanso: "acamparAlba",
@@ -147,13 +150,22 @@ describe("TC-479 cauto con el reloj de la senda", () => {
   });
 
   it("TC-479 con el plazo sin vencer y un descanso largo que lo superaría, hace un alto", () => {
-    // El Círculo a las 22:00 del día 1 con el 40 %: acampar hasta el ocaso del día 2 pasa del plazo.
-    expect(caso("plazo-circulo", estado("circulo", { reloj: 1320, pv: 0.4 }))).toEqual({
+    // El Círculo dos horas antes del plazo con el 40 %: acampar hasta el ocaso siguiente pasa del plazo.
+    const antes = plazo - 120;
+    expect(
+      caso(
+        "plazo-circulo",
+        estado("circulo", { reloj: antes, ultimaAcampada: antes - 600, pv: 0.4 }),
+      ),
+    ).toEqual({
       type: "descansar",
       descanso: "alto",
     });
     expect(
-      caso("plazo-circulo-sin", estado("circulo", { reloj: 1320, pv: 0.4, provisiones: 0 })).type,
+      caso(
+        "plazo-circulo-sin",
+        estado("circulo", { reloj: antes, ultimaAcampada: antes - 600, pv: 0.4, provisiones: 0 }),
+      ).type,
     ).toBe("elegirParada");
     evidence("TC-479", "decisiones.json", registro);
   });

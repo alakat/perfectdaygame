@@ -10,7 +10,7 @@
       },
       {
         "id": "dia",
-        "desde": 480,
+        "desde": 450,
         "luz": "dia"
       },
       {
@@ -24,14 +24,14 @@
         "luz": "noche"
       }
     ],
-    "minutosPorUT": 1,
+    "minutosPorUT": 3,
     "marchas": [
       90,
       120,
       150
     ],
     "marchaMin": 15,
-    "plazo": 4320,
+    "plazo": 5040,
     "recargoPorHora": 0.1,
     "recargoMax": 0.5,
     "vigilia": {
@@ -39,7 +39,7 @@
       "afliccion": "agotamiento"
     },
     "diaPerfecto": {
-      "batallas": 2,
+      "batallas": 1,
       "provisiones": 5
     }
   },
@@ -227,8 +227,8 @@
   },
   "rivales": {
     "presupuestoBase": 20,
-    "presupuestoPorParada": 6,
-    "multElite": 1.25,
+    "presupuestoPorParada": 1,
+    "multElite": 1,
     "candidatos": 8,
     "perfilBatalla": "equilibrada",
     "nombreBatalla": "Patrulla enemiga",
@@ -279,7 +279,7 @@
     ],
     "jefes": {
       "rangoExtra": 1,
-      "mult": 1.25
+      "mult": 1
     },
     "jefeFinal": {
       "name": "La Estratega",
@@ -292,18 +292,18 @@
         },
         {
           "unitId": "unit.lancer",
-          "rank": 3
+          "rank": 2
         },
         {
           "unitId": "unit.mage",
-          "rank": 3
+          "rank": 2
         }
       ]
     }
   },
   "caidas": {
-    "pvRetorno": 0.25,
-    "umbralMalherida": 0.5,
+    "pvRetorno": 0.6,
+    "umbralMalherida": 0.3,
     "maxCicatrices": 2,
     "cicatrices": [
       {
@@ -333,14 +333,14 @@
     ]
   },
   "galones": {
-    "porBatalla": 1,
+    "porBatalla": 2,
     "masValiosa": 1,
     "eliteOJefe": 1,
     "umbrales": {
-      "2": 2,
-      "3": 5,
-      "4": 9,
-      "5": 14
+      "2": 1,
+      "3": 3,
+      "4": 6,
+      "5": 10
     }
   },
   "economia": {
@@ -355,12 +355,12 @@
     "multPrecio": 1,
     "alto": {
       "minutos": 120,
-      "cura": 0.2,
-      "costePorUnidad": 1
+      "cura": 0.35,
+      "costePorUnidad": 2
     },
     "acampar": {
-      "cura": 0.5,
-      "costePorUnidad": 2,
+      "cura": 0.75,
+      "costePorUnidad": 3,
       "minimoMinutos": 360,
       "hastaAlba": 360,
       "hastaOcaso": 1080
@@ -1346,8 +1346,8 @@
     }
   ],
   "malosEncuentros": {
-    "probMarchaNocturna": 0.2,
-    "probAlRaso": 0.25,
+    "probMarchaNocturna": 0.4,
+    "probAlRaso": 0.5,
     "maxPorActo": 2,
     "lista": [
       {
