@@ -52,9 +52,9 @@ const run0 = newRun(base, 6, "guardia");
 const log: Record<string, unknown> = {};
 
 describe("TC-490 reliquias", () => {
-  it("TC-490 el senda.json real trae 16 reliquias, 3 pactos y 6 maldiciones", () => {
+  it("TC-490 el senda.json real trae 17 reliquias, 4 pactos y 7 maldiciones (con las de conversión de ESP-008 §6.6)", () => {
     const n = (c: string) => real.config.reliquias.lista.filter((r) => r.clase === c).length;
-    expect([n("reliquia"), n("pacto"), n("maldicion")]).toEqual([16, 3, 6]);
+    expect([n("reliquia"), n("pacto"), n("maldicion")]).toEqual([17, 4, 7]);
   });
 
   const filtros: Record<

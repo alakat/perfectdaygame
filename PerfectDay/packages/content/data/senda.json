@@ -713,6 +713,19 @@
         ]
       },
       {
+        "id": "clepsidra",
+        "name": "Clepsidra",
+        "description": "Cada UT de batalla vale la mitad de minutos: las batallas casi no gastan día.",
+        "clase": "reliquia",
+        "familia": "reloj",
+        "efectos": [
+          {
+            "kind": "minutosPorUT",
+            "factor": 0.5
+          }
+        ]
+      },
+      {
         "id": "corona_del_eclipse",
         "name": "Corona del eclipse",
         "description": "De noche, +1 de ataque a todas tus unidades; de día, −1 de ataque.",
@@ -775,6 +788,35 @@
         ]
       },
       {
+        "id": "reloj_del_coloso",
+        "name": "Reloj del coloso",
+        "description": "+1 de ataque y +1 de defensa a todas tus unidades; cada UT de batalla vale el doble de minutos.",
+        "clase": "pacto",
+        "familia": "reloj",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "ATQ",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            }
+          },
+          {
+            "kind": "atributo",
+            "attr": "DEF",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            }
+          },
+          {
+            "kind": "minutosPorUT",
+            "factor": 2
+          }
+        ]
+      },
+      {
         "id": "bolsa_agujereada",
         "name": "Bolsa agujereada",
         "description": "−3 provisiones por batalla ganada.",
@@ -815,6 +857,19 @@
             "kind": "marcha",
             "minutos": 30,
             "factor": 1
+          }
+        ]
+      },
+      {
+        "id": "arena_espesa",
+        "name": "Arena espesa",
+        "description": "Cada UT de batalla vale un 50 % más de minutos.",
+        "clase": "maldicion",
+        "familia": "reloj",
+        "efectos": [
+          {
+            "kind": "minutosPorUT",
+            "factor": 1.5
           }
         ]
       },
