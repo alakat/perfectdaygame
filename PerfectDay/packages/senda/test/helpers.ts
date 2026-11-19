@@ -157,3 +157,14 @@ export function lineal(ctx: SendaCtx): SendaCtx {
     c.malosEncuentros.lista = [];
   });
 }
+
+/** Resuelve los ascensos pendientes eligiendo la primera acción legal, para no depender de los umbrales de galones. */
+export function sinAscensos(ctx: SendaCtx, run: RunState): RunState {
+  let r = run;
+  for (let i = 0; i < 100 && r.fase === "ascenso"; i++) {
+    const a = legalActions(ctx, r).find((x) => x.type !== "abandonar");
+    if (!a) break;
+    r = act(ctx, r, a);
+  }
+  return r;
+}

@@ -13,7 +13,7 @@ import {
   type RunState,
   type TipoDescanso,
 } from "../src";
-import { act, newRun, toBattle, winFake, withConfig, lineal } from "./helpers";
+import { act, newRun, sinAscensos, toBattle, winFake, withConfig, lineal } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 // Agotamiento de prueba sobre la iniciativa, sin depender del valor real.
@@ -133,7 +133,7 @@ describe("TC-451 [alternativo] bordes de los descansos y vigilia", () => {
       type: "elegirBotin",
       opcionId: "provisiones",
     });
-    const enMapa = next.fase === "mapa" ? next : next;
+    const enMapa = sinAscensos(ctx, next);
     expect(enMapa.descansoUsado).toBe(false);
     expect(legalActions(ctx, enMapa).filter((a) => a.type === "descansar")).toHaveLength(3);
     log.usado = r.ok ? null : r.code;

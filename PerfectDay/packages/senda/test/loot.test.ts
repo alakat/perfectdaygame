@@ -2,7 +2,7 @@
 import { ATTRS } from "@perfectday/content";
 import { describe, expect, it } from "vitest";
 import { applyAction, legalActions, unitMaxPv, type RunAction, type RunState } from "../src";
-import { act, newRun, toBattle, winFake, withConfig, lineal } from "./helpers";
+import { act, newRun, sinAscensos, toBattle, winFake, withConfig, lineal } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 // Botín de prueba: las tres entradas de R1 siempre ofrecidas (los números salen de la propia configuración).
@@ -43,7 +43,7 @@ describe("TC-446 botín y ascenso", () => {
     expect(p.provisiones - run.provisiones).toBe(
       prov?.kind === "provisiones" ? prov.cantidad : NaN,
     );
-    expect(p.fase).toBe("mapa");
+    expect(sinAscensos(ctx, p).fase).toBe("mapa");
   });
 
   it("TC-446 un galón que alcanza el umbral abre el ascenso con 2 atributos distintos por punto", () => {
@@ -71,7 +71,9 @@ describe("TC-446 botín y ascenso", () => {
     }
     const u = r.compania.find((x) => x.key === "u1");
     expect(u?.rank).toBe(2);
-    expect(r.fase).toBe("mapa");
+    // Otras unidades pueden ascender también con los galones de la batalla: no son de este caso.
+    expect(r.pendiente?.fase === "ascenso" ? r.pendiente.unidad : null).not.toBe("u1");
+    expect(sinAscensos(ctx, r).fase).toBe("mapa");
     const total = ATTRS.reduce((s, a) => s + (u?.attrs[a] ?? 0) - antes.attrs[a], 0);
     expect(total).toBe(pts);
     expect(r.cronica.some((e) => e.tipo === "ascenso" && e.unidad === "u1" && e.rango === 2)).toBe(
