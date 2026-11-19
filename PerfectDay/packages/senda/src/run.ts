@@ -178,10 +178,17 @@ export function createRun(
   if (company.desbloqueo !== undefined && !(input.desbloqueos ?? []).includes(company.desbloqueo)) {
     return fail("COMPANIA_BLOQUEADA", `la compañía ${company.id} no está desbloqueada`);
   }
+  // La ascensión 0 siempre está disponible; las demás, si existen y llega el desbloqueo que la otorga.
+  const desbloqueada = config.desbloqueos.some(
+    (d) =>
+      d.otorga.kind === "ascension" &&
+      d.otorga.nivel === ascension &&
+      (input.desbloqueos ?? []).includes(d.id),
+  );
   if (
     !Number.isInteger(ascension) ||
     ascension < 0 ||
-    (ascension > 0 && !config.ascensiones.some((a) => a.nivel === ascension))
+    (ascension > 0 && (!config.ascensiones.some((a) => a.nivel === ascension) || !desbloqueada))
   ) {
     return fail("ASCENSION_BLOQUEADA", `ascensión no disponible: ${ascension}`);
   }

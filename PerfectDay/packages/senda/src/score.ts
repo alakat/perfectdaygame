@@ -4,7 +4,7 @@
 import { stableHash } from "@perfectday/content";
 import { z } from "zod";
 import { deadline, effectiveConfig } from "./clock";
-import type { RunState, SendaCtx } from "./types";
+import type { RunEvent, RunState, SendaCtx } from "./types";
 
 export function runScore(
   ctx: SendaCtx,
@@ -165,10 +165,33 @@ export function parseRun(
   return { ok: true, run: raw as RunState };
 }
 
-/** Desbloqueos que gana esta senda. R3; en R1 y R2, []. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- firma del contrato; llega en R3
-export function runUnlocks(_ctx: SendaCtx, _run: RunState): readonly string[] {
-  return [];
+/**
+ * Desbloqueos que gana esta senda (ESP-008 §10.2), en el orden de `desbloqueos`. El núcleo no los guarda: los
+ * conserva el cliente en su crónica y los devuelve a `createRun`.
+ */
+export function runUnlocks(ctx: SendaCtx, run: RunState): readonly string[] {
+  const config = effectiveConfig(ctx, run.ascension);
+  const batallas = run.cronica.filter(
+    (e): e is Extract<RunEvent, { tipo: "batallaResuelta" }> => e.tipo === "batallaResuelta",
+  );
+  const actoVencido = (acto: string) => {
+    const n = config.actos.findIndex((a) => a.id === acto) + 1;
+    return batallas.some((e) => {
+      const p = run.paradas[e.paradaId];
+      return e.ganada && p?.tipo === "jefe" && p.acto === n;
+    });
+  };
+  return config.desbloqueos
+    .filter((d) => {
+      const h = d.hito;
+      if (h.kind === "actoTerminado") return actoVencido(h.acto);
+      if (run.resultado !== "victoria") return false;
+      if (h.ascension !== undefined && run.ascension < h.ascension) return false;
+      if (h.companyId !== undefined && run.companyId !== h.companyId) return false;
+      if (h.sinLuz !== undefined && batallas.some((e) => e.luz === h.sinLuz)) return false;
+      return true;
+    })
+    .map((d) => d.id);
 }
 
 /** Texto para compartir. R3; en R1 y R2, "". */
