@@ -96,7 +96,8 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-060 — La Senda: las provisiones son el único recurso y los descansos se pagan](DEC-060-la-senda-provisiones-recurso-unico.md) · nivel media · vigente
 - [DEC-061 — La Senda: aflicciones, maldiciones y malos encuentros con el riesgo a la vista](DEC-061-la-senda-penalizaciones.md) · nivel alta · vigente
 - [DEC-062 — La Senda: calibración de la ronda 1, 3 minutos por UT](DEC-062-la-senda-calibracion-r1.md) · nivel media · sustituida por DEC-063
-- [DEC-063 — La Senda: calibración de la senda completa (ronda 2)](DEC-063-la-senda-calibracion-r2.md) · nivel media · vigente
+- [DEC-063 — La Senda: calibración de la senda completa (ronda 2)](DEC-063-la-senda-calibracion-r2.md) · nivel media · sustituida por DEC-064
+- [DEC-064 — La Senda: calibración final (ronda 3)](DEC-064-la-senda-calibracion-final.md) · nivel media · vigente
 
 ## Mapas
 
@@ -326,4 +327,7 @@ graph LR
   DEC063[DEC-063] --- DEC056[DEC-056]
   DEC063[DEC-063] --- DEC060[DEC-060]
   DEC063[DEC-063] --- DEC061[DEC-061]
+  DEC064[DEC-064] --- DEC055[DEC-055]
+  DEC064[DEC-064] --- DEC056[DEC-056]
+  DEC064[DEC-064] --- DEC059[DEC-059]
 ```

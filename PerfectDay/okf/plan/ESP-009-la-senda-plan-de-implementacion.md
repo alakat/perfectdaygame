@@ -26,7 +26,7 @@ relations:
 |---|---|---|---|---|
 | R1 | Esqueleto jugable | Un acto lineal (4 batallas y jefe) con compañía persistente, heridas, caídas, cicatrices, galones, ascensos y botín; reloj de la senda con marchas, franjas y luz; afinidad de luz de los dos bandos; descansos de pago en el mapa; plazo en el alba del día 2 y vigilia; puntuación, abandono y guardado | TC-440..481 (440–457 / 458–473 / 474–481) | Hecha el 2026-11-19 (40 casos con evidencia; sin la prueba de Miki, que decidió encadenar las rondas) |
 | R2 | Senda completa | Tres actos y varios días con mapa ramificado, campamento, mercado, 11 encuentros, malos encuentros, aflicciones, reliquias, pactos y maldiciones, élites, jefes, modificadores, peso nocturno de los rivales, días perfectos, despliegue manual y batalla retomable | TC-482..539 (482–505 / 506–529 / 530–539) | Hecha el 2026-11-19 (56 casos con evidencia; calibración en [[DEC-063]]) |
-| R3 | Construcción y rejugabilidad | Enseñanzas (también las de luz), «de noche se ve peor», el duodécimo encuentro, crónica y desbloqueos, ascensiones, senda del día, compartir y calibración final | TC-540..579 (540–553 / 554–571 / 572–579) | Pendiente |
+| R3 | Construcción y rejugabilidad | Enseñanzas (también las de luz), «de noche se ve peor», el duodécimo encuentro, crónica y desbloqueos, ascensiones, senda del día, compartir y calibración final | TC-540..579 (540–553 / 554–571 / 572–579) | Hecha el 2026-11-19 (34 casos con evidencia; calibración final en [[DEC-064]]); pendiente de la prueba de Miki |
 
 Un caso de test (TC) corresponde a un `describe` de Vitest o a un `test` de Playwright; varios `it` del mismo `describe` comparten TC (§7). Los rangos son contiguos, no se solapan entre carriles y empiezan después del último caso existente (TC-438).
 
@@ -995,6 +995,13 @@ Una batalla ganada deja siempre al menos una unidad viva, así que la compañía
 5. La ascensión n exige un desbloqueo que otorgue el nivel n; el hito `victoria.ascension` se cumple con `run.ascension >= n`. Ids de desbloqueo: `errantes`, `vieja_guardia`, `noctambulos`, `ascension_1..5`, `estandarte_<compañía>`.
 6. `shareText` devuelve `""` en una senda en curso y separa los miles solo en números (no en la semilla ni en la fecha).
 7. Valores provisionales sin fuente en el diseño: La Vieja Guardia con soldado y lancero de rango 2; peso de la enseñanza en el botín 0,25; 2 ofertas de enseñanza por mercado.
+
+#### Reglas cerradas por los carriles C y S en R3 (2026-11-19)
+
+1. (C) Crónica `version: 1`: cada senda se anota una sola vez por su firma (semilla, compañía, ascensión, día, resultado, reloj y número de eventos); se conservan 10 mejores puntuaciones y 30 epitafios.
+2. (C) La validez del día y la disponibilidad de compañías y ascensiones se preguntan a `createRun` por su código de error; el cliente no las calcula. En la senda del día se puede elegir compañía y ascensión (pendiente de Miki).
+3. (S) Valor de luz de una enseñanza de luz: +1 o −1 según el signo de lo que mejora y empeora (fuerza o alcance por encima de 0, `pmFactor` por debajo de 1, `efectoFactor` o `modificadoresFactor` por encima de 1).
+4. (S) En R3 el simulador juega las seis compañías y las ascensiones 0, 1, 3 y 5 (como mucho 200 sendas fuera de la 0); el duelo de luz solo con `cauto` en la ascensión 0, decidiendo la entrada por semilla.
 
 ### 4.7 Lo que no se toca
 

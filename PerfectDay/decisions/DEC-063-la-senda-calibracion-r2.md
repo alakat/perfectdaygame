@@ -2,7 +2,7 @@
 id: DEC-063
 type: decision
 title: "La Senda: calibración de la senda completa (ronda 2)"
-status: vigente
+status: sustituida
 tags: [decision, roguelite, balance, tiempo, nivel-media]
 relations:
   supersedes: [DEC-062]
@@ -45,5 +45,5 @@ Trazabilidad:  Especificación: ESP-008 §7.5 y §14; ESP-009 §6
                Código: packages/content/data/senda.json
 Sustituye a:   DEC-062
 Relacionadas:  [[DEC-055]], [[DEC-056]], [[DEC-060]], [[DEC-061]]
-Estado:        vigente (2026-11-19; pendiente de la prueba jugando de Miki)
+Estado:        sustituida por DEC-064 (2026-11-19)
 ```
