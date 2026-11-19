@@ -3,7 +3,7 @@
  */
 import { stableHash } from "@perfectday/content";
 import { z } from "zod";
-import { deadline, effectiveConfig } from "./clock";
+import { clockParts, deadline, effectiveConfig } from "./clock";
 import type { RunEvent, RunState, SendaCtx } from "./types";
 
 export function runScore(
@@ -194,8 +194,40 @@ export function runUnlocks(ctx: SendaCtx, run: RunState): readonly string[] {
     .map((d) => d.id);
 }
 
-/** Texto para compartir. R3; en R1 y R2, "". */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- firma del contrato; llega en R3
-export function shareText(_ctx: SendaCtx, _run: RunState): string {
-  return "";
+/** Entero con los miles separados por un espacio normal: 3702 → "3 702". */
+const miles = (n: number): string => {
+  const abs = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return n < 0 ? `-${abs}` : abs;
+};
+const dosCifras = (n: number): string => String(n).padStart(2, "0");
+
+/**
+ * Texto para compartir una senda terminada (ESP-009 §4.6): tres líneas separadas por `\n`, sin salto final.
+ * Una senda en curso no se comparte: "".
+ */
+export function shareText(ctx: SendaCtx, run: RunState): string {
+  if (run.resultado === "en_curso") return "";
+  const config = effectiveConfig(ctx, run.ascension);
+  const score = runScore(ctx, run);
+  const batallas = run.cronica.filter(
+    (e): e is Extract<RunEvent, { tipo: "batallaResuelta" }> => e.tipo === "batallaResuelta",
+  );
+  const ganadas = batallas.filter((e) => e.ganada).length;
+  const { dia, hora, minuto } = clockParts(run.reloj);
+  const cuando = `el día ${dia} a las ${dosCifras(hora)}:${dosCifras(minuto)}`;
+  const cuenta = `${miles(ganadas)} batallas · ${miles(run.muertas.length)} muertes`;
+  const l1 =
+    run.dia !== null
+      ? `PerfectDay · La Senda · senda del día ${run.dia}`
+      : `PerfectDay · La Senda · semilla ${run.seed}`;
+  const l2 =
+    run.resultado === "victoria"
+      ? `${config.rivales.jefeFinal.name} vencida ${cuando} · ${cuenta}`
+      : run.resultado === "derrota"
+        ? `Derrota ante ${batallas.at(-1)?.rival ?? ""} ${cuando} · ${cuenta}`
+        : `Senda abandonada ${cuando} · ${cuenta}`;
+  const k = score.diasPerfectos;
+  const dias = k === 1 ? "1 día perfecto" : `${miles(k)} días perfectos`;
+  const l3 = `${score.sendaPerfecta ? "Senda perfecta · " : ""}${dias} · ${miles(score.total)} puntos`;
+  return [l1, l2, l3].join("\n");
 }
