@@ -1,0 +1,695 @@
+/**
+ * Informe de balance de La Senda (BRIEF-S §5, ESP-009 §6): funciones puras que resumen sendas jugadas con runSenda
+ * y construyen el informe (JSON y Markdown) con la tabla final de indicadores. Las métricas salen de `run.cronica`.
+ * DEC-038 (calibración por simulación), DEC-055 (reloj), DEC-059 (luz), DEC-060 (descansos).
+ */
+import type { Luz, SendaConfig } from "@perfectday/content";
+import { deadline, effectiveConfig } from "../clock";
+import type { RunEvent, RunState, SendaCtx } from "../types";
+import { LUCES } from "./politicas";
+import type { ResultadoSenda } from "./runSenda";
+
+const DIA = 1440;
+const HORA = 60;
+
+export interface BatallaResumida {
+  readonly paradaId: string;
+  readonly acto: number;
+  readonly ut: number;
+  readonly luz: Luz;
+  readonly ganada: boolean;
+  readonly atascada: boolean;
+  /** La batalla empezó pasado el plazo: su rival llevaba recargo del plazo. */
+  readonly conRecargo: boolean;
+}
+
+/** Lo que el informe necesita de una senda jugada. */
+export interface ResumenSenda {
+  readonly politica: string;
+  readonly companyId: string;
+  readonly seed: number;
+  /** null si la senda no llegó a crearse. */
+  readonly resultado: RunState["resultado"] | null;
+  readonly error: string | null;
+  /** Parada de la batalla perdida y su número global ((acto − 1) × (etapas + 1) + etapa); null si no se perdió. */
+  readonly paradaPerdida: string | null;
+  readonly numeroParada: number | null;
+  readonly relojInicio: number;
+  readonly relojFinal: number;
+  readonly plazo: number;
+  readonly batallas: readonly BatallaResumida[];
+  readonly altos: { readonly raso: number; readonly campamento: number };
+  readonly acampadas: { readonly raso: number; readonly campamento: number };
+  /** Suma de `coste` de los eventos `descansoHecho`. */
+  readonly gastoDescansos: number;
+  /** Suma de las `provisionesCambiadas` con cantidad positiva. */
+  readonly ingreso: number;
+  readonly minutosVigilia: number;
+  readonly caidas: number;
+  readonly cicatrices: number;
+  readonly muertes: number;
+  readonly malosEncuentros: { readonly marcha: number; readonly acampada: number };
+  readonly diasPerfectos: number;
+  readonly diasCerrados: number;
+  /** Veces que se eligió cada opción de botín. */
+  readonly botin: Readonly<Record<string, number>>;
+}
+
+/** Minutos que la compañía pasó en vigilia, reconstruidos de la crónica (sin contar las horas de una acampada). */
+function minutosEnVigilia(cronica: readonly RunEvent[], inicio: number, horas: number): number {
+  let ultima = inicio;
+  let total = 0;
+  cronica.forEach((e, i) => {
+    if (e.tipo !== "relojAvanzado") return;
+    const antes = e.reloj - e.minutos;
+    if (e.causa === "descanso") {
+      const hecho = cronica.slice(i + 1).find((x) => x.tipo === "descansoHecho");
+      if (hecho?.tipo === "descansoHecho" && hecho.descanso !== "alto" && !hecho.comoAlto) {
+        ultima = e.reloj;
+        return;
+      }
+    }
+    total += Math.max(0, e.reloj - Math.max(antes, ultima + horas * HORA));
+  });
+  return total;
+}
+
+/** Resume una senda jugada con runSenda para el informe. */
+export function resumirSenda(
+  ctx: SendaCtx,
+  entrada: { readonly politica: string; readonly companyId: string; readonly seed: number },
+  res: ResultadoSenda,
+): ResumenSenda {
+  const run = res.run;
+  const config = effectiveConfig(ctx, run?.ascension ?? 0);
+  const inicio = config.reloj.inicio;
+  const plazo = run ? deadline(ctx, run) : config.reloj.plazo;
+  const cronica = run?.cronica ?? [];
+  const numero = (paradaId: string): number | null => {
+    const p = run?.paradas[paradaId];
+    if (!p) return null;
+    const etapas = config.actos[p.acto - 1]?.etapas ?? 0;
+    return (p.acto - 1) * (etapas + 1) + p.etapa;
+  };
+  const batallas: BatallaResumida[] = [];
+  const altos = { raso: 0, campamento: 0 };
+  const acampadas = { raso: 0, campamento: 0 };
+  const malos = { marcha: 0, acampada: 0 };
+  const botin: Record<string, number> = {};
+  let gasto = 0;
+  let ingreso = 0;
+  let caidas = 0;
+  let cicatrices = 0;
+  let muertes = 0;
+  let perdida: string | null = null;
+  for (const e of cronica) {
+    switch (e.tipo) {
+      case "batallaResuelta":
+        batallas.push({
+          paradaId: e.paradaId,
+          acto: run?.paradas[e.paradaId]?.acto ?? 1,
+          ut: e.ut,
+          luz: e.luz,
+          ganada: e.ganada,
+          atascada: e.motivo === "atascada",
+          conRecargo: e.reloj > plazo,
+        });
+        break;
+      case "descansoHecho":
+        (e.descanso === "alto" || e.comoAlto ? altos : acampadas)[e.lugar] += 1;
+        gasto += e.coste;
+        break;
+      case "provisionesCambiadas":
+        if (e.cantidad > 0) ingreso += e.cantidad;
+        break;
+      case "unidadCaida":
+        caidas += 1;
+        break;
+      case "cicatrizRecibida":
+        cicatrices += 1;
+        break;
+      case "unidadMuerta":
+        muertes += 1;
+        break;
+      case "malEncuentro":
+        malos[e.origen] += 1;
+        break;
+      case "botinElegido":
+        botin[e.opcionId] = (botin[e.opcionId] ?? 0) + 1;
+        break;
+      case "sendaTerminada":
+        if (e.resultado === "derrota") perdida = e.paradaId;
+        break;
+      default:
+        break;
+    }
+  }
+  return {
+    politica: entrada.politica,
+    companyId: entrada.companyId,
+    seed: entrada.seed,
+    resultado: run?.resultado ?? null,
+    error: res.error,
+    paradaPerdida: perdida,
+    numeroParada: perdida === null ? null : numero(perdida),
+    relojInicio: inicio,
+    relojFinal: run?.reloj ?? inicio,
+    plazo,
+    batallas,
+    altos,
+    acampadas,
+    gastoDescansos: gasto,
+    ingreso,
+    minutosVigilia: minutosEnVigilia(cronica, inicio, config.reloj.vigilia.horas),
+    caidas,
+    cicatrices,
+    muertes,
+    malosEncuentros: malos,
+    diasPerfectos: run?.diasPerfectos ?? 0,
+    diasCerrados: run?.diasCerrados ?? 0,
+    botin,
+  };
+}
+
+// ── Estadística ─────────────────────────────────────────────────────────────────────────────────
+
+const redondear = (x: number, d = 1): number => Math.round(x * 10 ** d) / 10 ** d;
+/** Porcentaje con un decimal; null si no hay base (nunca divide por cero). */
+export const porcentaje = (a: number, b: number): number | null =>
+  b > 0 ? redondear((100 * a) / b) : null;
+const media = (xs: readonly number[]): number | null =>
+  xs.length > 0 ? redondear(xs.reduce((s, x) => s + x, 0) / xs.length, 2) : null;
+const porSenda = (total: number, n: number): number | null =>
+  n > 0 ? redondear(total / n, 2) : null;
+export function mediana(xs: readonly number[]): number | null {
+  if (xs.length === 0) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return redondear(s.length % 2 === 1 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2, 2);
+}
+/** Percentil por rango más cercano. */
+export function percentil(xs: readonly number[], p: number): number | null {
+  if (xs.length === 0) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.max(0, Math.ceil(p * s.length) - 1))] ?? null;
+}
+const suma = (xs: readonly number[]): number => xs.reduce((s, x) => s + x, 0);
+
+// ── Informe ─────────────────────────────────────────────────────────────────────────────────────
+
+/** Luz de la mayoría de las batallas de una senda (en empate, la primera en el orden de LUCES); null sin batallas. */
+function luzMayoritaria(batallas: readonly BatallaResumida[]): Luz | null {
+  let mejor: Luz | null = null;
+  let n = 0;
+  for (const luz of LUCES) {
+    const k = batallas.filter((b) => b.luz === luz).length;
+    if (k > n) [mejor, n] = [luz, k];
+  }
+  return mejor;
+}
+
+export interface GrupoInforme {
+  readonly politica: string;
+  readonly companyId: string;
+  readonly sendas: number;
+  /** 1. Sendas ganadas. */
+  readonly ganadas: number;
+  readonly pctGanadas: number | null;
+  /** 2. Parada en la que se pierde: histograma por parada y mediana del número global de parada. */
+  readonly derrotas: number;
+  readonly histogramaPerdida: Readonly<Record<string, number>>;
+  readonly medianaParadaPerdida: number | null;
+  /** 3. Reloj de la senda (sobre las sendas ganadas, salvo las batallas con recargo). */
+  readonly diasMedia: number | null;
+  readonly diasMediana: number | null;
+  readonly ganadasAntesDelPlazo: number;
+  readonly pctAntesDelPlazo: number | null;
+  readonly horasMargenMediana: number | null;
+  readonly batallas: number;
+  readonly batallasConRecargo: number;
+  /** 4. Luz. */
+  readonly batallasPorLuz: Readonly<Record<Luz, number>>;
+  readonly pctPorLuz: Readonly<Record<Luz, number | null>>;
+  readonly porLuzMayoritaria: Readonly<
+    Record<Luz, { readonly sendas: number; readonly ganadas: number }>
+  >;
+  /** 5. Descansos, por senda; gasto como % del ingreso. */
+  readonly altosRaso: number | null;
+  readonly altosCampamento: number | null;
+  readonly acampadasRaso: number | null;
+  readonly acampadasCampamento: number | null;
+  readonly gastoDescansos: number;
+  readonly ingreso: number;
+  readonly pctGastoDescansos: number | null;
+  readonly horasVigilia: number | null;
+  /** 6. Por senda. */
+  readonly caidas: number | null;
+  readonly cicatrices: number | null;
+  readonly muertes: number | null;
+  /** 7 (R2). */
+  readonly malosEncuentros: { readonly marcha: number | null; readonly acampada: number | null };
+  readonly diasPerfectosPorGanada: number | null;
+  /** 8. UT por batalla y acto. */
+  readonly ut: Readonly<
+    Record<
+      string,
+      {
+        readonly n: number;
+        readonly p10: number | null;
+        readonly mediana: number | null;
+        readonly p90: number | null;
+      }
+    >
+  >;
+  /** 9. Opciones de botín elegidas. */
+  readonly botin: Readonly<Record<string, number>>;
+  /** 10. Atascadas y errores. */
+  readonly atascadas: number;
+  readonly pctAtascadas: number | null;
+  readonly conError: number;
+  readonly errores: Readonly<Record<string, number>>;
+}
+
+function grupo(politica: string, companyId: string, rs: readonly ResumenSenda[]): GrupoInforme {
+  const n = rs.length;
+  const ganadas = rs.filter((r) => r.resultado === "victoria");
+  const derrotas = rs.filter((r) => r.resultado === "derrota");
+  const histo: Record<string, number> = {};
+  for (const r of derrotas) {
+    if (r.paradaPerdida !== null) histo[r.paradaPerdida] = (histo[r.paradaPerdida] ?? 0) + 1;
+  }
+  const batallas = rs.flatMap((r) => r.batallas);
+  const porLuz = Object.fromEntries(
+    LUCES.map((l) => [l, batallas.filter((b) => b.luz === l).length]),
+  ) as Record<Luz, number>;
+  const mayoria = Object.fromEntries(LUCES.map((l) => [l, { sendas: 0, ganadas: 0 }])) as Record<
+    Luz,
+    { sendas: number; ganadas: number }
+  >;
+  for (const r of rs) {
+    const l = luzMayoritaria(r.batallas);
+    if (l === null) continue;
+    mayoria[l].sendas += 1;
+    if (r.resultado === "victoria") mayoria[l].ganadas += 1;
+  }
+  const actos = [...new Set(batallas.map((b) => b.acto))].sort((a, b) => a - b);
+  const ut = Object.fromEntries(
+    actos.map((a) => {
+      const xs = batallas.filter((b) => b.acto === a).map((b) => b.ut);
+      return [
+        String(a),
+        { n: xs.length, p10: percentil(xs, 0.1), mediana: mediana(xs), p90: percentil(xs, 0.9) },
+      ];
+    }),
+  );
+  const botin: Record<string, number> = {};
+  const errores: Record<string, number> = {};
+  for (const r of rs) {
+    for (const [k, v] of Object.entries(r.botin)) botin[k] = (botin[k] ?? 0) + v;
+    if (r.error !== null) errores[r.error] = (errores[r.error] ?? 0) + 1;
+  }
+  const atascadas = batallas.filter((b) => b.atascada).length;
+  const gasto = suma(rs.map((r) => r.gastoDescansos));
+  const antes = ganadas.filter((r) => r.relojFinal <= r.plazo).length;
+  const ingreso = suma(rs.map((r) => r.ingreso));
+  return {
+    politica,
+    companyId,
+    sendas: n,
+    ganadas: ganadas.length,
+    pctGanadas: porcentaje(ganadas.length, n),
+    derrotas: derrotas.length,
+    histogramaPerdida: histo,
+    medianaParadaPerdida: mediana(
+      derrotas.flatMap((r) => (r.numeroParada === null ? [] : [r.numeroParada])),
+    ),
+    diasMedia: media(ganadas.map((r) => (r.relojFinal - r.relojInicio) / DIA)),
+    diasMediana: mediana(ganadas.map((r) => (r.relojFinal - r.relojInicio) / DIA)),
+    ganadasAntesDelPlazo: antes,
+    pctAntesDelPlazo: porcentaje(antes, ganadas.length),
+    horasMargenMediana: mediana(ganadas.map((r) => (r.plazo - r.relojFinal) / HORA)),
+    batallas: batallas.length,
+    batallasConRecargo: batallas.filter((b) => b.conRecargo).length,
+    batallasPorLuz: porLuz,
+    pctPorLuz: Object.fromEntries(
+      LUCES.map((l) => [l, porcentaje(porLuz[l], batallas.length)]),
+    ) as Record<Luz, number | null>,
+    porLuzMayoritaria: mayoria,
+    altosRaso: porSenda(suma(rs.map((r) => r.altos.raso)), n),
+    altosCampamento: porSenda(suma(rs.map((r) => r.altos.campamento)), n),
+    acampadasRaso: porSenda(suma(rs.map((r) => r.acampadas.raso)), n),
+    acampadasCampamento: porSenda(suma(rs.map((r) => r.acampadas.campamento)), n),
+    gastoDescansos: gasto,
+    ingreso,
+    pctGastoDescansos: porcentaje(gasto, ingreso),
+    horasVigilia: porSenda(suma(rs.map((r) => r.minutosVigilia)) / HORA, n),
+    caidas: porSenda(suma(rs.map((r) => r.caidas)), n),
+    cicatrices: porSenda(suma(rs.map((r) => r.cicatrices)), n),
+    muertes: porSenda(suma(rs.map((r) => r.muertes)), n),
+    malosEncuentros: {
+      marcha: porSenda(suma(rs.map((r) => r.malosEncuentros.marcha)), n),
+      acampada: porSenda(suma(rs.map((r) => r.malosEncuentros.acampada)), n),
+    },
+    diasPerfectosPorGanada: porSenda(suma(ganadas.map((r) => r.diasPerfectos)), ganadas.length),
+    ut,
+    botin,
+    atascadas,
+    pctAtascadas: porcentaje(atascadas, batallas.length),
+    conError: rs.filter((r) => r.error !== null).length,
+    errores,
+  };
+}
+
+export interface FilaIndicador {
+  readonly indicador: string;
+  readonly objetivo: string;
+  /** Valor medido en %, con un decimal; null si no hay datos (marca «no cumple»). */
+  readonly valor: number | null;
+  readonly cumple: boolean;
+}
+
+interface Objetivo {
+  readonly min?: number;
+  readonly max?: number;
+  /** El máximo no se alcanza («menos del …»). */
+  readonly maxExclusivo?: boolean;
+}
+
+const cumple = (valor: number | null, o: Objetivo): boolean =>
+  valor !== null &&
+  (o.min === undefined || valor >= o.min) &&
+  (o.max === undefined || (o.maxExclusivo === true ? valor < o.max : valor <= o.max));
+
+const fila = (
+  indicador: string,
+  objetivo: string,
+  o: Objetivo,
+  valor: number | null,
+): FilaIndicador => ({
+  indicador,
+  objetivo,
+  valor,
+  cumple: cumple(valor, o),
+});
+
+/** Indicadores de la tabla final (apartado 11). R2 y R3 añaden los de ESP-008 §14 cuando llegue su ronda. */
+function indicadores(ronda: 1 | 2 | 3, grupos: readonly GrupoInforme[]): FilaIndicador[] {
+  const de = (p: string) => grupos.filter((g) => g.politica === p);
+  const mediaGanadas = (p: string) => {
+    const xs = de(p).flatMap((g) => (g.pctGanadas === null ? [] : [g.pctGanadas]));
+    return xs.length > 0 ? redondear(suma(xs) / xs.length) : null;
+  };
+  const cauto = de("cauto");
+  const ganadasCauto = suma(cauto.map((g) => g.ganadas));
+  const antesDelPlazo = suma(cauto.map((g) => g.ganadasAntesDelPlazo));
+  const batallasCauto = suma(cauto.map((g) => g.batallas));
+  const nocheOCrepusculo = suma(
+    cauto.map((g) => g.batallasPorLuz.noche + g.batallasPorLuz.crepusculo),
+  );
+  const atascadas = fila(
+    "Batallas atascadas (todas las políticas)",
+    "Menos del 1 %",
+    { max: 1, maxExclusivo: true },
+    porcentaje(suma(grupos.map((g) => g.atascadas)), suma(grupos.map((g) => g.batallas))),
+  );
+  if (ronda !== 1) return [atascadas];
+  return [
+    fila(
+      "Sendas ganadas por «cauto» (media de las compañías)",
+      "50–70 %",
+      { min: 50, max: 70 },
+      mediaGanadas("cauto"),
+    ),
+    fila(
+      "Sendas ganadas por «aleatorio» (media de las compañías)",
+      "Menos del 25 %",
+      { max: 25, maxExclusivo: true },
+      mediaGanadas("aleatorio"),
+    ),
+    fila(
+      "Sendas ganadas que terminan antes del plazo («cauto»)",
+      "40–70 %",
+      { min: 40, max: 70 },
+      porcentaje(antesDelPlazo, ganadasCauto),
+    ),
+    fila(
+      "Batallas que empiezan de noche o en el crepúsculo («cauto»)",
+      "10–45 %",
+      { min: 10, max: 45 },
+      porcentaje(nocheOCrepusculo, batallasCauto),
+    ),
+    atascadas,
+  ];
+}
+
+export interface InformeSenda {
+  readonly ronda: 1 | 2 | 3;
+  readonly fecha: string;
+  readonly configuracion: {
+    readonly minutosPorUT: number;
+    readonly plazo: number;
+    readonly marchas: readonly number[];
+    readonly presupuestoBase: number;
+    readonly presupuestoPorParada: number;
+  };
+  readonly sendas: number;
+  readonly grupos: readonly GrupoInforme[];
+  readonly tablaFinal: readonly FilaIndicador[];
+}
+
+/** Construye el informe de balance a partir de los resúmenes de las sendas, agrupados por política y compañía. */
+export function construirInforme(
+  resumenes: readonly ResumenSenda[],
+  opts: { readonly ronda: 1 | 2 | 3; readonly fecha: string; readonly config: SendaConfig },
+): InformeSenda {
+  const claves: string[] = [];
+  const porClave = new Map<string, ResumenSenda[]>();
+  for (const r of resumenes) {
+    const k = `${r.politica}\u0000${r.companyId}`;
+    if (!porClave.has(k)) {
+      claves.push(k);
+      porClave.set(k, []);
+    }
+    porClave.get(k)?.push(r);
+  }
+  const grupos = claves.map((k) => {
+    const [politica = "", companyId = ""] = k.split("\u0000");
+    return grupo(politica, companyId, porClave.get(k) ?? []);
+  });
+  const c = opts.config;
+  return {
+    ronda: opts.ronda,
+    fecha: opts.fecha,
+    configuracion: {
+      minutosPorUT: c.reloj.minutosPorUT,
+      plazo: c.reloj.plazo,
+      marchas: c.reloj.marchas,
+      presupuestoBase: c.rivales.presupuestoBase,
+      presupuestoPorParada: c.rivales.presupuestoPorParada,
+    },
+    sendas: resumenes.length,
+    grupos,
+    tablaFinal: indicadores(opts.ronda, grupos),
+  };
+}
+
+// ── Markdown ────────────────────────────────────────────────────────────────────────────────────
+
+const v = (x: number | null, sufijo = ""): string =>
+  x === null ? "—" : `${String(x).replace(".", ",")}${sufijo}`;
+const tabla = (cabecera: readonly string[], filas: readonly (readonly string[])[]): string =>
+  [
+    `| ${cabecera.join(" | ")} |`,
+    `|${cabecera.map(() => "---").join("|")}|`,
+    ...filas.map((f) => `| ${f.join(" | ")} |`),
+  ].join("\n");
+const LUZ_NOMBRE: Readonly<Record<Luz, string>> = {
+  dia: "Día",
+  crepusculo: "Crepúsculo",
+  noche: "Noche",
+};
+
+/** Tabla final (apartado 11) en Markdown; es la que el simulador muestra por consola. */
+export function tablaFinalMarkdown(informe: InformeSenda): string {
+  return tabla(
+    ["Indicador", "Objetivo", "Medido", "Resultado"],
+    informe.tablaFinal.map((f) => [
+      f.indicador,
+      f.objetivo,
+      v(f.valor, " %"),
+      f.cumple ? "cumple" : "no cumple",
+    ]),
+  );
+}
+
+/** Informe en Markdown: apartados 1 a 6, 8, 10 y 11 en R1; 7 y 9 se añaden desde R2. */
+export function informeMarkdown(informe: InformeSenda): string {
+  const g = informe.grupos;
+  const id = (x: GrupoInforme) => [x.politica, x.companyId];
+  const c = informe.configuracion;
+  const r2 = informe.ronda >= 2;
+  const partes: string[] = [
+    `# Informe de balance de La Senda — R${informe.ronda} (${informe.fecha})`,
+    `Configuración: ${c.minutosPorUT} min por UT · plazo ${c.plazo} · marchas ${c.marchas.join("/")} min · presupuesto rival ${c.presupuestoBase} + ${c.presupuestoPorParada} por parada · ${informe.sendas} sendas en total.`,
+    "## 1. Sendas ganadas",
+    tabla(
+      ["Política", "Compañía", "Sendas", "Ganadas", "%"],
+      g.map((x) => [...id(x), String(x.sendas), String(x.ganadas), v(x.pctGanadas, " %")]),
+    ),
+    "## 2. Parada en la que se pierde",
+    tabla(
+      ["Política", "Compañía", "Derrotas", "Mediana (nº de parada)", "Histograma"],
+      g.map((x) => [
+        ...id(x),
+        String(x.derrotas),
+        v(x.medianaParadaPerdida),
+        Object.entries(x.histogramaPerdida)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([p, k]) => `${p}: ${k}`)
+          .join(" · ") || "—",
+      ]),
+    ),
+    "## 3. Reloj de la senda",
+    "Días, plazo y margen sobre las sendas ganadas; el margen es positivo antes del plazo y negativo con retraso.",
+    tabla(
+      [
+        "Política",
+        "Compañía",
+        "Días (media)",
+        "Días (mediana)",
+        "Ganadas antes del plazo",
+        "Margen mediano (h)",
+        "Batallas con recargo",
+      ],
+      g.map((x) => [
+        ...id(x),
+        v(x.diasMedia),
+        v(x.diasMediana),
+        v(x.pctAntesDelPlazo, " %"),
+        v(x.horasMargenMediana),
+        `${x.batallasConRecargo} de ${x.batallas}`,
+      ]),
+    ),
+    "## 4. Luz",
+    tabla(
+      [
+        "Política",
+        "Compañía",
+        ...LUCES.map((l) => LUZ_NOMBRE[l]),
+        ...LUCES.map((l) => `Ganadas con mayoría de ${LUZ_NOMBRE[l].toLowerCase()}`),
+      ],
+      g.map((x) => [
+        ...id(x),
+        ...LUCES.map((l) => v(x.pctPorLuz[l], " %")),
+        ...LUCES.map(
+          (l) => `${x.porLuzMayoritaria[l].ganadas} de ${x.porLuzMayoritaria[l].sendas}`,
+        ),
+      ]),
+    ),
+    "## 5. Descansos",
+    "Por senda; el gasto es la suma del coste de los descansos como % del ingreso de provisiones.",
+    tabla(
+      [
+        "Política",
+        "Compañía",
+        "Altos al raso",
+        "Altos en campamento",
+        "Acampadas al raso",
+        "Acampadas en campamento",
+        "Gasto en descansos",
+        "Horas en vigilia",
+      ],
+      g.map((x) => [
+        ...id(x),
+        v(x.altosRaso),
+        v(x.altosCampamento),
+        v(x.acampadasRaso),
+        v(x.acampadasCampamento),
+        `${v(x.pctGastoDescansos, " %")} (${x.gastoDescansos} de ${x.ingreso})`,
+        v(x.horasVigilia),
+      ]),
+    ),
+    "## 6. Caídas, cicatrices y muertes",
+    "Por senda.",
+    tabla(
+      ["Política", "Compañía", "Caídas", "Cicatrices", "Muertes"],
+      g.map((x) => [...id(x), v(x.caidas), v(x.cicatrices), v(x.muertes)]),
+    ),
+  ];
+  if (r2) {
+    partes.push(
+      "## 7. Penalizaciones",
+      tabla(
+        [
+          "Política",
+          "Compañía",
+          "Malos encuentros al marchar",
+          "Malos encuentros al acampar",
+          "Días perfectos por senda ganada",
+        ],
+        g.map((x) => [
+          ...id(x),
+          v(x.malosEncuentros.marcha),
+          v(x.malosEncuentros.acampada),
+          v(x.diasPerfectosPorGanada),
+        ]),
+      ),
+    );
+  }
+  const actos = [...new Set(g.flatMap((x) => Object.keys(x.ut)))].sort();
+  partes.push(
+    "## 8. UT por batalla",
+    tabla(
+      ["Política", "Compañía", "Acto", "Batallas", "p10", "Mediana", "p90"],
+      g.flatMap((x) =>
+        actos.map((a) => {
+          const u = x.ut[a];
+          return [
+            ...id(x),
+            a,
+            String(u?.n ?? 0),
+            v(u?.p10 ?? null),
+            v(u?.mediana ?? null),
+            v(u?.p90 ?? null),
+          ];
+        }),
+      ),
+    ),
+  );
+  if (r2) {
+    partes.push(
+      "## 9. Frecuencia de elecciones",
+      tabla(
+        ["Política", "Compañía", "Botín"],
+        g.map((x) => [
+          ...id(x),
+          Object.entries(x.botin)
+            .map(([k, n]) => `${k}: ${n}`)
+            .join(" · ") || "—",
+        ]),
+      ),
+    );
+  }
+  partes.push(
+    "## 10. Batallas atascadas y sendas con error",
+    tabla(
+      ["Política", "Compañía", "Atascadas", "% de batallas", "Sendas con error"],
+      g.map((x) => [
+        ...id(x),
+        String(x.atascadas),
+        v(x.pctAtascadas, " %"),
+        x.conError === 0
+          ? "0"
+          : `${x.conError} (${Object.entries(x.errores)
+              .map(([k, n]) => `${k}: ${n}`)
+              .join(", ")})`,
+      ]),
+    ),
+    "## 11. Tabla final",
+    informe.ronda === 1
+      ? "Indicadores provisionales de R1 (un acto): detectan números rotos, no dan el balance por bueno."
+      : "Indicadores de la senda completa (ESP-008 §14).",
+    tablaFinalMarkdown(informe),
+  );
+  return `${partes.join("\n\n")}\n`;
+}

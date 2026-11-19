@@ -16,3 +16,18 @@ export {
   type Politica,
 } from "./politicas";
 export { MAX_ACCIONES, runSenda, type BatallaJugada, type ResultadoSenda } from "./runSenda";
+export { parseSimArgs, type SimArgs, type SimArgsResult } from "./args";
+export {
+  construirInforme,
+  informeMarkdown,
+  mediana,
+  percentil,
+  porcentaje,
+  resumirSenda,
+  tablaFinalMarkdown,
+  type BatallaResumida,
+  type FilaIndicador,
+  type GrupoInforme,
+  type InformeSenda,
+  type ResumenSenda,
+} from "./informe";
