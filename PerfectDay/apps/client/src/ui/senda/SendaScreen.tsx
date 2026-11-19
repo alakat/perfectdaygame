@@ -14,9 +14,11 @@ import { useSenda, type SendaSesion } from "../../game/senda/useSenda";
 import type { MatchOptions } from "../../game/setup";
 import { BatallaSenda, Despliegue, TrasBatalla, type DatosTras, type FinBatalla } from "./Batalla";
 import { Cabecera } from "./Cabecera";
+import { FichaUnidad } from "./Compania";
 import { Ascenso, Botin, FinSenda } from "./Fases";
 import { ElegirCompania, InicioSenda } from "./Inicio";
 import { Descansar, Mapa } from "./Mapa";
+import { Campamento, Encrucijada, Mercado } from "./Paradas";
 
 interface Props {
   readonly options: MatchOptions;
@@ -137,6 +139,7 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
   const [tras, setTras] = useState<DatosTras | null>(null);
   const [descansando, setDescansando] = useState(false);
   const [abandonando, setAbandonando] = useState(false);
+  const [ficha, setFicha] = useState<string | null>(null);
 
   const resolverBatalla = sesion.resolverBatalla;
   const resolver = useCallback(
@@ -230,6 +233,7 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
         ctx={ctx}
         run={run}
         onDesplegar={(unidades) => actuar({ type: "desplegar", unidades })}
+        onFicha={setFicha}
       />
     );
   } else if (run.fase === "botin") {
@@ -254,10 +258,50 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
         onElegir={(unidad: string, attr: Attr) => actuar({ type: "asignarAscenso", unidad, attr })}
       />
     );
+  } else if (run.fase === "campamento") {
+    cuerpo = (
+      <Campamento
+        key={run.pendiente?.fase === "campamento" ? run.pendiente.paradaId : ""}
+        ctx={ctx}
+        run={run}
+        onAccion={(accion, unidad) =>
+          actuar(
+            unidad === undefined
+              ? { type: "campamento", accion }
+              : { type: "campamento", accion, unidad },
+          )
+        }
+      />
+    );
+  } else if (run.fase === "mercado") {
+    cuerpo = (
+      <Mercado
+        key={run.pendiente?.fase === "mercado" ? run.pendiente.paradaId : ""}
+        ctx={ctx}
+        run={run}
+        onComprar={(a) => actuar(a)}
+        onSalir={() => actuar({ type: "salirDelMercado" })}
+      />
+    );
+  } else if (run.fase === "encrucijada") {
+    cuerpo = (
+      <Encrucijada
+        key={run.pendiente?.fase === "encrucijada" ? run.pendiente.paradaId : ""}
+        ctx={ctx}
+        run={run}
+        onElegir={(opcionId, unidad) =>
+          actuar(
+            unidad === undefined
+              ? { type: "elegirOpcion", opcionId }
+              : { type: "elegirOpcion", opcionId, unidad },
+          )
+        }
+      />
+    );
   } else if (run.fase === "fin") {
     cuerpo = <FinSenda ctx={ctx} run={run} onOtra={onOtra} onSalir={onSalir} />;
   } else {
-    // Fases de rondas posteriores (campamento, mercado, encrucijada, mal encuentro).
+    // Mal encuentro: llega en la segunda parte de R2.
     cuerpo = (
       <main className="senda-inicio" data-testid="senda-fase-no-disponible">
         <p>Esta parte de La Senda llega en una versión posterior.</p>
@@ -272,7 +316,9 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
         run={run}
         sinGuardado={sesion.sinGuardado}
         onAbandonar={run.fase === "fin" ? null : () => setAbandonando(true)}
+        onFicha={setFicha}
       />
+      {ficha && <FichaUnidad ctx={ctx} run={run} unidad={ficha} onCerrar={() => setFicha(null)} />}
       {sesion.error && (
         <p className="aviso-error" role="alert" data-testid="senda-error">
           {sesion.error}{" "}
