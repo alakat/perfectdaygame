@@ -1,0 +1,21 @@
+---
+id: TC-479
+type: test
+title: "«cauto» con el reloj de la senda"
+status: vigente
+tags: [test, happy-path, nivel-unitario, ola-3, senda]
+relations:
+  traces_to: [REQ-075, ESP-009]
+  implemented_by: [packages/senda/test/bots-cauto.test.ts]
+  related: [DEC-059]
+---
+
+# TC-479 — «cauto» con el reloj de la senda
+
+- **Tipo:** camino feliz
+- **Nivel:** unitario (vitest)
+- **Requisito:** [[REQ-075]] (carril S, ESP-009 §6)
+- **Datos de prueba:** La Guardia y El Círculo en el mapa con el reloj en 10:00 o 22:00 del día 1 o pasado el plazo en vigilia, con PV al 100 %, 60 % o 40 % y con o sin provisiones; las tres compañías iniciales para lucesDe.
+- **Pasos:** pedir a «cauto» la acción en cada estado y calcular lucesDe.
+- **Resultado esperado:** con vigilia o por debajo del 50 % hace el descanso largo (acamparAlba La Guardia, acamparOcaso El Círculo); de noche La Guardia acampa y El Círculo marcha; sin provisiones no hace un alto; si el descanso largo superaría el plazo, hace un alto; lucesDe da dia/noche (6), noche/dia (4) y crepusculo/dia (3).
+- **Evidencia:** `tests/evidence/<fecha>/TC-479/decisiones.json`, `tests/evidence/<fecha>/TC-479/luces.json`.

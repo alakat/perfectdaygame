@@ -24,7 +24,7 @@
         "luz": "noche"
       }
     ],
-    "minutosPorUT": 1,
+    "minutosPorUT": 3,
     "marchas": [
       90,
       120,
@@ -215,7 +215,7 @@
   },
   "rivales": {
     "presupuestoBase": 20,
-    "presupuestoPorParada": 6,
+    "presupuestoPorParada": 2,
     "multElite": 1.25,
     "candidatos": 8,
     "perfilBatalla": "equilibrada",
@@ -243,8 +243,8 @@
     }
   },
   "caidas": {
-    "pvRetorno": 0.25,
-    "umbralMalherida": 0.5,
+    "pvRetorno": 0.6,
+    "umbralMalherida": 0.3,
     "maxCicatrices": 2,
     "cicatrices": [
       {
@@ -296,11 +296,11 @@
     "multPrecio": 1,
     "alto": {
       "minutos": 120,
-      "cura": 0.2,
+      "cura": 0.35,
       "costePorUnidad": 1
     },
     "acampar": {
-      "cura": 0.5,
+      "cura": 0.75,
       "costePorUnidad": 2,
       "minimoMinutos": 360,
       "hastaAlba": 360,
