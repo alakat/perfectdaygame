@@ -266,7 +266,7 @@ function Juego({ ctx, sesion, run, options, onOtra, onSalir }: JuegoProps) {
   }
 
   return (
-    <div className="senda" data-testid="senda" data-fase={run.fase}>
+    <div className="senda" data-testid="senda-juego" data-fase={run.fase}>
       <Cabecera
         ctx={ctx}
         run={run}
