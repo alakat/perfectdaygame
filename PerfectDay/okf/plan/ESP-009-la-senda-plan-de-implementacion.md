@@ -406,6 +406,7 @@ export interface RivalPendiente {
 }
 export interface OpcionPendiente {
   readonly id: string; readonly texto: string;
+  readonly descripcion: string;                    // R2: la descripción larga (BotinDef, ReliquiaDef…); "" si no hay
   /** `provisiones`: el `coste` de la opción o el precio. `minutos`: suma de los efectos `reloj` directos de la opción (no los de dentro
    *  de un `azar`); en un descanso, `hasta − run.reloj`; en entrenar, `entrenar.minutos`. 0 si no cuesta. «Sin coste» significa `coste.provisiones === 0`. */
   readonly coste: { readonly provisiones: number; readonly minutos: number };
@@ -430,11 +431,16 @@ export interface Llegada {
   readonly reloj: number; readonly franja: Franja; readonly luz: Luz;      // al llegar
   readonly riesgo: number;                         // probabilidad de mal encuentro de esta marcha, de 0 a 1
   readonly recargoPlazo: number;                   // el que tendría un rival al llegar
+  /** R2: ajustes de atributos previstos al llegar, por RunUnit.key (afinidad, reliquias y aflicciones con luz y
+   *  vigilia, como `pendiente.ajustes`), sin el modificador de la batalla, que se fija al entrar en la parada. */
+  readonly ajustes: Readonly<Record<string, readonly AjusteAtributo[]>>;
 }
 export interface ArticuloMercado extends OpcionPendiente {
   readonly tipo: "recluta" | "reliquia" | "ensenanza" | "curar" | "quitarAfliccion" | "quitarMaldicion" | "quitarCicatriz";
   readonly vendido: boolean;                       // recluta, reliquia y enseñanza se venden una vez; curar y los tres «quitar» se repiten
   // `efectos` es `[]` en todo artículo: lo que hace lo dice `tipo`
+  readonly unidad: { readonly unitId: string; readonly rank: number } | null; // R2: la unidad del recluta; null en los demás
+  readonly reliquiaId: string | null;              // R2: la reliquia que se vende; null en los demás
 }
 /** Lo que la fase actual espera del jugador. Es null solo en las fases "mapa" y "fin". */
 export type Pendiente =
@@ -443,7 +449,10 @@ export type Pendiente =
       readonly destino: string | null;             // parada a la que se marchaba (origen "marcha")
       readonly descanso: TipoDescanso | null;      // descanso en curso (origen "acampada")
       readonly unidadAzar: string | null;          // RunUnit.key de la unidad sorteada, si alguna opción la usa
-      readonly opciones: readonly OpcionPendiente[] }
+      readonly opciones: readonly OpcionPendiente[];
+      /** R2: lo que queda en curso. `minutos`: duración de la marcha o del descanso calculada al empezarlo; `pagado`,
+       *  `cura`, `coste` y `comoAlto`: los del descanso (en una marcha, true, 0, 0 y false). */
+      readonly enCurso: { readonly minutos: number; readonly pagado: boolean; readonly cura: number; readonly coste: number; readonly comoAlto: boolean } }
   | { readonly fase: "despliegue"; readonly paradaId: string; readonly tipo: "batalla" | "elite" | "jefe"; readonly mapId: string;
       readonly rival: RivalPendiente; readonly modificador: string | null;
       readonly reloj: number; readonly luz: Luz;   // minuto en que empieza la batalla y su luz
@@ -560,7 +569,9 @@ export function slotAt(config: SendaConfig, reloj: number): Franja;             
 export function lightAt(config: SendaConfig, reloj: number): Luz;
 export function clockParts(reloj: number): { readonly dia: number; readonly hora: number; readonly minuto: number }; // 360 → { dia: 1, hora: 6, minuto: 0 }
 export function deadline(ctx: SendaCtx, run: RunState): number;                     // reloj.plazo de la configuración efectiva
-/** Minutos del reloj de la senda que consume una batalla de `ut` UT: aplica reloj.minutosPorUT y los efectos `minutosPorUT` de las reliquias (§4.6). Mínimo 1. */
+/** Minutos por UT vigentes (R2): reloj.minutosPorUT de la configuración efectiva por el producto de los `factor` de los efectos `minutosPorUT` de las reliquias. */
+export function minutesPerUt(ctx: SendaCtx, run: RunState): number;
+/** Minutos del reloj de la senda que consume una batalla de `ut` UT: `max(1, round(ut × minutesPerUt(ctx, run)))` (§4.6). */
 export function battleMinutes(ctx: SendaCtx, run: RunState, ut: number): number;
 /** Recargo del plazo en el minuto `reloj` (por defecto run.reloj): 0 hasta el plazo incluido; después, por hora empezada. */
 export function deadlineSurcharge(ctx: SendaCtx, run: RunState, reloj?: number): number;
