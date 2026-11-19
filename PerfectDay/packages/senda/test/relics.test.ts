@@ -1,0 +1,366 @@
+/**
+ * TC-490 (HU-044, feliz) y TC-491 (HU-044, feliz): las reliquias (un `it` por cada kind de EfectoReliquia y de
+ * FiltroUnidad) y los pactos. Configuraciones de prueba con reliquias a medida.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  arrivals,
+  battleMinutes,
+  battleSetup,
+  playBattle,
+  restOptions,
+  unitAttrs,
+  unitMaxPv,
+  type EfectoReliquia,
+  type FiltroUnidad,
+  type RunState,
+  type SendaCtx,
+} from "../src";
+import { act, fakeOutcome, lineal, newRun, resolve, toBattle, withConfig } from "./helpers";
+import { clone, evidence, sendaCtx } from "./support";
+
+const real = sendaCtx();
+const base = lineal(real);
+const cfg = base.config;
+
+/** Contexto con una reliquia «r» con esos efectos (y «r2» opcional). */
+function relic(
+  efectos: readonly EfectoReliquia[],
+  efectos2?: readonly EfectoReliquia[],
+  from: SendaCtx = base,
+): SendaCtx {
+  return withConfig(from, (c) => {
+    c.reliquias.lista = [
+      { id: "r", name: "R", description: "", clase: "reliquia", familia: "atributos", efectos },
+      ...(efectos2
+        ? [
+            {
+              id: "r2",
+              name: "R2",
+              description: "",
+              clase: "reliquia",
+              familia: "curacion",
+              efectos: efectos2,
+            },
+          ]
+        : []),
+    ];
+  });
+}
+const withRelics = (run: RunState, ids: string[]): RunState => ({ ...run, reliquias: ids });
+const run0 = newRun(base, 6, "guardia");
+const log: Record<string, unknown> = {};
+
+describe("TC-490 reliquias", () => {
+  it("TC-490 el senda.json real trae 16 reliquias, 3 pactos y 6 maldiciones", () => {
+    const n = (c: string) => real.config.reliquias.lista.filter((r) => r.clase === c).length;
+    expect([n("reliquia"), n("pacto"), n("maldicion")]).toEqual([16, 3, 6]);
+  });
+
+  const filtros: Record<
+    FiltroUnidad["kind"],
+    (r: ReturnType<typeof clone>) => { filtro: FiltroUnidad; esperadas: string[] }
+  > = {
+    todas: () => ({ filtro: { kind: "todas" }, esperadas: ["u1", "u2", "u3"] }),
+    clases: (r) => ({
+      filtro: {
+        kind: "clases",
+        classIds: [base.catalog.units[r.compania[1].unitId]?.classId ?? ""],
+      },
+      esperadas: ["u2"],
+    }),
+    rangoMin: (r) => (
+      (r.compania[0].rank = 3),
+      { filtro: { kind: "rangoMin", rank: 3 }, esperadas: ["u1"] }
+    ),
+    rangoMax: (r) => (
+      (r.compania[0].rank = 2),
+      { filtro: { kind: "rangoMax", rank: 1 }, esperadas: ["u2", "u3"] }
+    ),
+    atributoMax: (r) => {
+      r.compania[0].attrs.MOV = 1;
+      r.compania[1].attrs.MOV = 50;
+      r.compania[2].attrs.MOV = 50;
+      return { filtro: { kind: "atributoMax", attr: "MOV", valor: 2 }, esperadas: ["u1"] };
+    },
+    conHechizo: (r) => ({
+      filtro: { kind: "conHechizo" },
+      esperadas: r.compania
+        .filter((u: { unitId: string }) =>
+          (base.catalog.units[u.unitId]?.actions ?? []).some(
+            (a) => base.catalog.spells[a] !== undefined,
+          ),
+        )
+        .map((u: { key: string }) => u.key),
+    }),
+  };
+  for (const [kind, prep] of Object.entries(filtros)) {
+    it(`TC-490 atributo con filtro ${kind}: solo suma a las unidades que lo cumplen`, () => {
+      const r = clone(run0);
+      const { filtro, esperadas } = prep(r);
+      const c = relic([{ kind: "atributo", attr: "DEF", delta: 1, filtro }]);
+      const sin = r as RunState;
+      const con = withRelics(sin, ["r"]);
+      const suben = con.compania.filter(
+        (u) => unitAttrs(c, con, u.key).DEF === unitAttrs(c, sin, u.key).DEF + 1,
+      );
+      expect(suben.map((u) => u.key)).toEqual(esperadas);
+      log[`filtro-${kind}`] = esperadas;
+    });
+  }
+
+  it("TC-490 atributo con luz: solo en batallas de esa luz", () => {
+    const c = relic([
+      { kind: "atributo", attr: "INI", delta: 1, filtro: { kind: "todas" }, luz: "crepusculo" },
+    ]);
+    const con = withRelics(run0, ["r"]);
+    expect(unitAttrs(c, con, "u1", "crepusculo").INI).toBe(
+      unitAttrs(c, run0, "u1", "crepusculo").INI + 1,
+    );
+    expect(unitAttrs(c, con, "u1", "dia").INI).toBe(unitAttrs(c, run0, "u1", "dia").INI);
+    expect(unitAttrs(c, con, "u1").INI).toBe(unitAttrs(c, run0, "u1").INI);
+  });
+
+  it("TC-490 sinPenaDeLuz: anula el ajuste negativo de su afinidad y no el positivo", () => {
+    const c = relic([{ kind: "sinPenaDeLuz", afinidad: "diurna" }]);
+    const con = withRelics(run0, ["r"]);
+    const attr = c.config.luz.porUnidad[run0.compania[0]?.unitId ?? ""]?.attr ?? "ATQ";
+    expect(c.config.luz.porUnidad[run0.compania[0]?.unitId ?? ""]?.afinidad).toBe("diurna");
+    expect(unitAttrs(c, con, "u1", "noche")[attr]).toBe(unitAttrs(c, con, "u1")[attr]);
+    expect(unitAttrs(c, con, "u1", "dia")[attr]).toBe(unitAttrs(c, run0, "u1", "dia")[attr]);
+  });
+
+  it("TC-490 curaTrasBatalla: tras ganar, toda la compañía recupera esa fracción", () => {
+    const c = relic([{ kind: "curaTrasBatalla", fraccion: 0.5 }]);
+    const run = toBattle(c, withRelics(newRun(c, 6), ["r"]));
+    const after = resolve(
+      c,
+      run,
+      fakeOutcome(c, run, { winner: "A", time: 50, pv: { u1: 1, u2: 1, u3: 1 } }),
+    );
+    for (const u of after.compania) {
+      expect(u.pv).toBe(
+        Math.min(unitMaxPv(c, after, u.key), 1 + Math.round(0.5 * unitMaxPv(c, after, u.key))),
+      );
+    }
+  });
+
+  it("TC-490 pvRetorno: la caída vuelve con su fracción; con dos, vale la menor", () => {
+    const c = relic([{ kind: "pvRetorno", fraccion: 0.5 }], [{ kind: "pvRetorno", fraccion: 0.1 }]);
+    for (const [ids, f] of [
+      [["r"], 0.5],
+      [["r", "r2"], 0.1],
+    ] as const) {
+      const run = toBattle(c, withRelics(newRun(c, 6), [...ids]));
+      const after = resolve(c, run, fakeOutcome(c, run, { winner: "A", time: 50, dead: ["u1"] }));
+      expect(after.compania[0]?.pv).toBe(Math.max(1, Math.round(f * unitMaxPv(c, after, "u1"))));
+    }
+  });
+
+  it("TC-490 provisionesPorBatalla: suma (o resta) a las provisiones de cada batalla ganada", () => {
+    const c = relic([{ kind: "provisionesPorBatalla", cantidad: 4 }]);
+    const sin = toBattle(c, newRun(c, 6));
+    const con = withRelics(sin, ["r"]);
+    const a = resolve(c, sin, fakeOutcome(c, sin, { winner: "A", time: 50 }));
+    const b = resolve(c, con, fakeOutcome(c, con, { winner: "A", time: 50 }));
+    expect(b.provisiones - a.provisiones).toBe(4);
+  });
+
+  it("TC-490 galonesMasValiosa: sustituye a galones.masValiosa para la unidad más valiosa", () => {
+    const c = relic([{ kind: "galonesMasValiosa", cantidad: 5 }]);
+    let hecho = false;
+    for (let seed = 1; seed <= 40 && !hecho; seed++) {
+      const sin = toBattle(c, newRun(c, seed));
+      const b = playBattle(c, battleSetup(c, sin));
+      if (b.state.winner !== "A") continue;
+      const a1 = resolve(c, sin, b);
+      const a2 = resolve(c, withRelics(sin, ["r"]), b);
+      const mvp = a1.cronica.find((e) => e.tipo === "batallaResuelta");
+      const key = mvp?.tipo === "batallaResuelta" ? mvp.masValiosa : null;
+      if (!key) continue;
+      const g = (r: RunState) => r.compania.find((u) => u.key === key)?.galones ?? 0;
+      expect(g(a2) - g(a1)).toBe(5 - cfg.galones.masValiosa);
+      hecho = true;
+    }
+    expect(hecho).toBe(true);
+  }, 60_000);
+
+  it("TC-490 costeDescanso y curaDescanso multiplican coste y cura de los descansos", () => {
+    const c = relic(
+      [{ kind: "costeDescanso", factor: 0.5 }],
+      [{ kind: "curaDescanso", factor: 0.5 }],
+    );
+    const sin = restOptions(c, run0);
+    const con = restOptions(c, withRelics(run0, ["r", "r2"]));
+    const d = cfg.descansos;
+    con.forEach((o, i) => {
+      const t = o.descanso === "alto" || o.comoAlto ? d.alto : d.acampar;
+      expect(o.coste.provisiones).toBe(
+        Math.ceil(t.costePorUnidad * run0.compania.length * d.multPrecio * 0.5 - 1e-9),
+      );
+      expect(o.cura).toBeCloseTo((sin[i]?.cura ?? 0) * 0.5);
+    });
+  });
+
+  it("TC-490 costeCurar multiplica el precio de curar en el mercado", () => {
+    const c = relic([{ kind: "costeCurar", factor: 2 }]);
+    const r = clone(withRelics(newRun(c, 6), ["r"]));
+    r.visitadas = ["a1e1p0"];
+    r.paradas.a1e2p0.tipo = "mercado";
+    const m = act(c, r as RunState, { type: "elegirParada", paradaId: "a1e2p0" });
+    const curar =
+      m.pendiente?.fase === "mercado"
+        ? m.pendiente.articulos.find((a) => a.tipo === "curar")
+        : undefined;
+    expect(curar?.coste.provisiones).toBe(
+      Math.ceil(cfg.mercado.curar * cfg.mercado.multPrecio * 2 - 1e-9),
+    );
+  });
+
+  it("TC-490 marcha: (base + minutos) × factor, nunca por debajo de reloj.marchaMin", () => {
+    const c = relic(
+      [{ kind: "marcha", minutos: -30, factor: 1 }],
+      [{ kind: "marcha", minutos: 0, factor: 0.5 }],
+    );
+    const baseM = run0.paradas.a1e1p0?.entrada ?? 0;
+    expect(arrivals(c, withRelics(run0, ["r"]))[0]?.minutos).toBe(
+      Math.max(cfg.reloj.marchaMin, baseM - 30),
+    );
+    expect(arrivals(c, withRelics(run0, ["r", "r2"]))[0]?.minutos).toBe(
+      Math.max(cfg.reloj.marchaMin, Math.round((baseM - 30) * 0.5)),
+    );
+    const enorme = relic([{ kind: "marcha", minutos: -10_000, factor: 1 }]);
+    expect(arrivals(enorme, withRelics(run0, ["r"]))[0]?.minutos).toBe(cfg.reloj.marchaMin);
+  });
+
+  it("TC-490 minutosPorUT: multiplica la conversión de UT a minutos", () => {
+    const c = relic([{ kind: "minutosPorUT", factor: 2 }]);
+    expect(battleMinutes(c, withRelics(run0, ["r"]), 40)).toBe(
+      Math.round(40 * cfg.reloj.minutosPorUT * 2),
+    );
+  });
+
+  it("TC-490 herirPorMarcha: cada marcha quita esa fracción a toda la compañía, sin bajar de 1 PV", () => {
+    const c = relic([{ kind: "herirPorMarcha", fraccion: 0.05 }]);
+    const run = withRelics(run0, ["r"]);
+    const next = act(c, run, { type: "elegirParada", paradaId: "a1e1p0" });
+    for (const u of next.compania) {
+      const max = unitMaxPv(c, next, u.key);
+      expect(u.pv).toBe(Math.max(1, max - Math.round(0.05 * max)));
+    }
+  });
+
+  it("TC-490 sinRiesgoAlRaso: acampar al raso deja de tener riesgo", () => {
+    const c = relic([{ kind: "sinRiesgoAlRaso" }], undefined, real);
+    const r = newRun(c, 6);
+    const riesgo = (x: RunState) =>
+      restOptions(c, x).find((o) => o.descanso === "acamparAlba")?.riesgo;
+    expect(riesgo(r)).toBe(real.config.malosEncuentros.probAlRaso);
+    expect(riesgo(withRelics(r, ["r"]))).toBe(0);
+  });
+
+  it("TC-490 al perder un filtro (ascender con Amuleto del novato) los PV se recortan al máximo", () => {
+    const c = relic([
+      { kind: "atributo", attr: "VIT", delta: 1, filtro: { kind: "rangoMax", rank: 1 } },
+    ]);
+    const r = clone(withRelics(newRun(c, 6), ["r"]));
+    r.compania[0].pv = unitMaxPv(c, r as RunState, "u1");
+    r.fase = "ascenso";
+    r.pendiente = {
+      fase: "ascenso",
+      unidad: "u1",
+      rangoNuevo: 2,
+      punto: 1,
+      puntos: 1,
+      opciones: ["ATQ", "DEF"],
+    };
+    const next = act(c, r as RunState, { type: "asignarAscenso", unidad: "u1", attr: "ATQ" });
+    expect(next.compania[0]?.rank).toBe(2);
+    expect(next.compania[0]?.pv).toBe(unitMaxPv(c, next, "u1"));
+    expect(next.compania[0]?.pv).toBeLessThan(r.compania[0].pv);
+    expect(next.cronica.some((e) => e.tipo === "pvCambiados" && e.causa === "recorte")).toBe(true);
+
+    evidence("TC-490", "reliquias.json", log);
+  });
+});
+
+describe("TC-491 pactos", () => {
+  /** Victoria en una élite a medida (a1e2p0) con las reliquias dadas. */
+  function eliteLoot(c: SendaCtx, reliquias: string[]): RunState {
+    const r = clone(newRun(c, 6));
+    r.visitadas = ["a1e1p0"];
+    r.paradas.a1e2p0.tipo = "elite";
+    r.reliquias = reliquias;
+    const run = toBattle(c, act(c, r as RunState, { type: "elegirParada", paradaId: "a1e2p0" }));
+    return resolve(c, run, fakeOutcome(c, run, { winner: "A", time: 50 }));
+  }
+  const clase = (id: string) => cfg.reliquias.lista.find((r) => r.id === id)?.clase;
+
+  it("TC-491 tras una élite se ofrecen reliquias y pactos; siempre hay alguna opción que no es un pacto", () => {
+    const run = eliteLoot(base, []);
+    const ops = run.pendiente?.fase === "botin" ? run.pendiente.opciones : [];
+    const rec = cfg.recompensaElite;
+    expect(ops.filter((o) => clase(o.id) === "reliquia")).toHaveLength(rec.reliquias);
+    expect(ops.filter((o) => clase(o.id) === "pacto")).toHaveLength(rec.pactos);
+    expect(ops.some((o) => clase(o.id) !== "pacto")).toBe(true);
+    for (const o of ops) expect(o.descripcion).not.toBe("");
+    evidence("TC-491", "oferta-elite.json", ops);
+  });
+
+  it("TC-491 sin reliquias por conseguir la oferta se completa con botin.tabla", () => {
+    const todas = cfg.reliquias.lista.filter((r) => r.clase === "reliquia").map((r) => r.id);
+    const run = eliteLoot(base, todas);
+    const ops = run.pendiente?.fase === "botin" ? run.pendiente.opciones : [];
+    expect(ops.filter((o) => clase(o.id) === "reliquia")).toHaveLength(0);
+    const tabla = cfg.botin.tabla.map((t) => t.id);
+    expect(ops.filter((o) => tabla.includes(o.id)).length).toBeGreaterThanOrEqual(
+      cfg.recompensaElite.reliquias,
+    );
+  });
+
+  it("TC-491 un pacto se acepta con elegirBotin y aplica su ventaja y su contrapartida", () => {
+    const pactos = cfg.reliquias.lista.filter((r) => r.clase === "pacto");
+    for (const p of pactos) expect(p.efectos.length).toBeGreaterThanOrEqual(2);
+    const corona = pactos.find((p) =>
+      p.efectos.some((e) => e.kind === "atributo" && e.luz !== undefined),
+    );
+    if (!corona) throw new Error("sin pacto de luz");
+    const run = eliteLoot(
+      base,
+      cfg.reliquias.lista.filter((r) => r.clase === "pacto" && r.id !== corona.id).map((r) => r.id),
+    );
+    const ops = run.pendiente?.fase === "botin" ? run.pendiente.opciones : [];
+    expect(ops.some((o) => o.id === corona.id)).toBe(true);
+    const next = act(base, run, { type: "elegirBotin", opcionId: corona.id });
+    expect(next.reliquias).toContain(corona.id);
+    for (const e of corona.efectos) {
+      if (e.kind !== "atributo" || !e.luz) continue;
+      const u = next.compania[0]?.key ?? "u1";
+      expect(unitAttrs(base, next, u, e.luz)[e.attr]).toBe(
+        Math.max(1, unitAttrs(base, run, u, e.luz)[e.attr] + e.delta),
+      );
+    }
+  });
+
+  it("TC-491 un pacto no se puede quitar como maldición", () => {
+    const pacto = cfg.reliquias.lista.find((r) => r.clase === "pacto")?.id ?? "";
+    const c = withConfig(base, (x) => {
+      x.encuentros = [
+        {
+          id: "e",
+          name: "E",
+          texto: "t",
+          opciones: [{ id: "o", texto: "o", efectos: [{ kind: "maldicion", accion: "quitar" }] }],
+        },
+      ];
+    });
+    const r = clone(newRun(c, 6));
+    r.visitadas = ["a1e1p0"];
+    r.paradas.a1e2p0.tipo = "encrucijada";
+    r.reliquias = [pacto];
+    const run = act(c, r as RunState, { type: "elegirParada", paradaId: "a1e2p0" });
+    const o = run.pendiente?.fase === "encrucijada" ? run.pendiente.opciones[0] : undefined;
+    expect(o?.disponible).toBe(false);
+    expect(act(c, run, { type: "elegirOpcion", opcionId: "seguir" }).reliquias).toEqual([pacto]);
+  });
+});

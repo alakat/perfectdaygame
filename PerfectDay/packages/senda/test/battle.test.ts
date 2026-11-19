@@ -13,10 +13,19 @@ import {
   type RunState,
   type SendaCtx,
 } from "../src";
-import { act, fakeOutcome, newRun, resolve, toBattle, winFake, withConfig } from "./helpers";
+import {
+  act,
+  fakeOutcome,
+  newRun,
+  resolve,
+  toBattle,
+  winFake,
+  withConfig,
+  lineal,
+} from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
-const ctx = sendaCtx();
+const ctx = lineal(sendaCtx());
 
 const despliegue = (c: SendaCtx, run: RunState) => {
   const p = run.pendiente;
@@ -50,6 +59,7 @@ function reach(c: SendaCtx, run: RunState, paradaId: string): RunState {
     } else if (r.fase === "despliegue") r = toBattle(c, r);
     else if (r.fase === "batalla") r = winFake(c, r);
     else if (r.fase === "botin") r = act(c, r, { type: "elegirBotin", opcionId: "provisiones" });
+    else if (r.fase === "campamento") r = act(c, r, { type: "campamento", accion: "seguir" });
     else if (r.fase === "ascenso" && r.pendiente?.fase === "ascenso") {
       r = act(c, r, {
         type: "asignarAscenso",
@@ -74,7 +84,10 @@ describe("TC-444 rival, preparación, batalla y victoria", () => {
     const info: unknown[] = [];
     for (let seed = 1; seed <= 15; seed++) {
       let run = newRun(ctx, seed, "guardia");
-      for (const id of Object.keys(run.paradas).sort()) {
+      const combate = Object.keys(run.paradas)
+        .sort()
+        .filter((id) => run.paradas[id]?.tipo !== "campamento");
+      for (const id of combate) {
         run = reach(ctx, run, id);
         const p = despliegue(ctx, run);
         const parada = run.paradas[id];

@@ -9,10 +9,10 @@ import {
   type RunAction,
   type RunState,
 } from "../src";
-import { act, newRun, randomRun, toBattle, winFake } from "./helpers";
+import { act, newRun, randomRun, toBattle, winFake, lineal } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
-const ctx = sendaCtx();
+const ctx = lineal(sendaCtx());
 
 /** Acciones candidatas de todos los tipos (para buscar las no legales). */
 function candidates(run: RunState, rand: () => number): RunAction[] {
@@ -180,9 +180,6 @@ describe("TC-443 [alternativo] acciones no válidas al recorrer la senda", () =>
       "DESPLIEGUE_INVALIDO",
     );
     expect(code("otroOrden", run, { type: "desplegar", unidades: ["u3", "u1"] })).toBe("ok");
-    expect(code("casillas", run, { type: "desplegar", unidades: ["u1"], casillas: [[0, 0]] })).toBe(
-      "NO_DISPONIBLE",
-    );
   });
 
   it("TC-443 [alternativo] SENDA_TERMINADA tras abandonar; ninguna acción ilegal lanza", () => {

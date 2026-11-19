@@ -1,0 +1,202 @@
+/**
+ * TC-486 (HU-044, feliz) y TC-487 (HU-044, error): mercado; errores del mercado y límites de la compañía.
+ * Estados a medida; precios calculados desde ctx.config.
+ */
+import { unitCost } from "@perfectday/protocol";
+import { describe, expect, it } from "vitest";
+import {
+  applyAction,
+  legalActions,
+  unitMaxPv,
+  type ArticuloMercado,
+  type RunAction,
+  type RunState,
+} from "../src";
+import { act, lineal, newRun } from "./helpers";
+import { clone, evidence, sendaCtx } from "./support";
+
+const ctx = lineal(sendaCtx());
+const cfg = ctx.config;
+const m = cfg.mercado;
+const ceil = (x: number) => Math.ceil(x - 1e-9);
+const afl = cfg.aflicciones.lista.find((a) => a.id !== cfg.reloj.vigilia.afliccion)?.id ?? "";
+const maldicion = cfg.reliquias.lista.find((r) => r.clase === "maldicion")?.id ?? "";
+const pacto = cfg.reliquias.lista.find((r) => r.clase === "pacto")?.id ?? "";
+
+/** Senda ante la parada a1e2p0 convertida en mercado, con cambios previos. */
+function before(f: (r: ReturnType<typeof clone>) => void = () => {}): RunState {
+  const r = clone(newRun(ctx, 9, "guardia"));
+  r.visitadas = ["a1e1p0"];
+  r.paradas.a1e2p0.tipo = "mercado";
+  r.provisiones = 999;
+  f(r);
+  return r as RunState;
+}
+const enter = (r: RunState) => act(ctx, r, { type: "elegirParada", paradaId: "a1e2p0" });
+const arts = (r: RunState): readonly ArticuloMercado[] =>
+  r.pendiente?.fase === "mercado" ? r.pendiente.articulos : [];
+const art = (r: RunState, tipo: ArticuloMercado["tipo"]) => arts(r).find((a) => a.tipo === tipo);
+const code = (r: RunState, a: RunAction) => {
+  const x = applyAction(ctx, r, a);
+  return x.ok ? "ok" : x.code;
+};
+
+describe("TC-486 mercado", () => {
+  it("TC-486 artículos y precios: reclutas, reliquias, curar y quitar; todo redondea hacia arriba", () => {
+    const run = enter(before());
+    expect(run.fase).toBe("mercado");
+    const reclutas = arts(run).filter((a) => a.tipo === "recluta");
+    expect(reclutas).toHaveLength(m.reclutas.ofertas);
+    for (const a of reclutas) {
+      expect(m.reclutas.rangos.marca).toContain(a.unidad?.rank);
+      expect(a.coste.provisiones).toBe(
+        ceil(
+          (unitCost(ctx.catalog, a.unidad?.unitId ?? "", a.unidad?.rank ?? 1) ?? 0) * m.multPrecio,
+        ),
+      );
+    }
+    const reliquias = arts(run).filter((a) => a.tipo === "reliquia");
+    expect(reliquias).toHaveLength(m.reliquias.ofertas);
+    for (const a of reliquias) {
+      expect(cfg.reliquias.lista.find((r) => r.id === a.reliquiaId)?.clase).toBe("reliquia");
+      expect(a.coste.provisiones).toBeGreaterThanOrEqual(
+        ceil(m.reliquias.precioMin * m.multPrecio),
+      );
+      expect(a.coste.provisiones).toBeLessThanOrEqual(ceil(m.reliquias.precioMax * m.multPrecio));
+    }
+    expect(art(run, "curar")?.coste.provisiones).toBe(ceil(m.curar * m.multPrecio));
+    expect(art(run, "quitarMaldicion")?.coste.provisiones).toBe(
+      ceil(m.quitarMaldicion * m.multPrecio),
+    );
+    // Con un costeCurar (Cáliz del usurero) curar cuesta su factor dentro del mismo ceil.
+    const caliz = cfg.reliquias.lista.find((r) => r.efectos.some((e) => e.kind === "costeCurar"));
+    if (caliz) {
+      const f = caliz.efectos.find((e) => e.kind === "costeCurar");
+      const conCaliz = enter(before((r) => (r.reliquias = [caliz.id])));
+      expect(art(conCaliz, "curar")?.coste.provisiones).toBe(
+        ceil(m.curar * m.multPrecio * (f && "factor" in f ? f.factor : 1)),
+      );
+    }
+    evidence("TC-486", "articulos.json", arts(run));
+  });
+
+  it("TC-486 comprar recluta, reliquia, curar y quitar aflicción, maldición y cicatriz; salir del mercado", () => {
+    let run = enter(
+      before((r) => {
+        r.compania[0].pv = 1;
+        r.compania[0].aflicciones = [{ id: afl, restantes: 2 }];
+        r.reliquias = [maldicion];
+        const c = cfg.caidas.cicatrices[0] as (typeof cfg.caidas.cicatrices)[number];
+        r.compania[1].cicatrices = [{ id: c.id, attr: c.attr }];
+        r.compania[1].attrs[c.attr] += c.delta;
+      }),
+    );
+    const antes = clone(run);
+    const recluta = art(run, "recluta") as ArticuloMercado;
+    run = act(ctx, run, { type: "comprar", articuloId: recluta.id });
+    expect(run.compania).toHaveLength(antes.compania.length + 1);
+    expect(run.compania.at(-1)?.unitId).toBe(recluta.unidad?.unitId);
+    expect(art(run, "recluta")?.vendido).toBe(true);
+    const reliquia = art(run, "reliquia") as ArticuloMercado;
+    run = act(ctx, run, { type: "comprar", articuloId: reliquia.id });
+    expect(run.reliquias).toContain(reliquia.reliquiaId);
+    run = act(ctx, run, { type: "comprar", articuloId: "curar", unidad: "u1" });
+    expect(run.compania[0]?.pv).toBe(unitMaxPv(ctx, run, "u1"));
+    run = act(ctx, run, {
+      type: "comprar",
+      articuloId: "quitarAfliccion",
+      unidad: "u1",
+      objetivo: afl,
+    });
+    expect(run.compania[0]?.aflicciones).toHaveLength(0);
+    run = act(ctx, run, { type: "comprar", articuloId: "quitarMaldicion", objetivo: maldicion });
+    expect(run.reliquias).not.toContain(maldicion);
+    run = act(ctx, run, { type: "comprar", articuloId: "quitarCicatriz", unidad: "u2" });
+    expect(run.compania[1]?.cicatrices).toHaveLength(0);
+    expect(run.compania[1]?.attrs).toEqual(newRun(ctx, 9, "guardia").compania[1]?.attrs);
+    const gastado =
+      recluta.coste.provisiones +
+      reliquia.coste.provisiones +
+      ceil(m.curar * m.multPrecio) +
+      ceil(m.quitarAfliccion * m.multPrecio) +
+      ceil(m.quitarMaldicion * m.multPrecio) +
+      ceil(m.quitarCicatriz * m.multPrecio);
+    expect(antes.provisiones - run.provisiones).toBe(gastado);
+    const fuera = act(ctx, run, { type: "salirDelMercado" });
+    expect(fuera.fase).toBe("mapa");
+    evidence(
+      "TC-486",
+      "compras.json",
+      run.cronica.filter((e) => e.tipo === "compra"),
+    );
+  });
+});
+
+describe("TC-487 [alternativo] errores del mercado y límites de la compañía", () => {
+  it("TC-487 [alternativo] PROVISIONES_INSUFICIENTES, ARTICULO_VENDIDO y OBJETIVO_INVALIDO", () => {
+    const out: Record<string, string> = {};
+    const pobre = enter(before((r) => (r.provisiones = 0)));
+    out.pobre = code(pobre, {
+      type: "comprar",
+      articuloId: (art(pobre, "recluta") as ArticuloMercado).id,
+    });
+    expect(out.pobre).toBe("PROVISIONES_INSUFICIENTES");
+    let run = enter(before((r) => (r.reliquias = [pacto])));
+    const recluta = (art(run, "recluta") as ArticuloMercado).id;
+    run = act(ctx, run, { type: "comprar", articuloId: recluta });
+    out.vendido = code(run, { type: "comprar", articuloId: recluta });
+    expect(out.vendido).toBe("ARTICULO_VENDIDO");
+    // Un pacto no es una maldición: no se puede quitar.
+    out.pacto = code(run, { type: "comprar", articuloId: "quitarMaldicion", objetivo: pacto });
+    expect(out.pacto).toBe("OBJETIVO_INVALIDO");
+    expect(
+      legalActions(ctx, run).some(
+        (a) => a.type === "comprar" && a.articuloId === "quitarMaldicion",
+      ),
+    ).toBe(false);
+    out.sinCicatriz = code(run, { type: "comprar", articuloId: "quitarCicatriz", unidad: "u1" });
+    expect(out.sinCicatriz).toBe("OBJETIVO_INVALIDO");
+    out.desconocido = code(run, { type: "comprar", articuloId: "nada" });
+    expect(out.desconocido).toBe("OPCION_DESCONOCIDA");
+    evidence("TC-487", "errores.json", out);
+  });
+
+  it("TC-487 [alternativo] COMPANIA_LLENA con compania.max unidades y LIMITE_DE_CLASE con maxPorClase", () => {
+    const base = enter(before());
+    const recluta = art(base, "recluta") as ArticuloMercado;
+    const llena = enter(
+      before((r) => {
+        while (r.compania.length < cfg.compania.max)
+          r.compania.push({ ...clone(r.compania[0]), key: `u${r.compania.length + 1}` });
+      }),
+    );
+    expect(code(llena, { type: "comprar", articuloId: recluta.id })).toBe("COMPANIA_LLENA");
+    const clase = ctx.catalog.units[recluta.unidad?.unitId ?? ""]?.classId;
+    const limite = enter(
+      before((r) => {
+        r.compania = Array.from({ length: cfg.compania.maxPorClase }, (_, i) => ({
+          ...clone(r.compania[0]),
+          key: `u${i + 1}`,
+          unitId: recluta.unidad?.unitId,
+        }));
+      }),
+    );
+    expect(ctx.catalog.units[limite.compania[0]?.unitId ?? ""]?.classId).toBe(clase);
+    expect(code(limite, { type: "comprar", articuloId: recluta.id })).toBe("LIMITE_DE_CLASE");
+  });
+
+  it("TC-487 [alternativo] una unidad con galones de sobra no asciende a héroe si ya hay uno", () => {
+    const heroe = cfg.compania.rangoHeroe;
+    const r = clone(newRun(ctx, 9, "guardia"));
+    r.visitadas = ["a1e1p0", "a1e2p0", "a1e3p0"];
+    r.compania[0].rank = heroe;
+    r.compania[1].rank = heroe - 1;
+    r.compania[1].galones = 999;
+    let run = act(ctx, r as RunState, { type: "elegirParada", paradaId: "a1e4p0" });
+    expect(run.fase).toBe("campamento");
+    run = act(ctx, run, { type: "campamento", accion: "seguir" });
+    expect(run.fase).toBe("mapa");
+    expect(run.compania[1]?.rank).toBe(heroe - 1);
+    expect(run.compania[1]?.galones).toBe(999);
+  });
+});

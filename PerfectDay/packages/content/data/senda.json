@@ -24,14 +24,14 @@
         "luz": "noche"
       }
     ],
-    "minutosPorUT": 3,
+    "minutosPorUT": 1,
     "marchas": [
       90,
       120,
       150
     ],
     "marchaMin": 15,
-    "plazo": 1800,
+    "plazo": 4320,
     "recargoPorHora": 0.1,
     "recargoMax": 0.5,
     "vigilia": {
@@ -197,25 +197,37 @@
       "name": "La Marca",
       "etapas": 4,
       "rangoMaxRival": 2
+    },
+    {
+      "id": "paso",
+      "name": "El Paso",
+      "etapas": 4,
+      "rangoMaxRival": 3
+    },
+    {
+      "id": "ciudadela",
+      "name": "La Ciudadela",
+      "etapas": 4,
+      "rangoMaxRival": 4
     }
   ],
   "generador": {
     "paradasPorEtapa": [
-      1,
-      1
+      2,
+      3
     ],
     "pesos": {
-      "batalla": 1,
-      "elite": 0,
-      "encrucijada": 0,
-      "campamento": 0,
-      "mercado": 0
+      "batalla": 45,
+      "elite": 12,
+      "encrucijada": 18,
+      "campamento": 12,
+      "mercado": 13
     },
-    "probModificador": 0
+    "probModificador": 0.2
   },
   "rivales": {
     "presupuestoBase": 20,
-    "presupuestoPorParada": 2,
+    "presupuestoPorParada": 6,
     "multElite": 1.25,
     "candidatos": 8,
     "perfilBatalla": "equilibrada",
@@ -225,7 +237,46 @@
       "maxUnits": 6,
       "maxPerClass": 2
     },
-    "elites": [],
+    "elites": [
+      {
+        "id": "furia",
+        "name": "La Furia",
+        "profileId": "agresiva",
+        "units": [
+          "unit.goliath",
+          "unit.assassin",
+          "unit.soldier"
+        ]
+      },
+      {
+        "id": "guardiana",
+        "name": "La Guardiana",
+        "profileId": "prudente",
+        "units": [
+          "unit.lancer",
+          "unit.healer",
+          "unit.druid"
+        ]
+      },
+      {
+        "id": "cazadora",
+        "name": "La Cazadora",
+        "profileId": "cazadora",
+        "units": [
+          "unit.archer",
+          "unit.assassin"
+        ]
+      },
+      {
+        "id": "hechicera",
+        "name": "La Hechicera",
+        "profileId": "hechicera",
+        "units": [
+          "unit.mage",
+          "unit.goliath"
+        ]
+      }
+    ],
     "jefes": {
       "rangoExtra": 1,
       "mult": 1.25
@@ -237,14 +288,22 @@
       "units": [
         {
           "unitId": "unit.soldier",
+          "rank": 5
+        },
+        {
+          "unitId": "unit.lancer",
+          "rank": 3
+        },
+        {
+          "unitId": "unit.mage",
           "rank": 3
         }
       ]
     }
   },
   "caidas": {
-    "pvRetorno": 0.6,
-    "umbralMalherida": 0.3,
+    "pvRetorno": 0.25,
+    "umbralMalherida": 0.5,
     "maxCicatrices": 2,
     "cicatrices": [
       {
@@ -296,11 +355,11 @@
     "multPrecio": 1,
     "alto": {
       "minutos": 120,
-      "cura": 0.35,
+      "cura": 0.2,
       "costePorUnidad": 1
     },
     "acampar": {
-      "cura": 0.75,
+      "cura": 0.5,
       "costePorUnidad": 2,
       "minimoMinutos": 360,
       "hastaAlba": 360,
@@ -406,11 +465,454 @@
   },
   "reliquias": {
     "maxMaldiciones": 2,
-    "lista": []
+    "lista": [
+      {
+        "id": "piedra_de_afilar",
+        "name": "Piedra de afilar",
+        "description": "+1 de ataque a soldados, lanceros y goliaths.",
+        "clase": "reliquia",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "ATQ",
+            "delta": 1,
+            "filtro": {
+              "kind": "clases",
+              "classIds": [
+                "class.soldier",
+                "class.lancer",
+                "class.goliath"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "botas_de_marcha",
+        "name": "Botas de marcha",
+        "description": "+1 de movimiento a las unidades con movimiento 2 o menos.",
+        "clase": "reliquia",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "MOV",
+            "delta": 1,
+            "filtro": {
+              "kind": "atributoMax",
+              "attr": "MOV",
+              "valor": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "reloj_de_arena",
+        "name": "Reloj de arena",
+        "description": "+1 de iniciativa a todas tus unidades.",
+        "clase": "reliquia",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "INI",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            }
+          }
+        ]
+      },
+      {
+        "id": "estandarte",
+        "name": "Estandarte de la compañía",
+        "description": "+1 de defensa a tus unidades de rango 3 o más.",
+        "clase": "reliquia",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "DEF",
+            "delta": 1,
+            "filtro": {
+              "kind": "rangoMin",
+              "rank": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "amuleto_del_novato",
+        "name": "Amuleto del novato",
+        "description": "+1 de vitalidad a tus unidades de rango 1.",
+        "clase": "reliquia",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "VIT",
+            "delta": 1,
+            "filtro": {
+              "kind": "rangoMax",
+              "rank": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "grimorio",
+        "name": "Grimorio",
+        "description": "+1 de AM a las unidades que tengan algún hechizo.",
+        "clase": "reliquia",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "AM",
+            "delta": 1,
+            "filtro": {
+              "kind": "conHechizo"
+            }
+          }
+        ]
+      },
+      {
+        "id": "cantimplora",
+        "name": "Cantimplora",
+        "description": "Tras cada batalla ganada, toda la compañía recupera un 15 % de sus PV.",
+        "clase": "reliquia",
+        "familia": "curacion",
+        "efectos": [
+          {
+            "kind": "curaTrasBatalla",
+            "fraccion": 0.15
+          }
+        ]
+      },
+      {
+        "id": "vendajes_de_campana",
+        "name": "Vendajes de campaña",
+        "description": "Las unidades caídas vuelven con el 50 % de sus PV.",
+        "clase": "reliquia",
+        "familia": "curacion",
+        "efectos": [
+          {
+            "kind": "pvRetorno",
+            "fraccion": 0.5
+          }
+        ]
+      },
+      {
+        "id": "bolsa_del_intendente",
+        "name": "Bolsa del intendente",
+        "description": "+4 provisiones por batalla ganada.",
+        "clase": "reliquia",
+        "familia": "economia",
+        "efectos": [
+          {
+            "kind": "provisionesPorBatalla",
+            "cantidad": 4
+          }
+        ]
+      },
+      {
+        "id": "olla_de_campana",
+        "name": "Olla de campaña",
+        "description": "Los descansos cuestan la mitad de provisiones.",
+        "clase": "reliquia",
+        "familia": "economia",
+        "efectos": [
+          {
+            "kind": "costeDescanso",
+            "factor": 0.5
+          }
+        ]
+      },
+      {
+        "id": "cuerno_de_guerra",
+        "name": "Cuerno de guerra",
+        "description": "La unidad más valiosa gana 2 galones extra en lugar de 1.",
+        "clase": "reliquia",
+        "familia": "galones",
+        "efectos": [
+          {
+            "kind": "galonesMasValiosa",
+            "cantidad": 2
+          }
+        ]
+      },
+      {
+        "id": "farol",
+        "name": "Farol",
+        "description": "Tus unidades diurnas no pierden su atributo de luz de noche.",
+        "clase": "reliquia",
+        "familia": "luz",
+        "efectos": [
+          {
+            "kind": "sinPenaDeLuz",
+            "afinidad": "diurna"
+          }
+        ]
+      },
+      {
+        "id": "capa_de_medianoche",
+        "name": "Capa de medianoche",
+        "description": "Tus unidades nocturnas no pierden su atributo de luz de día.",
+        "clase": "reliquia",
+        "familia": "luz",
+        "efectos": [
+          {
+            "kind": "sinPenaDeLuz",
+            "afinidad": "nocturna"
+          }
+        ]
+      },
+      {
+        "id": "gallo_de_la_compania",
+        "name": "Gallo de la compañía",
+        "description": "En las batallas que empiezan en el crepúsculo, +1 de iniciativa a todas tus unidades.",
+        "clase": "reliquia",
+        "familia": "luz",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "INI",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            },
+            "luz": "crepusculo"
+          }
+        ]
+      },
+      {
+        "id": "reloj_de_sol",
+        "name": "Reloj de sol",
+        "description": "Las marchas duran 30 minutos menos.",
+        "clase": "reliquia",
+        "familia": "reloj",
+        "efectos": [
+          {
+            "kind": "marcha",
+            "minutos": -30,
+            "factor": 1
+          }
+        ]
+      },
+      {
+        "id": "brasero",
+        "name": "Brasero",
+        "description": "Acampar al raso no tiene riesgo de mal encuentro.",
+        "clase": "reliquia",
+        "familia": "reloj",
+        "efectos": [
+          {
+            "kind": "sinRiesgoAlRaso"
+          }
+        ]
+      },
+      {
+        "id": "corona_del_eclipse",
+        "name": "Corona del eclipse",
+        "description": "De noche, +1 de ataque a todas tus unidades; de día, −1 de ataque.",
+        "clase": "pacto",
+        "familia": "luz",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "ATQ",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            },
+            "luz": "noche"
+          },
+          {
+            "kind": "atributo",
+            "attr": "ATQ",
+            "delta": -1,
+            "filtro": {
+              "kind": "todas"
+            },
+            "luz": "dia"
+          }
+        ]
+      },
+      {
+        "id": "tambor_de_marcha_forzada",
+        "name": "Tambor de marcha forzada",
+        "description": "Las marchas duran la mitad, pero cada marcha quita un 5 % de sus PV a toda la compañía (nunca por debajo de 1 PV).",
+        "clase": "pacto",
+        "familia": "reloj",
+        "efectos": [
+          {
+            "kind": "marcha",
+            "minutos": 0,
+            "factor": 0.5
+          },
+          {
+            "kind": "herirPorMarcha",
+            "fraccion": 0.05
+          }
+        ]
+      },
+      {
+        "id": "caliz_del_usurero",
+        "name": "Cáliz del usurero",
+        "description": "+8 provisiones por batalla ganada, pero curar en el mercado cuesta el doble.",
+        "clase": "pacto",
+        "familia": "economia",
+        "efectos": [
+          {
+            "kind": "provisionesPorBatalla",
+            "cantidad": 8
+          },
+          {
+            "kind": "costeCurar",
+            "factor": 2
+          }
+        ]
+      },
+      {
+        "id": "bolsa_agujereada",
+        "name": "Bolsa agujereada",
+        "description": "−3 provisiones por batalla ganada.",
+        "clase": "maldicion",
+        "familia": "economia",
+        "efectos": [
+          {
+            "kind": "provisionesPorBatalla",
+            "cantidad": -3
+          }
+        ]
+      },
+      {
+        "id": "estandarte_roto",
+        "name": "Estandarte roto",
+        "description": "−1 de iniciativa a todas tus unidades.",
+        "clase": "maldicion",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "INI",
+            "delta": -1,
+            "filtro": {
+              "kind": "todas"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reloj_maldito",
+        "name": "Reloj maldito",
+        "description": "Las marchas duran 30 minutos más.",
+        "clase": "maldicion",
+        "familia": "reloj",
+        "efectos": [
+          {
+            "kind": "marcha",
+            "minutos": 30,
+            "factor": 1
+          }
+        ]
+      },
+      {
+        "id": "raciones_podridas",
+        "name": "Raciones podridas",
+        "description": "Los descansos curan la mitad.",
+        "clase": "maldicion",
+        "familia": "curacion",
+        "efectos": [
+          {
+            "kind": "curaDescanso",
+            "factor": 0.5
+          }
+        ]
+      },
+      {
+        "id": "luna_de_sangre",
+        "name": "Luna de sangre",
+        "description": "De noche, las unidades rivales tienen +1 de ataque.",
+        "clase": "maldicion",
+        "familia": "luz",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "ATQ",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            },
+            "bando": "rival",
+            "luz": "noche"
+          }
+        ]
+      },
+      {
+        "id": "mal_de_ojo",
+        "name": "Mal de ojo",
+        "description": "Las unidades caídas vuelven con el 10 % de sus PV.",
+        "clase": "maldicion",
+        "familia": "curacion",
+        "efectos": [
+          {
+            "kind": "pvRetorno",
+            "fraccion": 0.1
+          }
+        ]
+      }
+    ]
   },
   "aflicciones": {
     "maxPorUnidad": 2,
     "lista": [
+      {
+        "id": "fiebre",
+        "name": "Fiebre",
+        "description": "Empieza cada batalla con un 25 % menos de los PV que tuviera; la pérdida es una herida más.",
+        "duracion": 2,
+        "efecto": {
+          "kind": "pvInicial",
+          "factor": 0.75
+        }
+      },
+      {
+        "id": "torcedura",
+        "name": "Torcedura",
+        "description": "−1 de movimiento.",
+        "duracion": 2,
+        "efecto": {
+          "kind": "atributo",
+          "attr": "MOV",
+          "delta": -1
+        }
+      },
+      {
+        "id": "miedo_a_la_oscuridad",
+        "name": "Miedo a la oscuridad",
+        "description": "−2 de ataque en las batallas que empiezan de noche.",
+        "duracion": 3,
+        "efecto": {
+          "kind": "atributo",
+          "attr": "ATQ",
+          "delta": -2,
+          "luz": "noche"
+        }
+      },
+      {
+        "id": "deslumbrada",
+        "name": "Deslumbrada",
+        "description": "−2 de ataque en las batallas que empiezan de día.",
+        "duracion": 3,
+        "efecto": {
+          "kind": "atributo",
+          "attr": "ATQ",
+          "delta": -2,
+          "luz": "dia"
+        }
+      },
       {
         "id": "agotamiento",
         "name": "Agotamiento",
@@ -421,17 +923,671 @@
           "attr": "INI",
           "delta": -1
         }
+      },
+      {
+        "id": "desanimo",
+        "name": "Desánimo",
+        "description": "No gana galones por ninguna vía (batalla, botín ni entrenamiento).",
+        "duracion": 2,
+        "efecto": {
+          "kind": "sinGalones"
+        }
       }
     ]
   },
-  "encuentros": [],
+  "encuentros": [
+    {
+      "id": "puente_roto",
+      "name": "El puente roto",
+      "texto": "El puente que cruzaba el río se ha venido abajo.",
+      "opciones": [
+        {
+          "id": "rodeo",
+          "texto": "Dar un rodeo (+90 min)",
+          "efectos": [
+            {
+              "kind": "reloj",
+              "minutos": 90
+            }
+          ]
+        },
+        {
+          "id": "vadear",
+          "texto": "Vadear (una unidad al azar pierde el 30 % de sus PV)",
+          "efectos": [
+            {
+              "kind": "herir",
+              "fraccion": 0.3,
+              "a": "azar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "desertor",
+      "name": "El desertor",
+      "texto": "Un soldado de otra compañía pide unirse a la vuestra.",
+      "opciones": [
+        {
+          "id": "acoger",
+          "texto": "Acogerlo (se une un soldado con una cicatriz)",
+          "efectos": [
+            {
+              "kind": "reclutar",
+              "unidad": {
+                "unitId": "unit.soldier",
+                "rank": 1
+              },
+              "cicatrices": 1
+            }
+          ]
+        },
+        {
+          "id": "dejar",
+          "texto": "Dejarlo ir (+5 provisiones)",
+          "efectos": [
+            {
+              "kind": "provisiones",
+              "cantidad": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "curandera",
+      "name": "La curandera del camino",
+      "texto": "Una curandera ofrece sus remedios junto al camino.",
+      "opciones": [
+        {
+          "id": "pagar",
+          "texto": "Pagarle 10 (quita una cicatriz a la unidad que elijas)",
+          "efectos": [
+            {
+              "kind": "cicatriz",
+              "accion": "quitar",
+              "a": "elegida"
+            }
+          ],
+          "coste": {
+            "provisiones": 10
+          }
+        },
+        {
+          "id": "infusion",
+          "texto": "Aceptar su infusión (cura un 30 % a todos y quita una aflicción a una unidad al azar)",
+          "efectos": [
+            {
+              "kind": "curar",
+              "fraccion": 0.3,
+              "a": "todas"
+            },
+            {
+              "kind": "afliccion",
+              "accion": "quitar",
+              "a": "azar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "desfiladero",
+      "name": "El atajo del desfiladero",
+      "texto": "Un paso estrecho entre las rocas acorta el camino, pero es terreno de emboscadas.",
+      "opciones": [
+        {
+          "id": "tomar",
+          "texto": "Tomarlo (la siguiente marcha dura la mitad; la siguiente batalla es una emboscada)",
+          "efectos": [
+            {
+              "kind": "marchaSiguiente",
+              "factor": 0.5
+            },
+            {
+              "kind": "modificadorSiguiente",
+              "id": "emboscada"
+            }
+          ]
+        },
+        {
+          "id": "seguir_camino",
+          "texto": "Seguir el camino",
+          "efectos": []
+        }
+      ]
+    },
+    {
+      "id": "hoguera",
+      "name": "La hoguera ajena",
+      "texto": "Una hoguera arde sin nadie alrededor.",
+      "opciones": [
+        {
+          "id": "compartir",
+          "texto": "Compartirla (cura un 20 %, +30 min)",
+          "efectos": [
+            {
+              "kind": "curar",
+              "fraccion": 0.2,
+              "a": "todas"
+            },
+            {
+              "kind": "reloj",
+              "minutos": 30
+            }
+          ]
+        },
+        {
+          "id": "saquear",
+          "texto": "Saquearla (+12 provisiones; la siguiente batalla lleva refuerzos)",
+          "efectos": [
+            {
+              "kind": "provisiones",
+              "cantidad": 12
+            },
+            {
+              "kind": "modificadorSiguiente",
+              "id": "refuerzos"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mercader",
+      "name": "El mercader perdido",
+      "texto": "Un mercader extraviado pide que le acompañéis.",
+      "opciones": [
+        {
+          "id": "escoltar",
+          "texto": "Escoltarlo (+60 min, una reliquia al azar)",
+          "efectos": [
+            {
+              "kind": "reloj",
+              "minutos": 60
+            },
+            {
+              "kind": "reliquia",
+              "id": "azar"
+            }
+          ]
+        },
+        {
+          "id": "indicar",
+          "texto": "Indicarle el camino (+6 provisiones)",
+          "efectos": [
+            {
+              "kind": "provisiones",
+              "cantidad": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "entrenamiento_alba",
+      "name": "Entrenamiento al alba",
+      "texto": "La compañía puede madrugar para entrenar.",
+      "opciones": [
+        {
+          "id": "entrenar",
+          "texto": "Una unidad gana 2 galones y empieza la siguiente batalla con un 20 % menos de PV",
+          "efectos": [
+            {
+              "kind": "galones",
+              "cantidad": 2,
+              "a": "elegida"
+            },
+            {
+              "kind": "herir",
+              "fraccion": 0.2,
+              "a": "elegida"
+            }
+          ]
+        },
+        {
+          "id": "dormir",
+          "texto": "Dejarlas dormir",
+          "efectos": []
+        }
+      ]
+    },
+    {
+      "id": "veterano",
+      "name": "El veterano sin compañía",
+      "texto": "Un veterano sin compañía busca a quien servir.",
+      "opciones": [
+        {
+          "id": "contratar",
+          "texto": "Contratarlo por 20 (se une una unidad de rango 2)",
+          "efectos": [
+            {
+              "kind": "reclutar",
+              "unidad": {
+                "unitId": "azar",
+                "rank": 2
+              }
+            }
+          ],
+          "coste": {
+            "provisiones": 20
+          }
+        },
+        {
+          "id": "escuchar",
+          "texto": "Escuchar sus historias (+1 galón a una unidad)",
+          "efectos": [
+            {
+              "kind": "galones",
+              "cantidad": 1,
+              "a": "elegida"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tormenta",
+      "name": "Tormenta",
+      "texto": "Se avecina una tormenta.",
+      "opciones": [
+        {
+          "id": "refugiarse",
+          "texto": "Refugiarse (+60 min)",
+          "efectos": [
+            {
+              "kind": "reloj",
+              "minutos": 60
+            }
+          ]
+        },
+        {
+          "id": "seguir_tormenta",
+          "texto": "Seguir (la siguiente batalla tiene barro)",
+          "efectos": [
+            {
+              "kind": "modificadorSiguiente",
+              "id": "barro"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ermita",
+      "name": "La ermita",
+      "texto": "Una ermita solitaria junto al camino.",
+      "opciones": [
+        {
+          "id": "rezar",
+          "texto": "Rezar (+120 min, quita una maldición)",
+          "efectos": [
+            {
+              "kind": "reloj",
+              "minutos": 120
+            },
+            {
+              "kind": "maldicion",
+              "accion": "quitar"
+            }
+          ]
+        },
+        {
+          "id": "limosna",
+          "texto": "Dejar una limosna de 5 (quita una aflicción a una unidad)",
+          "efectos": [
+            {
+              "kind": "afliccion",
+              "accion": "quitar",
+              "a": "elegida"
+            }
+          ],
+          "coste": {
+            "provisiones": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "cofre",
+      "name": "El cofre sellado",
+      "texto": "Un cofre sellado entre la maleza.",
+      "opciones": [
+        {
+          "id": "abrir",
+          "texto": "Abrirlo (una reliquia al azar; 30 % de que sea una maldición)",
+          "efectos": [
+            {
+              "kind": "azar",
+              "prob": 0.3,
+              "si": [
+                {
+                  "kind": "maldicion",
+                  "accion": "poner",
+                  "id": "azar"
+                }
+              ],
+              "no": [
+                {
+                  "kind": "reliquia",
+                  "id": "azar"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "vender",
+          "texto": "Venderlo cerrado (+8 provisiones)",
+          "efectos": [
+            {
+              "kind": "provisiones",
+              "cantidad": 8
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "malosEncuentros": {
     "probMarchaNocturna": 0.2,
     "probAlRaso": 0.25,
     "maxPorActo": 2,
-    "lista": []
+    "lista": [
+      {
+        "id": "ladrones",
+        "name": "Ladrones en la noche",
+        "texto": "Unos ladrones os sorprenden.",
+        "cuando": [
+          "marcha",
+          "acampada"
+        ],
+        "opciones": [
+          {
+            "id": "pagarles",
+            "texto": "Pagarles (−10 provisiones)",
+            "efectos": [],
+            "coste": {
+              "provisiones": 10
+            }
+          },
+          {
+            "id": "perseguirlos",
+            "texto": "Perseguirlos (la siguiente batalla es una emboscada)",
+            "efectos": [
+              {
+                "kind": "modificadorSiguiente",
+                "id": "emboscada"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fiebres_del_pantano",
+        "name": "Fiebres del pantano",
+        "texto": "El aire del pantano trae fiebres.",
+        "cuando": [
+          "marcha",
+          "acampada"
+        ],
+        "opciones": [
+          {
+            "id": "aguantar",
+            "texto": "Aguantar (una unidad al azar recibe Fiebre)",
+            "efectos": [
+              {
+                "kind": "afliccion",
+                "accion": "poner",
+                "id": "fiebre",
+                "a": "azar"
+              }
+            ]
+          },
+          {
+            "id": "remedios",
+            "texto": "Comprar remedios (−6 provisiones)",
+            "efectos": [],
+            "coste": {
+              "provisiones": 6
+            }
+          }
+        ]
+      },
+      {
+        "id": "lobos",
+        "name": "Lobos",
+        "texto": "Una manada de lobos os corta el paso.",
+        "cuando": [
+          "marcha"
+        ],
+        "opciones": [
+          {
+            "id": "plantar_cara",
+            "texto": "Plantarles cara (una unidad al azar pierde el 25 % de sus PV)",
+            "efectos": [
+              {
+                "kind": "herir",
+                "fraccion": 0.25,
+                "a": "azar"
+              }
+            ]
+          },
+          {
+            "id": "rodeo_lobos",
+            "texto": "Dar un rodeo (+90 min)",
+            "efectos": [
+              {
+                "kind": "reloj",
+                "minutos": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "niebla_cerrada",
+        "name": "Niebla cerrada",
+        "texto": "Una niebla cerrada lo cubre todo.",
+        "cuando": [
+          "marcha"
+        ],
+        "opciones": [
+          {
+            "id": "esperar",
+            "texto": "Esperar a que levante (+120 min)",
+            "efectos": [
+              {
+                "kind": "reloj",
+                "minutos": 120
+              }
+            ]
+          },
+          {
+            "id": "a_ciegas",
+            "texto": "Seguir a ciegas (una unidad al azar recibe Torcedura)",
+            "efectos": [
+              {
+                "kind": "afliccion",
+                "accion": "poner",
+                "id": "torcedura",
+                "a": "azar"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "idolo_del_camino",
+        "name": "El ídolo del camino",
+        "texto": "Un ídolo de oro descansa en el camino.",
+        "cuando": [
+          "marcha"
+        ],
+        "opciones": [
+          {
+            "id": "llevarselo",
+            "texto": "Llevárselo (una maldición al azar y +15 provisiones)",
+            "efectos": [
+              {
+                "kind": "maldicion",
+                "accion": "poner",
+                "id": "azar"
+              },
+              {
+                "kind": "provisiones",
+                "cantidad": 15
+              }
+            ]
+          },
+          {
+            "id": "dejarlo",
+            "texto": "Dejarlo (una unidad al azar recibe Desánimo)",
+            "efectos": [
+              {
+                "kind": "afliccion",
+                "accion": "poner",
+                "id": "desanimo",
+                "a": "azar"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "raciones_echadas_a_perder",
+        "name": "Raciones echadas a perder",
+        "texto": "Parte de las raciones se han echado a perder.",
+        "cuando": [
+          "acampada"
+        ],
+        "opciones": [
+          {
+            "id": "tirarlas",
+            "texto": "Tirarlas (−8 provisiones)",
+            "efectos": [],
+            "coste": {
+              "provisiones": 8
+            }
+          },
+          {
+            "id": "comerselas",
+            "texto": "Comérselas (una unidad al azar recibe Fiebre)",
+            "efectos": [
+              {
+                "kind": "afliccion",
+                "accion": "poner",
+                "id": "fiebre",
+                "a": "azar"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "pesadillas",
+        "name": "Pesadillas",
+        "texto": "Una unidad no deja de tener pesadillas.",
+        "cuando": [
+          "acampada"
+        ],
+        "opciones": [
+          {
+            "id": "velar",
+            "texto": "Velar a la unidad (este descanso no cura a nadie)",
+            "efectos": [
+              {
+                "kind": "descansoSinCura"
+              }
+            ]
+          },
+          {
+            "id": "dejarla_dormir",
+            "texto": "Dejarla dormir (recibe Miedo a la oscuridad)",
+            "efectos": [
+              {
+                "kind": "afliccion",
+                "accion": "poner",
+                "id": "miedo_a_la_oscuridad",
+                "a": "azar"
+              }
+            ]
+          }
+        ]
+      }
+    ]
   },
-  "modificadores": [],
+  "modificadores": [
+    {
+      "id": "emboscada",
+      "name": "Emboscada",
+      "description": "Las unidades rivales tienen +2 de iniciativa en esta batalla.",
+      "peso": 1,
+      "efectos": [
+        {
+          "kind": "atributo",
+          "bando": "rival",
+          "attr": "INI",
+          "delta": 2
+        }
+      ]
+    },
+    {
+      "id": "barro",
+      "name": "Barro",
+      "description": "Todas las unidades tienen −1 de movimiento (mínimo 1).",
+      "peso": 1,
+      "efectos": [
+        {
+          "kind": "atributo",
+          "bando": "ambos",
+          "attr": "MOV",
+          "delta": -1
+        }
+      ]
+    },
+    {
+      "id": "moral_alta",
+      "name": "Moral alta",
+      "description": "Tu compañía tiene +1 de ataque en esta batalla.",
+      "peso": 1,
+      "efectos": [
+        {
+          "kind": "atributo",
+          "bando": "compania",
+          "attr": "ATQ",
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": "enemigo_exhausto",
+      "name": "Enemigo exhausto",
+      "description": "Las unidades rivales empiezan con un 25 % menos de PV.",
+      "peso": 1,
+      "efectos": [
+        {
+          "kind": "pvInicial",
+          "bando": "rival",
+          "factor": 0.75
+        }
+      ]
+    },
+    {
+      "id": "refuerzos",
+      "name": "Refuerzos",
+      "description": "El rival lleva una unidad más: la más barata del catálogo, a rango 1.",
+      "peso": 1,
+      "efectos": [
+        {
+          "kind": "refuerzo",
+          "unidades": 1,
+          "rank": 1
+        }
+      ]
+    }
+  ],
   "ensenanzas": {
     "accionesMax": 4,
     "deLuz": []

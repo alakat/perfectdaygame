@@ -61,6 +61,7 @@ export {
   effectiveConfig,
   inVigil,
   lightAt,
+  minutesPerUt,
   slotAt,
 } from "./clock";
 export { unitAffinity, unitAttrs, unitMaxPv } from "./attrs";

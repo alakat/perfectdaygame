@@ -4,42 +4,49 @@
  */
 import { stableHash, type TipoDescanso } from "@perfectday/content";
 import { isProfileId } from "@perfectday/ai";
-import { unitCost } from "@perfectday/protocol";
+import { unitCost, validateDeployment } from "@perfectday/protocol";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
-import { unitMaxPv } from "./attrs";
+import { companyAttrs, unitMaxPv } from "./attrs";
 import {
   deadlineSurcharge,
   effectiveConfig,
   inVigil,
   lightAt,
   marchMinutes,
-  nextMinuteOfDay,
   relicEffects,
-  relicFactor,
   slotAt,
 } from "./clock";
 import {
+  addGalones,
   addProvisiones,
   advanceClock,
-  applyEffects,
   ascensionChoices,
-  autoCells,
   byKey,
   clampAll,
   eligibleStops,
-  enterStop,
   healFraction,
   toAscensionOrMap,
   unitOf,
   updateUnit,
-  validTargets,
 } from "./core";
+import { applyEffects, targetsFor } from "./effects";
+import { buildStops } from "./map";
+import { buy, marketActions } from "./market";
 import { pick, rngFor, subSeed } from "./rng";
+import {
+  autoCells,
+  enterStop,
+  originOf,
+  removeAfflictionsAtCamp,
+  restOption,
+  tryBadEncounter,
+  type EnCurso,
+} from "./stops";
 import {
   fail,
   type Llegada,
   type OpcionDescanso,
-  type Parada,
+  type OpcionPendiente,
   type RunAction,
   type RunEvent,
   type RunResult,
@@ -106,6 +113,13 @@ function catalogErrors(ctx: SendaCtx): string[] {
       }
     }),
   );
+  c.encuentros.forEach((x) =>
+    x.opciones.forEach((o) =>
+      o.efectos.forEach((e) => {
+        if (e.kind === "reclutar") unit(e.unidad.unitId, `encuentros.${x.id}`);
+      }),
+    ),
+  );
   c.ensenanzas.deLuz.forEach((e) => {
     const ok =
       e.tipo === "arma"
@@ -114,30 +128,6 @@ function catalogErrors(ctx: SendaCtx): string[] {
           ? cat.spells[e.baseId]
           : cat.supports[e.baseId];
     if (!ok) out.push(`ensenanzas.deLuz.${e.id}: base inexistente ${e.baseId}`);
-  });
-  return out;
-}
-
-/** Paradas de la senda: R1, cada acto lineal (una parada de batalla por etapa y el jefe), con sus marchas. */
-function buildStops(ctx: SendaCtx, seed: number): Record<string, Parada> {
-  const config = ctx.config;
-  const marcha = (origen: string, destino: string) =>
-    pick(config.reloj.marchas, rngFor(seed, "marcha", origen, destino));
-  const out: Record<string, Parada> = {};
-  config.actos.forEach((acto, ai) => {
-    const a = ai + 1;
-    const ids = Array.from({ length: acto.etapas + 1 }, (_, e) => `a${a}e${e + 1}p0`);
-    ids.forEach((id, e) => {
-      const next = ids[e + 1];
-      out[id] = {
-        id,
-        acto: a,
-        etapa: e + 1,
-        tipo: e === acto.etapas ? "jefe" : "batalla",
-        siguientes: next ? [{ a: next, minutos: marcha(id, next) }] : [],
-        entrada: e === 0 ? marcha(`a${a}`, id) : null,
-      };
-    });
   });
   return out;
 }
@@ -231,7 +221,7 @@ export function createRun(
     dia,
     fase: "mapa",
     resultado: "en_curso",
-    paradas: buildStops(ctx, seed),
+    paradas: buildStops(eff, seed),
     visitadas: [],
     reloj: eff.reloj.inicio,
     ultimaAcampada: eff.reloj.inicio,
@@ -260,26 +250,7 @@ export function createRun(
 
 // ── Reloj: llegadas y descansos ─────────────────────────────────────────────────────────────────
 
-/** Una entrada por parada elegible, en el orden de legalActions. Solo en fase "mapa". */
-export function arrivals(ctx: SendaCtx, run: RunState): readonly Llegada[] {
-  if (run.fase !== "mapa") return [];
-  const config = effectiveConfig(ctx, run.ascension);
-  return eligibleStops(run).map(({ parada, base }) => {
-    const minutos = marchMinutes(ctx, run, base);
-    const reloj = run.reloj + minutos;
-    return {
-      paradaId: parada.id,
-      minutos,
-      reloj,
-      franja: slotAt(config, reloj),
-      luz: lightAt(config, reloj),
-      riesgo: marchRisk(ctx, run),
-      recargoPlazo: deadlineSurcharge(ctx, run, reloj),
-    };
-  });
-}
-
-/** Probabilidad de mal encuentro de una marcha que empieza ahora (0 si la lista está vacía). */
+/** Probabilidad de mal encuentro de una marcha que empieza ahora (ESP-009 §4.6 «Marcha», paso 2). */
 function marchRisk(ctx: SendaCtx, run: RunState): number {
   const config = effectiveConfig(ctx, run.ascension);
   const me = config.malosEncuentros;
@@ -287,62 +258,34 @@ function marchRisk(ctx: SendaCtx, run: RunState): number {
   return me.lista.some((m) => m.cuando.includes("marcha")) ? me.probMarchaNocturna : 0;
 }
 
-function restOption(ctx: SendaCtx, run: RunState, descanso: TipoDescanso): OpcionDescanso {
+/** Una entrada por parada elegible, en el orden de legalActions. Solo en fase "mapa". */
+export function arrivals(ctx: SendaCtx, run: RunState): readonly Llegada[] {
+  if (run.fase !== "mapa") return [];
   const config = effectiveConfig(ctx, run.ascension);
-  const d = config.descansos;
-  const hasta =
-    descanso === "alto"
-      ? run.reloj + d.alto.minutos
-      : nextMinuteOfDay(
-          run.reloj,
-          descanso === "acamparAlba" ? d.acampar.hastaAlba : d.acampar.hastaOcaso,
-        );
-  const comoAlto = descanso !== "alto" && hasta - run.reloj < d.acampar.minimoMinutos;
-  const esAlto = descanso === "alto" || comoAlto;
-  const tarifa = esAlto ? d.alto : d.acampar;
-  const coste = Math.ceil(
-    tarifa.costePorUnidad *
-      run.compania.length *
-      d.multPrecio *
-      relicFactor(ctx, run, "costeDescanso") -
-      1e-9,
-  );
-  const pagado = run.provisiones >= coste;
-  const me = config.malosEncuentros;
-  const riesgo =
-    !esAlto &&
-    !relicEffects(ctx, run).some((e) => e.kind === "sinRiesgoAlRaso") &&
-    run.malosEncuentrosActo < me.maxPorActo &&
-    me.lista.some((m) => m.cuando.includes("acampada"))
-      ? me.probAlRaso
-      : 0;
-  const textos: Record<TipoDescanso, string> = {
-    alto: "Hacer un alto",
-    acamparAlba: "Acampar hasta el alba",
-    acamparOcaso: "Acampar hasta el ocaso",
-  };
-  return {
-    id: descanso,
-    texto: textos[descanso],
-    coste: { provisiones: coste, minutos: hasta - run.reloj },
-    efectos: [],
-    pideUnidad: false,
-    disponible: !run.descansoUsado,
-    motivo: run.descansoUsado ? "DESCANSO_USADO" : null,
-    descanso,
-    hasta,
-    comoAlto,
-    pagado,
-    cura: pagado ? tarifa.cura * relicFactor(ctx, run, "curaDescanso") : 0,
-    terminaVigilia: !esAlto && inVigil(ctx, run),
-    riesgo,
-  };
+  return eligibleStops(run).map(({ parada, base }) => {
+    const minutos = marchMinutes(ctx, run, base);
+    const reloj = run.reloj + minutos;
+    const luz = lightAt(config, reloj);
+    const ajustes: Record<string, ReturnType<typeof companyAttrs>["batalla"]> = {};
+    for (const u of run.compania)
+      ajustes[u.key] = companyAttrs(ctx, run, u, { luz, reloj }).batalla;
+    return {
+      paradaId: parada.id,
+      minutos,
+      reloj,
+      franja: slotAt(config, reloj),
+      luz,
+      riesgo: marchRisk(ctx, run),
+      recargoPlazo: deadlineSurcharge(ctx, run, reloj),
+      ajustes,
+    };
+  });
 }
 
 /** Los tres descansos del mapa (al raso). Solo en fase "mapa". */
 export function restOptions(ctx: SendaCtx, run: RunState): readonly OpcionDescanso[] {
   if (run.fase !== "mapa") return [];
-  return DESCANSOS.map((d) => restOption(ctx, run, d));
+  return DESCANSOS.map((d) => restOption(ctx, run, d, "raso"));
 }
 
 // ── Acciones legales ────────────────────────────────────────────────────────────────────────────
@@ -358,9 +301,29 @@ function deploySubsets(ctx: SendaCtx, run: RunState): RunAction[] {
   return out;
 }
 
+/** Una acción por opción disponible y, si pide unidad, por cada unidad válida. */
+function optionActions(
+  ctx: SendaCtx,
+  run: RunState,
+  opciones: readonly OpcionPendiente[],
+  mk: (opcionId: string, unidad?: string) => RunAction,
+): RunAction[] {
+  const out: RunAction[] = [];
+  for (const o of opciones) {
+    if (!o.disponible) continue;
+    if (o.pideUnidad) for (const u of targetsFor(ctx, run, o.efectos)) out.push(mk(o.id, u.key));
+    else out.push(mk(o.id));
+  }
+  return out;
+}
+
 export function legalActions(ctx: SendaCtx, run: RunState): readonly RunAction[] {
   const abandonar: RunAction = { type: "abandonar" };
   const p = run.pendiente;
+  const elegir = (opcionId: string, unidad?: string): RunAction =>
+    unidad === undefined
+      ? { type: "elegirOpcion", opcionId }
+      : { type: "elegirOpcion", opcionId, unidad };
   switch (run.fase) {
     case "fin":
       return [];
@@ -377,18 +340,16 @@ export function legalActions(ctx: SendaCtx, run: RunState): readonly RunAction[]
       ];
     case "despliegue":
       return [...deploySubsets(ctx, run), abandonar];
-    case "botin": {
+    case "botin":
       if (p?.fase !== "botin") return [abandonar];
-      const out: RunAction[] = [];
-      for (const o of p.opciones) {
-        if (!o.disponible) continue;
-        if (o.pideUnidad) {
-          for (const u of validTargets(ctx, run, o))
-            out.push({ type: "elegirBotin", opcionId: o.id, unidad: u.key });
-        } else out.push({ type: "elegirBotin", opcionId: o.id });
-      }
-      return [...out, abandonar];
-    }
+      return [
+        ...optionActions(ctx, run, p.opciones, (opcionId, unidad) =>
+          unidad === undefined
+            ? { type: "elegirBotin", opcionId }
+            : { type: "elegirBotin", opcionId, unidad },
+        ),
+        abandonar,
+      ];
     case "ascenso":
       if (p?.fase !== "ascenso") return [abandonar];
       return [
@@ -399,6 +360,24 @@ export function legalActions(ctx: SendaCtx, run: RunState): readonly RunAction[]
         })),
         abandonar,
       ];
+    case "encrucijada":
+    case "malEncuentro":
+      if (p?.fase !== "encrucijada" && p?.fase !== "malEncuentro") return [abandonar];
+      return [...optionActions(ctx, run, p.opciones, elegir), abandonar];
+    case "campamento": {
+      if (p?.fase !== "campamento") return [abandonar];
+      const out: RunAction[] = p.descansos.map((d) => ({ type: "campamento", accion: d.descanso }));
+      out.push(
+        ...optionActions(ctx, run, [p.entrenar], (_, unidad) =>
+          unidad === undefined
+            ? { type: "campamento", accion: "entrenar" }
+            : { type: "campamento", accion: "entrenar", unidad },
+        ),
+      );
+      return [...out, { type: "campamento", accion: "seguir" }, abandonar];
+    }
+    case "mercado":
+      return [...marketActions(ctx, run), abandonar];
     default:
       return [abandonar];
   }
@@ -407,16 +386,6 @@ export function legalActions(ctx: SendaCtx, run: RunState): readonly RunAction[]
 // ── Aplicar acciones ────────────────────────────────────────────────────────────────────────────
 
 export function applyAction(ctx: SendaCtx, run: RunState, action: RunAction): RunResult {
-  // NO_DISPONIBLE tiene prioridad (ESP-009 §3.3): lo que llega en R2 y R3.
-  if (
-    action.type === "campamento" ||
-    action.type === "comprar" ||
-    action.type === "salirDelMercado" ||
-    action.type === "elegirOpcion" ||
-    (action.type === "desplegar" && action.casillas !== undefined)
-  ) {
-    return fail("NO_DISPONIBLE", `${action.type} llega en una ronda posterior`);
-  }
   if (run.fase === "fin") return fail("SENDA_TERMINADA", "la senda ya ha terminado");
   const wrong = () =>
     fail("FASE_INCORRECTA", `${action.type} no corresponde a la fase ${run.fase}`);
@@ -436,65 +405,270 @@ export function applyAction(ctx: SendaCtx, run: RunState, action: RunAction): Ru
     case "descansar":
       return run.fase === "mapa" ? rest(ctx, run, action.descanso) : wrong();
     case "desplegar":
-      return run.fase === "despliegue" ? deploy(ctx, run, action.unidades) : wrong();
+      return run.fase === "despliegue"
+        ? deploy(ctx, run, action.unidades, action.casillas)
+        : wrong();
     case "elegirBotin":
       return run.fase === "botin" ? chooseLoot(ctx, run, action.opcionId, action.unidad) : wrong();
     case "asignarAscenso":
       return run.fase === "ascenso" ? assignPoint(ctx, run, action.unidad, action.attr) : wrong();
+    case "campamento":
+      return run.fase === "campamento" ? camp(ctx, run, action.accion, action.unidad) : wrong();
+    case "comprar":
+      return run.fase === "mercado" ? buy(ctx, run, action, finish) : wrong();
+    case "salirDelMercado":
+      return run.fase === "mercado"
+        ? finish({ ...run, fase: "mapa", pendiente: null }, [])
+        : wrong();
+    case "elegirOpcion":
+      if (run.fase === "encrucijada")
+        return chooseEncounter(ctx, run, action.opcionId, action.unidad);
+      if (run.fase === "malEncuentro") return chooseBad(ctx, run, action.opcionId, action.unidad);
+      return wrong();
     default:
       return fail("OPCION_DESCONOCIDA", `acción desconocida: ${JSON.stringify(action)}`);
   }
 }
 
-function march(ctx: SendaCtx, run: RunState, paradaId: string): RunResult {
+/** Completa una marcha (ESP-009 §4.6 «Marcha», pasos 3 a 5). */
+function completeMarch(
+  ctx: SendaCtx,
+  run: RunState,
+  paradaId: string,
+  minutos: number,
+  ev: RunEvent[],
+): RunState {
   const target = eligibleStops(run).find((x) => x.parada.id === paradaId);
-  if (!target) return fail("PARADA_NO_CONECTADA", `${paradaId} no es elegible desde aquí`);
-  const ev: RunEvent[] = [];
-  // Mal encuentro de la marcha nocturna: R2 (la lista está vacía en R1).
-  let r = advanceClock(ctx, run, marchMinutes(ctx, run, target.base), "marcha", ev);
+  if (!target) return run;
+  let r = advanceClock(ctx, run, minutos, "marcha", ev);
   r = { ...r, marchaSiguiente: 1 };
   for (const e of relicEffects(ctx, r)) {
     if (e.kind !== "herirPorMarcha") continue;
     for (const u of [...r.compania].sort(byKey))
       r = healFraction(ctx, r, u.key, -e.fraccion, "marcha", ev);
   }
-  r = enterStop(ctx, r, target.parada, ev);
-  return finish(r, ev);
+  return enterStop(ctx, r, target.parada, ev);
 }
+
+function march(ctx: SendaCtx, run: RunState, paradaId: string): RunResult {
+  const target = eligibleStops(run).find((x) => x.parada.id === paradaId);
+  if (!target) return fail("PARADA_NO_CONECTADA", `${paradaId} no es elegible desde aquí`);
+  const ev: RunEvent[] = [];
+  const minutos = marchMinutes(ctx, run, target.base);
+  const riesgo = marchRisk(ctx, run);
+  if (riesgo > 0) {
+    const enCurso: EnCurso = { minutos, pagado: true, cura: 0, coste: 0, comoAlto: false };
+    const mal = tryBadEncounter(ctx, run, "marcha", riesgo, paradaId, null, enCurso, ev);
+    if (mal) return finish(mal, ev);
+  }
+  return finish(completeMarch(ctx, run, paradaId, minutos, ev), ev);
+}
+
+/** Completa un descanso (ESP-009 §4.6 «Descanso», pasos 4 a 6). */
+function completeRest(
+  ctx: SendaCtx,
+  run: RunState,
+  descanso: TipoDescanso,
+  c: EnCurso,
+  lugar: "raso" | "campamento",
+  sinCura: boolean,
+  ev: RunEvent[],
+): RunState {
+  const acampada = descanso !== "alto" && !c.comoAlto;
+  const enVigilia = inVigil(ctx, run);
+  let r = advanceClock(ctx, run, c.minutos, "descanso", ev, { sinVigilia: acampada });
+  if (c.pagado && c.cura > 0 && !sinCura) {
+    for (const u of [...r.compania].sort(byKey))
+      r = healFraction(ctx, r, u.key, c.cura, "descanso", ev);
+  }
+  if (lugar === "campamento" && acampada) r = removeAfflictionsAtCamp(ctx, r, ev);
+  if (acampada) {
+    r = { ...r, ultimaAcampada: r.reloj };
+    if (enVigilia) ev.push({ tipo: "vigiliaTerminada", reloj: r.reloj });
+  }
+  ev.push({
+    tipo: "descansoHecho",
+    descanso,
+    lugar,
+    pagado: c.pagado,
+    comoAlto: c.comoAlto,
+    coste: c.pagado ? c.coste : 0,
+  });
+  // Al terminar la vigilia desaparece su aflicción: los PV máximos pueden cambiar.
+  return clampAll(ctx, r, ev);
+}
+
+const enCursoOf = (o: OpcionDescanso, reloj: number): EnCurso => ({
+  minutos: o.hasta - reloj,
+  pagado: o.pagado,
+  cura: o.cura,
+  coste: o.coste.provisiones,
+  comoAlto: o.comoAlto,
+});
 
 function rest(ctx: SendaCtx, run: RunState, descanso: TipoDescanso): RunResult {
   if (!DESCANSOS.includes(descanso))
     return fail("OPCION_DESCONOCIDA", `descanso desconocido: ${String(descanso)}`);
   if (run.descansoUsado) return fail("DESCANSO_USADO", "ya se descansó en este tramo");
-  const o = restOption(ctx, run, descanso);
-  const acampada = descanso !== "alto" && !o.comoAlto;
-  const enVigilia = inVigil(ctx, run);
+  const o = restOption(ctx, run, descanso, "raso");
   const ev: RunEvent[] = [];
   let r: RunState = { ...run, descansoUsado: true };
   if (o.pagado) r = addProvisiones(r, -o.coste.provisiones, "descanso", ev);
-  // Mal encuentro de la acampada al raso: R2.
-  r = advanceClock(ctx, r, o.hasta - r.reloj, "descanso", ev, { sinVigilia: acampada });
-  if (o.pagado && o.cura > 0) {
-    for (const u of [...r.compania].sort(byKey))
-      r = healFraction(ctx, r, u.key, o.cura, "descanso", ev);
+  const c = enCursoOf(o, run.reloj);
+  if (o.riesgo > 0) {
+    const mal = tryBadEncounter(ctx, r, "acampada", o.riesgo, null, descanso, c, ev);
+    if (mal) return finish(mal, ev);
   }
-  if (acampada) {
-    r = { ...r, ultimaAcampada: o.hasta };
-    if (enVigilia) ev.push({ tipo: "vigiliaTerminada", reloj: o.hasta });
-  }
-  ev.push({
-    tipo: "descansoHecho",
-    descanso,
-    lugar: "raso",
-    pagado: o.pagado,
-    comoAlto: o.comoAlto,
-    coste: o.pagado ? o.coste.provisiones : 0,
-  });
-  // Al terminar la vigilia desaparece su aflicción: los PV máximos pueden cambiar.
-  return finish(clampAll(ctx, r, ev), ev);
+  return finish(completeRest(ctx, r, descanso, c, "raso", false, ev), ev);
 }
 
-function deploy(ctx: SendaCtx, run: RunState, unidades: readonly string[]): RunResult {
+function camp(ctx: SendaCtx, run: RunState, accion: string, unidad: string | undefined): RunResult {
+  const p = run.pendiente;
+  if (p?.fase !== "campamento") return fail("FASE_INCORRECTA", "no hay campamento");
+  const ev: RunEvent[] = [];
+  const done = (
+    r: RunState,
+    a: "alto" | "acamparAlba" | "acamparOcaso" | "entrenar" | "seguir",
+  ) => {
+    ev.push({ tipo: "campamentoUsado", paradaId: p.paradaId, accion: a });
+    return finish(toAscensionOrMap(ctx, r, ev), ev);
+  };
+  if (accion === "seguir") {
+    if (unidad !== undefined) return fail("UNIDAD_DESCONOCIDA", "seguir no pide unidad");
+    return done(run, "seguir");
+  }
+  if (accion === "entrenar") {
+    const o = p.entrenar;
+    if (unidad === undefined) return fail("FALTA_UNIDAD", "entrenar pide una unidad");
+    if (!o.disponible) return fail(o.motivo ?? "OPCION_DESCONOCIDA", "no se puede entrenar");
+    if (!unitOf(run, unidad)) return fail("UNIDAD_DESCONOCIDA", `unidad desconocida: ${unidad}`);
+    if (!targetsFor(ctx, run, o.efectos).some((u) => u.key === unidad))
+      return fail("OBJETIVO_INVALIDO", `${unidad} no puede entrenar`);
+    let r = addProvisiones(run, -o.coste.provisiones, "entrenar", ev);
+    r = advanceClock(ctx, r, o.coste.minutos, "entrenar", ev);
+    for (const e of o.efectos) {
+      if (e.kind === "galones") r = addGalones(ctx, r, unidad, e.cantidad, "campamento", ev);
+    }
+    return done(r, "entrenar");
+  }
+  const d = p.descansos.find((x) => x.descanso === accion);
+  if (!d) return fail("OPCION_DESCONOCIDA", `acción de campamento desconocida: ${accion}`);
+  if (unidad !== undefined) return fail("UNIDAD_DESCONOCIDA", "un descanso no pide unidad");
+  let r = run;
+  if (d.pagado) r = addProvisiones(r, -d.coste.provisiones, "descanso", ev);
+  r = completeRest(ctx, r, d.descanso, enCursoOf(d, run.reloj), "campamento", false, ev);
+  return done(r, d.descanso);
+}
+
+/** Valida la opción elegida en botín, encrucijada o mal encuentro. */
+function pickOption(
+  ctx: SendaCtx,
+  run: RunState,
+  opciones: readonly OpcionPendiente[],
+  opcionId: string,
+  unidad: string | undefined,
+): OpcionPendiente | RunResult {
+  const o = opciones.find((x) => x.id === opcionId);
+  if (!o) return fail("OPCION_DESCONOCIDA", `opción desconocida: ${opcionId}`);
+  if (!o.disponible)
+    return fail(o.motivo ?? "OPCION_DESCONOCIDA", `opción no disponible: ${opcionId}`);
+  if (o.pideUnidad) {
+    if (unidad === undefined) return fail("FALTA_UNIDAD", `la opción ${opcionId} pide una unidad`);
+    if (!unitOf(run, unidad)) return fail("UNIDAD_DESCONOCIDA", `unidad desconocida: ${unidad}`);
+    if (!targetsFor(ctx, run, o.efectos).some((u) => u.key === unidad)) {
+      return fail("OBJETIVO_INVALIDO", `la unidad ${unidad} no sirve para ${opcionId}`);
+    }
+  } else if (unidad !== undefined) {
+    return fail("UNIDAD_DESCONOCIDA", `la opción ${opcionId} no pide unidad`);
+  }
+  return o;
+}
+
+const isResult = (x: OpcionPendiente | RunResult): x is RunResult => "ok" in x;
+
+function chooseLoot(
+  ctx: SendaCtx,
+  run: RunState,
+  opcionId: string,
+  unidad: string | undefined,
+): RunResult {
+  const p = run.pendiente;
+  if (p?.fase !== "botin") return fail("FASE_INCORRECTA", "no hay botín pendiente");
+  const o = pickOption(ctx, run, p.opciones, opcionId, unidad);
+  if (isResult(o)) return o;
+  const ev: RunEvent[] = [];
+  const opts = { lugar: p.paradaId, opcionId: o.id, causa: "botin" as const, unidad };
+  let r = applyEffects(ctx, run, o.efectos, opts, ev).run;
+  ev.push({ tipo: "botinElegido", paradaId: p.paradaId, opcionId: o.id });
+  r = toAscensionOrMap(ctx, r, ev);
+  return finish(r, ev);
+}
+
+function chooseEncounter(
+  ctx: SendaCtx,
+  run: RunState,
+  opcionId: string,
+  unidad: string | undefined,
+): RunResult {
+  const p = run.pendiente;
+  if (p?.fase !== "encrucijada") return fail("FASE_INCORRECTA", "no hay encrucijada");
+  const o = pickOption(ctx, run, p.opciones, opcionId, unidad);
+  if (isResult(o)) return o;
+  const ev: RunEvent[] = [];
+  let r = addProvisiones(run, -o.coste.provisiones, "encuentro", ev);
+  const opts = { lugar: p.paradaId, opcionId: o.id, causa: "encuentro" as const, unidad };
+  r = applyEffects(ctx, r, o.efectos, opts, ev).run;
+  ev.push({
+    tipo: "opcionElegida",
+    paradaId: p.paradaId,
+    encuentroId: p.encuentroId,
+    opcionId: o.id,
+  });
+  return finish(toAscensionOrMap(ctx, r, ev), ev);
+}
+
+function chooseBad(
+  ctx: SendaCtx,
+  run: RunState,
+  opcionId: string,
+  unidad: string | undefined,
+): RunResult {
+  const p = run.pendiente;
+  if (p?.fase !== "malEncuentro") return fail("FASE_INCORRECTA", "no hay mal encuentro");
+  const o = pickOption(ctx, run, p.opciones, opcionId, unidad);
+  if (isResult(o)) return o;
+  const ev: RunEvent[] = [];
+  let r = addProvisiones(run, -o.coste.provisiones, "malEncuentro", ev);
+  const opts = {
+    lugar: `mal:${originOf(run)}`,
+    opcionId: o.id,
+    causa: "malEncuentro" as const,
+    unidad,
+    unidadAzar: p.unidadAzar,
+  };
+  const res = applyEffects(ctx, r, o.efectos, opts, ev);
+  r = res.run;
+  ev.push({ tipo: "opcionElegida", paradaId: null, encuentroId: p.encuentroId, opcionId: o.id });
+  if (p.origen === "marcha" && p.destino !== null) {
+    r = completeMarch(
+      ctx,
+      { ...r, fase: "mapa", pendiente: null },
+      p.destino,
+      p.enCurso.minutos,
+      ev,
+    );
+    return finish(r, ev);
+  }
+  r = completeRest(ctx, r, p.descanso ?? "acamparAlba", p.enCurso, "raso", res.sinCura, ev);
+  return finish({ ...r, fase: "mapa", pendiente: null }, ev);
+}
+
+function deploy(
+  ctx: SendaCtx,
+  run: RunState,
+  unidades: readonly string[],
+  casillasIn: readonly (readonly [number, number])[] | undefined,
+): RunResult {
   const p = run.pendiente;
   if (p?.fase !== "despliegue") return fail("FASE_INCORRECTA", "no hay despliegue pendiente");
   const max = effectiveConfig(ctx, run.ascension).compania.despliegueMax;
@@ -506,7 +680,19 @@ function deploy(ctx: SendaCtx, run: RunState, unidades: readonly string[]): RunR
   const unknown = unidades.find((k) => !unitOf(run, k));
   if (unknown !== undefined)
     return fail("DESPLIEGUE_INVALIDO", `unidad desconocida: ${String(unknown)}`);
-  const casillas = autoCells(ctx, p.mapId, unidades.length);
+  let casillas = autoCells(ctx, p.mapId, unidades.length);
+  if (casillasIn !== undefined) {
+    const map = ctx.maps.find((m) => m.id === p.mapId);
+    const forma =
+      Array.isArray(casillasIn) &&
+      casillasIn.every(
+        (c) => Array.isArray(c) && c.length === 2 && c.every((n) => Number.isInteger(n)),
+      );
+    if (!map || !forma) return fail("DESPLIEGUE_INVALIDO", "casillas mal formadas");
+    const v = validateDeployment(ctx.catalog, map, "A", unidades.length, casillasIn);
+    if (!v.ok) return fail("DESPLIEGUE_INVALIDO", v.errors.map((e) => e.message).join("; "));
+    casillas = casillasIn.map((c) => [c[0], c[1]] as const);
+  }
   const r: RunState = {
     ...run,
     fase: "batalla",
@@ -524,34 +710,6 @@ function deploy(ctx: SendaCtx, run: RunState, unidades: readonly string[]): RunR
     },
   };
   return finish(r, []);
-}
-
-function chooseLoot(
-  ctx: SendaCtx,
-  run: RunState,
-  opcionId: string,
-  unidad: string | undefined,
-): RunResult {
-  const p = run.pendiente;
-  if (p?.fase !== "botin") return fail("FASE_INCORRECTA", "no hay botín pendiente");
-  const o = p.opciones.find((x) => x.id === opcionId);
-  if (!o) return fail("OPCION_DESCONOCIDA", `opción desconocida: ${opcionId}`);
-  if (!o.disponible)
-    return fail(o.motivo ?? "OPCION_DESCONOCIDA", `opción no disponible: ${opcionId}`);
-  if (o.pideUnidad) {
-    if (unidad === undefined) return fail("FALTA_UNIDAD", `la opción ${opcionId} pide una unidad`);
-    if (!unitOf(run, unidad)) return fail("UNIDAD_DESCONOCIDA", `unidad desconocida: ${unidad}`);
-    if (!validTargets(ctx, run, o).some((u) => u.key === unidad)) {
-      return fail("OBJETIVO_INVALIDO", `la unidad ${unidad} no sirve para ${opcionId}`);
-    }
-  } else if (unidad !== undefined) {
-    return fail("UNIDAD_DESCONOCIDA", `la opción ${opcionId} no pide unidad`);
-  }
-  const ev: RunEvent[] = [];
-  let r = applyEffects(ctx, run, o.efectos, unidad, p.paradaId, o.id, "botin", ev);
-  ev.push({ tipo: "botinElegido", paradaId: p.paradaId, opcionId: o.id });
-  r = toAscensionOrMap(ctx, r, ev);
-  return finish(r, ev);
 }
 
 function assignPoint(ctx: SendaCtx, run: RunState, unidad: string, attr: string): RunResult {

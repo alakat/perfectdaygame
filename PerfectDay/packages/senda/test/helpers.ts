@@ -119,10 +119,15 @@ export function randomRun(
   seed: number,
   companyId: string,
   onStep?: (run: RunState, legales: readonly RunAction[], rand: () => number) => void,
+  ganar = false,
 ): RunState {
   const rand = mulberry32(seed * 7919 + 13);
   let run = newRun(ctx, seed, companyId);
-  for (let guard = 0; guard < 500 && run.fase !== "fin"; guard++) {
+  for (let guard = 0; guard < 2000 && run.fase !== "fin"; guard++) {
+    if (run.fase === "batalla" && ganar) {
+      run = winFake(ctx, run, 40 + Math.floor(rand() * 60));
+      continue;
+    }
     if (run.fase === "batalla") {
       const b = playBattle(ctx, battleSetup(ctx, run));
       run = resolve(ctx, run, b);
@@ -135,4 +140,20 @@ export function randomRun(
     run = act(ctx, run, a);
   }
   return run;
+}
+
+/**
+ * Contexto «lineal» para los casos de R1: un solo acto con una parada por etapa, solo batallas en el sorteo, sin
+ * malos encuentros ni modificadores. La regla 2 del generador pone igualmente un campamento en la última etapa.
+ */
+export function lineal(ctx: SendaCtx): SendaCtx {
+  return withConfig(ctx, (c) => {
+    c.actos = [c.actos[0]];
+    c.generador = {
+      paradasPorEtapa: [1, 1],
+      pesos: { batalla: 1, elite: 0, encrucijada: 0, campamento: 0, mercado: 0 },
+      probModificador: 0,
+    };
+    c.malosEncuentros.lista = [];
+  });
 }

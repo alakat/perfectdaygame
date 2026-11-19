@@ -11,11 +11,11 @@ import {
   type RunState,
   type SendaCtx,
 } from "../src";
-import { act, fakeOutcome, newRun, resolve, toBattle, withConfig } from "./helpers";
+import { act, fakeOutcome, newRun, resolve, toBattle, withConfig, lineal } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 // Configuración de prueba: tabla de luz propia y una compañía diurna + crepuscular + neutra.
-const ctx: SendaCtx = withConfig(sendaCtx(), (c) => {
+const ctx: SendaCtx = withConfig(lineal(sendaCtx()), (c) => {
   c.luz.reglas = {
     diurna: [
       { luz: "dia", attr: "propio", delta: 1 },

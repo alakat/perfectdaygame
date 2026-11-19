@@ -13,11 +13,11 @@ import {
   type RunState,
   type TipoDescanso,
 } from "../src";
-import { act, newRun, toBattle, winFake, withConfig } from "./helpers";
+import { act, newRun, toBattle, winFake, withConfig, lineal } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 // Agotamiento de prueba sobre la iniciativa, sin depender del valor real.
-const ctx = withConfig(sendaCtx(), (c) => {
+const ctx = withConfig(lineal(sendaCtx()), (c) => {
   const a = c.aflicciones.lista.find((x: { id: string }) => x.id === c.reloj.vigilia.afliccion);
   a.efecto = { kind: "atributo", attr: "INI", delta: -1 };
 });

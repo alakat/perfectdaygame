@@ -84,6 +84,8 @@ export interface RivalPendiente {
 export interface OpcionPendiente {
   readonly id: string;
   readonly texto: string;
+  /** Ampliación de R2: descripción larga (la de BotinDef, ReliquiaDef…); "" si no hay. */
+  readonly descripcion: string;
   readonly coste: { readonly provisiones: number; readonly minutos: number };
   readonly efectos: readonly Efecto[];
   readonly pideUnidad: boolean;
@@ -107,6 +109,9 @@ export interface Llegada {
   readonly luz: Luz;
   readonly riesgo: number;
   readonly recargoPlazo: number;
+  /** Ampliación de R2: ajustes de atributos previstos al llegar (luz, reliquias y aflicciones con luz, vigilia),
+   *  por RunUnit.key; sin el modificador de la batalla, que se fija al entrar. */
+  readonly ajustes: Readonly<Record<string, readonly AjusteAtributo[]>>;
 }
 export interface ArticuloMercado extends OpcionPendiente {
   readonly tipo:
@@ -118,6 +123,9 @@ export interface ArticuloMercado extends OpcionPendiente {
     | "quitarMaldicion"
     | "quitarCicatriz";
   readonly vendido: boolean;
+  /** Ampliación de R2: la unidad que se recluta (tipo "recluta") y la reliquia que se vende (tipo "reliquia"). */
+  readonly unidad: { readonly unitId: string; readonly rank: number } | null;
+  readonly reliquiaId: string | null;
 }
 export type Pendiente =
   | {
@@ -129,6 +137,14 @@ export type Pendiente =
       readonly descanso: TipoDescanso | null;
       readonly unidadAzar: string | null;
       readonly opciones: readonly OpcionPendiente[];
+      /** Ampliación de R2: lo que queda en curso (minutos de la marcha o del descanso, y su pago y cura). */
+      readonly enCurso: {
+        readonly minutos: number;
+        readonly pagado: boolean;
+        readonly cura: number;
+        readonly coste: number;
+        readonly comoAlto: boolean;
+      };
     }
   | {
       readonly fase: "despliegue";
