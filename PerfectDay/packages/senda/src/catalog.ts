@@ -1,0 +1,199 @@
+/**
+ * Catálogo derivado por batalla y luz (ESP-009 §4.4; DEC-057, DEC-059): enseñanzas de luz, variantes de las
+ * unidades enseñadas y «de noche se ve peor». El catálogo base no se toca: cada batalla se crea con una copia.
+ *
+ * Validación del derivado (prueba de concepto de R3): se reconstruye un documento de autoría equivalente (todo en
+ * línea, sin presets) y se pasa por `loadCatalog` de `packages/content`; el derivado vale si carga sin errores y el
+ * catálogo resuelto que devuelve tiene el mismo `stableHash`. Así se aplican los mismos esquemas, prefijos de id y
+ * referencias que al catálogo del juego sin tocar `packages/content/src`.
+ */
+import {
+  AUTHORING_SCHEMA_VERSION,
+  loadCatalog,
+  stableHash,
+  type Catalog,
+  type EnsenanzaLuzDef,
+  type Luz,
+  type Spell,
+  type Support,
+  type TipoEnsenanza,
+  type Unit,
+  type Weapon,
+} from "@perfectday/content";
+import { effectiveConfig } from "./clock";
+import type { RunState, RunUnit, SendaCtx } from "./types";
+
+/** Prefijo de los ids de las enseñanzas de luz en senda.json. */
+export const PREFIJO_LUZ = "luz.";
+
+const PREFIJO_CATALOGO: Readonly<Record<TipoEnsenanza, string>> = {
+  arma: "weapon",
+  hechizo: "spell",
+  apoyo: "support",
+};
+
+/** Id del catálogo derivado de una enseñanza de luz: "luz.hoja_del_alba" → "weapon.senda_hoja_del_alba". */
+export const lightTeachingId = (def: Pick<EnsenanzaLuzDef, "id" | "tipo">): string =>
+  `${PREFIJO_CATALOGO[def.tipo]}.senda_${def.id.slice(PREFIJO_LUZ.length)}`;
+
+/** Id de la variante de una unidad enseñada: "u3" → "unit.senda_u3". */
+export const variantId = (key: string): string => `unit.senda_${key}`;
+
+/** Id con el que una enseñanza entra en el catálogo de la batalla (el del catálogo base o el de su versión de luz). */
+function catalogIdOf(ctx: SendaCtx, run: RunState, id: string): string {
+  if (!id.startsWith(PREFIJO_LUZ)) return id;
+  const def = effectiveConfig(ctx, run.ascension).ensenanzas.deLuz.find((d) => d.id === id);
+  return def ? lightTeachingId(def) : id;
+}
+
+/** Id de la unidad en la batalla: su variante si tiene enseñanzas; si no, el del catálogo base. */
+export function battleUnitId(u: RunUnit): string {
+  return u.ensenanzas.length > 0 ? variantId(u.key) : u.unitId;
+}
+
+// Límites del esquema de autoría del catálogo (packages/content/src/schema.ts).
+const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x));
+const FUERZA = { min: 0, max: 10 };
+const PM = { min: 0, max: 1000 };
+const COEF = { min: 0, max: 10 };
+const ADD = { min: -10, max: 10 };
+
+function lightWeapon(base: Weapon, def: EnsenanzaLuzDef, luz: Luz): Weapon {
+  const a = def.porLuz[luz];
+  const max = base.reach.max + (a?.alcance ?? 0);
+  return {
+    ...base,
+    id: lightTeachingId(def),
+    name: def.name,
+    strength: clamp(Math.round(base.strength + (a?.fuerza ?? 0)), FUERZA.min, FUERZA.max),
+    reach: { ...base.reach, max: Math.max(base.reach.min, max) },
+  };
+}
+
+function lightSpell(base: Spell, def: EnsenanzaLuzDef, luz: Luz): Spell {
+  const a = def.porLuz[luz];
+  const effect =
+    base.effect.kind === "heal" && a?.efectoFactor !== undefined
+      ? {
+          ...base.effect,
+          coef: clamp(base.effect.coef * a.efectoFactor, COEF.min, COEF.max),
+        }
+      : base.effect;
+  return {
+    ...base,
+    id: lightTeachingId(def),
+    name: def.name,
+    pmCost: clamp(Math.round(base.pmCost * (a?.pmFactor ?? 1)), PM.min, PM.max),
+    effect,
+  };
+}
+
+function lightSupport(base: Support, def: EnsenanzaLuzDef, luz: Luz): Support {
+  const f = def.porLuz[luz]?.modificadoresFactor ?? 1;
+  return {
+    ...base,
+    id: lightTeachingId(def),
+    name: def.name,
+    modifiers: base.modifiers.map((m) =>
+      m.add === undefined ? m : { ...m, add: clamp(Math.round(m.add * f), ADD.min, ADD.max) },
+    ),
+  };
+}
+
+/**
+ * Catálogo con el que se libra una batalla de esta senda con esa luz (ESP-009 §4.4). Sin enseñanzas y sin noche
+ * es el catálogo base; si no, una copia con: 1) las enseñanzas de luz de la compañía con los números de esa luz,
+ * 2) una variante por unidad enseñada y 3) de noche, el alcance reducido de las armas largas, para los dos bandos.
+ */
+export function runCatalog(ctx: SendaCtx, run: RunState, luz: Luz): Catalog {
+  const config = effectiveConfig(ctx, run.ascension);
+  const base = ctx.catalog;
+  const taught = run.compania
+    .filter((u) => u.ensenanzas.length > 0)
+    .sort((a, b) => Number(a.key.slice(1)) - Number(b.key.slice(1)));
+  const noche = luz === "noche";
+  if (taught.length === 0 && !noche) return base;
+
+  const weapons: Record<string, Weapon> = { ...base.weapons };
+  const spells: Record<string, Spell> = { ...base.spells };
+  const supports: Record<string, Support> = { ...base.supports };
+  const units: Record<string, Unit> = { ...base.units };
+
+  // 1. Enseñanzas de luz que lleva alguna unidad de la compañía, en el orden de senda.json.
+  const usadas = new Set(taught.flatMap((u) => u.ensenanzas.map((e) => e.id)));
+  for (const def of config.ensenanzas.deLuz) {
+    if (!usadas.has(def.id)) continue;
+    const id = lightTeachingId(def);
+    if (def.tipo === "arma") {
+      const w = base.weapons[def.baseId];
+      if (w) weapons[id] = lightWeapon(w, def, luz);
+    } else if (def.tipo === "hechizo") {
+      const s = base.spells[def.baseId];
+      if (s) spells[id] = lightSpell(s, def, luz);
+    } else {
+      const s = base.supports[def.baseId];
+      if (s) supports[id] = lightSupport(s, def, luz);
+    }
+  }
+
+  // 2. Una variante por unidad enseñada: acciones ampliadas y apoyo sustituido (el último enseñado manda).
+  for (const u of taught) {
+    const def = base.units[u.unitId];
+    if (!def) continue;
+    const acciones = u.ensenanzas
+      .filter((e) => e.tipo !== "apoyo")
+      .map((e) => catalogIdOf(ctx, run, e.id));
+    const apoyo = u.ensenanzas.filter((e) => e.tipo === "apoyo").at(-1);
+    const id = variantId(u.key);
+    units[id] = {
+      ...def,
+      id,
+      actions: [...def.actions, ...acciones],
+      ...(apoyo ? { supportId: catalogIdOf(ctx, run, apoyo.id) } : {}),
+    };
+  }
+
+  // 3. «De noche se ve peor» (ESP-008 §7.4): solo armas, sin bajar de reach.min.
+  if (noche) {
+    const { desde, delta } = config.luz.alcanceNoche;
+    for (const [id, w] of Object.entries(weapons)) {
+      if (w.reach.max < desde) continue;
+      weapons[id] = {
+        ...w,
+        reach: { ...w.reach, max: Math.max(w.reach.min, w.reach.max + delta) },
+      };
+    }
+  }
+
+  return { ...base, weapons, spells, supports, units };
+}
+
+/**
+ * Valida un catálogo derivado (ESP-009 §4.4, DEC-057): lo reescribe como documento de autoría equivalente, lo
+ * carga con `loadCatalog` y comprueba que el resultado es idéntico. No lanza.
+ */
+export function validateRunCatalog(
+  catalog: Catalog,
+): { readonly ok: true } | { readonly ok: false; readonly errors: readonly string[] } {
+  const doc = {
+    schemaVersion: AUTHORING_SCHEMA_VERSION,
+    version: catalog.version,
+    presets: { shapes: {}, hit: {}, damage: {} },
+    classes: catalog.classes,
+    units: catalog.units,
+    weapons: catalog.weapons,
+    spells: catalog.spells,
+    supports: catalog.supports,
+    states: catalog.states,
+    terrains: catalog.terrains,
+    ranks: catalog.ranks,
+    rules: catalog.rules,
+    missions: {},
+  };
+  const r = loadCatalog(doc);
+  if (!r.ok) return { ok: false, errors: r.errors.map((e) => `${e.path}: ${e.code} ${e.message}`) };
+  if (stableHash(r.catalog) !== stableHash(catalog)) {
+    return { ok: false, errors: ["el catálogo cargado no coincide con el derivado"] };
+  }
+  return { ok: true };
+}

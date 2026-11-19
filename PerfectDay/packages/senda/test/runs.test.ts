@@ -67,7 +67,7 @@ describe("TC-504 puntuación completa, senda perfecta y sendas completas", () =>
   });
 
   it("TC-504 60 sendas (semillas 1 a 60, compañías alternadas) terminan sin excepción; toda acción legal se acepta", () => {
-    const companias = ctx.config.companias.map((c) => c.id);
+    const companias = ctx.config.companias.filter((c) => !c.desbloqueo).map((c) => c.id);
     const resumen: Record<string, number> = { victoria: 0, derrota: 0 };
     const fases: Record<string, number> = {};
     const tipos: Record<string, number> = {};
@@ -94,7 +94,7 @@ describe("TC-504 puntuación completa, senda perfecta y sendas completas", () =>
   }, 240_000);
 
   it("TC-504 60 sendas al azar ganando todas las batallas recorren los tres actos y toda acción legal se acepta", () => {
-    const companias = ctx.config.companias.map((c) => c.id);
+    const companias = ctx.config.companias.filter((c) => !c.desbloqueo).map((c) => c.id);
     const fases: Record<string, number> = {};
     const tipos: Record<string, number> = {};
     const puntos: number[] = [];

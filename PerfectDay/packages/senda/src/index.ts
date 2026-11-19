@@ -67,5 +67,6 @@ export {
 export { unitAffinity, unitAttrs, unitMaxPv } from "./attrs";
 export { applyAction, arrivals, createRun, legalActions, restOptions } from "./run";
 export { applyInitialPv, battleSetup, mostValuable, playBattle, resolveBattle } from "./battle";
-export { parseRun, runCatalog, runScore, runUnlocks, serializeRun, shareText } from "./score";
+export { parseRun, runScore, runUnlocks, serializeRun, shareText } from "./score";
+export { runCatalog, validateRunCatalog } from "./catalog";
 export * from "./bots";

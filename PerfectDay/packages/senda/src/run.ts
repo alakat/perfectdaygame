@@ -2,7 +2,7 @@
  * Máquina de estados de La Senda (ESP-009 §3.4): crear la senda, acciones legales y aplicar acciones.
  * Errores como valores; `legalActions` y `applyAction` coinciden (ESP-009 §3.3, regla 3). DEC-054, DEC-058.
  */
-import { stableHash, type TipoDescanso } from "@perfectday/content";
+import { stableHash, type Efecto, type TipoDescanso } from "@perfectday/content";
 import { isProfileId } from "@perfectday/ai";
 import { unitCost, validateDeployment } from "@perfectday/protocol";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
@@ -29,7 +29,7 @@ import {
   unitOf,
   updateUnit,
 } from "./core";
-import { applyEffects, targetsFor } from "./effects";
+import { applyEffects, targetsFor, teachingsBlock } from "./effects";
 import { buildStops } from "./map";
 import { buy, marketActions } from "./market";
 import { pick, rngFor, subSeed } from "./rng";
@@ -113,13 +113,30 @@ function catalogErrors(ctx: SendaCtx): string[] {
       }
     }),
   );
-  c.encuentros.forEach((x) =>
-    x.opciones.forEach((o) =>
-      o.efectos.forEach((e) => {
-        if (e.kind === "reclutar") unit(e.unidad.unitId, `encuentros.${x.id}`);
-      }),
-    ),
-  );
+  // Reclutas y enseñanzas citados por efectos (también dentro de un `azar`).
+  const efectos = (where: string, xs: readonly Efecto[]) =>
+    xs.forEach((e) => {
+      if (e.kind === "reclutar") unit(e.unidad.unitId, where);
+      if (e.kind === "azar") {
+        efectos(where, e.si);
+        efectos(where, e.no);
+      }
+      if (e.kind !== "ensenanza" || e.id === "azar" || e.id.startsWith("luz.")) return;
+      const col =
+        e.tipo === "arma"
+          ? cat.weapons
+          : e.tipo === "hechizo"
+            ? cat.spells
+            : e.tipo === "apoyo"
+              ? cat.supports
+              : null;
+      const existe = col
+        ? col[e.id]
+        : (cat.weapons[e.id] ?? cat.spells[e.id] ?? cat.supports[e.id]);
+      if (!existe) out.push(`${where}: enseñanza inexistente ${e.id}`);
+    });
+  c.encuentros.forEach((x) => x.opciones.forEach((o) => efectos(`encuentros.${x.id}`, o.efectos)));
+  c.botin.tabla.forEach((b) => efectos(`botin.${b.id}`, b.efectos));
   c.ensenanzas.deLuz.forEach((e) => {
     const ok =
       e.tipo === "arma"
@@ -161,10 +178,17 @@ export function createRun(
   if (company.desbloqueo !== undefined && !(input.desbloqueos ?? []).includes(company.desbloqueo)) {
     return fail("COMPANIA_BLOQUEADA", `la compañía ${company.id} no está desbloqueada`);
   }
+  // La ascensión 0 siempre está disponible; las demás, si existen y llega el desbloqueo que la otorga.
+  const desbloqueada = config.desbloqueos.some(
+    (d) =>
+      d.otorga.kind === "ascension" &&
+      d.otorga.nivel === ascension &&
+      (input.desbloqueos ?? []).includes(d.id),
+  );
   if (
     !Number.isInteger(ascension) ||
     ascension < 0 ||
-    (ascension > 0 && !config.ascensiones.some((a) => a.nivel === ascension))
+    (ascension > 0 && (!config.ascensiones.some((a) => a.nivel === ascension) || !desbloqueada))
   ) {
     return fail("ASCENSION_BLOQUEADA", `ascensión no disponible: ${ascension}`);
   }
@@ -576,6 +600,9 @@ function pickOption(
     if (unidad === undefined) return fail("FALTA_UNIDAD", `la opción ${opcionId} pide una unidad`);
     if (!unitOf(run, unidad)) return fail("UNIDAD_DESCONOCIDA", `unidad desconocida: ${unidad}`);
     if (!targetsFor(ctx, run, o.efectos).some((u) => u.key === unidad)) {
+      const u = unitOf(run, unidad);
+      if (u && teachingsBlock(ctx, run, o.efectos, u) !== null)
+        return fail("ACCIONES_MAXIMAS", `la unidad ${unidad} ya tiene el máximo de acciones`);
       return fail("OBJETIVO_INVALIDO", `la unidad ${unidad} no sirve para ${opcionId}`);
     }
   } else if (unidad !== undefined) {

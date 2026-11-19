@@ -1,6 +1,6 @@
 /**
- * Mercado de La Senda (ESP-008 §8.1, ESP-009 §4.6): reclutas, reliquias, curar y quitar aflicción, maldición y
- * cicatriz. Todo precio con multiplicador redondea hacia arriba. DEC-060.
+ * Mercado de La Senda (ESP-008 §8.1, ESP-009 §4.6): reclutas, reliquias, enseñanzas, curar y quitar aflicción,
+ * maldición y cicatriz. Todo precio con multiplicador redondea hacia arriba. DEC-057, DEC-060.
  */
 import { unitCost } from "@perfectday/protocol";
 import { unitMaxPv } from "./attrs";
@@ -15,6 +15,11 @@ import {
   recruitBlock,
   removeAffliction,
   removeScar,
+  teach,
+  teachBlock,
+  teachingName,
+  teachingPool,
+  TIPOS_ENSENANZA,
 } from "./effects";
 import { pick, rngFor } from "./rng";
 import {
@@ -39,7 +44,11 @@ function article(
   texto: string,
   descripcion: string,
   precio: number,
-  extra: { unidad?: ArticuloMercado["unidad"]; reliquiaId?: string | null } = {},
+  extra: {
+    unidad?: ArticuloMercado["unidad"];
+    reliquiaId?: string | null;
+    ensenanza?: ArticuloMercado["ensenanza"];
+  } = {},
 ): ArticuloMercado {
   return {
     id,
@@ -47,13 +56,18 @@ function article(
     descripcion,
     coste: { provisiones: precio, minutos: 0 },
     efectos: [],
-    pideUnidad: tipo === "curar" || tipo === "quitarAfliccion" || tipo === "quitarCicatriz",
+    pideUnidad:
+      tipo === "curar" ||
+      tipo === "quitarAfliccion" ||
+      tipo === "quitarCicatriz" ||
+      tipo === "ensenanza",
     disponible: true,
     motivo: null,
     tipo,
     vendido: false,
     unidad: extra.unidad ?? null,
     reliquiaId: extra.reliquiaId ?? null,
+    ensenanza: extra.ensenanza ?? null,
   };
 }
 
@@ -63,6 +77,10 @@ export function marketTargets(ctx: SendaCtx, run: RunState, a: ArticuloMercado):
   if (a.tipo === "curar") return units.filter((u) => u.pv < unitMaxPv(ctx, run, u.key));
   if (a.tipo === "quitarAfliccion") return units.filter((u) => u.aflicciones.length > 0);
   if (a.tipo === "quitarCicatriz") return units.filter((u) => u.cicatrices.length > 0);
+  if (a.tipo === "ensenanza" && a.ensenanza) {
+    const tipo = a.ensenanza.tipo;
+    return units.filter((u) => teachBlock(ctx, run, u, tipo) === null);
+  }
   return [];
 }
 
@@ -74,7 +92,8 @@ function availability(ctx: SendaCtx, run: RunState, a: ArticuloMercado): string 
     return availableRelics(ctx, run, "reliquia").includes(a.reliquiaId) ? null : "SIN_RELIQUIAS";
   }
   if (a.tipo === "quitarMaldicion") return curses(ctx, run).length > 0 ? null : "OBJETIVO_INVALIDO";
-  if (a.pideUnidad && marketTargets(ctx, run, a).length === 0) return "OBJETIVO_INVALIDO";
+  if (a.pideUnidad && marketTargets(ctx, run, a).length === 0)
+    return a.tipo === "ensenanza" ? "ACCIONES_MAXIMAS" : "OBJETIVO_INVALIDO";
   return null;
 }
 
@@ -125,6 +144,21 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
     out.push(
       article("reliquia", `reliquia.${id}`, def?.name ?? id, def?.description ?? "", precio(base), {
         reliquiaId: id,
+      }),
+    );
+  }
+  // Enseñanzas (R3): sorteadas sin repetir entre todas; las de luz cuestan `recargoLuz` más (ESP-008 §8.1).
+  const ens = TIPOS_ENSENANZA.flatMap((tipo) =>
+    teachingPool(ctx, run, tipo).map((id) => ({ tipo, id })),
+  );
+  const deLuz = new Set(config.ensenanzas.deLuz.map((d) => d.id));
+  for (let i = 0; i < m.ensenanzas.ofertas && ens.length > 0; i++) {
+    const e = ens.splice(Math.floor(rand() * ens.length) % ens.length, 1)[0];
+    if (!e) break;
+    const base = m.ensenanzas[e.tipo] + (deLuz.has(e.id) ? m.ensenanzas.recargoLuz : 0);
+    out.push(
+      article("ensenanza", `ensenanza.${e.id}`, teachingName(ctx, run, e.id), "", precio(base), {
+        ensenanza: e,
       }),
     );
   }
@@ -199,8 +233,11 @@ export function buy(
   if (a.pideUnidad) {
     if (unidad === undefined) return fail("FALTA_UNIDAD", `${a.id} pide una unidad`);
     if (!unitOf(run, unidad)) return fail("UNIDAD_DESCONOCIDA", `unidad desconocida: ${unidad}`);
-    if (!marketTargets(ctx, run, a).some((u) => u.key === unidad))
+    if (!marketTargets(ctx, run, a).some((u) => u.key === unidad)) {
+      if (a.tipo === "ensenanza")
+        return fail("ACCIONES_MAXIMAS", `${unidad} ya tiene el máximo de acciones`);
       return fail("OBJETIVO_INVALIDO", `${a.id} no sirve para ${unidad}`);
+    }
   } else if (unidad !== undefined) {
     return fail("UNIDAD_DESCONOCIDA", `${a.id} no pide unidad`);
   }
@@ -244,6 +281,9 @@ export function buy(
       break;
     case "quitarCicatriz":
       r = removeScar(ctx, r, unidad as string, ev);
+      break;
+    case "ensenanza":
+      if (a.ensenanza) r = teach(ctx, r, unidad as string, a.ensenanza.tipo, a.ensenanza.id, ev);
       break;
     default:
       break;

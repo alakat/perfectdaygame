@@ -368,7 +368,8 @@ export function lootOffer(
       const t = idx >= 0 ? tabla[idx] : undefined;
       if (!t) return;
       tabla.splice(idx, 1);
-      out.push(buildOption(ctx, run, t.id, t.name, t.efectos, 0, t.description));
+      const efectos = resolveVisible(ctx, run, t.efectos, rand);
+      out.push(buildOption(ctx, run, t.id, t.name, efectos, 0, t.description));
     }
   };
   if (origen === "batalla") {

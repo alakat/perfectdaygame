@@ -5,6 +5,8 @@ import { initMatch } from "@perfectday/rules-core";
 import { describe, expect, it } from "vitest";
 import {
   battleMinutes,
+  legalActions,
+  type RunAction,
   battleSetup,
   mostValuable,
   playBattle,
@@ -58,8 +60,16 @@ function reach(c: SendaCtx, run: RunState, paradaId: string): RunState {
       r = act(c, r, a);
     } else if (r.fase === "despliegue") r = toBattle(c, r);
     else if (r.fase === "batalla") r = winFake(c, r);
-    else if (r.fase === "botin") r = act(c, r, { type: "elegirBotin", opcionId: "provisiones" });
-    else if (r.fase === "campamento") r = act(c, r, { type: "campamento", accion: "seguir" });
+    else if (r.fase === "botin") {
+      const opciones = legalActions(c, r).filter(
+        (x): x is Extract<RunAction, { type: "elegirBotin" }> => x.type === "elegirBotin",
+      );
+      r = act(
+        c,
+        r,
+        opciones.find((x) => x.opcionId === "provisiones") ?? opciones[0] ?? { type: "abandonar" },
+      );
+    } else if (r.fase === "campamento") r = act(c, r, { type: "campamento", accion: "seguir" });
     else if (r.fase === "ascenso" && r.pendiente?.fase === "ascenso") {
       r = act(c, r, {
         type: "asignarAscenso",
