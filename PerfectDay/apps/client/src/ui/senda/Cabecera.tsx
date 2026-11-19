@@ -140,6 +140,17 @@ export function Cabecera({ ctx, run, sinGuardado, onAbandonar, onFicha }: Props)
             {afl ? ` (${afl.description.split(".")[0]})` : ""}
           </li>
         )}
+        {run.ascension > 0 && (
+          <li data-testid="senda-ascension-actual" data-nivel={run.ascension}>
+            {config.ascensiones.find((a) => a.nivel === run.ascension)?.name ??
+              `Ascensión ${run.ascension}`}
+          </li>
+        )}
+        {run.dia !== null && (
+          <li data-testid="senda-dia-actual" data-dia={run.dia}>
+            Senda del día {run.dia}
+          </li>
+        )}
         <li data-testid="senda-provisiones" data-valor={run.provisiones}>
           Provisiones: {run.provisiones}
         </li>

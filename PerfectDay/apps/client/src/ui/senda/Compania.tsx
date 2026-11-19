@@ -7,6 +7,7 @@ import { ATTRS } from "@perfectday/content";
 import {
   effectiveConfig,
   inVigil,
+  runCatalog,
   unitAffinity,
   unitAttrs,
   unitMaxPv,
@@ -16,6 +17,12 @@ import {
   type SendaCtx,
 } from "@perfectday/senda";
 import { describirEfectoReliquia, reliquiaDef } from "../../game/senda/efectos";
+import {
+  accionesDe,
+  describirEnsenanza,
+  ensenanzasEnBatalla,
+  numerosEntrada,
+} from "../../game/senda/ensenanzas";
 import { ATTR_TEXTO, LUZ_ICONO, LUZ_TEXTO } from "../../game/senda/format";
 
 const AFINIDAD_TEXTO = {
@@ -184,6 +191,49 @@ export function FichaUnidad({ ctx, run, unidad, onCerrar }: FichaProps) {
       <p className="senda-nota">
         «Ahora» lleva reliquias, aflicciones y vigilia; cada luz suma además la afinidad de luz.
       </p>
+      <h4>Acciones y enseñanzas</h4>
+      <p
+        data-testid="senda-ficha-acciones"
+        data-acciones={accionesDe(ctx, u)}
+        data-max={config.ensenanzas.accionesMax}
+      >
+        {[...(def?.actions ?? [])]
+          .map((id) => ctx.catalog.weapons[id]?.name ?? ctx.catalog.spells[id]?.name ?? id)
+          .join(", ") || "Sin acciones propias"}
+        {def?.supportId && ` · apoyo ${ctx.catalog.supports[def.supportId]?.name ?? def.supportId}`}{" "}
+        · {accionesDe(ctx, u)} de {config.ensenanzas.accionesMax} acciones como máximo.
+      </p>
+      {u.ensenanzas.length === 0 ? (
+        <p className="senda-nota" data-testid="senda-ficha-sin-ensenanzas">
+          No ha aprendido nada todavía.
+        </p>
+      ) : (
+        <ul data-testid="senda-ficha-ensenanzas" data-cantidad={u.ensenanzas.length}>
+          {u.ensenanzas.map((e, i) => {
+            const porLuzNumeros = LUCES.map((l) => {
+              const cat = runCatalog(ctx, run, l);
+              const enBatalla = ensenanzasEnBatalla(ctx, cat, u)[i]?.enBatalla ?? e.id;
+              return { l, texto: numerosEntrada(cat, enBatalla) };
+            });
+            return (
+              <li key={`${e.id}-${i}`} data-testid={`senda-ficha-ensenanza-${i}`} data-id={e.id}>
+                <strong>{describirEnsenanza(ctx, config, e.tipo, e.id)}</strong>
+                <ul>
+                  {porLuzNumeros.map(({ l, texto }) => (
+                    <li
+                      key={l}
+                      data-testid={`senda-ficha-ensenanza-${i}-${l}`}
+                      data-numeros={texto}
+                    >
+                      {LUZ_ICONO[l]} {LUZ_TEXTO[l]}: {texto}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <h4>Cicatrices</h4>
       {u.cicatrices.length === 0 ? (
         <p className="senda-nota">Ninguna.</p>

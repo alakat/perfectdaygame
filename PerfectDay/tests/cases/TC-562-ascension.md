@@ -1,0 +1,21 @@
+---
+id: TC-562
+type: test
+title: "Empezar con ascensión 1 la muestra en la cabecera con el plazo de deadline()"
+status: vigente
+tags: [test, happy-path, nivel-e2e, ola-3, senda]
+relations:
+  traces_to: [HU-046, ESP-009]
+  implemented_by: [tests/e2e/ola3-senda-cronica.spec.ts]
+  related: [DEC-054]
+---
+
+# TC-562 — Empezar con ascensión 1 la muestra en la cabecera con el plazo de deadline()
+
+- **Tipo:** camino feliz
+- **Nivel:** E2E (Playwright)
+- **Historia de usuario:** [[HU-046]]
+- **Datos de prueba:** crónica con el desbloqueo que otorga la ascensión 1; semilla 88. Los guardados y la crónica se construyen en `tests/e2e/senda-fixtures.ts` (createRun, applyAction, serializeRun); lo esperado se lee del núcleo y de la configuración, sin números de balance.
+- **Pasos:** senda nueva; elegir ascensión 1; elegir compañía.
+- **Resultado esperado:** la cabecera muestra la ascensión 1 y las horas hasta el plazo de deadline() con ascensión 1, anteriores al de la ascensión 0; el guardado lleva `ascension: 1`.
+- **Evidencia:** `tests/evidence/<fecha>/TC-562/`: `01-ascension-elegida.png`, `02-cabecera-con-ascension.png`.

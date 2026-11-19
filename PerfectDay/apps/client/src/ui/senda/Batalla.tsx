@@ -11,7 +11,9 @@ import { deployableCells } from "@perfectday/protocol";
 import type { Cell, DomainEvent, MatchState } from "@perfectday/rules-core";
 import {
   battleMinutes,
+  effectiveConfig,
   minutesPerUt,
+  runCatalog,
   unitMaxPv,
   type AjusteAtributo,
   type BattleSetup,
@@ -30,6 +32,13 @@ import {
   pct,
 } from "../../game/senda/format";
 import type { StorageLike } from "../../game/dailyChallenge";
+import {
+  alcancePerdido,
+  describirEnsenanza,
+  ensenanzasEnBatalla,
+  numerosEntrada,
+  unidadEnBatalla,
+} from "../../game/senda/ensenanzas";
 import { sendaConnectionOptions } from "../../game/senda/session";
 import { loadBattleLog, saveBattleLog } from "../../game/senda/storage";
 import type { MatchOptions } from "../../game/setup";
@@ -94,6 +103,33 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
   const modificador = p.modificador
     ? ctx.config.modificadores.find((m) => m.id === p.modificador)
     : undefined;
+  // Catálogo con el que se librará la batalla (enseñanzas de luz con los números de esta luz y, de noche, el
+  // alcance reducido); de noche se compara con el de día para avisar de qué armas pierden alcance (ESP-008 §7.4).
+  const config = effectiveConfig(ctx, run.ascension);
+  const cat = runCatalog(ctx, run, p.luz);
+  const catDia = p.luz === "noche" ? runCatalog(ctx, run, "dia") : null;
+  const perdidoPropio = (key: string) => {
+    const u = run.compania.find((x) => x.key === key);
+    return u && catDia ? alcancePerdido(catDia, cat, unidadEnBatalla(cat, u)) : [];
+  };
+  const perdidoRival = (unitId: string) => (catDia ? alcancePerdido(catDia, cat, unitId) : []);
+  const avisoAlcance = (lista: ReturnType<typeof perdidoPropio>, testid: string) =>
+    lista.length === 0 ? null : (
+      <span className="senda-aviso senda-alcance-noche" data-testid={testid}>
+        {" "}
+        ☾ de noche se ve peor:{" "}
+        {lista.map((w, i) => (
+          <span key={w.id} data-arma={w.id} data-antes={w.antes} data-ahora={w.ahora}>
+            {w.nombre} alcance máximo {w.antes} → {w.ahora}
+            {i < lista.length - 1 ? ", " : ""}
+          </span>
+        ))}
+      </span>
+    );
+  const conAlcancePerdido =
+    catDia !== null &&
+    (run.compania.some((u) => perdidoPropio(u.key).length > 0) ||
+      p.rival.units.some((u) => perdidoRival(u.unitId).length > 0));
 
   return (
     <main
@@ -110,6 +146,12 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
         Empieza el {formatReloj(p.reloj).toLowerCase()} con {LUZ_ICONO[p.luz]} luz de{" "}
         {LUZ_TEXTO[p.luz]}; la luz no cambia mientras dure la batalla.
       </p>
+      {conAlcancePerdido && (
+        <p className="senda-aviso" data-testid="senda-alcance-noche">
+          ☾ La batalla empieza de noche: de noche se ve peor y las armas de largo alcance de los dos
+          bandos pierden alcance (marcadas abajo).
+        </p>
+      )}
       {p.rival.recargoPlazo > 0 && (
         <p
           className="senda-aviso"
@@ -145,6 +187,7 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
             <li key={i} data-testid={`senda-rival-${i}`}>
               {ctx.catalog.units[u.unitId]?.name ?? u.unitId} R{u.rank} ·{" "}
               <Ajustes lista={p.ajustesRival[i] ?? []} testid={`senda-ajustes-rival-${i}`} />
+              {avisoAlcance(perdidoRival(u.unitId), `senda-alcance-rival-${i}`)}
             </li>
           ))}
         </ul>
@@ -173,6 +216,7 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
                   {u.rank} · PV {u.pv}/{unitMaxPv(ctx, run, u.key)}
                 </label>{" "}
                 · <Ajustes lista={ajustes} testid={`senda-ajustes-${u.key}`} />
+                {avisoAlcance(perdidoPropio(u.key), `senda-alcance-${u.key}`)}
                 {onFicha && (
                   <>
                     {" "}
@@ -199,6 +243,25 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
                       .join(", ")}
                     . Puedes desplegarla igual.
                   </p>
+                )}
+                {u.ensenanzas.length > 0 && (
+                  <ul className="senda-nota" data-testid={`senda-ensenanzas-batalla-${u.key}`}>
+                    {ensenanzasEnBatalla(ctx, cat, u).map((e, i) => {
+                      const numeros = numerosEntrada(cat, e.enBatalla);
+                      return (
+                        <li
+                          key={`${e.id}-${i}`}
+                          data-testid={`senda-ensenanza-batalla-${u.key}-${i}`}
+                          data-id={e.id}
+                          data-luz={p.luz}
+                          data-numeros={numeros}
+                        >
+                          {describirEnsenanza(ctx, config, e.tipo, e.id)} con {LUZ_ICONO[p.luz]} luz
+                          de {LUZ_TEXTO[p.luz]}: {numeros}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
                 {malherida && (
                   <p className="senda-aviso" data-testid={`senda-aviso-cicatriz-${u.key}`}>

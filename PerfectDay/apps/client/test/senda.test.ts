@@ -6,7 +6,10 @@ import {
   createRun,
   legalActions,
   mostValuable,
+  lightAt,
   playBattle,
+  runScore,
+  runUnlocks,
   serializeRun,
   slotAt,
   type BattleSetup,
@@ -18,6 +21,13 @@ import type { DomainEvent } from "@perfectday/rules-core";
 import { battleReport } from "../src/game/battleReport";
 import type { StorageLike } from "../src/game/dailyChallenge";
 import { sendaContext } from "../src/game/senda/context";
+import {
+  CRONICA_VACIA,
+  loadCronica,
+  registrarSenda,
+  saveCronica,
+  SENDA_CRONICA_KEY,
+} from "../src/game/senda/cronica";
 import { formatDuracion, formatHora, formatReloj, parseSemilla } from "../src/game/senda/format";
 import {
   aplicar,
@@ -198,7 +208,8 @@ describe("TC-473 La Senda en el cliente: adaptador, sesión, guardado, unidad m�
       mostValuable: string | null;
       mvp: string | null;
     }[] = [];
-    const companias = ctx.config.companias.map((c) => c.id);
+    // Solo las compañías sin desbloqueo: las bloqueadas las rechaza createRun (COMPANIA_BLOQUEADA).
+    const companias = ctx.config.companias.filter((c) => !c.desbloqueo).map((c) => c.id);
     for (let i = 0; i < 20; i++) {
       const seed = 1000 + i;
       const companyId = companias[i % companias.length] ?? "";
@@ -330,5 +341,169 @@ describe("TC-524 batalla retomable: LocalConnection con resume", () => {
     expect(sin.eventLog().filter((e) => e.type === "MatchStarted")).toHaveLength(1);
     con.conn.close();
     sin.close();
+  });
+});
+
+describe("TC-569 crónica entre sendas: mejores puntuaciones, epitafios y desbloqueos acumulados", () => {
+  const ctx = contexto();
+
+  /** Senda terminada por abandono a partir de `run` (el núcleo cierra la senda y la puntúa). */
+  const abandonada = (run: RunState): RunState => act(ctx, run, { type: "abandonar" });
+
+  /** Senda con la victoria sobre el jefe del primer acto anotada en su crónica de eventos. */
+  function conJefeDelPrimerActo(run: RunState): RunState {
+    const jefe = Object.values(run.paradas).find((p) => p.tipo === "jefe" && p.acto === 1);
+    if (!jefe) throw new Error("sin jefe del primer acto");
+    return {
+      ...run,
+      cronica: [
+        ...run.cronica,
+        {
+          tipo: "batallaResuelta",
+          paradaId: jefe.id,
+          ganada: true,
+          motivo: "victoria",
+          ut: 40,
+          rival: "jefe",
+          masValiosa: null,
+          reloj: run.reloj,
+          luz: lightAt(ctx.config, run.reloj),
+        },
+      ],
+    };
+  }
+
+  /** Senda con la primera unidad muerta (en `muertas` y con su evento `unidadMuerta`). */
+  function conMuerte(run: RunState): RunState {
+    const [u, ...resto] = run.compania;
+    if (!u) throw new Error("compañía vacía");
+    return {
+      ...run,
+      compania: resto,
+      muertas: [...run.muertas, { ...u, pv: 0 }],
+      cronica: [
+        ...run.cronica,
+        { tipo: "unidadMuerta", unidad: u.key, nombre: u.nombre, paradaId: "a1e1p0" },
+      ],
+    };
+  }
+
+  it("TC-569 registra cada senda una sola vez y ordena las mejores puntuaciones", () => {
+    const a = abandonada(nueva(ctx, 11));
+    const b = abandonada(conMuerte(nueva(ctx, 12)));
+    const puntosA = runScore(ctx, a).total;
+    const puntosB = runScore(ctx, b).total;
+    expect(puntosA).not.toBe(puntosB);
+    const r1 = registrarSenda(ctx, CRONICA_VACIA, b);
+    const r2 = registrarSenda(ctx, r1.cronica, a);
+    const otraVez = registrarSenda(ctx, r2.cronica, a);
+    expect(otraVez.cambiada).toBe(false);
+    expect(otraVez.cronica).toBe(r2.cronica);
+    expect(r2.cronica.sendas).toBe(2);
+    expect(r2.cronica.mejores.map((e) => e.puntos)).toEqual(
+      [puntosA, puntosB].sort((x, y) => y - x),
+    );
+    // Una senda en curso no se registra.
+    expect(registrarSenda(ctx, r2.cronica, nueva(ctx, 13)).cambiada).toBe(false);
+    evidence("TC-569", "mejores.json", r2.cronica.mejores);
+  });
+
+  it("TC-569 anota los epitafios de las unidades muertas", () => {
+    const run = abandonada(conMuerte(nueva(ctx, 21)));
+    const muerta = run.muertas[0];
+    if (!muerta) throw new Error("sin muerte");
+    const { cronica } = registrarSenda(ctx, CRONICA_VACIA, run);
+    expect(cronica.epitafios).toHaveLength(1);
+    expect(cronica.epitafios[0]).toMatchObject({
+      nombre: muerta.nombre,
+      unitId: muerta.unitId,
+      rank: muerta.rank,
+      companyId: run.companyId,
+      seed: run.seed,
+    });
+    evidence("TC-569", "epitafios.json", cronica.epitafios);
+  });
+
+  it("TC-569 acumula los desbloqueos de runUnlocks sin repetirlos y con los nuevos de cada senda", () => {
+    const primera = abandonada(conJefeDelPrimerActo(nueva(ctx, 31)));
+    const ganados1 = runUnlocks(ctx, primera);
+    expect(ganados1.length).toBeGreaterThan(0);
+    const r1 = registrarSenda(ctx, CRONICA_VACIA, primera);
+    expect(r1.nuevos).toEqual(ganados1);
+    expect(r1.cronica.desbloqueos).toEqual(ganados1);
+
+    // Una victoria final (fase fin, resultado victoria) gana más desbloqueos; los ya conseguidos no se repiten.
+    const base = conJefeDelPrimerActo(nueva(ctx, 32));
+    const victoria: RunState = { ...base, fase: "fin", resultado: "victoria", pendiente: null };
+    const ganados2 = runUnlocks(ctx, victoria);
+    const r2 = registrarSenda(ctx, r1.cronica, victoria);
+    expect(r2.nuevos).toEqual(ganados2.filter((d) => !ganados1.includes(d)));
+    expect(new Set(r2.cronica.desbloqueos)).toEqual(new Set([...ganados1, ...ganados2]));
+    expect(r2.cronica.desbloqueos).toHaveLength(new Set(r2.cronica.desbloqueos).size);
+    expect(r2.cronica.victorias).toBe(1);
+    // Los desbloqueos abren compañías bloqueadas: createRun las acepta con ellos y las rechaza sin ellos.
+    const bloqueada = ctx.config.companias.find(
+      (c) => c.desbloqueo !== undefined && r2.cronica.desbloqueos.includes(c.desbloqueo),
+    );
+    if (bloqueada) {
+      expect(createRun(ctx, { seed: 1, companyId: bloqueada.id }).ok).toBe(false);
+      expect(
+        createRun(ctx, {
+          seed: 1,
+          companyId: bloqueada.id,
+          desbloqueos: r2.cronica.desbloqueos,
+        }).ok,
+      ).toBe(true);
+    }
+    evidence("TC-569", "desbloqueos.json", {
+      primera: r1.nuevos,
+      segunda: r2.nuevos,
+      acumulados: r2.cronica.desbloqueos,
+    });
+  });
+
+  it("TC-569 guarda la mejor puntuación local de la senda del día", () => {
+    const dia = "2026-11-19";
+    const r = createRun(ctx, { seed: 0, companyId: ctx.config.companias[0]?.id ?? "", dia });
+    if (!r.ok) throw new Error(r.code);
+    const peor = abandonada(conMuerte(r.run));
+    const mejor = abandonada(r.run);
+    const puntos = [runScore(ctx, peor).total, runScore(ctx, mejor).total];
+    const c1 = registrarSenda(ctx, CRONICA_VACIA, mejor).cronica;
+    const c2 = registrarSenda(ctx, c1, peor).cronica;
+    expect(c2.mejoresDelDia[dia]).toBe(Math.max(...puntos));
+    evidence("TC-569", "senda-del-dia.json", c2.mejoresDelDia);
+  });
+
+  it("TC-569 una crónica dañada, de otra versión o sin almacenamiento se lee vacía y no lanza", () => {
+    const rota = memoria();
+    rota.data.set(SENDA_CRONICA_KEY, "{no es json");
+    expect(loadCronica(rota)).toEqual({ kind: "danada", cronica: CRONICA_VACIA });
+    const otra = memoria();
+    otra.data.set(SENDA_CRONICA_KEY, JSON.stringify({ version: 2 }));
+    expect(loadCronica(otra).kind).toBe("danada");
+    expect(loadCronica(null).kind).toBe("sinAlmacenamiento");
+    const lanza: StorageLike = {
+      getItem: () => {
+        throw new DOMException("bloqueado", "SecurityError");
+      },
+      setItem: () => {
+        throw new DOMException("bloqueado", "SecurityError");
+      },
+    };
+    expect(loadCronica(lanza).kind).toBe("sinAlmacenamiento");
+    expect(saveCronica(lanza, CRONICA_VACIA)).toBe(false);
+    // Una crónica guardada se vuelve a leer igual.
+    const ok = memoria();
+    const { cronica } = registrarSenda(ctx, CRONICA_VACIA, abandonada(nueva(ctx, 41)));
+    expect(saveCronica(ok, cronica)).toBe(true);
+    expect(loadCronica(ok)).toEqual({ kind: "ok", cronica });
+    evidence("TC-569", "lecturas.json", {
+      danada: loadCronica(rota).kind,
+      otraVersion: loadCronica(otra).kind,
+      sinAlmacenamiento: loadCronica(null).kind,
+      lanza: loadCronica(lanza).kind,
+      ok: loadCronica(ok).kind,
+    });
   });
 });

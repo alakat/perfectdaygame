@@ -6,17 +6,19 @@ import { useCallback, useMemo, useState } from "react";
 import type { Attr } from "@perfectday/content";
 import type { BattleSetup, RunEvent, RunState, SendaCtx, TipoDescanso } from "@perfectday/senda";
 import { battleReport } from "../../game/battleReport";
-import { browserStorage, type StorageLike } from "../../game/dailyChallenge";
+import { browserStorage, utcDay, type StorageLike } from "../../game/dailyChallenge";
 import { sendaContext } from "../../game/senda/context";
+import { loadCronica } from "../../game/senda/cronica";
 import { prepararBatalla } from "../../game/senda/session";
 import { clearBattleLog, loadRun } from "../../game/senda/storage";
 import { useSenda, type SendaSesion } from "../../game/senda/useSenda";
 import type { MatchOptions } from "../../game/setup";
+import { LESSONS, loadCompleted } from "../../game/tutorial";
 import { BatallaSenda, Despliegue, TrasBatalla, type DatosTras, type FinBatalla } from "./Batalla";
 import { Cabecera } from "./Cabecera";
 import { FichaUnidad } from "./Compania";
 import { Ascenso, AvisoDia, Botin, FinSenda } from "./Fases";
-import { ElegirCompania, InicioSenda } from "./Inicio";
+import { ElegirCompania, InicioSenda, type Arranque } from "./Inicio";
 import { Descansar, Mapa } from "./Mapa";
 import { Campamento, Encrucijada, MalEncuentro, Mercado } from "./Paradas";
 
@@ -50,7 +52,7 @@ export function SendaScreen({ options, onExit }: Props) {
 
 type Vista =
   | { readonly kind: "inicio" }
-  | { readonly kind: "compania"; readonly seed: number }
+  | { readonly kind: "compania"; readonly arranque: Arranque }
   | { readonly kind: "juego" };
 
 function Senda({
@@ -68,17 +70,27 @@ function Senda({
   // Se vuelve a leer el guardado cada vez que se entra en el inicio.
   const [lectura, setLectura] = useState(0);
   const guardado = useMemo(() => loadRun(storage, ctx), [storage, ctx, lectura]);
+  const cronica = useMemo(() => loadCronica(storage), [storage, lectura]);
+  const tutorialPendiente = useMemo(
+    () => loadCompleted(storage).length < LESSONS.length,
+    [storage],
+  );
+  const hoy = useMemo(() => utcDay(new Date()), []);
 
   if (vista.kind === "compania") {
     return (
       <ElegirCompania
         ctx={ctx}
-        seed={vista.seed}
+        arranque={vista.arranque}
+        desbloqueos={cronica.cronica.desbloqueos}
         onElegir={(run) => {
           sesion.empezar(run);
           setVista({ kind: "juego" });
         }}
-        onVolver={() => setVista({ kind: "inicio" })}
+        onVolver={() => {
+          setLectura((n) => n + 1);
+          setVista({ kind: "inicio" });
+        }}
       />
     );
   }
@@ -101,14 +113,19 @@ function Senda({
   }
   return (
     <InicioSenda
+      ctx={ctx}
       guardado={guardado}
       sinAlmacenamiento={storage === null}
       semillaUrl={options.semillaTexto ?? null}
+      diaUrl={options.dia ?? null}
+      hoy={hoy}
+      cronica={cronica}
+      tutorialPendiente={tutorialPendiente}
       onContinuar={(run) => {
         sesion.retomar(run);
         setVista({ kind: "juego" });
       }}
-      onNueva={(seed) => setVista({ kind: "compania", seed })}
+      onNueva={(arranque) => setVista({ kind: "compania", arranque })}
       onSalir={onExit}
     />
   );
@@ -315,7 +332,9 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
       />
     );
   } else if (run.fase === "fin") {
-    cuerpo = <FinSenda ctx={ctx} run={run} onOtra={onOtra} onSalir={onSalir} />;
+    cuerpo = (
+      <FinSenda ctx={ctx} run={run} cierre={sesion.cierre} onOtra={onOtra} onSalir={onSalir} />
+    );
   } else if (run.fase === "malEncuentro") {
     cuerpo = (
       <MalEncuentro

@@ -174,6 +174,29 @@ Solo en la rama `perfectday/fable-creatividad` ([[ESP-007]]). Casos TC-380..TC-4
 5. **Deshacer el movimiento**: en práctica, mueve una unidad: queda «en borrador» (ves los alcances de sus armas desde el destino); «Deshacer» la devuelve. Se confirma al elegir la siguiente acción. Se desactiva con el conmutador «Deshacer movimiento».
 6. **Puzles con acción prohibida**: en «concentrar», «¡A por ellos!» se rechaza con su motivo.
 
+## Probarlo tú (La Senda)
+
+La Senda es el modo roguelite de un jugador ([[ESP-008]], plan en [[ESP-009]]). Casos TC-440..TC-569 (`packages/senda/test/`, `apps/client/test/senda.test.ts`, `tests/e2e/ola3-senda-*.spec.ts`). Es local: basta el cliente; el servidor no hace falta (sin él, la portada dice que no está disponible y La Senda funciona igual). Se arranca en puertos propios para no chocar con tu `pnpm dev` (5173 y 2567):
+
+```bash
+cd /Users/miki/Desarrollo/GIT/.claude/worktrees/senda-base/PerfectDay
+pnpm install
+PD_SERVER_URL=http://localhost:2587 pnpm --filter @perfectday/client exec vite --port 5187 --strictPort
+# → http://localhost:5187/?modo=senda
+```
+
+El guardado, la crónica y el progreso del tutorial viven en el `localStorage` de `http://localhost:5187`: es otro origen que el de tu `pnpm dev`, así que empiezas sin sendas, sin crónica y sin desbloqueos. Para empezar de cero otra vez: herramientas del navegador → Aplicación → Local Storage → borra las claves `perfectday.senda.*`. Direcciones útiles: `?modo=senda&semilla=<n>` (senda concreta), `?modo=senda&dia=AAAA-MM-DD` (senda del día de esa fecha), `&anim=0` (sin animaciones) e `&ia=0` (la IA rival sin pausa).
+
+1. **Empezar**: portada → «La Senda». Si no has completado el tutorial jugable, el inicio te lo sugiere. «Senda nueva» (semilla opcional; prueba una con letras para ver el aviso), elige compañía (La Guardia es la más fácil; Los Errantes, La Vieja Guardia y Los Noctámbulos salen bloqueadas con lo que hay que hacer para conseguirlas) y aparece el mapa en el día 1 a las 06:00.
+2. **Reloj de la senda y luz**: la cabecera lleva el arco de 24 horas con el sol o la luna, el día y la hora, la franja y la luz, las horas hasta el plazo, las horas sin acampar y las provisiones. En el mapa, cada parada elegible dice cuánto dura la marcha y a qué hora, franja y luz llegarías: elige el camino según la luz que le conviene a tu compañía. Antes de cada batalla se lista el ajuste de la afinidad de luz de cada unidad tuya y rival; de noche, además, «de noche se ve peor»: las armas largas de los dos bandos pierden alcance (aviso en la pantalla previa). El tablero se tiñe según la luz.
+3. **Descansos, plazo y vigilia**: en el mapa, «Descansar» ofrece un alto, acampar hasta el alba o hasta el ocaso, con su coste, la hora a la que terminan, lo que curan y el riesgo de mal encuentro al raso. Sin acampar más de las horas de vigilia, toda la compañía sufre Agotamiento (la cabecera lo avisa); pasado el plazo, los rivales llegan con el recargo del plazo.
+4. **Malos encuentros**: marchar de noche o acampar al raso puede sacar un mal encuentro (el riesgo se ve antes, con su porcentaje). Elige el mal menor entre sus dos opciones; después sigue la marcha o termina el descanso. Hay un tope por acto.
+5. **Batalla**: despliega (a mano en tu zona o «Despliegue automático») y juega con la pantalla de partida de siempre; «IA juega por mí» la juega sola. Tras la batalla: informe, caídas y cicatrices, galones y tiempo gastado. Recargar a mitad de batalla la retoma en el mismo punto.
+6. **Construir la compañía**: botín (1 de 3), ascensos (2 atributos por punto), campamento, mercado (reclutas, reliquias, **enseñanzas**, curar y quitar aflicciones, maldiciones o cicatrices) y encrucijadas. Una enseñanza se da a la unidad que elijas (las que ya tienen el máximo de acciones salen desactivadas con el motivo); las de luz enseñan su efecto con cada luz, y la ficha de la unidad («Ficha» en la cabecera) y la pantalla previa a la batalla dan sus números con la luz de cada batalla. Tras élites y jefes: reliquias o un pacto.
+7. **Fin, crónica y compartir**: al vencer al jefe final, al perder o al abandonar se ven la puntuación desglosada, los días perfectos, los epitafios, los desbloqueos (los nuevos marcados) y el texto para compartir con «Copiar». «Otra senda» vuelve al inicio, donde la crónica guarda las mejores puntuaciones, los epitafios y los desbloqueos: tras terminar el primer acto podrás elegir Los Errantes; al vencer al jefe final, la ascensión 1 (selector «Ascensión» en la elección de compañía; la cabecera la muestra y el plazo se adelanta).
+8. **Senda del día**: en el inicio, «Jugar la senda del día»: la misma para todos ese día; el inicio guarda tu mejor puntuación del día. Con `?modo=senda&dia=2026-02-30` se avisa de que el día no es válido y se juega la de hoy.
+9. **Continuar otro día**: cierra la pestaña en cualquier momento y vuelve a `?modo=senda`: «Continuar» te devuelve al mismo punto.
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.

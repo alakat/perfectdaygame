@@ -109,6 +109,9 @@ const MOTIVOS: Readonly<Record<string, string>> = {
   NO_DISPONIBLE: "Llega en una versión posterior de La Senda.",
   PARADA_NO_CONECTADA: "No hay camino hasta aquí desde tu parada actual.",
   FALTA_UNIDAD: "Elige antes a qué unidad se aplica.",
+  ACCIONES_MAXIMAS: "Ya tiene el máximo de acciones por unidad: no puede aprender otra.",
+  COMPANIA_BLOQUEADA: "Esta compañía aún no está desbloqueada.",
+  ASCENSION_BLOQUEADA: "Esta ascensión aún no está desbloqueada.",
 };
 
 export function motivoTexto(codigo: string | null): string {
