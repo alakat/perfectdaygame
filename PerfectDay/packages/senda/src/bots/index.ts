@@ -17,6 +17,7 @@ export {
   valorDeLuz,
   type Politica,
 } from "./politicas";
+export { DUELO_DIFERENCIA_MIN, dueloDeLuz, type ResultadoDuelo } from "./duelo";
 export { MAX_ACCIONES, runSenda, type BatallaJugada, type ResultadoSenda } from "./runSenda";
 export { parseSimArgs, type SimArgs, type SimArgsResult } from "./args";
 export {
@@ -25,9 +26,12 @@ export {
   mediana,
   percentil,
   porcentaje,
+  repartoBotin,
   resumirSenda,
   tablaFinalMarkdown,
   type BatallaResumida,
+  type DueloResumido,
+  type Elecciones,
   type FilaIndicador,
   type GrupoInforme,
   type InformeSenda,
