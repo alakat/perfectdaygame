@@ -1,11 +1,19 @@
-/** Pronóstico de combate (DEC-048): qué pasará con la acción elegida ANTES de confirmarla. */
+/**
+ * Pronóstico de combate (DEC-048): qué pasará con la acción elegida ANTES de confirmarla.
+ * DEC-077: sin acción elegida, el panel enseña su estado vacío en lugar de desaparecer.
+ */
 import { timelinePhrase, type Forecast, type ForecastTarget } from "../game/forecast";
 
 interface Props {
   readonly forecast: Forecast | null;
   /** Texto cuando hay una acción elegida pero ningún objetivo señalado. */
   readonly hint: string;
+  /** Sin acción elegida: estado vacío (no es el aviso de «sin objetivo», que sigue siendo `hint`). */
+  readonly inicial?: boolean;
 }
+
+/** Estado vacío del pronóstico (ESP-011 §5.1). */
+export const PRONOSTICO_INICIAL = "Elige un arma y un objetivo para ver el pronóstico";
 
 const pct = (n: number) => `${Math.round(n * 100)} %`;
 const pv = (n: number) => String(Math.round(n));
@@ -24,7 +32,15 @@ function resumen(t: ForecastTarget): string {
   return `${t.label}: ${verbo} ~${pv(t.expected)} PV (${rango(t.min, t.max)}), le quedarían ~${pv(t.pvAfter)} PV`;
 }
 
-export function ForecastPanel({ forecast: f, hint }: Props) {
+export function ForecastPanel({ forecast: f, hint, inicial = false }: Props) {
+  if (!f && inicial) {
+    return (
+      <section className="panel pronostico pronostico--inicial" data-estado="inicial">
+        <h2>Pronóstico</h2>
+        <p className="pronostico-vacio">{PRONOSTICO_INICIAL}</p>
+      </section>
+    );
+  }
   if (!f) {
     return (
       <section className="panel pronostico" data-testid="pronostico-vacio">

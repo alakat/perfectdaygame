@@ -1,11 +1,14 @@
 /** Barra de coste en UT (HU-034): gastado, previsto por la acción señalada o seleccionada y máximo. */
 import type { CostBarView } from "../game/costBar";
+import { Icono } from "./base/Icono";
 
 export function CostBar({ view }: { readonly view: CostBarView | null }) {
   if (!view) {
     return (
       <section className="panel barra-ut" data-testid="barra-ut" data-activa="false">
-        <h2>Coste en UT</h2>
+        <h2>
+          <Icono id="ui.tiempo.ut" size={14} /> Coste en UT
+        </h2>
         <p>Sin activación en curso</p>
       </section>
     );
@@ -24,7 +27,9 @@ export function CostBar({ view }: { readonly view: CostBarView | null }) {
       data-previsto={view.preview ?? ""}
       data-maximo={view.max}
     >
-      <h2>Coste en UT</h2>
+      <h2>
+        <Icono id="ui.tiempo.ut" size={14} /> Coste en UT
+      </h2>
       <div
         className="barra-ut-pista"
         role="meter"
