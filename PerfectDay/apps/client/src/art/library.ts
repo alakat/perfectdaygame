@@ -4,8 +4,11 @@
  * estable `sprite.<clase>.<n>` / `icon.<clase>.<n>` (3 variantes por clase). La vista la pinta con
  * SVG (editor) o con Graphics de Phaser (tablero). Cuando llegue el pixel art, esta biblioteca cambia
  * de implementación (las mismas ids apuntarán a imágenes) sin tocar los datos de las unidades.
+ * La Senda v2 añade los iconos de interfaz `ui.*` y la primitiva `path` (DEC-076, en `ui.ts`) y el
+ * sprite por unidad con respaldo por clase (`spriteFor`, `SPRITE_POR_UNIDAD`; ESP-012 §4.5, punto 2).
  */
 import type { Unit } from "@perfectday/content";
+import { UI_ENTRIES } from "./ui";
 
 /** Primitiva de dibujo; coordenadas en [-1, 1] (x a la derecha, y hacia abajo), colores 0xRRGGBB. */
 export type DrawOp =
@@ -302,6 +305,7 @@ function build(): Map<string, ArtEntry> {
       m.set(ic.id, ic);
     }
   }
+  for (const e of UI_ENTRIES) m.set(e.id, e);
   return m;
 }
 
