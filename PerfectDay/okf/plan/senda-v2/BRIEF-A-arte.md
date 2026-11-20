@@ -2,7 +2,7 @@
 id: BRIEF-V2-A
 type: doc
 title: "La Senda v2: encargo del carril A (arte y cimientos visuales)"
-status: borrador
+status: vigente
 tags: [doc, plan, roguelite, agentes, encargo, la-senda, arte, interfaz]
 relations:
   refines: [ESP-012]

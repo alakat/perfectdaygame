@@ -2,7 +2,7 @@
 id: BRIEF-V2-S
 type: doc
 title: "La Senda v2: encargo del carril S (simulador y calibración)"
-status: borrador
+status: vigente
 tags: [doc, plan, roguelite, agentes, encargo, la-senda, simulador, balance]
 relations:
   refines: [ESP-012]

@@ -118,7 +118,8 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 
 ### Pila de activación
 - **Definición:** cola ordenada por UT de los sucesos futuros; determina quién actúa y cuándo (`ActivationStack`).
-- **Sinónimos detectados:** activation stack, cola de turnos, línea de tiempo.
+- **Sinónimos detectados:** activation stack, cola de turnos, línea de tiempo (en el núcleo de reglas).
+- **No confundir con:** línea de tiempo de combate (el componente de la interfaz que la dibuja, [[DEC-077]]).
 
 ### Suceso
 - **Definición:** entrada de la pila de activación: activación de unidad, ataque preparado, tick o fin de estado, hechizo pendiente (`Accident`).
@@ -277,7 +278,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** coste en puntos (el precio final = coste base × multiplicador de rango).
 
 ### Ficha de unidad
-- **Definición:** panel de la interfaz con atributos efectivos y base, daño/VIT, PM, estados, acciones y apoyo de una unidad ([[REQ-063]]).
+- **Definición:** panel de la interfaz con atributos efectivos y base, daño/VIT, PM, estados, acciones y apoyo de una unidad ([[REQ-063]]). Desde La Senda v2 es un popup único para unidades propias y rivales, dentro y fuera del combate, en todos los modos; el editor de unidades conserva su ficha incrustada ([[DEC-078]]).
 - **Sinónimos detectados:** JMiniInfo, info de mini.
 
 ### Barra de coste en UT
@@ -752,7 +753,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** misión (una batalla suelta definida en datos) ni reto diario (una sola batalla con la semilla de la fecha).
 
 ### Compañía
-- **Definición:** el grupo de unidades persistente del jugador en una senda: como máximo 6 unidades, de las que despliega hasta 5 por batalla. Sus unidades conservan nombre propio, atributos, heridas, experiencia, cicatrices y aflicciones. Propuesta v2 ([[ESP-010]], pendiente de aprobación): despliega tantas unidades como plazas de despliegue tiene.
+- **Definición:** el grupo de unidades persistente del jugador en una senda: como máximo 6 unidades, de las que despliega en cada batalla tantas como plazas de despliegue tiene ([[DEC-069]]; en v1, hasta 5). Sus unidades conservan nombre propio, atributos, heridas, experiencia, cicatrices y aflicciones. Las que no se despliegan forman la reserva y no ganan experiencia.
 - **Sinónimos detectados:** plantilla, roster, reserva (las unidades de la compañía que no se despliegan), minis (las unidades de la compañía, en palabras de Miki).
 - **No confundir con:** plantilla de encuentro (la receta del ejército rival).
 - **No confundir con:** ejército (las unidades de una sola partida).
@@ -768,26 +769,26 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** parada (lo que se visita dentro de una etapa) ni tramo (la unidad del reloj de la senda).
 
 ### Reloj de la senda
-- **Definición:** reloj continuo de una senda, en día, hora y minutos; empieza el día 1 a las 06:00 y recorre varios días con sus noches. Lo mueven las marchas, las batallas (1 UT del reloj de partida = 1 minuto) y los descansos ([[DEC-055]]). En v2 ([[ESP-010]] §2, decisión de Miki del 2026-11-20): cuenta tramos en lugar de horas y minutos.
+- **Definición:** reloj de una senda, en días, franjas y tramos ([[DEC-065]]): empieza en el primer tramo del alba del día 1 y recorre varios días con sus noches. Lo mueven las marchas (2, 3 o 4 tramos), las batallas (1 tramo por cada `reloj.utPorTramo` UT, mínimo 1) y los descansos. Ninguna pantalla enseña horas ni minutos. En v1 contaba día, hora y minutos, con 1 UT del reloj de partida convertida en minutos ([[DEC-055]], sustituida por [[DEC-065]]).
 - **Sinónimos detectados:** luz del día (nombre de la primera propuesta, de un solo día), hora del día, reloj del día, ciclo día/noche.
 - **No confundir con:** reloj de partida (el tiempo dentro de una batalla, en UT).
 
 ### Conversión de UT a minutos
-- **Definición:** minutos del reloj de la senda que vale cada UT del reloj de partida de una batalla. Es un número de los datos (`reloj.minutosPorUT`), con valor de partida 1 y candidatos 1, 2, 3 y 5; las reliquias de conversión lo multiplican ([[DEC-055]]).
+- **Definición:** regla v1, sustituida: minutos del reloj de la senda que valía cada UT del reloj de partida de una batalla (`reloj.minutosPorUT`, con candidatos 1, 2, 3 y 5 y reliquias de conversión; [[DEC-055]]). Desde v2 ([[DEC-065]]) la sustituye la UT por tramo y la clave desaparece de los datos.
 - **Sinónimos detectados:** 1 UT = 1 minuto, equivalencia UT-minutos.
 - **No confundir con:** UT por tramo (la regla que la sustituye en v2, [[ESP-010]] §2.3).
 
 ### Franja
-- **Definición:** cada una de las cuatro partes del día de la senda: alba (06-08), día (08-18), ocaso (18-20) y noche (20-06). En v2 ([[ESP-010]] §2.3) las cuatro franjas duran lo mismo, 10 tramos cada una, y el crepúsculo (alba y ocaso) ocupa medio día.
+- **Definición:** cada una de las cuatro partes del día de la senda, en este orden: alba, día, ocaso y noche. Duran lo mismo, 10 tramos cada una (`reloj.tramosPorFranja`; 40 por día), así que el crepúsculo (alba y ocaso) ocupa medio día ([[DEC-065]], [[DEC-071]]). En v1 tenían horas de inicio: alba (06-08), día (08-18), ocaso (18-20) y noche (20-06).
 - **Sinónimos detectados:** momento del día, atardecer (el ocaso, en palabras de Miki).
 - **No confundir con:** luz (alba y ocaso comparten la luz «crepúsculo») ni tramo (la unidad del reloj en v2; cada franja tiene 10).
 
 ### Luz
-- **Definición:** condición con la que se libra una batalla de la senda: día, crepúsculo o noche. Es la de la franja del minuto en que empieza la batalla y no cambia mientras dura ([[DEC-059]]).
+- **Definición:** condición con la que se libra una batalla de la senda: día, crepúsculo o noche. Es la de la franja del tramo en que empieza la batalla y no cambia mientras dura ([[DEC-059]], [[DEC-071]]).
 - **Sinónimos detectados:** luz de la batalla, día/noche.
 
 ### Afinidad de luz
-- **Definición:** rasgo de cada unidad del catálogo (diurna, nocturna, crepuscular o neutra) que suma o resta a su atributo de luz según la luz de la batalla; vale igual para la compañía y para el rival ([[DEC-059]]).
+- **Definición:** rasgo de cada unidad del catálogo (diurna, nocturna, crepuscular o neutra) que suma o resta a su atributo de luz según la luz de la batalla; vale igual para la compañía y para el rival ([[DEC-059]]). En v2 ([[DEC-071]]): diurna y nocturna, +2 en su luz y −1 en la contraria, sin efecto en el crepúsculo; crepuscular, +1 en el crepúsculo y −1 fuera.
 - **Sinónimos detectados:** unidad diurna, unidad nocturna, atributo de luz (el atributo al que afecta).
 
 ### Enseñanza de luz
@@ -795,44 +796,44 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** arma de luz, habilidad que cambia con la luz.
 
 ### Marcha
-- **Definición:** desplazamiento de una parada a la siguiente; cada camino tiene una duración visible de 90, 120 o 150 minutos que avanza el reloj de la senda.
+- **Definición:** desplazamiento de una parada a la siguiente; cada camino gasta 2, 3 o 4 tramos del reloj de la senda (valores de partida), visibles en el mapa ([[DEC-065]]). En v1 duraba 90, 120 o 150 minutos.
 - **Sinónimos detectados:** viaje, camino.
 - **No confundir con:** tramo (la unidad del reloj de la senda en v2; una marcha gasta 2, 3 o 4 tramos). «Tramo» fue sinónimo de marcha hasta el 2026-11-20.
 
 ### Descanso
-- **Definición:** acción de pago que avanza el reloj de la senda y cura a la compañía: hacer un alto (2 horas, 20 %) o acampar hasta el alba o hasta el ocaso (50 % y fin de la vigilia). Cuesta provisiones por unidad; en una parada de campamento, la mitad y sin riesgo ([[DEC-060]]).
+- **Definición:** acción de pago que avanza el reloj de la senda y cura a la compañía: hacer un alto (3 tramos, 35 %) o acampar hasta el alba o hasta el ocaso (los tramos que falten, 75 % y fin de la vigilia); acampar menos de 10 tramos cuenta como un alto ([[DEC-065]]). Cuesta provisiones por unidad; en una parada de campamento, la mitad y sin riesgo ([[DEC-060]]). Se descansa en el mapa (al raso) y en el campamento, no en el mercado.
 - **Sinónimos detectados:** alto, acampar, acampada, hacer noche, al raso (descansar fuera de una parada de campamento).
 - **No confundir con:** campamento (el tipo de parada).
 
 ### Plazo
-- **Definición:** momento límite de la senda: la medianoche que cierra el día 3. Pasado el plazo la senda continúa, con recargo del plazo ([[DEC-055]]).
-- **Sinónimos detectados:** fecha límite, margen (las horas que faltan para el plazo).
+- **Definición:** momento límite de la senda: un tramo concreto del reloj de la senda (valor de partida: el 130, final del alba del día 4; [[DEC-065]]). La cabecera lo enseña con una bandera y «quedan N tramos». Pasado el plazo la senda continúa, con recargo del plazo. En v1 era un minuto del reloj ([[DEC-055]]).
+- **Sinónimos detectados:** fecha límite, margen (los tramos que faltan para el plazo), bandera del plazo.
 
 ### Vigilia
-- **Definición:** estado de la compañía que lleva más de 24 horas sin acampar: todas sus unidades sufren Agotamiento hasta que acampe.
-- **Sinónimos detectados:** falta de sueño, horas despierta.
+- **Definición:** estado de la compañía que lleva más de 40 tramos seguidos (un día entero) sin acampar: todas sus unidades sufren Agotamiento hasta que acampe ([[DEC-065]]). La cabecera la enseña como una vela que se consume. En v1, más de 24 horas.
+- **Sinónimos detectados:** falta de sueño, horas despierta, tramos sin acampar, vela de la vigilia.
 
 ### Herida
 - **Definición:** PV perdidos por una unidad de la compañía que se arrastran a la batalla siguiente. Una unidad está malherida cuando empieza una batalla con menos de la mitad de sus PV.
 - **Sinónimos detectados:** malherida, PV arrastrados.
 
 ### Caída
-- **Definición:** unidad de la compañía eliminada en una batalla que se gana: no muere, vuelve con una fracción de sus PV ([[DEC-056]]).
+- **Definición:** en el modo clásico (sin muerte permanente, [[DEC-080]]), unidad de la compañía eliminada en una batalla que se gana: no muere, vuelve con una fracción de sus PV ([[DEC-056]]). Con muerte permanente no hay caídas: la unidad eliminada muere.
 - **Sinónimos detectados:** unidad caída, baja recuperada.
 - **No confundir con:** muerte definitiva (la unidad sale de la compañía para siempre).
 
 ### Cicatriz
-- **Definición:** penalización permanente de −1 a un atributo que recibe una unidad que cae habiendo empezado la batalla malherida. Con 2 cicatrices, la siguiente es la muerte definitiva ([[DEC-056]]).
+- **Definición:** en el modo clásico (sin muerte permanente, [[DEC-080]]), penalización permanente de −1 a un atributo que recibe una unidad que cae habiendo empezado la batalla malherida. Con 2 cicatrices, la siguiente es la muerte definitiva ([[DEC-056]]). Con muerte permanente solo la dan algunos encuentros.
 - **Sinónimos detectados:** marca, secuela.
 
 ### Experiencia
-- **Definición:** puntos que acumula una unidad de la compañía en una senda; al alcanzar el umbral de su rango, la unidad asciende y el jugador elige sus atributos. Se llamó «galón» hasta la primera partida de Miki (2026-11-20). Propuesta v2 ([[ESP-010]] §3, pendiente de aprobación): solo la gana por una batalla la unidad que participa en ella.
+- **Definición:** puntos que acumula una unidad de la compañía en una senda; al alcanzar el umbral de su rango (40, 100, 170 y 260, valores de partida), la unidad asciende y el jugador elige sus atributos. Se llamó «galón» hasta la primera partida de Miki (2026-11-20). Por una batalla solo la gana la unidad que participa en ella: 10, más 5 la más valiosa, 5 en élite y 10 en jefe ([[DEC-066]]).
 - **Fuera de una batalla:** solo se compra con provisiones (entrenar en el campamento o un encuentro de entrenamiento con coste); ningún encuentro la regala ([[ESP-012]] §4.4, regla 5).
 - **Sinónimos detectados:** galón, galones (nombre anterior), XP, ascenso (la subida de rango que provoca), subida de rango, subir de nivel.
 - **No confundir con:** rango (el nivel que se alcanza) ni ascensión (el nivel de dificultad de La Senda).
 
 ### Participar
-- **Definición:** propuesta v2 ([[ESP-010]] §3.2): una unidad participa en una batalla de la senda si estaba desplegada y, en algún asalto, ha atacado, ha lanzado un hechizo o ha sido objetivo de un ataque o hechizo rival. Solo quien participa gana experiencia por la batalla.
+- **Definición:** una unidad participa en una batalla de la senda si estaba desplegada y, en algún asalto, ha atacado, ha lanzado un hechizo o ha sido objetivo de un ataque o hechizo rival ([[ESP-010]] §3.2, [[DEC-066]]). Solo quien participa gana experiencia por la batalla.
 - **Sinónimos detectados:** unidad que ha participado, unidad que no ha participado.
 - **No confundir con:** desplegar (estar en la batalla no basta).
 
@@ -910,7 +911,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** —
 
 ### Jugador automático
-- **Definición:** política que elige las acciones de una senda sin intervención humana (aleatorio, cauto, codicioso) para que el simulador mida el balance.
+- **Definición:** política que elige las acciones de una senda sin intervención humana para que el simulador mida el balance: aleatorio, cauto y codicioso; en v2 ([[DEC-074]]) se añaden «ancho» (todo a plazas y reclutas), «alto» (nunca compra plazas; potencia a sus tres primeras unidades) y «nocturno» (como cauto, buscando luchar de noche o en el crepúsculo).
 - **Sinónimos detectados:** bot de senda, política.
 - **No confundir con:** bot de IA (el rival de una partida) ni perfil de IA.
 
@@ -919,20 +920,20 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** pool de unidades.
 
 ### Recargo del plazo
-- **Definición:** aumento del presupuesto de los rivales de La Senda una vez pasado el plazo: un 10 % por cada hora de retraso empezada, hasta el 50 % ([[DEC-055]]).
-- **Sinónimos detectados:** recargo de la noche (nombre de la primera propuesta), penalización por retraso.
+- **Definición:** refuerzo de los rivales de La Senda una vez pasado el plazo: cada batalla trae una unidad rival de refuerzo por cada 6 tramos de retraso empezados, hasta 3 (valores de partida; [[DEC-065]]). En v1 era un aumento del presupuesto rival del 10 % por hora de retraso, hasta el 50 % ([[DEC-055]]).
+- **Sinónimos detectados:** recargo de la noche (nombre de la primera propuesta), penalización por retraso, refuerzos del plazo, refuerzos.
 
 ### Representante canónico
 - **Definición:** forma única con la que la lista de acciones legales de La Senda representa una familia de acciones equivalentes (por ejemplo, un despliegue por cada conjunto de unidades, sin casillas), para que la lista sea finita.
 - **Sinónimos detectados:** —
 
 ### Tramo
-- **Definición:** unidad del reloj de la senda en v2 ([[ESP-010]] §2, decisión de Miki del 2026-11-20). El día tiene 40 tramos, 10 por franja (alba, día, ocaso y noche). Marchar, descansar y entrenar gastan un número entero de tramos, y una batalla gasta 1 por cada `reloj.utPorTramo` UT. Sustituye a las horas y los minutos.
+- **Definición:** unidad del reloj de la senda en v2 ([[ESP-010]] §2, [[DEC-065]], decisión de Miki del 2026-11-20). El día tiene 40 tramos, 10 por franja (alba, día, ocaso y noche). Marchar, descansar y entrenar gastan un número entero de tramos, y una batalla gasta 1 por cada `reloj.utPorTramo` UT. Sustituye a las horas y los minutos.
 - **Sinónimos detectados:** campanada (nombre de trabajo de la primera redacción), fragmento, fragmento del día, toque; minutos, horas (lo que sustituye).
 - **No confundir con:** franja (alba, día, ocaso o noche; agrupa 10 tramos), marcha (gasta tramos; «tramo» fue su sinónimo hasta el 2026-11-20) ni unidad de tiempo (UT, el tiempo dentro de una batalla).
 
 ### UT por tramo
-- **Definición:** número de UT del reloj de partida que gastan un tramo del reloj de la senda en una batalla (`reloj.utPorTramo`, valor de partida 10). Lo cambian las reliquias de tiempo. Sustituye a la conversión de UT a minutos ([[ESP-010]] §2.3).
+- **Definición:** número de UT del reloj de partida que gastan un tramo del reloj de la senda en una batalla (`reloj.utPorTramo`, valor de partida 10). Lo cambian las reliquias de tiempo. Sustituye a la conversión de UT a minutos ([[ESP-010]] §2.3, [[DEC-065]]).
 - **Sinónimos detectados:** bloque de UT, UT por fragmento.
 - **No confundir con:** conversión de UT a minutos (la regla v1).
 
@@ -947,27 +948,27 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** rama de integración (`perfectday/senda`), integración de C (el último paso de las rondas 2 y 3, en que el carril C trae a su rama lo de los demás antes de fusionarse) ni puente de compilación (estrategia anterior, descartada por Miki el 2026-11-20: el carril N adaptaba de forma mecánica código de otros carriles con la marca `V2-PUENTE`).
 
 ### Muerte permanente
-- **Definición:** modo de La Senda, elegible al empezarla y activado por defecto ([[ESP-010]] §4.8, decisión de Miki del 2026-11-20): la unidad que cae en una batalla ganada muere y deja la compañía. Sin él rige el modo clásico (caídas y cicatrices de [[DEC-056]]). En los dos modos, perder una batalla termina la senda.
+- **Definición:** modo de La Senda, elegible al empezarla y activado por defecto ([[ESP-010]] §4.8, [[DEC-080]], decisión de Miki del 2026-11-20). El modo se guarda con la senda, no cambia durante ella y multiplica la puntuación (× 1,5, valor de partida): la unidad que cae en una batalla ganada muere y deja la compañía. Sin él rige el modo clásico (caídas y cicatrices de [[DEC-056]]). En los dos modos, perder una batalla termina la senda.
 - **Sinónimos detectados:** permadeath, muerte definitiva (cuando es por este modo), modo clásico o «sin muerte permanente» (el modo contrario).
 - **No confundir con:** caída (la baja que vuelve, solo en el modo clásico) ni derrota definitiva (el fin de la senda).
 
 ### Plaza de despliegue
-- **Definición:** propuesta v2 ([[ESP-010]] §5): derecho de la compañía a desplegar una unidad en cada batalla. Se empieza con 3 y las demás, hasta 6, se compran con provisiones en mercados y campamentos (80, 130 y 200, valor de partida). Es de la compañía, no de una unidad.
+- **Definición:** En La Senda v2 ([[ESP-010]] §5, [[DEC-069]]): derecho de la compañía a desplegar una unidad en cada batalla. Se empieza con 3 y las demás, hasta 6, se compran con provisiones en mercados y campamentos (80, 130 y 200, valor de partida). Es de la compañía, no de una unidad.
 - **Sinónimos detectados:** número de minis que se pueden desplegar, hueco de despliegue, plaza.
 - **No confundir con:** zona de despliegue (las casillas del campo de batalla donde se colocan las unidades) ni tamaño de la compañía (cuántas unidades se tienen).
 
 ### Asalto
-- **Definición:** propuesta v2 ([[ESP-010]] §4.5): cada una de las batallas encadenadas de una misma parada. Entre asaltos la compañía arrastra sus PV, sus PM gastados y sus caídas, y el jugador puede relevar unidades desde la reserva; las unidades rivales supervivientes solo pasan al asalto siguiente, con sus PV, si ese asalto lo dice en datos (`arrastraSupervivientes`): si no, el asalto trae un rival nuevo entero. Sirve para oleadas de refuerzo y fases de jefe sin cambiar el núcleo de reglas.
+- **Definición:** En La Senda v2 ([[ESP-010]] §4.5, [[DEC-068]]): cada una de las batallas encadenadas de una misma parada. Entre asaltos la compañía arrastra sus PV, sus PM gastados y sus caídas, y el jugador puede relevar unidades desde la reserva; las unidades rivales supervivientes solo pasan al asalto siguiente, con sus PV, si ese asalto lo dice en datos (`arrastraSupervivientes`): si no, el asalto trae un rival nuevo entero. Sirve para oleadas de refuerzo y fases de jefe sin cambiar el núcleo de reglas.
 - **Sinónimos detectados:** oleada, fase de jefe, relevo (el cambio de unidades entre asaltos).
 - **No confundir con:** activación ni batalla (la parada completa, con todos sus asaltos).
 
 ### Arquetipo de rival
-- **Definición:** propuesta v2 ([[ESP-010]] §4.2): unidad del catálogo de rivales de la senda, que solo usan los rivales (morralla, hondero, bruto, escudero, tirador, hostigador, portaestandarte, chamán, hechicero, artillero, acechador, verdugo, campeón). Entra en la batalla por el catálogo derivado ([[DEC-057]]).
+- **Definición:** En La Senda v2 ([[ESP-010]] §4.2, [[DEC-067]]): unidad del catálogo de rivales de la senda, que solo usan los rivales (morralla, hondero, bruto, escudero, tirador, hostigador, portaestandarte, chamán, hechicero, artillero, acechador, verdugo, campeón). Entra en la batalla por el catálogo derivado ([[DEC-057]]).
 - **Sinónimos detectados:** variante de enemigo, tipo de enemigo.
 - **No confundir con:** clase de unidad (los pesos de crecimiento) ni perfil de IA (cómo decide el rival).
 
 ### Plantilla de encuentro
-- **Definición:** propuesta v2 ([[ESP-010]] §4.4): receta en datos del ejército rival de una parada de combate: núcleo obligatorio, relleno hasta el presupuesto, perfil de IA, despliegue rival, luces en las que puede salir y asaltos.
+- **Definición:** En La Senda v2 ([[ESP-010]] §4.4, [[DEC-068]]): receta en datos del ejército rival de una parada de combate: núcleo obligatorio, relleno hasta el presupuesto, perfil de IA, despliegue rival, luces en las que puede salir y asaltos.
 - **Sinónimos detectados:** composición de encuentro, combate desequilibrado (cuando da ventaja al rival).
 - **No confundir con:** encuentro (texto con opciones de una encrucijada) ni cantera (la lista de unidades del relleno).
 
@@ -977,21 +978,115 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** duelo de calibración (el de IA contra IA que fija el coste en puntos de una unidad, [[DEC-038]]).
 
 ### Familia de jefe
-- **Definición:** propuesta v2 ([[ESP-010]] §4.4; [[ESP-012]] §4.4, regla 18): la élite de la que deriva una plantilla de encuentro de tipo jefe (`furia`, `guardiana`, `cazadora` o `hechicera`). Las familias se barajan una vez por senda y cada acto que no es el último toma la suya en ese orden, de modo que el jefe del acto 2 es de otra élite que el del acto 1 sin guardar nada en el estado de la senda.
+- **Definición:** En La Senda v2 ([[ESP-010]] §4.4; [[ESP-012]] §4.4, regla 18; [[DEC-068]]): la élite de la que deriva una plantilla de encuentro de tipo jefe (`furia`, `guardiana`, `cazadora` o `hechicera`). Las familias se barajan una vez por senda y cada acto que no es el último toma la suya en ese orden, de modo que el jefe del acto 2 es de otra élite que el del acto 1 sin guardar nada en el estado de la senda.
 - **Sinónimos detectados:** «otra élite» (el jefe del acto 2), élite base del jefe.
 - **No confundir con:** élite (la parada de combate de ese tipo), figura (la unidad principal del segundo asalto de un jefe: verdugo o campeón) ni familia de una reliquia (su grupo de efecto).
 
 ### Unidad extra
-- **Definición:** propuesta v2 ([[ESP-012]] §4.4, regla 18): unidad rival que una ascensión añade al primer asalto de un tipo de parada de combate, sorteada de la cantera de ese asalto, sin gastar presupuesto ni contar para el máximo de unidades. Es un número de la configuración (`rivales.unidadesExtra`), 0 sin ascensión.
+- **Definición:** En La Senda v2 ([[ESP-012]] §4.4, regla 18; [[DEC-072]]): unidad rival que una ascensión añade al primer asalto de un tipo de parada de combate, sorteada de la cantera de ese asalto, sin gastar presupuesto ni contar para el máximo de unidades. Es un número de la configuración (`rivales.unidadesExtra`), 0 sin ascensión.
 - **Sinónimos detectados:** «una unidad más» (ascensiones 2 y 6).
 - **No confundir con:** refuerzos del plazo (las unidades que añade el recargo del plazo) ni el modificador «Refuerzos».
 
 ### Asalto extra
-- **Definición:** propuesta v2 ([[ESP-010]] §4.4; [[ESP-012]] §4.4, regla 18): asalto de la plantilla del jefe final que está en datos pero solo se juega si lo activa una ascensión (`rivales.jefeFinal.asaltosExtra`; la ascensión 5). Trae presupuesto añadido al de la parada.
+- **Definición:** En La Senda v2 ([[ESP-010]] §4.4; [[ESP-012]] §4.4, regla 18; [[DEC-072]]): asalto de la plantilla del jefe final que está en datos pero solo se juega si lo activa una ascensión (`rivales.jefeFinal.asaltosExtra`; la ascensión 5). Trae presupuesto añadido al de la parada.
 - **Sinónimos detectados:** tercer asalto del jefe final.
 - **No confundir con:** los tres asaltos de la plantilla «Columna», que se juegan siempre y se reparten un solo presupuesto.
 
 ### Guardia (del jefe final)
-- **Definición:** propuesta v2 ([[ESP-010]] §4.4): las unidades del núcleo del jefe final marcadas como guardia en datos (dos verdugos y el campeón del asalto extra). La ascensión 5 les sube un rango; nunca llegan a rango de héroe.
+- **Definición:** En La Senda v2 ([[ESP-010]] §4.4, [[DEC-072]]): las unidades del núcleo del jefe final marcadas como guardia en datos (dos verdugos y el campeón del asalto extra). La ascensión 5 les sube un rango; nunca llegan a rango de héroe.
 - **Sinónimos detectados:** —
 - **No confundir con:** La Guardia (compañía del jugador), La Guardiana (élite) ni Guardia del alba (apoyo rival).
+
+### Catálogo de rivales
+- **Definición:** unidades (arquetipos de rival), armas, hechizos, apoyos y estados que solo usan los rivales de La Senda, definidos en `senda.json` y añadidos al catálogo derivado de cada batalla; el catálogo del juego y el núcleo de reglas no cambian ([[DEC-067]]).
+- **Sinónimos detectados:** armas de los rivales, variantes de los rivales.
+- **No confundir con:** catálogo de contenido (el del juego) ni catálogo derivado de enseñanzas ([[DEC-057]]), que comparte mecanismo.
+
+### Despliegue rival
+- **Definición:** forma en que se colocan las unidades rivales de un asalto, declarada en su plantilla de encuentro: en su zona (`zona`), por los flancos, en los dos bordes o adelantado. Siempre es determinista y, si sale de su zona, se anuncia antes de la batalla ([[DEC-068]]; [[ESP-012]] §4.4, regla 10).
+- **Sinónimos detectados:** despliegue fuera de zona, emboscada (cuando sale por los flancos).
+- **No confundir con:** despliegue automático (el de las unidades del jugador) ni zona de despliegue.
+
+### Aviso del rival
+- **Definición:** advertencia que la pantalla previa a una batalla de La Senda muestra sobre el rival de la parada: «Sentencia», despliegue fuera de su zona, refuerzos y superioridad numérica (algún asalto trae más unidades que plazas de despliegue tiene la compañía) ([[ESP-012]] §4.4, regla 15).
+- **Sinónimos detectados:** superioridad numérica, superioridad, insignia de aviso (la marca sobre la unidad en la pantalla de partida).
+- **No confundir con:** riesgo de mal encuentro (el de marchar de noche o acampar al raso).
+
+### Sentencia
+- **Definición:** hechizo del catálogo de rivales con efecto de muerte (70 % de fallo, un solo uso, 20 UT de lanzamiento). Lo pueden llevar varios rivales además del jefe final, con un tope por batalla, aviso en la pantalla previa y su indicador; con muerte permanente, mata ([[ESP-010]] §4.3).
+- **Sinónimos detectados:** —
+- **No confundir con:** ataque preparado (se ve como uno en la línea de tiempo, pero es un hechizo).
+
+### Enseñanza de rival
+- **Definición:** pieza del catálogo de rivales marcada como enseñable en datos (`rivales.ensenables`) que la compañía puede aprender como cualquier enseñanza: como trofeo al vencer a una élite o un jefe que la llevaba, en el botín o en el mercado ([[ESP-010]] §4.9). Entra en la ronda 3 de La Senda v2.
+- **Sinónimos detectados:** trofeo (la opción de recompensa de élite o jefe que la ofrece), enseñanza vista.
+- **No confundir con:** enseñanza de luz.
+
+### Unidad más valiosa
+- **Definición:** la unidad que más ha aportado a una batalla ganada de la senda; si participó, gana experiencia extra (+5, valor de partida; +10 con «Cuerno de guerra») ([[DEC-066]]).
+- **Sinónimos detectados:** la más valiosa, MVP de la batalla.
+- **No confundir con:** MVP (producto mínimo viable).
+
+## La Senda v2: interfaz (ESP-011)
+
+### Lenguaje visual
+- **Definición:** paleta, tipografías (Pixelify Sans y Atkinson Hyperlegible, empaquetadas en el cliente) e inventario cerrado de iconos de La Senda v2; todo concepto nuevo exige icono y texto de ayuda ([[DEC-075]], [[ESP-011]] §3 y §4).
+- **Sinónimos detectados:** interfaz visual, estilo visual.
+- **No confundir con:** hoja de estilo (el formato visual del juego original).
+
+### Icono de interfaz
+- **Definición:** entrada de la biblioteca de sprites procedural de tipo `ui`, con id `ui.<grupo>.<nombre>`, que representa un atributo, recurso, estado, franja, acción o tipo de parada; cada concepto tiene uno y se pinta igual en todas las pantallas ([[DEC-076]]).
+- **Sinónimos detectados:** icono, `ui.*`.
+- **No confundir con:** icono de clase (`icon.<clase>.<n>`, el que se elige en el editor de unidades).
+
+### Texto de ayuda
+- **Definición:** nombre y explicación de un icono que aparecen al pasar el ratón o enfocarlo; sale de una sola tabla que comparte con la leyenda de iconos ([[DEC-078]]).
+- **Sinónimos detectados:** tooltip, ayuda.
+
+### Leyenda de iconos
+- **Definición:** pantalla o popup que reúne todos los iconos de interfaz por grupos con su texto de ayuda; se abre con «?» o con la tecla H y se cierra con Escape ([[ESP-011]] §5.9).
+- **Sinónimos detectados:** leyenda, ayuda de iconos.
+- **No confundir con:** leyenda del tablero (la de las capas de alcance, siempre a la vista en la pantalla de partida).
+
+### Popup
+- **Definición:** ventana superpuesta que muestra un detalle (ficha de unidad, reliquia, precio de una plaza) sin cambiar de pantalla; atrapa el foco, se cierra con Escape y devuelve el foco a quien la abrió ([[DEC-078]]).
+- **Sinónimos detectados:** ventana emergente, emergente.
+
+### Retrato
+- **Definición:** imagen de una unidad (su sprite) que la interfaz de La Senda v2 usa en la línea de tiempo, los paneles, la leyenda y las pantallas de la senda, con distinción entre compañía y rival.
+- **Sinónimos detectados:** ficha (en la línea de tiempo), miniatura.
+
+### Línea de tiempo de combate
+- **Definición:** franja horizontal encima del tablero, con su mismo ancho, que dibuja las activaciones pendientes como retratos en su UT relativa a «ahora» (+0, +5…), numerados por orden de actuación, en dos carriles (compañía y rival); los ataques preparados son bandas hasta su impacto y las unidades que coinciden en una UT van lado a lado dentro de un corchete ([[DEC-077]], [[ESP-011]] §5.1).
+- **Sinónimos detectados:** línea de tiempo horizontal, corchete «mismo momento».
+- **No confundir con:** pila de activación (la estructura del núcleo que dibuja) ni línea de tiempo predictiva (el fantasma de la siguiente activación, [[DEC-048]]).
+
+### Marco del tablero
+- **Definición:** borde del tablero centrado de la pantalla de partida, cuyo filete toma el color de la luz de la batalla; la luz tiñe el marco y no las casillas ([[DEC-077]]).
+- **Sinónimos detectados:** filete, marco.
+
+### Capa de alcance
+- **Definición:** sombreado de casillas del tablero para movimiento, alcance de ataque, objetivo válido y zona de peligro; cada una tiene color, trama y borde propios para distinguirse también en escala de grises ([[DEC-077]], [[ESP-011]] §5.1).
+- **Sinónimos detectados:** resaltado de alcance, zona azul, zona naranja, retícula (la del objetivo válido).
+- **No confundir con:** resaltado (cualquier marca del tablero) ni zona de peligro (una de las capas).
+
+### Cabecera de la senda
+- **Definición:** barra superior de las pantallas de La Senda con el reloj por franjas y tramos (las cuatro franjas y los 10 tramos de la actual), la bandera del plazo, la vela de la vigilia, provisiones, plazas de despliegue, el sello del modo de muerte permanente y las reliquias ([[ESP-011]] §5.3). En combate va compacta, con el medidor del tramo.
+- **Sinónimos detectados:** cabecera, reloj de la cabecera, sello del modo.
+
+### Medidor del tramo
+- **Definición:** barra de la cabecera de combate que se llena con las UT de la batalla de 0 a `reloj.utPorTramo`; al llenarse se gasta un tramo y sube el contador de tramos gastados ([[ESP-011]] §5.1).
+- **Sinónimos detectados:** reloj de arena (nombre de la primera redacción), medidor de UT.
+
+### Inventario de reliquias
+- **Definición:** pantalla con todas las reliquias, pactos y maldiciones de la senda en tres estados: las que lleva la compañía, las descubiertas (vistas alguna vez en cualquier senda, guardadas en la crónica) y las sin descubrir (solo la silueta de su clase) ([[ESP-011]] §5.4).
+- **Sinónimos detectados:** estantes de reliquias, reliquia descubierta, reliquia sin descubrir.
+
+### Previsualización de ascenso
+- **Definición:** en la pantalla de ascenso, la lista del antes y el después de todo lo que depende del atributo ofrecido (armas, hechizos, PV, PM, acierto contra el rival tipo), calculada por el núcleo de La Senda; el cliente solo la pinta ([[DEC-079]]).
+- **Sinónimos detectados:** «qué cambia», antes → después.
+- **No confundir con:** previsualización de ejército (la del lobby).
+
+### Cesta del mercado
+- **Definición:** lista de lo elegido en un mercado de la senda con el total y las provisiones que quedarían; no deja pagar más de lo que hay ([[ESP-011]] §5.8).
+- **Sinónimos detectados:** cesta.

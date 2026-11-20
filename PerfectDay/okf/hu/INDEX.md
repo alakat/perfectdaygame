@@ -77,6 +77,21 @@ Cada HU traza a sus requisitos ([[REQ-INDEX]]), indica su hito (H1..H5) y tiene 
 | [HU-046](HU-046-terminar-puntuar-y-continuar-una-senda.md) | Terminar, puntuar y continuar una senda | Jugador | REQ-075 | S | TC-440..TC-579 |
 | [HU-047](HU-047-jugar-con-la-luz.md) | Jugar con la luz | Jugador | REQ-075 | S | TC-440..TC-579 |
 | [HU-048](HU-048-afrontar-penalizaciones.md) | Afrontar penalizaciones | Jugador | REQ-075 | S | TC-440..TC-579 |
+| [HU-049](HU-049-planificar-el-dia-por-tramos.md) | Planificar el día por tramos | Jugador | REQ-076 | S2 | TC-580..TC-829 |
+| [HU-050](HU-050-ganar-experiencia-participando.md) | Ganar experiencia participando | Jugador | REQ-077 | S2 | TC-580..TC-829 |
+| [HU-051](HU-051-comprar-una-plaza-de-despliegue.md) | Comprar una plaza de despliegue | Jugador | REQ-080 | S2 | TC-580..TC-829 |
+| [HU-052](HU-052-afrontar-un-encuentro-desequilibrado.md) | Afrontar un encuentro desequilibrado | Jugador | REQ-078, REQ-079 | S2 | TC-580..TC-829 |
+| [HU-053](HU-053-jugar-con-muerte-permanente.md) | Jugar con muerte permanente | Jugador | REQ-081 | S2 | TC-580..TC-829 |
+| [HU-060](HU-060-leer-la-linea-de-tiempo-del-combate.md) | Leer la línea de tiempo del combate | Jugador | REQ-091 | S2 | TC-580..TC-829 |
+| [HU-061](HU-061-ver-el-alcance-en-el-tablero.md) | Ver el alcance en el tablero | Jugador | REQ-092 | S2 | TC-580..TC-829 |
+| [HU-062](HU-062-consultar-la-ficha-de-una-unidad.md) | Consultar la ficha de una unidad | Jugador | REQ-093 | S2 | TC-580..TC-829 |
+| [HU-063](HU-063-saber-para-que-sirve-cada-atributo-e-icono.md) | Saber para qué sirve cada atributo e icono | Jugador | REQ-090 | S2 | TC-580..TC-829 |
+| [HU-064](HU-064-ascender-viendo-que-cambia.md) | Ascender viendo qué cambia | Jugador | REQ-094 | S2 | TC-580..TC-829 |
+| [HU-065](HU-065-leer-el-tiempo-de-la-senda-en-la-cabecera.md) | Leer el tiempo de la senda en la cabecera | Jugador | REQ-095 | S2 | TC-580..TC-829 |
+| [HU-066](HU-066-consultar-reliquias-pactos-y-maldiciones.md) | Consultar reliquias, pactos y maldiciones | Jugador | REQ-096 | S2 | TC-580..TC-829 |
+| [HU-067](HU-067-comprar-plazas-y-desplegar.md) | Comprar plazas y desplegar | Jugador | REQ-080, REQ-097 | S2 | TC-580..TC-829 |
+| [HU-068](HU-068-ver-la-experiencia-ganada-y-elegir-el-botin.md) | Ver la Experiencia ganada y elegir el botín | Jugador | REQ-077, REQ-098 | S2 | TC-580..TC-829 |
+| [HU-069](HU-069-comprar-y-descansar-con-el-coste-a-la-vista.md) | Comprar y descansar con el coste a la vista | Jugador | REQ-098 | S2 | TC-580..TC-829 |
 
 ## Interfaz de partida
 
@@ -101,7 +116,7 @@ F = camino feliz · E = camino de error.
 
 ## Matriz de trazabilidad REQ ↔ HU
 
-Requisitos de la iteración 1 y REQ-075 (iteración 2, La Senda); el resto de la iteración 2 —REQ-026, REQ-042, REQ-052— queda fuera.
+Requisitos de la iteración 1 y los de la iteración 2 que tienen HU (La Senda: REQ-075 y los de La Senda v2); el resto de la iteración 2 queda fuera.
 
 | Requisito | Título | Historias de usuario | Hito |
 |---|---|---|---|
@@ -151,6 +166,21 @@ Requisitos de la iteración 1 y REQ-075 (iteración 2, La Senda); el resto de la
 | [REQ-073](../requisitos/REQ-073-build-reproducible.md) | Build reproducible | [HU-040](HU-040-construir-probar-y-desplegar.md) | H5 |
 | [REQ-074](../requisitos/REQ-074-despliegue-contenedores.md) | Despliegue en contenedores | [HU-040](HU-040-construir-probar-y-desplegar.md) | H5 |
 | [REQ-075](../requisitos/REQ-075-la-senda.md) | La Senda (modo roguelite) | [HU-041](HU-041-empezar-una-senda.md), [HU-042](HU-042-recorrer-el-mapa-de-la-senda.md), [HU-043](HU-043-combatir-con-la-compania.md), [HU-044](HU-044-hacer-crecer-la-compania.md), [HU-045](HU-045-administrar-el-reloj-de-la-senda.md), [HU-046](HU-046-terminar-puntuar-y-continuar-una-senda.md), [HU-047](HU-047-jugar-con-la-luz.md), [HU-048](HU-048-afrontar-penalizaciones.md) | S |
+| [REQ-076](../requisitos/REQ-076-reloj-por-tramos.md) | Reloj de la senda por tramos | [HU-049](HU-049-planificar-el-dia-por-tramos.md) | S2 |
+| [REQ-077](../requisitos/REQ-077-experiencia-por-participacion.md) | Experiencia por participación y curva de ascensos | [HU-050](HU-050-ganar-experiencia-participando.md), [HU-068](HU-068-ver-la-experiencia-ganada-y-elegir-el-botin.md) | S2 |
+| [REQ-078](../requisitos/REQ-078-catalogo-de-rivales.md) | Catálogo de rivales de la senda | [HU-052](HU-052-afrontar-un-encuentro-desequilibrado.md) | S2 |
+| [REQ-079](../requisitos/REQ-079-encuentros-plantillas-asaltos.md) | Encuentros por plantilla, asaltos y escalado | [HU-052](HU-052-afrontar-un-encuentro-desequilibrado.md) | S2 |
+| [REQ-080](../requisitos/REQ-080-plazas-de-despliegue.md) | Plazas de despliegue de pago | [HU-051](HU-051-comprar-una-plaza-de-despliegue.md), [HU-067](HU-067-comprar-plazas-y-desplegar.md) | S2 |
+| [REQ-081](../requisitos/REQ-081-muerte-permanente.md) | Modo de muerte permanente | [HU-053](HU-053-jugar-con-muerte-permanente.md) | S2 |
+| [REQ-090](../requisitos/REQ-090-iconos-ayuda-leyenda.md) | Iconos con ayuda y leyenda | [HU-063](HU-063-saber-para-que-sirve-cada-atributo-e-icono.md) | S2 |
+| [REQ-091](../requisitos/REQ-091-linea-de-tiempo-horizontal.md) | Línea de tiempo de combate horizontal | [HU-060](HU-060-leer-la-linea-de-tiempo-del-combate.md) | S2 |
+| [REQ-092](../requisitos/REQ-092-tablero-centrado-con-marco.md) | Tablero centrado, con marco y alcance diferenciado | [HU-061](HU-061-ver-el-alcance-en-el-tablero.md) | S2 |
+| [REQ-093](../requisitos/REQ-093-ficha-de-unidad-popup.md) | Ficha de unidad en popup | [HU-062](HU-062-consultar-la-ficha-de-una-unidad.md) | S2 |
+| [REQ-094](../requisitos/REQ-094-ascenso-con-previsualizacion.md) | Ascenso con previsualización | [HU-064](HU-064-ascender-viendo-que-cambia.md) | S2 |
+| [REQ-095](../requisitos/REQ-095-cabecera-franjas-tramos.md) | Cabecera de la senda por franjas y tramos | [HU-065](HU-065-leer-el-tiempo-de-la-senda-en-la-cabecera.md) | S2 |
+| [REQ-096](../requisitos/REQ-096-inventario-de-reliquias.md) | Inventario de reliquias, pactos y maldiciones | [HU-066](HU-066-consultar-reliquias-pactos-y-maldiciones.md) | S2 |
+| [REQ-097](../requisitos/REQ-097-plazas-compra-y-despliegue.md) | Plazas de despliegue: compra y despliegue | [HU-067](HU-067-comprar-plazas-y-desplegar.md) | S2 |
+| [REQ-098](../requisitos/REQ-098-botin-mercado-descanso-visuales.md) | Botín, Experiencia, mercado y descanso visuales | [HU-068](HU-068-ver-la-experiencia-ganada-y-elegir-el-botin.md), [HU-069](HU-069-comprar-y-descansar-con-el-coste-a-la-vista.md) | S2 |
 
 ## Resumen por hito
 
@@ -162,8 +192,9 @@ Requisitos de la iteración 1 y REQ-075 (iteración 2, La Senda); el resto de la
 | H4 | Creación de unidades | 4 | 8 |
 | H5 | Iteración cerrada | 3 | 7 |
 | S | La Senda | 8 | 0 |
+| S2 | La Senda v2 | 15 | 0 |
 
-- Total: 48 HU y 83 casos de test (42 de camino feliz, 41 de camino de error).
+- Total: 63 HU y 83 casos de test (42 de camino feliz, 41 de camino de error).
 - Niveles: 34 unitarios, 25 de integración, 24 E2E.
 
 ## Grafo de dependencias
@@ -231,6 +262,23 @@ graph LR
     HU046["HU-046 Terminar, puntuar y continuar una senda"]
     HU047["HU-047 Jugar con la luz"]
     HU048["HU-048 Afrontar penalizaciones"]
+  end
+  subgraph S2["S2 La Senda v2"]
+    HU049["HU-049 Planificar el día por tramos"]
+    HU050["HU-050 Ganar experiencia participando"]
+    HU051["HU-051 Comprar una plaza de despliegue"]
+    HU052["HU-052 Afrontar un encuentro desequilibrado"]
+    HU053["HU-053 Jugar con muerte permanente"]
+    HU060["HU-060 Leer la línea de tiempo del combate"]
+    HU061["HU-061 Ver el alcance en el tablero"]
+    HU062["HU-062 Consultar la ficha de una unidad"]
+    HU063["HU-063 Saber para qué sirve cada atributo e icono"]
+    HU064["HU-064 Ascender viendo qué cambia"]
+    HU065["HU-065 Leer el tiempo de la senda en la cabecera"]
+    HU066["HU-066 Consultar reliquias, pactos y maldiciones"]
+    HU067["HU-067 Comprar plazas y desplegar"]
+    HU068["HU-068 Ver la Experiencia ganada y elegir el botín"]
+    HU069["HU-069 Comprar y descansar con el coste a la vista"]
   end
   HU001 --> HU002
   HU001 --> HU004
@@ -321,12 +369,46 @@ graph LR
   HU028 -.-> HU043
   HU043 --> HU044
   HU018 -.-> HU044
-  HU043 --> HU045
-  HU034 -.-> HU045
+  HU042 --> HU045
+  HU049 --> HU045
+  HU048 -.-> HU045
   HU043 --> HU046
   HU022 -.-> HU046
   HU045 --> HU047
   HU044 -.-> HU047
   HU045 --> HU048
   HU044 -.-> HU048
+  HU042 --> HU049
+  HU047 -.-> HU049
+  HU043 --> HU050
+  HU044 -.-> HU050
+  HU044 --> HU051
+  HU043 -.-> HU051
+  HU043 --> HU052
+  HU047 -.-> HU052
+  HU051 -.-> HU052
+  HU041 --> HU053
+  HU043 --> HU053
+  HU046 -.-> HU053
+  HU051 -.-> HU053
+  HU043 --> HU060
+  HU063 -.-> HU060
+  HU043 --> HU061
+  HU063 --> HU062
+  HU066 -.-> HU062
+  HU041 --> HU063
+  HU044 --> HU064
+  HU062 --> HU064
+  HU046 --> HU065
+  HU047 -.-> HU065
+  HU065 --> HU066
+  HU048 -.-> HU066
+  HU043 --> HU067
+  HU065 --> HU067
+  HU062 -.-> HU067
+  HU044 --> HU068
+  HU064 -.-> HU068
+  HU065 --> HU069
+  HU066 -.-> HU069
+  HU067 -.-> HU069
 ```

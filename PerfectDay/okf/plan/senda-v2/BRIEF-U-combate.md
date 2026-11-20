@@ -2,7 +2,7 @@
 id: BRIEF-V2-U
 type: doc
 title: "La Senda v2: encargo del carril U (pantalla de partida común)"
-status: borrador
+status: vigente
 tags: [doc, plan, agentes, encargo, la-senda, interfaz, combate]
 relations:
   refines: [ESP-012]

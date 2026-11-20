@@ -2,7 +2,7 @@
 id: BRIEF-V2-N
 type: doc
 title: "La Senda v2: encargo del carril N (núcleo y datos)"
-status: borrador
+status: vigente
 tags: [doc, plan, roguelite, agentes, encargo, la-senda, nucleo]
 relations:
   refines: [ESP-012]

@@ -2,7 +2,7 @@
 id: ESP-010
 type: especificacion
 title: "La Senda v2: diseño tras la primera partida"
-status: borrador
+status: vigente
 tags: [especificacion, plan, diseno-de-juego, roguelite, ola-3, unjugador, balance]
 relations:
   refines: [ESP-008]
@@ -13,7 +13,7 @@ relations:
 
 # ESP-010 — La Senda v2: diseño tras la primera partida
 
-> Revisión del diseño de juego de La Senda ([[ESP-008]]) después de la primera partida de Miki (2026-11-20). Cubre reloj y luz, progresión, desafío y rivales, plazas de despliegue, economía e indicadores de calibración. La interfaz se trata en otro documento; aquí solo se indica qué información necesita ver el jugador. Estado: **borrador pendiente de la revisión de Miki**. Nada de esto está implementado ni cambia código o datos.
+> Revisión del diseño de juego de La Senda ([[ESP-008]]) después de la primera partida de Miki (2026-11-20). Cubre reloj y luz, progresión, desafío y rivales, plazas de despliegue, economía e indicadores de calibración. La interfaz se trata en otro documento; aquí solo se indica qué información necesita ver el jugador. Estado: **vigente, aprobado por Miki el 2026-11-20**. Nada de esto está implementado ni cambia código o datos.
 >
 > Todos los números marcados como «valor de partida» son hipótesis para el simulador: se dan con el indicador que deben cumplir (§8). Los números marcados como «medido» salen de sendas simuladas con la configuración vigente ([[DEC-064]]).
 

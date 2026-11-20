@@ -17,8 +17,8 @@ ID:           HU-042
 Título:       Recorrer el mapa de la senda
 Actor:        Jugador
 Acción:       elige la siguiente parada entre las conectadas con la actual
-Beneficio:    planificar la ruta según el estado de su compañía, la hora y la luz de
-              llegada
+Beneficio:    planificar la ruta según el estado de su compañía, el tramo y la luz
+              de llegada
 Descripción:  El mapa del acto muestra todas las paradas, su tipo y los caminos.
               Solo se pueden elegir las paradas conectadas con la última visitada.
 Escenario:    Ana ve que el camino de arriba pasa por una élite y el de abajo por un
@@ -26,9 +26,9 @@ Escenario:    Ana ve que el camino de arriba pasa por una élite y el de abajo p
 Happy Path:   Al elegir una parada válida se abre su pantalla (batalla, campamento,
               mercado o encrucijada) y la parada queda marcada como visitada.
 Errores:      Una parada no conectada no se puede elegir y explica por qué.
-Criterios:    - Se ven el tipo de cada parada, los caminos de todo el acto y la
-                duración de cada marcha.
-              - Cada parada conectada muestra la hora y la luz con las que se
+Criterios:    - Se ven el tipo de cada parada, los caminos de todo el acto y los
+                tramos de cada marcha.
+              - Cada parada conectada muestra el tramo y la luz con los que se
                 llegaría.
               - Solo son elegibles las paradas conectadas.
               - El mapa cumple las reglas del generador (§5.2 de ESP-008).

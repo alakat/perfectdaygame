@@ -8,7 +8,7 @@ relations:
   refines: [ESP-008]
   traces_to: [REQ-040, REQ-041, REQ-072]
   depends_on: [DEC-054, DEC-055, DEC-056, DEC-057, DEC-058, DEC-059, DEC-060, DEC-061]
-  related: [ESP-007, ESP-003, DEC-003, DEC-005, DEC-008, DEC-023, DEC-036, DEC-043, DEC-050]
+  related: [ESP-007, ESP-003, DEC-003, DEC-005, DEC-008, DEC-023, DEC-036, DEC-043, DEC-050, ESP-012]
 ---
 
 # ESP-009 — La Senda: plan de implementación

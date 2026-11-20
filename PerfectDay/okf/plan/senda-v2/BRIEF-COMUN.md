@@ -2,7 +2,7 @@
 id: BRIEF-V2-COMUN
 type: doc
 title: "La Senda v2: encargo común a todos los carriles"
-status: borrador
+status: vigente
 tags: [doc, plan, roguelite, agentes, encargo, la-senda]
 relations:
   refines: [ESP-012]

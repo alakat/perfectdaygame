@@ -2,7 +2,7 @@
 id: SENDA-V2-INDEX
 type: indice
 title: "Encargos para los agentes de La Senda v2"
-status: borrador
+status: vigente
 tags: [indice, plan, roguelite, agentes, la-senda]
 relations:
   refines: [PLAN-INDEX]
@@ -11,7 +11,7 @@ relations:
 
 # Encargos para los agentes de La Senda v2
 
-Encargos (briefs) con los que la sesión orquestadora lanza a los agentes que implementan [[ESP-012]]. Cada agente recibe el encargo común, el de su carril, el número de ronda y las notas de la ronda. Los de la versión 1 están en [senda/](../senda/INDEX.md).
+Encargos (briefs) con los que la sesión orquestadora lanza a los agentes que implementan [[ESP-012]]. Cada agente recibe el encargo común, el de su carril, el número de ronda y las notas de la ronda. Los de la versión 1 están en [senda/](../senda/INDEX.md). Estado: vigentes, aprobados por Miki el 2026-11-20 junto con [[ESP-010]], [[ESP-011]] y [[ESP-012]].
 
 1. [BRIEF-V2-ORQUESTACION — Guía de la sesión orquestadora](BRIEF-ORQUESTACION.md): fase 0, orden de lanzamiento, ramas, worktrees, qué comprobar en cada informe, integración, puertas de cada ronda y cuándo parar y preguntar a Miki.
 2. [BRIEF-V2-COMUN — Contexto y reglas para todos los carriles](BRIEF-COMUN.md): qué es La Senda v2, qué leer, qué no tocar, restricciones de seguridad, casos de test, verificación e informe final.

@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009); DEC-055 reescrita y DEC-059..061 propuestas el 2026-11-19 tras sus indicaciones (varios días y noches, luz, descansos de pago, penalizaciones y conversión de UT configurable); todas aprobadas por Miki el 2026-11-19.
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009); DEC-055 reescrita y DEC-059..061 propuestas el 2026-11-19 tras sus indicaciones (varios días y noches, luz, descansos de pago, penalizaciones y conversión de UT configurable); todas aprobadas por Miki el 2026-11-19. DEC-065..081 (sin DEC-070, rechazada) nacieron el 2026-11-20 con La Senda v2 (ESP-010, ESP-011 y ESP-012) tras la primera partida de Miki, que las aprobó ese día; DEC-065 sustituye a DEC-055; DEC-074 queda propuesta hasta cerrar la calibración de la ronda 3, en que sustituirá a DEC-064; DEC-081 fija cómo se integra v2 (rama de ronda y ronda 1 secuencial).
 
 ## Estrategia y alcance
 
@@ -85,10 +85,10 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-051 — Enciclopedia autogenerada desde el catálogo vigente](DEC-051-enciclopedia-autogenerada.md) · nivel media · vigente
 - [DEC-052 — Tutorial jugable: lecciones como datos sobre el motor real](DEC-052-tutorial-jugable.md) · nivel media · vigente
 
-## La Senda, modo roguelite (Ola 3 del roadmap, ESP-008 y ESP-009)
+## La Senda, modo roguelite (Ola 3 del roadmap; v1: ESP-008 y ESP-009; v2: ESP-010 y ESP-012)
 
 - [DEC-054 — La Senda: modo local determinista en un paquete puro](DEC-054-la-senda-modo-local-paquete-puro.md) · nivel alta · vigente
-- [DEC-055 — La Senda: reloj de varios días, conversión de UT a minutos configurable, y plazo](DEC-055-la-senda-reloj-de-varios-dias.md) · nivel alta · vigente
+- [DEC-055 — La Senda: reloj de varios días, conversión de UT a minutos configurable, y plazo](DEC-055-la-senda-reloj-de-varios-dias.md) · nivel alta · sustituida por DEC-065
 - [DEC-056 — La Senda: caídas, cicatrices y muerte definitiva](DEC-056-la-senda-caidas-cicatrices-muerte.md) · nivel alta · vigente
 - [DEC-057 — La Senda: enseñanzas mediante un catálogo derivado de la senda](DEC-057-la-senda-catalogo-derivado.md) · nivel media · vigente
 - [DEC-058 — La Senda: subsemillas por parada](DEC-058-la-senda-subsemillas.md) · nivel media · vigente
@@ -98,6 +98,25 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-062 — La Senda: calibración de la ronda 1, 3 minutos por UT](DEC-062-la-senda-calibracion-r1.md) · nivel media · sustituida por DEC-063
 - [DEC-063 — La Senda: calibración de la senda completa (ronda 2)](DEC-063-la-senda-calibracion-r2.md) · nivel media · sustituida por DEC-064
 - [DEC-064 — La Senda: calibración final (ronda 3)](DEC-064-la-senda-calibracion-final.md) · nivel media · vigente
+- [DEC-065 — La Senda: reloj por tramos](DEC-065-la-senda-reloj-por-tramos.md) · nivel alta · vigente
+- [DEC-066 — La Senda: experiencia por participación](DEC-066-la-senda-experiencia-por-participacion.md) · nivel alta · vigente
+- [DEC-067 — La Senda: catálogo de rivales en el catálogo derivado](DEC-067-la-senda-catalogo-de-rivales.md) · nivel media · vigente
+- [DEC-068 — La Senda: plantillas de encuentro, despliegue rival y asaltos](DEC-068-la-senda-plantillas-y-asaltos.md) · nivel alta · vigente
+- [DEC-069 — La Senda: plazas de despliegue de pago](DEC-069-la-senda-plazas-de-despliegue.md) · nivel alta · vigente
+- [DEC-071 — La Senda: luz v2](DEC-071-la-senda-luz-v2.md) · nivel media · vigente
+- [DEC-072 — La Senda: escalado por día y ascensiones discretas](DEC-072-la-senda-escalado-y-ascensiones.md) · nivel media · vigente
+- [DEC-073 — La Senda: economía v2 y compañías](DEC-073-la-senda-economia-v2.md) · nivel media · vigente
+- [DEC-074 — La Senda: indicadores de calibración v2](DEC-074-la-senda-indicadores-v2.md) · nivel media · propuesta
+- [DEC-080 — La Senda: muerte permanente por defecto](DEC-080-la-senda-muerte-permanente.md) · nivel alta · vigente
+- [DEC-081 — La Senda v2: R1 secuencial y rama de ronda](DEC-081-la-senda-v2-r1-secuencial-y-rama-de-ronda.md) · nivel media · vigente
+
+## La Senda v2: interfaz (ESP-011)
+
+- [DEC-075 — La Senda v2: lenguaje visual](DEC-075-la-senda-lenguaje-visual.md) · nivel media · vigente
+- [DEC-076 — Iconos de interfaz en la biblioteca procedural](DEC-076-iconos-en-la-biblioteca-procedural.md) · nivel media · vigente
+- [DEC-077 — Pantalla de partida común rediseñada](DEC-077-pantalla-de-partida-comun.md) · nivel alta · vigente
+- [DEC-078 — Detalle en popups y ayuda de fuente única](DEC-078-detalle-en-popups.md) · nivel media · vigente
+- [DEC-079 — La interfaz no recalcula reglas](DEC-079-la-interfaz-no-recalcula-reglas.md) · nivel media · vigente
 
 ## Mapas
 
@@ -305,6 +324,7 @@ graph LR
   DEC056[DEC-056] --- DEC054[DEC-054]
   DEC056[DEC-056] --- DEC055[DEC-055]
   DEC056[DEC-056] --- DEC018[DEC-018]
+  DEC056[DEC-056] --- DEC080[DEC-080]
   DEC057[DEC-057] --- DEC005[DEC-005]
   DEC057[DEC-057] --- DEC036[DEC-036]
   DEC057[DEC-057] --- DEC054[DEC-054]
@@ -330,4 +350,28 @@ graph LR
   DEC064[DEC-064] --- DEC055[DEC-055]
   DEC064[DEC-064] --- DEC056[DEC-056]
   DEC064[DEC-064] --- DEC059[DEC-059]
+  DEC065[DEC-065] --- DEC059[DEC-059]
+  DEC065[DEC-065] --- DEC071[DEC-071]
+  DEC066[DEC-066] --- DEC064[DEC-064]
+  DEC067[DEC-067] --- DEC057[DEC-057]
+  DEC068[DEC-068] --- DEC059[DEC-059]
+  DEC068[DEC-068] --- DEC067[DEC-067]
+  DEC069[DEC-069] --- DEC060[DEC-060]
+  DEC071[DEC-071] --- DEC059[DEC-059]
+  DEC071[DEC-071] --- DEC065[DEC-065]
+  DEC072[DEC-072] --- DEC064[DEC-064]
+  DEC072[DEC-072] --- DEC068[DEC-068]
+  DEC073[DEC-073] --- DEC060[DEC-060]
+  DEC073[DEC-073] --- DEC064[DEC-064]
+  DEC074[DEC-074] --- DEC064[DEC-064]
+  DEC075[DEC-075] --- DEC039[DEC-039]
+  DEC076[DEC-076] --- DEC019[DEC-019]
+  DEC076[DEC-076] --- DEC039[DEC-039]
+  DEC077[DEC-077] --- DEC042[DEC-042]
+  DEC077[DEC-077] --- DEC048[DEC-048]
+  DEC078[DEC-078] --- DEC075[DEC-075]
+  DEC079[DEC-079] --- DEC054[DEC-054]
+  DEC080[DEC-080] --- DEC056[DEC-056]
+  DEC081[DEC-081] --- ESP012[ESP-012]
+  DEC081[DEC-081] --- ESP009[ESP-009]
 ```

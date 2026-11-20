@@ -2,7 +2,7 @@
 id: BRIEF-V2-C
 type: doc
 title: "La Senda v2: encargo del carril C (cliente de La Senda)"
-status: borrador
+status: vigente
 tags: [doc, plan, roguelite, agentes, encargo, la-senda, cliente, interfaz]
 relations:
   refines: [ESP-012]

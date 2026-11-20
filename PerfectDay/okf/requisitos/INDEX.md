@@ -68,6 +68,23 @@ Prioridad MoSCoW e iteración de desarrollo en cada requisito. Matriz de feature
 | [REQ-041](REQ-041-ia-heuristica.md) | IA heurística | Must | 1 |
 | [REQ-042](REQ-042-misiones-datos.md) | Misiones en datos | Could | 2 |
 | [REQ-075](REQ-075-la-senda.md) | La Senda (modo roguelite) | Should | 2 |
+| [REQ-076](REQ-076-reloj-por-tramos.md) | Reloj de la senda por tramos | Should | 2 |
+| [REQ-077](REQ-077-experiencia-por-participacion.md) | Experiencia por participación y curva de ascensos | Should | 2 |
+| [REQ-078](REQ-078-catalogo-de-rivales.md) | Catálogo de rivales de la senda | Should | 2 |
+| [REQ-079](REQ-079-encuentros-plantillas-asaltos.md) | Encuentros por plantilla, asaltos y escalado | Should | 2 |
+| [REQ-080](REQ-080-plazas-de-despliegue.md) | Plazas de despliegue de pago | Should | 2 |
+| [REQ-081](REQ-081-muerte-permanente.md) | Modo de muerte permanente | Should | 2 |
+| [REQ-082](REQ-082-indicadores-calibracion-v2.md) | Indicadores de calibración v2 de La Senda | Should | 2 |
+| [REQ-090](REQ-090-iconos-ayuda-leyenda.md) | Iconos con ayuda y leyenda | Should | 2 |
+| [REQ-091](REQ-091-linea-de-tiempo-horizontal.md) | Línea de tiempo de combate horizontal | Should | 2 |
+| [REQ-092](REQ-092-tablero-centrado-con-marco.md) | Tablero centrado, con marco y alcance diferenciado | Should | 2 |
+| [REQ-093](REQ-093-ficha-de-unidad-popup.md) | Ficha de unidad en popup | Should | 2 |
+| [REQ-094](REQ-094-ascenso-con-previsualizacion.md) | Ascenso con previsualización | Should | 2 |
+| [REQ-095](REQ-095-cabecera-franjas-tramos.md) | Cabecera de la senda por franjas y tramos | Should | 2 |
+| [REQ-096](REQ-096-inventario-de-reliquias.md) | Inventario de reliquias, pactos y maldiciones | Should | 2 |
+| [REQ-097](REQ-097-plazas-compra-y-despliegue.md) | Plazas de despliegue: compra y despliegue | Should | 2 |
+| [REQ-098](REQ-098-botin-mercado-descanso-visuales.md) | Botín, Experiencia, mercado y descanso visuales | Should | 2 |
+| [REQ-099](REQ-099-accesibilidad-la-senda.md) | Accesibilidad de la interfaz de La Senda | Should | 2 |
 
 ## Campo de batalla y mapas
 
@@ -100,5 +117,5 @@ Prioridad MoSCoW e iteración de desarrollo en cada requisito. Matriz de feature
 
 ## Resumen
 
-- Total: 49 requisitos; iteración 1: 45; iteración 2: 4.
-- Must: 38 · Should: 8 · Could: 3.
+- Total: 66 requisitos; iteración 1: 45; iteración 2: 21.
+- Must: 38 · Should: 25 · Could: 3.

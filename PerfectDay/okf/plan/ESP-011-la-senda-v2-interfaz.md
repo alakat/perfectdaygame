@@ -2,7 +2,7 @@
 id: ESP-011
 type: especificacion
 title: "La Senda v2: interfaz"
-status: borrador
+status: vigente
 tags: [especificacion, plan, interfaz, ux, roguelite, la-senda, cliente]
 relations:
   refines: [ESP-008]
@@ -11,7 +11,7 @@ relations:
 
 # ESP-011 — La Senda v2: interfaz
 
-> Propuesta de interfaz de la segunda versión de La Senda, a partir de los comentarios de Miki tras su primera partida (2026-11-20). Refina la sección 11 de [[ESP-008]] y acompaña al rediseño de reglas de [[ESP-010]], con el que se reconcilió el 2026-11-20 ([[ESP-012]] §2): reloj por tramos, Experiencia, plazas a 80, 130 y 200, plantillas y asaltos, sin retirada y con muerte permanente por defecto. Estado: **borrador pendiente de la revisión de Miki**; nada de esto está implementado. La maqueta navegable (doce pantallas de 1440×900) se entrega aparte en un canvas de diseño; sus fuentes están en la sección 10.
+> Propuesta de interfaz de la segunda versión de La Senda, a partir de los comentarios de Miki tras su primera partida (2026-11-20). Refina la sección 11 de [[ESP-008]] y acompaña al rediseño de reglas de [[ESP-010]], con el que se reconcilió el 2026-11-20 ([[ESP-012]] §2): reloj por tramos, Experiencia, plazas a 80, 130 y 200, plantillas y asaltos, sin retirada y con muerte permanente por defecto. Estado: **vigente, aprobado por Miki el 2026-11-20**; nada de esto está implementado. La maqueta navegable (doce pantallas de 1440×900) se entrega aparte en un canvas de diseño; sus fuentes están en la sección 10.
 
 ## 1. Qué cambia y por qué
 

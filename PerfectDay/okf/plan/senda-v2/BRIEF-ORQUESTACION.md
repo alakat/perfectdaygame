@@ -2,7 +2,7 @@
 id: BRIEF-V2-ORQUESTACION
 type: doc
 title: "La Senda v2: guía de orquestación para la sesión orquestadora"
-status: borrador
+status: vigente
 tags: [doc, plan, roguelite, agentes, orquestacion, la-senda]
 relations:
   refines: [ESP-012]
@@ -303,7 +303,7 @@ Rellénala y confírmala en git en dos momentos: tras la tarea 0.9 (la línea ba
 
 | Apartado | Contenido |
 |---|---|
-| Respuestas de Miki a ESP-012 §3 | (pendiente: fase 0) |
+| Respuestas de Miki a ESP-012 §3 | 2026-11-20: Miki aprobó ESP-010, ESP-011, ESP-012, DEC-065..081 (sin DEC-070) y la maqueta, y ordenó las tres rondas encadenadas. P-01 sí; P-02, P-11, P-17 y P-18 con la opción por defecto. Ninguna respuesta distinta de la opción por defecto |
 | Línea base (tarea 0.9) | (pendiente: resultado de la verificación y lista de tests inestables o rojos de partida) |
 | R1 | (pendiente: fechas, ramas fusionadas, relanzamientos, peticiones atendidas, casos con evidencia) |
 | R2 | (pendiente) |
