@@ -3,6 +3,7 @@
 // componentes base (DEC-075, DEC-078).
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { ATTRS } from "@perfectday/content";
 import { describe, expect, it } from "vitest";
 import { ArtSvg } from "../src/art/ArtSvg";
 import {
@@ -19,7 +20,20 @@ import {
 } from "../src/art/library";
 import { flattenPath, PATH_SEGMENTOS } from "../src/art/path";
 import { UI_ENTRIES } from "../src/art/ui";
+import {
+  AYUDA,
+  GRUPOS_LEYENDA,
+  ICONO_ATRIBUTO,
+  ICONO_FRANJA,
+  ICONO_GENERICO,
+  ICONO_PARADA,
+  IDS_AYUDA,
+} from "../src/game/ayuda";
 import { loadContent } from "../src/game/setup";
+import { Ayuda } from "../src/ui/base/Ayuda";
+import { Icono } from "../src/ui/base/Icono";
+import { Popup } from "../src/ui/base/Popup";
+import { Retrato } from "../src/ui/base/Retrato";
 import { evidence } from "./support";
 
 /** Ids de ESP-011 §4, columna «Id», en su orden (lista escrita a mano: no se lee del código). */
@@ -316,5 +330,78 @@ describe("TC-613 sprites por unidad: druida, figura genérica y spriteFor (ESP-0
       "biblioteca-por-clase.json",
       CLASES_V1.map((k) => ({ clase: k, sprite: defaultArtId("sprite", `class.${k}`) })),
     );
+  });
+});
+
+describe("TC-614 tabla única de ayuda y componentes base", () => {
+  it("TC-614 toda entrada ui de ESP-011 §4 tiene nombre y texto, y los grupos de la leyenda la cubren", () => {
+    for (const id of [...IDS_ESP011, ...IDS_ACCION]) {
+      const e = AYUDA[id];
+      expect(e, id).toBeDefined();
+      expect(e?.nombre.length, id).toBeGreaterThan(0);
+      expect(e?.texto.length, id).toBeGreaterThan(0);
+      expect(e?.id).toBe(id);
+    }
+    expect([...IDS_AYUDA].sort()).toEqual([...IDS_ESP011, ...IDS_ACCION].sort());
+    // Textos literales de ESP-011 §4 (muestra).
+    expect(AYUDA["ui.attr.fue"]?.texto).toBe(
+      "Daño de tus armas: cada punto suma daño a cada golpe que acierta.",
+    );
+    expect(AYUDA["ui.tiempo.tramo"]?.texto).toBe(
+      "Unidad del reloj de la senda: 10 por franja, 40 por día. Marchar, descansar y combatir los gastan.",
+    );
+    expect(AYUDA["ui.senda.asalto"]).toMatchObject({
+      nombre: "Asalto",
+      texto: "Cada batalla encadenada de una parada: los PV y las bajas se arrastran.",
+    });
+    const enLeyenda = GRUPOS_LEYENDA.flatMap(({ grupo }) =>
+      IDS_AYUDA.filter((id) => AYUDA[id]?.grupo === grupo),
+    );
+    expect([...enLeyenda].sort()).toEqual([...IDS_ESP011].sort());
+    // Tablas de iconos por concepto: completas y con ids que existen.
+    expect(Object.keys(ICONO_ATRIBUTO).sort()).toEqual([...ATTRS].sort());
+    for (const id of [
+      ...Object.values(ICONO_ATRIBUTO),
+      ...Object.values(ICONO_FRANJA),
+      ...Object.values(ICONO_PARADA),
+      ...Object.values(ICONO_GENERICO),
+    ])
+      expect(artById(id), id).toBeDefined();
+    evidence("TC-614", "ayuda.json", AYUDA);
+  });
+
+  it("TC-614 Icono, Ayuda, Retrato y Popup se pintan con sus data-testid y su accesibilidad", () => {
+    const conEtiqueta = html(createElement(Icono, { id: "ui.attr.atq", etiqueta: "Ataque" }));
+    expect(conEtiqueta).toContain('data-testid="icono-ui.attr.atq"');
+    expect(conEtiqueta).toContain('aria-label="Ataque"');
+    const decorativo = html(createElement(Icono, { id: "ui.attr.atq" }));
+    expect(decorativo).not.toContain("data-testid");
+    expect(decorativo).toContain('aria-hidden="true"');
+    const ayuda = html(createElement(Ayuda, { id: "ui.attr.fue", children: "FUE 3" }));
+    expect(ayuda).toContain('data-ayuda-id="ui.attr.fue"');
+    expect(ayuda).toContain('tabindex="0"');
+    expect(ayuda).not.toContain('data-testid="ayuda"'); // cerrado hasta pasar el ratón o enfocar
+    const druida = loadContent().catalog.units["unit.druid"];
+    if (!druida) throw new Error("sin druida");
+    const rival = html(
+      createElement(Retrato, { unit: druida, unitId: "unit.druid", bando: "rival", etiqueta: "D" }),
+    );
+    expect(rival).toContain('data-retrato="sprite.druid.1"');
+    expect(rival).toContain("pd-retrato--rival");
+    const comp = html(createElement(Retrato, { unit: druida, bando: "compania", apagado: true }));
+    expect(comp).toContain('data-retrato="sprite.healer.1"');
+    expect(comp).toContain("pd-retrato--apagado");
+    const noop = () => undefined;
+    expect(
+      html(createElement(Popup, { titulo: "T", abierto: false, onCerrar: noop, children: "x" })),
+    ).toBe("");
+    const popup = html(
+      createElement(Popup, { titulo: "Ficha", abierto: true, onCerrar: noop, children: "cuerpo" }),
+    );
+    expect(popup).toContain('role="dialog"');
+    expect(popup).toContain('aria-modal="true"');
+    expect(popup).toContain('data-testid="popup"');
+    expect(popup).toContain('data-testid="popup-cerrar"');
+    evidence("TC-614", "componentes.html", [conEtiqueta, ayuda, rival, comp, popup].join("\n"));
   });
 });
