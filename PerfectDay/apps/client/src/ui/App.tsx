@@ -36,6 +36,9 @@ const UnitEditorScreen = lazy(() =>
 const Enciclopedia = lazy(() =>
   import("./Enciclopedia").then((m) => ({ default: m.Enciclopedia })),
 ); // DEC-051
+// ESP-012 §4.5, punto 4: página de pruebas de los componentes base, sin enlace desde la portada.
+const PruebasUi = lazy(() => import("./base/PruebasUi").then((m) => ({ default: m.PruebasUi })));
+const PRUEBAS_UI = new URLSearchParams(window.location.search).get("modo") === "pruebas-ui";
 
 /** Pantalla en línea de F3 (con cuenta); F4 añade el editor de unidades. */
 type OnlineScreen =
@@ -52,7 +55,7 @@ export function App() {
   const [options, setOptions] = useState<MatchOptions | null>(() => {
     const q = new URLSearchParams(window.location.search);
     // DEC-051: ?modo=enciclopedia no es una partida, es una pantalla de «aprender».
-    if (learnScreenFromSearch(window.location.search)) return null;
+    if (learnScreenFromSearch(window.location.search) || PRUEBAS_UI) return null;
     return q.has("modo") ? withChallengeSeed(parseOptions(window.location.search)) : null;
   });
   const [learn, setLearn] = useState<LearnScreen | null>(() =>
@@ -105,7 +108,13 @@ export function App() {
   const me = account.kind === "listo" ? account.me : null;
 
   let body;
-  if (legacy) {
+  if (PRUEBAS_UI) {
+    body = (
+      <Suspense fallback={<p>Cargando pruebas…</p>}>
+        <PruebasUi />
+      </Suspense>
+    );
+  } else if (legacy) {
     body = <OnlineHost join={legacy} onExit={() => setLegacy(null)} />;
   } else if (options?.modo === "puzle") {
     body = <PuzlesScreen options={options} onExit={() => setOptions(null)} />; // DEC-050
