@@ -1,5 +1,8 @@
-/** Monta el tablero Phaser dentro de React y le pasa eventos, resaltados y hover. */
-import { useEffect, useRef, useState } from "react";
+/**
+ * Monta el tablero Phaser dentro de React y le pasa eventos, resaltados y hover.
+ * DEC-077: el tablero va dentro de su marco (borde oscuro, filete `frameColor` y esquinas doradas).
+ */
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Cell } from "@perfectday/rules-core";
 import { Board } from "../board/Board";
 import { makeProjection, type ProjectionKind } from "../board/projection";
@@ -14,9 +17,17 @@ import type { GameConnection } from "../net/GameConnection";
 declare global {
   interface Window {
     /** Gancho para E2E y depuración: dónde está cada casilla en la página. */
-    __pdTablero?: { cellToClient(x: number, y: number): { x: number; y: number } };
-    /** DEC-039: sprite con el que se dibuja cada unidad (E2E). */
+    __pdTablero?: {
+      cellToClient(x: number, y: number): { x: number; y: number };
+      /** DEC-077: pinta unos resaltados dados (E2E de las capas: varias capas en una captura). */
+      resaltar?(h: Highlights): void;
+    };
+    /** DEC-039: sprite que declara cada unidad (null = el de su unidad o clase; E2E). */
     __pdSprites?: () => Record<string, string | null>;
+    /** DEC-077: sprite con el que se pinta de verdad cada unidad (nunca null; E2E). */
+    __pdFiguras?: () => Record<string, string>;
+    /** DEC-077: unidades con insignia de preparación (E2E). */
+    __pdPreparando?: () => readonly string[];
     /** DEC-042: respuestas a golpes mostradas en el tablero (E2E). */
     __pdGolpes?: () => readonly Feedback[];
     /** DEC-042: estado del sonido y sonidos pedidos (E2E; bajo automatización no hay AudioContext). */
@@ -39,6 +50,8 @@ interface Props {
   readonly onIdleChange: (idle: boolean) => void;
   /** DEC-052: casillas objetivo del paso del tutorial (marco pulsante); omitido = ninguna. */
   readonly guideCells?: readonly Cell[];
+  /** DEC-077: color del filete del marco; por defecto, el acento. */
+  readonly frameColor?: string;
 }
 
 const NO_CELLS: readonly Cell[] = [];
@@ -81,8 +94,13 @@ export function BoardView(props: Props) {
       },
     });
     board.current = b;
-    window.__pdTablero = { cellToClient: (x, y) => b.cellToClient([x, y]) };
+    window.__pdTablero = {
+      cellToClient: (x, y) => b.cellToClient([x, y]),
+      resaltar: (h) => b.setHighlights(h),
+    };
     window.__pdSprites = () => b.sprites();
+    window.__pdFiguras = () => b.figuras();
+    window.__pdPreparando = () => b.preparando();
     window.__pdGolpes = () => b.feedbackShown();
     window.__pdSonido = () => ({
       silenciado: sound.muted,
@@ -97,6 +115,8 @@ export function BoardView(props: Props) {
       off();
       delete window.__pdTablero;
       delete window.__pdSprites;
+      delete window.__pdFiguras;
+      delete window.__pdPreparando;
       delete window.__pdGolpes;
       delete window.__pdSonido;
       b.destroy();
@@ -112,23 +132,34 @@ export function BoardView(props: Props) {
     [guideCells, connection, animSpeed, vista],
   );
 
+  const filete = props.frameColor;
   return (
     <div
-      className="tablero"
-      data-testid="tablero"
-      data-vista={vista}
-      data-animando={idle ? "false" : "true"}
-      data-resaltados-mover={JSON.stringify(highlights.move)}
-      data-resaltados-objetivo={JSON.stringify(highlights.target)}
-      data-resaltados-alcance={JSON.stringify(highlights.reach)}
-      data-hover={hoverUnit ?? ""}
-      data-guia-celdas={JSON.stringify(guideCells)}
-      data-zona-peligro={threat ? "true" : "false"}
-      data-peligro-ahora={threat ? threat.now.length : 0}
-      data-peligro-tras-mover={threat ? threat.afterMove.length : 0}
-      data-peligro-casillas={threat ? threat.now.length + threat.afterMove.length : 0}
-      data-peligro-ahora-celdas={JSON.stringify(threat ? threat.now : [])}
-      ref={host}
-    />
+      className="marco-tablero"
+      data-filete={filete ?? "acento"}
+      style={filete ? ({ "--marco-filete": filete } as CSSProperties) : undefined}
+    >
+      <span className="marco-esquina marco-esquina--no" aria-hidden="true" />
+      <span className="marco-esquina marco-esquina--ne" aria-hidden="true" />
+      <span className="marco-esquina marco-esquina--so" aria-hidden="true" />
+      <span className="marco-esquina marco-esquina--se" aria-hidden="true" />
+      <div
+        className="tablero"
+        data-testid="tablero"
+        data-vista={vista}
+        data-animando={idle ? "false" : "true"}
+        data-resaltados-mover={JSON.stringify(highlights.move)}
+        data-resaltados-objetivo={JSON.stringify(highlights.target)}
+        data-resaltados-alcance={JSON.stringify(highlights.reach)}
+        data-hover={hoverUnit ?? ""}
+        data-guia-celdas={JSON.stringify(guideCells)}
+        data-zona-peligro={threat ? "true" : "false"}
+        data-peligro-ahora={threat ? threat.now.length : 0}
+        data-peligro-tras-mover={threat ? threat.afterMove.length : 0}
+        data-peligro-casillas={threat ? threat.now.length + threat.afterMove.length : 0}
+        data-peligro-ahora-celdas={JSON.stringify(threat ? threat.now : [])}
+        ref={host}
+      />
+    </div>
   );
 }

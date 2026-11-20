@@ -1,0 +1,696 @@
+// La Senda v2, carril U (DEC-077): pantalla de partida común rediseñada en todos los modos. Disposición
+// en tres columnas con el tablero centrado y enmarcado, línea de tiempo horizontal, capas de alcance con
+// color, trama y borde, unidades con sprite, panel de unidad, barra de acciones, pronóstico y registro.
+import type { Locator, Page } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { AYUDA, ICONO_ATRIBUTO } from "../../apps/client/src/game/ayuda";
+import { CAPAS } from "../../apps/client/src/ui/combate/capas";
+import { expect, FECHA, test } from "./evidence";
+
+type Cell = readonly [number, number];
+
+declare global {
+  interface Window {
+    __pdTablero?: {
+      cellToClient(x: number, y: number): { x: number; y: number };
+      resaltar?(h: {
+        move: readonly Cell[];
+        reach: readonly Cell[];
+        target: readonly Cell[];
+      }): void;
+    };
+    __pdFiguras?: () => Record<string, string>;
+    __pdPreparando?: () => readonly string[];
+  }
+}
+
+type Caja = { x: number; y: number; width: number; height: number };
+
+const RAPIDO = "anim=0&ia=0";
+const HOTSEAT = `/?modo=hotseat&semilla=7&${RAPIDO}`;
+const CARGA = { timeout: 60_000 };
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+
+const tablero = (page: Page) => page.getByTestId("tablero");
+const linea = (page: Page) => page.getByTestId("pila");
+const marco = (page: Page) => page.locator(".marco-tablero");
+
+async function listo(page: Page): Promise<void> {
+  await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", CARGA);
+  await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+}
+
+async function caja(l: Locator): Promise<Caja> {
+  const b = await l.boundingBox();
+  if (!b) throw new Error("sin caja");
+  return b;
+}
+
+const solapan = (a: Caja, b: Caja) =>
+  a.x < b.x + b.width - 0.5 &&
+  b.x < a.x + a.width - 0.5 &&
+  a.y < b.y + b.height - 0.5 &&
+  b.y < a.y + a.height - 0.5;
+
+const dentro = (a: Caja, b: Caja) =>
+  a.x >= b.x - 0.5 &&
+  a.y >= b.y - 0.5 &&
+  a.x + a.width <= b.x + b.width + 0.5 &&
+  a.y + a.height <= b.y + b.height + 0.5;
+
+async function puntoDe(page: Page, c: Cell): Promise<{ x: number; y: number }> {
+  return page.evaluate(([x, y]) => {
+    const t = window.__pdTablero;
+    if (!t) throw new Error("tablero no montado");
+    return t.cellToClient(x, y);
+  }, c);
+}
+
+async function clicCelda(page: Page, c: Cell): Promise<void> {
+  const p = await puntoDe(page, c);
+  await page.mouse.click(p.x, p.y);
+}
+
+async function celdas(page: Page, attr: "mover" | "objetivo" | "alcance"): Promise<Cell[]> {
+  return JSON.parse(
+    (await tablero(page).getAttribute(`data-resaltados-${attr}`)) ?? "[]",
+  ) as Cell[];
+}
+
+/** Centro horizontal del lienzo del tablero frente al centro de la ventana (sin barra de scroll). */
+async function descentrado(page: Page): Promise<number> {
+  const c = await caja(tablero(page).locator("canvas"));
+  const vw = await page.evaluate(() => document.documentElement.clientWidth);
+  return Math.abs(c.x + c.width / 2 - vw / 2);
+}
+
+async function enviadas(page: Page): Promise<number> {
+  return Number(await page.getByTestId("panel-acciones").getAttribute("data-intenciones-enviadas"));
+}
+
+/** «Jugada de la IA» de una en una hasta que se cumpla `hecho` (o termine la partida). */
+async function jugarHasta(page: Page, hecho: () => Promise<boolean>, max = 400): Promise<void> {
+  for (let i = 0; i < max && !(await hecho()); i++) {
+    if ((await page.getByTestId("fin-partida").count()) > 0) break;
+    const n = await enviadas(page);
+    await page.getByTestId("ia-paso").click();
+    await expect.poll(() => enviadas(page)).toBe(n + 1);
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+  }
+}
+
+/** Estadística de luminancia (escala de grises) del centro de cada casilla, sobre UNA captura. */
+async function grises(
+  page: Page,
+  cells: readonly Cell[],
+): Promise<{ media: number; desv: number; r: number; g: number; b: number }[]> {
+  return page.evaluate((cs) => {
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="tablero"] canvas');
+    const t = window.__pdTablero;
+    if (!canvas || !t) throw new Error("sin tablero");
+    const off = document.createElement("canvas");
+    off.width = canvas.width;
+    off.height = canvas.height;
+    const ctx = off.getContext("2d");
+    if (!ctx) throw new Error("sin 2d");
+    ctx.drawImage(canvas, 0, 0);
+    const rect = canvas.getBoundingClientRect();
+    const k = canvas.width / rect.width;
+    // Una casilla cenital mide 56 px de lienzo: se mide su 60 % central.
+    const lado = Math.round(56 * 0.6);
+    return cs.map(([x, y]) => {
+      const p = t.cellToClient(x, y);
+      const cx = Math.round((p.x - rect.left) * k);
+      const cy = Math.round((p.y - rect.top) * k);
+      const img = ctx.getImageData(cx - lado / 2, cy - lado / 2, lado, lado).data;
+      const ls: number[] = [];
+      const rgb = [0, 0, 0];
+      for (let i = 0; i < img.length; i += 4) {
+        const [r = 0, g = 0, b = 0] = [img[i], img[i + 1], img[i + 2]];
+        rgb[0] = (rgb[0] ?? 0) + r;
+        rgb[1] = (rgb[1] ?? 0) + g;
+        rgb[2] = (rgb[2] ?? 0) + b;
+        ls.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
+      }
+      const media = ls.reduce((a, b) => a + b, 0) / ls.length;
+      const desv = Math.sqrt(ls.reduce((a, b) => a + (b - media) ** 2, 0) / ls.length);
+      const [r = 0, g = 0, b = 0] = rgb.map((v) => v / ls.length);
+      return { media, desv, r, g, b };
+    });
+  }, cells);
+}
+
+/** Guarda el tablero en escala de grises como evidencia (la misma captura que se mide). */
+async function evidenciaGrises(page: Page, tc: string, nombre: string): Promise<void> {
+  const url = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="tablero"] canvas');
+    if (!canvas) throw new Error("sin tablero");
+    const off = document.createElement("canvas");
+    off.width = canvas.width;
+    off.height = canvas.height;
+    const ctx = off.getContext("2d");
+    if (!ctx) throw new Error("sin 2d");
+    ctx.filter = "grayscale(1)";
+    ctx.drawImage(canvas, 0, 0);
+    return off.toDataURL("image/png");
+  });
+  const file = join(ROOT, "tests/evidence", FECHA, tc, nombre);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, Buffer.from(url.split(",")[1] ?? "", "base64"));
+}
+
+test.describe("DEC-077 disposición y marco del tablero (U1-01)", () => {
+  test("TC-657 a 1440 px el tablero está centrado en la ventana y enmarcado con el filete del acento y las esquinas doradas", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    expect(await descentrado(page)).toBeLessThan(8);
+    await expect(marco(page)).toBeVisible();
+    await expect(marco(page)).toHaveAttribute("data-filete", "acento");
+    // Sin `frameColor`, el filete es el acento (#e8c547).
+    expect(await marco(page).evaluate((el) => getComputedStyle(el).boxShadow)).toContain(
+      "rgb(232, 197, 71)",
+    );
+    await expect(page.locator(".marco-esquina")).toHaveCount(4);
+    for (const e of await page.locator(".marco-esquina").all()) await expect(e).toBeVisible();
+    // Tres columnas: panel de unidad a la izquierda, tablero en el centro, paneles a la derecha.
+    const izq = await caja(page.locator(".combate-izq"));
+    const centro = await caja(page.locator(".combate-centro"));
+    const der = await caja(page.locator(".combate-der"));
+    expect(izq.x + izq.width).toBeLessThanOrEqual(centro.x + 1);
+    expect(centro.x + centro.width).toBeLessThanOrEqual(der.x + 1);
+    await evidencia(page, "1440-centrado-y-marco");
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await expect.poll(() => descentrado(page)).toBeLessThan(8);
+    await evidencia(page, "1200-centrado");
+  });
+
+  test("TC-658 [alternativo] a 1200 y a 1000 px los paneles pasan debajo del tablero y nada se solapa", async ({
+    page,
+    evidencia,
+  }) => {
+    for (const ancho of [1200, 1000]) {
+      await page.setViewportSize({ width: ancho, height: 900 });
+      await page.goto(HOTSEAT);
+      await listo(page);
+      const centro = await caja(page.locator(".combate-centro"));
+      const izq = await caja(page.locator(".combate-izq"));
+      const der = await caja(page.locator(".combate-der"));
+      expect(izq.y).toBeGreaterThanOrEqual(centro.y + centro.height - 1);
+      expect(der.y).toBeGreaterThanOrEqual(centro.y + centro.height - 1);
+      expect(solapan(izq, der)).toBe(false);
+      expect(solapan(izq, centro)).toBe(false);
+      expect(solapan(der, centro)).toBe(false);
+      // Línea de tiempo, tablero y barra de acciones tampoco se pisan.
+      const tl = await caja(linea(page));
+      const m = await caja(marco(page));
+      const acciones = await caja(page.getByTestId("panel-acciones"));
+      expect(solapan(tl, m)).toBe(false);
+      expect(solapan(m, acciones)).toBe(false);
+      expect(await descentrado(page)).toBeLessThan(8);
+      const vw = await page.evaluate(() => document.documentElement.clientWidth);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        vw,
+      );
+      await evidencia(page, `${ancho}-paneles-debajo`);
+    }
+  });
+});
+
+test.describe("DEC-077 línea de tiempo horizontal (U1-02, U1-03)", () => {
+  test("TC-660 la línea de tiempo está encima del tablero, tiene su ancho, rotula +0 a +30 y resalta la unidad al pasar por su ficha", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    const tl = await caja(linea(page));
+    const m = await caja(marco(page));
+    expect(tl.y + tl.height).toBeLessThanOrEqual(m.y);
+    expect(Math.abs(tl.width - m.width)).toBeLessThanOrEqual(2);
+    expect(Math.abs(tl.x - m.x)).toBeLessThanOrEqual(2);
+    const cifras = await page.locator(".tl-cifra").allTextContents();
+    expect(cifras).toEqual(["+0", "+5", "+10", "+15", "+20", "+25", "+30"]);
+    // Quien actúa ahora es el número 1, en +0 y en el carril de arriba (bando A en hot-seat).
+    const activa = page.getByTestId("pila-activa");
+    const unidad = (await page.getByTestId("unidad-activa").getAttribute("data-unidad")) ?? "";
+    await expect(activa).toHaveAttribute("data-orden", "1");
+    await expect(activa).toHaveAttribute("data-rel", "0");
+    await expect(activa).toHaveAttribute("data-unidad", unidad);
+    await expect(activa).toHaveAttribute("data-carril", "arriba");
+    await evidencia(page, "encima-del-tablero");
+    // Pasar por una ficha resalta su unidad en el tablero y abre su tooltip («dentro de N UT»).
+    const ficha = page.locator('[data-testid="pila-entrada"][data-carril="abajo"]').first();
+    const otra = (await ficha.getAttribute("data-unidad")) ?? "";
+    await ficha.hover();
+    await expect(tablero(page)).toHaveAttribute("data-hover", otra);
+    await expect(page.getByTestId("ayuda")).toContainText("dentro de 0 UT (+0)");
+    await evidencia(page, "hover-resalta-y-tooltip");
+    // Tras esperar, el orden sigue siendo el de la pila: 1 es la nueva activa.
+    await page.getByTestId("accion-esperar").click();
+    await listo(page);
+    await expect(page.getByTestId("pila-activa")).toHaveAttribute("data-orden", "1");
+    const ordenes = await page
+      .locator('[data-testid="pila-activa"], [data-testid="pila-entrada"]')
+      .evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-orden"))));
+    expect(ordenes).toEqual(ordenes.map((_, i) => i + 1));
+    await evidencia(page, "tras-esperar");
+  });
+
+  test("TC-661 tres o más unidades en la misma UT se ven lado a lado dentro de un corchete; lo que cae más allá de +30 va a «más tarde»", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Hot-seat, semilla 7: las cinco unidades de cada bando esperan en la misma UT.
+    await page.goto(HOTSEAT);
+    await listo(page);
+    const arriba = page.locator(
+      '[data-testid="pila-activa"][data-carril="arriba"], [data-testid="pila-entrada"][data-carril="arriba"][data-rel="0"]',
+    );
+    expect(await arriba.count()).toBeGreaterThanOrEqual(3);
+    const cajas: Caja[] = [];
+    for (const f of await arriba.all()) {
+      await expect(f).toBeVisible();
+      cajas.push(await caja(f));
+    }
+    for (let i = 0; i < cajas.length; i++)
+      for (let j = i + 1; j < cajas.length; j++)
+        expect(solapan(cajas[i] as Caja, cajas[j] as Caja)).toBe(false);
+    // En orden de actuación, de izquierda a derecha.
+    const xs = cajas.map((c) => c.x);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    const grupo = page.locator('[data-testid="tl-grupo"][data-carril="arriba"][data-rel="0"]');
+    await expect(grupo).toHaveCount(1);
+    await expect(grupo).toHaveAttribute("data-fichas", String(cajas.length));
+    const g = await caja(grupo);
+    for (const c of cajas) expect(dentro(c, g)).toBe(true);
+    await evidencia(page, "grupo-de-misma-ut");
+
+    // «Más tarde»: la tercera unidad del bando A (Lancero) mueve y señala «¡A por ellos!»: si falla,
+    // su próxima activación cae más allá de +30 y el fantasma va a «más tarde» con su UT relativa.
+    for (let i = 0; i < 6; i++) {
+      const mover = page.locator('.accion[data-accion="mover"]');
+      if ((await mover.getAttribute("data-disponible")) === "true") break;
+      await page.getByTestId("accion-esperar").click();
+      await listo(page);
+    }
+    await page.getByTestId("accion-mover").click();
+    await expect.poll(async () => (await celdas(page, "mover")).length).toBeGreaterThan(0);
+    await clicCelda(page, (await celdas(page, "mover"))[0] as Cell);
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    await page.getByTestId("accion-cargar").hover();
+    const tarde = page.getByTestId("tl-mas-tarde");
+    const fantasma = tarde.getByTestId("pila-fantasma");
+    await expect(fantasma).toBeVisible();
+    expect(Number(await fantasma.getAttribute("data-rel"))).toBeGreaterThan(30);
+    await expect(fantasma).toHaveAttribute("data-fuera-de-vista", "true");
+    await expect(fantasma).toContainText(`+${await fantasma.getAttribute("data-rel")}`);
+    await evidencia(page, "fantasma-en-mas-tarde");
+  });
+
+  test("TC-663 un ataque preparado es una banda rayada del inicio al impacto, con el objetivo superpuesto y un tooltip con inicio, impacto, objetivo y qué lo anula", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    await evidencia(page, "inicio");
+    const preparado = page.locator('[data-testid="pila-entrada"][data-tipo="ataque-preparado"]');
+    await jugarHasta(page, async () => (await preparado.count()) > 0);
+    await expect(preparado.first()).toBeVisible();
+    const atacante = (await preparado.first().getAttribute("data-unidad")) ?? "";
+    const objetivo = (await preparado.first().getAttribute("data-objetivo")) ?? "";
+    const impacto = Number(await preparado.first().getAttribute("data-ut"));
+    // Se distingue sin leer texto: banda rayada, icono de impacto y retrato del objetivo encima.
+    const banda = page.locator(`[data-testid="tl-banda"][data-unidad="${atacante}"]`).first();
+    await expect(banda).toBeVisible();
+    await expect(banda).toHaveAttribute("data-impacto", String(impacto));
+    await expect(banda).toHaveAttribute("data-objetivo", objetivo);
+    expect(Number(await banda.getAttribute("data-inicio"))).toBeLessThan(impacto);
+    expect(await banda.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(
+      "repeating-linear-gradient",
+    );
+    await expect(banda.locator('.tl-banda-impacto [data-icono="ui.tiempo.impacto"]')).toHaveCount(
+      1,
+    );
+    await expect(preparado.first().locator(".tl-objetivo .pd-retrato")).toHaveCount(1);
+    await evidencia(page, "banda-de-ataque-preparado");
+    await preparado.first().hover();
+    const tip = page.getByTestId("ayuda");
+    await expect(tip).toContainText("Empezó a prepararse en la UT");
+    await expect(tip).toContainText(`impacta en la UT ${impacto}`);
+    await expect(tip).toContainText(`sobre`);
+    await expect(tip).toContainText(objetivo);
+    await expect(tip).toContainText("Se anula si el objetivo sale del alcance");
+    await evidencia(page, "tooltip-del-ataque-preparado");
+  });
+
+  test("TC-664 al señalar una acción aparece el fantasma con borde discontinuo donde quedaría la unidad activa y, con un arma con preparación, su banda fantasma", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    const fantasma = page.getByTestId("pila-fantasma");
+    await expect(fantasma).toHaveCount(0);
+    await page.getByTestId("accion-esperar").hover();
+    await expect(fantasma).toHaveCount(1);
+    await expect(fantasma).toBeVisible();
+    const activa = (await page.getByTestId("unidad-activa").getAttribute("data-unidad")) ?? "";
+    await expect(fantasma).toHaveAttribute("data-unidad", activa);
+    await expect(fantasma).toHaveAttribute("data-rel", "5");
+    expect(await fantasma.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("dashed");
+    await expect(page.getByTestId("tl-banda-fantasma")).toHaveCount(0);
+    await evidencia(page, "fantasma-de-esperar");
+    await page.mouse.move(2, 2);
+    await expect(fantasma).toHaveCount(0);
+    // Un Goliath con el hacha (preparación) y un enemigo al alcance: banda fantasma hasta el impacto.
+    const hacha = page.locator('.accion[data-accion="weapon.axe"][data-disponible="true"]');
+    await jugarHasta(page, async () => (await hacha.count()) > 0);
+    await page.getByTestId("accion-weapon.axe").hover();
+    const bf = page.getByTestId("tl-banda-fantasma");
+    await expect(bf).toBeVisible();
+    await expect(fantasma).toHaveCount(1);
+    const inicio = Number(await bf.getAttribute("data-inicio"));
+    const impacto = Number(await bf.getAttribute("data-impacto"));
+    expect(impacto - inicio).toBe(8);
+    expect(await bf.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("dashed");
+    await evidencia(page, "banda-fantasma-del-hacha");
+  });
+});
+
+test.describe("DEC-077 capas de alcance del tablero (U1-04)", () => {
+  test("TC-665 en una misma captura en escala de grises, movimiento y alcance se distinguen por luminancia y trama; la leyenda enseña cada capa", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    // Opacidad del relleno del alcance (regla cerrada 5) y leyenda siempre visible.
+    expect(CAPAS.alcance.alpha).toBeGreaterThanOrEqual(0.35);
+    for (const id of ["mover", "alcance", "objetivo", "peligro"])
+      await expect(page.getByTestId(`capa-${id}`)).toBeVisible();
+    expect(Number(await page.getByTestId("capa-alcance").getAttribute("data-alpha"))).toBe(
+      CAPAS.alcance.alpha,
+    );
+    // Casillas de hierba libres: dos de movimiento, dos de alcance y una sin capa, a la vez.
+    const mover: Cell[] = [
+      [4, 1],
+      [5, 1],
+    ];
+    const alcance: Cell[] = [
+      [4, 3],
+      [5, 3],
+    ];
+    const libre: Cell = [6, 1];
+    await page.evaluate(
+      ([m, a]) => window.__pdTablero?.resaltar?.({ move: m, reach: a, target: [] }),
+      [mover, alcance] as const,
+    );
+    await expect
+      .poll(async () => {
+        const [m] = await grises(page, [mover[0] as Cell]);
+        return m?.desv ?? 0;
+      })
+      .toBeGreaterThan(15);
+    const [m1, m2, a1, a2, l] = await grises(page, [...mover, ...alcance, libre]);
+    if (!m1 || !m2 || !a1 || !a2 || !l) throw new Error("sin medidas");
+    const lm = (m1.media + m2.media) / 2;
+    const la = (a1.media + a2.media) / 2;
+    // Luminancia media: al menos un 10 % de diferencia.
+    expect(Math.abs(lm - la) / Math.max(lm, la)).toBeGreaterThanOrEqual(0.1);
+    // Trama: cada capa tiene mucha más variación que la hierba sin capa.
+    for (const s of [m1, m2, a1, a2]) expect(s.desv).toBeGreaterThan(Math.max(15, l.desv * 1.5));
+    await evidenciaGrises(page, "TC-665", "02-tablero-en-grises.png");
+    writeFileSync(
+      join(ROOT, "tests/evidence", FECHA, "TC-665", "03-medidas.json"),
+      `${JSON.stringify({ mover: [m1, m2], alcance: [a1, a2], libre: l, lm, la }, null, 2)}\n`,
+    );
+    await evidencia(page, "capas-movimiento-y-alcance");
+  });
+
+  test("TC-666 [alternativo] sin casillas alcanzables Mover se apaga con su motivo; con la zona de peligro, las capas se superponen sin taparse", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    // El Soldado A1 empieza encajonado: Mover se ve apagado con el motivo y no resalta nada.
+    await expect(page.locator('.accion[data-accion="mover"]')).toHaveAttribute(
+      "data-disponible",
+      "false",
+    );
+    await expect(page.getByTestId("accion-motivo-mover")).toHaveText("Sin casillas libres");
+    await page.getByTestId("accion-mover").click();
+    expect(await celdas(page, "mover")).toEqual([]);
+    await evidencia(page, "mover-apagado-sin-casillas");
+    // Zona de peligro con la tecla P: su capa y su detalle en la leyenda.
+    await page.keyboard.press("p");
+    await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "true");
+    await expect(page.getByTestId("capa-peligro")).toHaveAttribute("data-activa", "true");
+    await expect(page.getByTestId("leyenda-peligro")).toBeVisible();
+    const peligro = JSON.parse(
+      (await tablero(page).getAttribute("data-peligro-ahora-celdas")) ?? "[]",
+    ) as Cell[];
+    const libres = peligro.filter(([x, y]) => y >= 2 && y <= 7 && x >= 2);
+    const [c1] = libres;
+    if (!c1) throw new Error("sin casillas de peligro libres");
+    // Casilla de hierba libre y fuera del peligro, para el alcance solo.
+    const fuera = (
+      [
+        [4, 1],
+        [5, 1],
+        [6, 1],
+        [4, 3],
+        [5, 3],
+      ] as Cell[]
+    ).find(([x, y]) => !peligro.some((p) => p[0] === x && p[1] === y));
+    if (!fuera) throw new Error("sin casilla fuera del peligro");
+    const [antes] = await grises(page, [c1]);
+    // Alcance encima de una casilla de peligro: se ve el alcance (cambia) sin tapar el peligro.
+    await page.evaluate(
+      ([c, f]) => window.__pdTablero?.resaltar?.({ move: [], reach: [c, f], target: [] }),
+      [c1, fuera] as const,
+    );
+    await expect
+      .poll(async () => Math.abs(((await grises(page, [c1]))[0]?.r ?? 0) - (antes?.r ?? 0)))
+      .toBeGreaterThan(5);
+    const [encima, soloAlcance] = await grises(page, [c1, fuera]);
+    if (!encima || !soloAlcance || !antes) throw new Error("sin medidas");
+    // El magenta del peligro sigue debajo: más azul que el alcance solo sobre hierba.
+    expect(encima.b - soloAlcance.b).toBeGreaterThan(8);
+    writeFileSync(
+      join(ROOT, "tests/evidence", FECHA, "TC-666", "04-medidas.json"),
+      `${JSON.stringify({ peligro: antes, peligroYAlcance: encima, soloAlcance }, null, 2)}\n`,
+    );
+    await evidenciaGrises(page, "TC-666", "03-peligro-y-alcance-en-grises.png");
+    await evidencia(page, "peligro-y-alcance-superpuestos");
+  });
+});
+
+test.describe("DEC-077 unidades en el tablero (U1-05)", () => {
+  test("TC-667 en práctica, hot-seat, tutorial y puzle toda unidad se pinta con su sprite (ninguna con inicial) y quien prepara un ataque lleva su insignia", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(180_000);
+    const modos = [
+      `/?modo=practica&semilla=7&${RAPIDO}`,
+      `/?modo=practica&semilla=7&${RAPIDO}&ejercito=druid,assassin,mage`,
+      HOTSEAT,
+      `/?modo=tutorial&leccion=1&${RAPIDO}`,
+      `/?modo=puzle&id=alcance&${RAPIDO}`,
+    ];
+    for (const [i, url] of modos.entries()) {
+      await page.goto(url);
+      await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+      await expect
+        .poll(async () => Object.keys(await page.evaluate(() => window.__pdFiguras?.() ?? {})))
+        .not.toHaveLength(0);
+      const figuras = await page.evaluate(() => window.__pdFiguras?.() ?? {});
+      for (const f of Object.values(figuras)) expect(f).toMatch(/^sprite\./);
+      if (url.includes("druid")) expect(Object.values(figuras)).toContain("sprite.druid.1");
+      await evidencia(page, `modo-${i + 1}`);
+    }
+    // Insignia de preparación sobre quien tiene un ataque preparado en curso.
+    await page.goto(HOTSEAT);
+    await listo(page);
+    const preparado = page.locator('[data-testid="pila-entrada"][data-tipo="ataque-preparado"]');
+    await jugarHasta(page, async () => (await preparado.count()) > 0);
+    const atacante = (await preparado.first().getAttribute("data-unidad")) ?? "";
+    expect(await page.evaluate(() => window.__pdPreparando?.() ?? [])).toContain(atacante);
+    await evidencia(page, "insignia-de-preparacion");
+  });
+});
+
+test.describe("DEC-077 panel de unidad, barra de acciones, pronóstico y registro (U1-06, U1-07)", () => {
+  test("TC-668 el panel de unidad enseña retrato, PV y PM, los ocho atributos con icono y la ayuda de la tabla única, armas con coste en UT y «Ficha completa»", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    const panel = page.locator(".panel-unidad");
+    const activa = (await page.getByTestId("unidad-activa").getAttribute("data-unidad")) ?? "";
+    await expect(panel).toHaveAttribute("data-unidad", activa);
+    await expect(panel).toHaveAttribute("data-activa", "true");
+    await expect(panel.locator(".pd-retrato")).toHaveCount(1);
+    await expect(panel.locator(".pu-barra--pv")).toBeVisible();
+    await expect(panel.locator(".pu-barra--pm")).toBeVisible();
+    const attrs = panel.locator(".pu-atributo");
+    await expect(attrs).toHaveCount(8);
+    for (const [attr, icono] of Object.entries(ICONO_ATRIBUTO)) {
+      const fila = panel.locator(`.pu-atributo[data-attr="${attr}"]`);
+      await expect(fila.getByTestId(`icono-${icono}`)).toBeVisible();
+      await expect(fila.locator(".pu-valor")).not.toBeEmpty();
+    }
+    await panel.locator('.pu-atributo[data-attr="FUE"] .pd-ayuda-ancla').hover();
+    await expect(page.getByTestId("ayuda")).toContainText(AYUDA["ui.attr.fue"]?.texto ?? "-");
+    await evidencia(page, "panel-con-tooltip-de-fuerza");
+    await expect(panel.locator(".pu-arma").first()).toContainText("UT");
+    // «Ficha completa» sin `onUnitInfo`: abre la ficha de hoy fijada en esa unidad.
+    await page.getByTestId("accion-ficha-completa").click();
+    await expect(page.getByTestId("ficha")).toHaveAttribute("data-unidad", activa);
+    await expect(page.getByTestId("ficha-cerrar")).toBeVisible();
+    await evidencia(page, "ficha-completa");
+    // Pulsar una unidad rival del tablero la enseña en el panel («Unidad señalada»).
+    const pos = JSON.parse(
+      await page.evaluate(() => JSON.stringify(Object.keys(window.__pdFiguras?.() ?? {}))),
+    ) as string[];
+    expect(pos).toContain("B1");
+    await page.getByTestId("ficha-cerrar").click();
+    await clicCelda(page, [9, 9]);
+    await expect(panel).toHaveAttribute("data-unidad", "B1");
+    await expect(panel).toHaveAttribute("data-activa", "false");
+    await evidencia(page, "unidad-senalada");
+  });
+
+  test("TC-669 [alternativo] una acción no disponible se ve apagada con su motivo, nunca oculta", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    // Al empezar, el arma no tiene a nadie al alcance: apagada, visible y con su motivo.
+    const arma = page.locator('.accion[data-accion^="weapon."]').first();
+    await expect(arma).toBeVisible();
+    await expect(arma).toHaveAttribute("data-disponible", "false");
+    await expect(arma.locator(".accion-motivo")).toHaveText("Sin objetivo al alcance");
+    await expect(arma.locator("button")).toHaveAttribute("aria-describedby", /^motivo-weapon\./);
+    await evidencia(page, "arma-sin-objetivo");
+    // Tras mover, Mover queda desactivado con «Ya ha movido».
+    for (let i = 0; i < 6; i++) {
+      if (
+        (await page.locator('.accion[data-accion="mover"]').getAttribute("data-disponible")) ===
+        "true"
+      )
+        break;
+      await page.getByTestId("accion-esperar").click();
+      await listo(page);
+    }
+    await page.getByTestId("accion-mover").click();
+    await expect.poll(async () => (await celdas(page, "mover")).length).toBeGreaterThan(0);
+    await clicCelda(page, (await celdas(page, "mover"))[0] as Cell);
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    await expect(page.getByTestId("accion-mover")).toBeDisabled();
+    await expect(page.getByTestId("accion-motivo-mover")).toHaveText("Ya ha movido");
+    await evidencia(page, "mover-tras-mover");
+  });
+
+  test("TC-670 el pronóstico enseña su estado vacío y cada línea del registro lleva su icono", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    await expect(page.locator(".pronostico--inicial")).toHaveText(
+      /Elige un arma y un objetivo para ver el pronóstico/,
+    );
+    await evidencia(page, "pronostico-vacio");
+    await page.getByTestId("accion-esperar").click();
+    await listo(page);
+    const lineas = page.getByTestId("registro-linea");
+    expect(await lineas.count()).toBeGreaterThan(1);
+    for (const l of await lineas.all()) {
+      await expect(l).toHaveAttribute("data-icono", /^ui\./);
+      await expect(l.locator(".registro-icono svg")).toHaveCount(1);
+    }
+    await expect(
+      page.locator('[data-testid="registro-linea"][data-icono="ui.combate.terminar"]'),
+    ).not.toHaveCount(0);
+    await evidencia(page, "registro-con-iconos");
+  });
+});
+
+test.describe("DEC-077 regresión de los demás modos con la pantalla nueva (U1-08)", () => {
+  test("TC-671 práctica y hot-seat se juegan de principio a fin con la pantalla nueva", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(240_000);
+    for (const url of [
+      `/?modo=practica&semilla=3&${RAPIDO}`,
+      `/?modo=hotseat&semilla=3&${RAPIDO}`,
+    ]) {
+      await page.goto(url);
+      await listo(page);
+      await expect(linea(page)).toBeVisible();
+      await expect(marco(page)).toBeVisible();
+      await expect(page.locator(".panel-unidad")).toBeVisible();
+      await evidencia(page, `${url.includes("practica") ? "practica" : "hotseat"}-inicio`);
+      await page.getByTestId("ia-por-mi").check();
+      await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 180_000 });
+      await expect(linea(page)).toHaveAttribute("data-terminada", "true");
+      await evidencia(page, `${url.includes("practica") ? "practica" : "hotseat"}-fin`);
+    }
+  });
+
+  test("TC-672 en el tutorial y en un puzle la guía y los marcos de casilla objetivo siguen viéndose con la pantalla nueva", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/?modo=tutorial&leccion=1&${RAPIDO}`);
+    const guia = page.getByTestId("guia-tutorial");
+    await expect(guia).toHaveAttribute("data-paso", "1", CARGA);
+    await listo(page);
+    await expect(guia).toBeVisible();
+    await expect(page.getByTestId("guia-paso")).toBeVisible();
+    await expect(tablero(page)).toHaveAttribute("data-guia-celdas", "[[6,2]]");
+    // La guía está en la columna de la derecha y no tapa el tablero.
+    expect(solapan(await caja(guia), await caja(marco(page)))).toBe(false);
+    await evidencia(page, "tutorial-guia-y-marco");
+    // Puzle «alcance»: mover a (4,6) y disparar al Soldado en (4,3).
+    await page.goto(`/?modo=puzle&id=alcance&${RAPIDO}`);
+    await expect(page.getByTestId("puzle")).toBeVisible(CARGA);
+    await listo(page);
+    await expect(linea(page)).toBeVisible();
+    await evidencia(page, "puzle-inicio");
+    await page.getByTestId("accion-mover").click();
+    await expect.poll(async () => (await celdas(page, "mover")).length).toBeGreaterThan(0);
+    await clicCelda(page, [4, 6]);
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    await page.getByTestId("accion-weapon.bow").click();
+    await expect.poll(async () => (await celdas(page, "objetivo")).length).toBeGreaterThan(0);
+    await clicCelda(page, [4, 3]);
+    await expect(page.getByTestId("puzle-resultado")).toBeVisible(CARGA);
+    await evidencia(page, "puzle-resuelto");
+  });
+});

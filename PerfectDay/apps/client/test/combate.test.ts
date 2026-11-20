@@ -1,0 +1,395 @@
+// La Senda v2, carril U (DEC-077): modelo de la línea de tiempo horizontal del combate (lógica pura).
+// TC-659 (orden, UT relativas, posiciones, grupos, «más tarde», bandas y fantasma) y TC-662 (pila vacía
+// y partida terminada); TC-673 y TC-674 (contrato de MatchScreen: `frameColor` y `onUnitInfo`).
+import { createElement, isValidElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { chooseIntent } from "@perfectday/ai";
+import { step, type Accident, type MatchState } from "@perfectday/rules-core";
+import { costBar } from "../src/game/costBar";
+import { timelineFromCost } from "../src/game/forecast";
+import { connectionOptions, loadContent, parseOptions } from "../src/game/setup";
+import { nextEntries } from "../src/game/stackView";
+import {
+  dentroDe,
+  ESCALA_TL,
+  preparacionFantasma,
+  timelineModel,
+  type FichaTL,
+  type TimelineModel,
+} from "../src/game/timeline";
+import { LocalConnection } from "../src/net/LocalConnection";
+import type { GameConnection } from "../src/net/GameConnection";
+import { Ayuda } from "../src/ui/base/Ayuda";
+import { Icono } from "../src/ui/base/Icono";
+import { Retrato } from "../src/ui/base/Retrato";
+import { BoardView } from "../src/ui/BoardView";
+import { abrirFicha } from "../src/ui/combate/ficha";
+import { PanelUnidad } from "../src/ui/combate/PanelUnidad";
+import { evidence, manualScheduler } from "./support";
+
+// El tablero Phaser no se monta en el servidor (solo en useEffect); se sustituye para no cargar Phaser.
+vi.mock("../src/board/Board", () => ({ Board: function Board() {} }));
+
+const { catalog } = loadContent();
+
+function partida(query: string): MatchState {
+  return new LocalConnection({
+    ...connectionOptions(parseOptions(query)),
+    scheduler: manualScheduler(),
+  }).getState();
+}
+
+/** Todas las fichas del modelo (eje y «más tarde») en orden de actuación. */
+const todas = (m: TimelineModel): FichaTL[] =>
+  [...m.fichas, ...m.masTarde].sort((a, b) => a.orden - b.orden);
+
+/** Ids esperados: la activación en curso y después la pila del núcleo, en su orden. */
+const esperado = (s: MatchState): string[] => [
+  ...(s.active ? ["activa"] : []),
+  ...nextEntries(s, catalog, s.stack.length).map((e) => e.id),
+];
+
+/** Ninguna ficha del eje pisa a otra de su carril; cada una empieza en su marca o a su derecha. */
+function sinSolapes(m: TimelineModel): string | null {
+  for (const carril of ["arriba", "abajo"] as const) {
+    const fs = m.fichas.filter((f) => f.carril === carril).sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
+    for (const [i, f] of fs.entries()) {
+      if ((f.x ?? 0) < f.rel - 1e-9) return `${f.id} antes de su marca`;
+      const sig = fs[i + 1];
+      if (sig && (sig.x ?? 0) < (f.x ?? 0) + m.anchoFicha - 1e-9) return `${f.id} pisa ${sig.id}`;
+    }
+  }
+  return null;
+}
+
+describe("TC-659 modelo de la línea de tiempo: orden de la pila, UT relativas y posición", () => {
+  it("TC-659 en una partida jugada por la IA, cada estado da el orden numerado de la pila del núcleo, en UT relativas y sin solapes", () => {
+    let s = partida("?modo=hotseat&semilla=7");
+    let estados = 0;
+    let conGrupo = 0;
+    let conMasTarde = 0;
+    let conBanda = 0;
+    const muestras: unknown[] = [];
+    for (let i = 0; i < 4000 && s.status === "playing"; i++) {
+      const m = timelineModel(s, catalog, null);
+      const fichas = todas(m);
+      expect(fichas.map((f) => f.id)).toEqual(esperado(s));
+      expect(fichas.map((f) => f.orden)).toEqual(fichas.map((_, k) => k + 1));
+      if (s.active) expect(fichas[0]).toMatchObject({ orden: 1, unitId: s.active.unitId, rel: 0 });
+      for (const f of fichas) {
+        expect(f.rel).toBe(f.ut - s.time);
+        expect(f.carril).toBe(s.units[f.unitId]?.side === "A" ? "arriba" : "abajo");
+      }
+      expect(m.ahora).toBe(s.time);
+      expect(m.fin).toBe(s.time + ESCALA_TL);
+      expect(sinSolapes(m)).toBeNull();
+      // Lo que va a «más tarde» no cabe en el eje: después de todo lo visible de su carril.
+      for (const f of m.masTarde) {
+        const visibles = m.fichas.filter((v) => v.carril === f.carril);
+        expect(visibles.every((v) => v.orden < f.orden)).toBe(true);
+      }
+      // Cada ataque preparado de la pila tiene su banda, que acaba en su impacto.
+      const preparados = s.stack.filter((a) => a.kind === "preparedAttack");
+      expect(m.bandas.filter((b) => !b.fantasma)).toHaveLength(preparados.length);
+      if (m.grupos.length > 0) conGrupo++;
+      if (m.masTarde.length > 0) conMasTarde++;
+      if (preparados.length > 0) conBanda++;
+      if (estados < 3 || (preparados.length > 0 && conBanda === 1))
+        muestras.push({ ahora: m.ahora, fichas, grupos: m.grupos, bandas: m.bandas });
+      estados++;
+      const r = step(s, chooseIntent(s, catalog), catalog);
+      expect(r.ok).toBe(true);
+      s = r.state;
+    }
+    expect(s.status).toBe("ended");
+    // La partida de prueba pasa por grupos de misma UT y por ataques preparados («más tarde» tiene su
+    // propio caso: en esta partida nada cae más allá de +30).
+    expect(conGrupo).toBeGreaterThan(0);
+    expect(conBanda).toBeGreaterThan(0);
+    evidence("TC-659", "partida-recorrida.json", {
+      estados,
+      conGrupo,
+      conMasTarde,
+      conBanda,
+      muestras,
+    });
+  });
+
+  it("TC-659 las unidades de una misma UT y carril se colocan lado a lado dentro de un grupo; la siguiente que quedaría pisada se desplaza", () => {
+    // Hot-seat, semilla 7: A1 actúa en UT 9 y las demás unidades de los dos bandos esperan en UT 9.
+    const s = partida("?modo=hotseat&semilla=7");
+    const m = timelineModel(s, catalog, null, { anchoFicha: 2 });
+    const arriba = m.fichas.filter((f) => f.carril === "arriba");
+    expect(arriba.length).toBeGreaterThanOrEqual(3);
+    expect(arriba.every((f) => f.rel === 0)).toBe(true);
+    expect(arriba.map((f) => f.x)).toEqual(arriba.map((_, k) => k * 2));
+    const grupo = m.grupos.find((g) => g.carril === "arriba");
+    expect(grupo).toMatchObject({ rel: 0, x: 0, ancho: arriba.length * 2 });
+    expect(grupo?.fichas).toEqual(arriba.map((f) => f.id));
+    expect(dentroDe(5)).toBe("dentro de 5 UT (+5)");
+
+    // Una activación en UT +3 justo detrás de un grupo de cinco fichas de ancho 2 (hasta +10).
+    const extra: Accident = {
+      id: "acc-x",
+      kind: "activation",
+      ut: s.time + 3,
+      prio: 0,
+      seq: 999,
+      unitId: arriba[1]?.unitId ?? "A2",
+    };
+    const s2: MatchState = {
+      ...s,
+      stack: [...s.stack.filter((a) => a.unitId !== extra.unitId), extra],
+    };
+    const m2 = timelineModel(s2, catalog, null, { anchoFicha: 2, separacion: 0 });
+    const f = m2.fichas.find((x) => x.id === "acc-x");
+    const n = m2.fichas.filter((x) => x.carril === "arriba" && x.rel === 0).length;
+    expect(f).toMatchObject({ rel: 3, x: n * 2, desplazada: true });
+    evidence("TC-659", "grupo-y-desplazada.json", { grupo, desplazada: f });
+  });
+
+  it("TC-659 un grupo que no cabe antes del final del eje pasa entero a «más tarde», y lo que cae más allá de +30 también", () => {
+    const s = partida("?modo=hotseat&semilla=7");
+    // Con fichas de 8 UT, la quinta ficha del grupo de arriba empezaría en +32: no cabe: va entero a «más tarde».
+    const m = timelineModel(s, catalog, null, { anchoFicha: 8 });
+    const arriba = todas(m).filter((f) => f.carril === "arriba");
+    expect(arriba.every((f) => f.x === null)).toBe(true);
+    expect(m.grupos.filter((g) => g.carril === "arriba")).toHaveLength(0);
+    // Una activación a +31 va a «más tarde» con su UT relativa.
+    const lejos: MatchState = {
+      ...s,
+      stack: s.stack.map((a, i) => (i === s.stack.length - 1 ? { ...a, ut: s.time + 31 } : a)),
+    };
+    const m2 = timelineModel(lejos, catalog, null);
+    const ultima = m2.masTarde.at(-1);
+    expect(ultima).toMatchObject({ rel: 31, x: null });
+    evidence("TC-659", "mas-tarde.json", { grupoEntero: arriba.length, ultima });
+  });
+
+  it("TC-659 un ataque preparado da una banda del inicio de la preparación al impacto y su ficha lleva el objetivo; el fantasma sale de la barra de coste", () => {
+    const s = partida("?modo=hotseat&semilla=7");
+    const arma = Object.values(catalog.weapons).find((w) => w.preparationUt > 0);
+    if (!arma || !s.active) throw new Error("sin arma con preparación");
+    const atacante = s.stack.find((a) => s.units[a.unitId]?.side === "B")?.unitId ?? "B1";
+    const objetivo = "A1";
+    const prep: Accident = {
+      id: "acc-p",
+      kind: "preparedAttack",
+      ut: s.time + arma.preparationUt - 2,
+      prio: 0,
+      seq: 998,
+      unitId: atacante,
+      targetId: objetivo,
+      actionId: arma.id,
+    };
+    const s2: MatchState = { ...s, stack: [...s.stack, prep] };
+    const m = timelineModel(s2, catalog, null);
+    const b = m.bandas.find((x) => x.id === "banda-acc-p");
+    // Empezó 2 UT antes de «ahora»: la banda nace en el borde izquierdo.
+    expect(b).toMatchObject({
+      inicio: s.time - 2,
+      impacto: prep.ut,
+      desde: 0,
+      hasta: prep.ut - s.time,
+      naceAntes: true,
+      objetivoId: objetivo,
+      carril: "abajo",
+      fantasma: false,
+    });
+    const f = todas(m).find((x) => x.id === "acc-p");
+    expect(f).toMatchObject({ tipo: "ataque-preparado", objetivoId: objetivo, carril: "abajo" });
+
+    // Fantasma: el mismo puesto que la barra de coste (timelineFromCost) y, con preparación, su banda.
+    const accion = { kind: "esperar" } as const;
+    const view = costBar(s, catalog, accion);
+    const tl = timelineFromCost(s, view);
+    if (!tl || !view) throw new Error("sin previsión");
+    const mf = timelineModel(s, catalog, { ...tl, preparacion: null });
+    expect(mf.fantasma).toMatchObject({
+      unitId: s.active.unitId,
+      ut: tl.nextUt,
+      rel: tl.nextUt - s.time,
+      puesto: tl.place,
+      de: tl.of,
+    });
+    expect(mf.bandas.filter((x) => x.fantasma)).toHaveLength(0);
+    const p = preparacionFantasma(
+      catalog,
+      { kind: "arma", actionId: arma.id },
+      {
+        ...view,
+        preview: 5,
+      },
+    );
+    expect(p).toEqual({
+      inicio: view.startedAt + view.spent,
+      impacto: view.startedAt + view.spent + arma.preparationUt,
+    });
+    expect(preparacionFantasma(catalog, accion, view)).toBeNull();
+    const mp = timelineModel(s, catalog, { ...tl, preparacion: p });
+    expect(mp.bandas.find((x) => x.fantasma)).toMatchObject({
+      inicio: p?.inicio,
+      impacto: p?.impacto,
+    });
+    evidence("TC-659", "banda-y-fantasma.json", { banda: b, ficha: f, fantasma: mf.fantasma });
+  });
+});
+
+describe("TC-662 [alternativo] línea de tiempo con la pila vacía y con la partida terminada", () => {
+  it("TC-662 [alternativo] sin sucesos pendientes solo queda quien actúa ahora; sin activación, nada", () => {
+    const s = partida("?modo=hotseat&semilla=7");
+    const vacia: MatchState = { ...s, stack: [] };
+    const m = timelineModel(vacia, catalog, null);
+    expect(m.fichas.map((f) => f.id)).toEqual(["activa"]);
+    expect(m.masTarde).toHaveLength(0);
+    expect(m.grupos).toHaveLength(0);
+    expect(m.terminada).toBe(false);
+    const nada = timelineModel({ ...vacia, active: null }, catalog, null);
+    expect(nada.fichas).toHaveLength(0);
+    evidence("TC-662", "pila-vacia.json", { conActiva: m.fichas, sinActiva: nada.fichas });
+  });
+
+  it("TC-662 [alternativo] con la partida terminada no hay fichas, ni bandas, ni fantasma", () => {
+    const s = partida("?modo=hotseat&semilla=7");
+    const fin: MatchState = { ...s, status: "ended", winner: "A", active: null };
+    const tl = timelineFromCost(s, costBar(s, catalog, { kind: "esperar" }));
+    const m = timelineModel(fin, catalog, tl);
+    expect(m).toMatchObject({
+      terminada: true,
+      fichas: [],
+      bandas: [],
+      masTarde: [],
+      fantasma: null,
+    });
+    evidence("TC-662", "terminada.json", m);
+  });
+});
+
+/** Busca en un árbol de elementos de React el primero que cumple `pred` (componentes funcionales sin hooks). */
+function buscar(
+  nodo: unknown,
+  pred: (props: Record<string, unknown>) => boolean,
+): ReactElement | null {
+  if (Array.isArray(nodo)) {
+    for (const n of nodo) {
+      const r = buscar(n, pred);
+      if (r) return r;
+    }
+    return null;
+  }
+  if (!isValidElement(nodo)) return null;
+  const props = nodo.props as Record<string, unknown>;
+  if (pred(props)) return nodo;
+  if (
+    typeof nodo.type === "function" &&
+    nodo.type !== Ayuda &&
+    nodo.type !== Icono &&
+    nodo.type !== Retrato
+  )
+    return buscar((nodo.type as (p: unknown) => unknown)(props), pred);
+  return buscar(props.children, pred);
+}
+
+const fichaCompleta = (el: unknown) =>
+  buscar(el, (p) => p["data-testid"] === "accion-ficha-completa");
+
+describe("TC-673 contrato de MatchScreen: `frameColor` pinta el filete y «Ficha completa» llama a `onUnitInfo`", () => {
+  it("TC-673 con `frameColor` el marco del tablero toma ese color; sin él, el acento", () => {
+    const conn = {
+      catalog,
+      controlledSides: ["A"],
+      getState: () => partida("?modo=hotseat&semilla=7"),
+    };
+    const base = {
+      connection: conn as unknown as GameConnection,
+      highlights: { move: [], target: [], reach: [] },
+      hoverUnit: null,
+      threat: null,
+      animSpeed: 0,
+      vista: "cenital" as const,
+      onCellClick: () => undefined,
+      onIdleChange: () => undefined,
+    };
+    const con = renderToStaticMarkup(createElement(BoardView, { ...base, frameColor: "#8794e8" }));
+    const sin = renderToStaticMarkup(createElement(BoardView, base));
+    expect(con).toContain('data-filete="#8794e8"');
+    expect(con).toContain("--marco-filete:#8794e8");
+    expect(sin).toContain('data-filete="acento"');
+    expect(sin).not.toContain("--marco-filete");
+    expect(sin.match(/marco-esquina--/g)).toHaveLength(4);
+    evidence("TC-673", "marco.html", `${con}\n${sin}\n`);
+  });
+
+  it("TC-673 «Ficha completa» entrega el id de la unidad; con `onUnitInfo` se le llama a ella y no se abre la ficha propia", () => {
+    const s = partida("?modo=hotseat&semilla=7");
+    const id = s.active?.unitId ?? "A1";
+    const pedidas: string[] = [];
+    const panel = PanelUnidad({
+      state: s,
+      catalog,
+      unitId: id,
+      esActiva: true,
+      ladoArriba: "A",
+      onFicha: (u) => pedidas.push(u),
+    });
+    const boton = fichaCompleta(panel);
+    expect(boton?.props).toMatchObject({ disabled: false, "data-unidad": id });
+    (boton?.props as { onClick: () => void }).onClick();
+    expect(pedidas).toEqual([id]);
+    const info: string[] = [];
+    const propia: string[] = [];
+    expect(
+      abrirFicha(
+        s,
+        id,
+        (u) => info.push(u),
+        (u) => propia.push(u),
+      ),
+    ).toBe("onUnitInfo");
+    expect(info).toEqual([id]);
+    expect(propia).toEqual([]);
+    expect(abrirFicha(s, id, undefined, (u) => propia.push(u))).toBe("propia");
+    expect(propia).toEqual([id]);
+    evidence("TC-673", "ficha-completa.json", { id, pedidas, info, propia });
+  });
+});
+
+describe("TC-674 [alternativo] «Ficha completa» de una unidad caída no abre nada ni llama a `onUnitInfo`", () => {
+  it("TC-674 [alternativo] el panel la da por caída con el botón desactivado y `abrirFicha` no hace nada", () => {
+    const s = partida("?modo=hotseat&semilla=7");
+    const caida = "B2";
+    const u = s.units[caida];
+    if (!u) throw new Error("sin B2");
+    const muerta: MatchState = { ...s, units: { ...s.units, [caida]: { ...u, alive: false } } };
+    const pedidas: string[] = [];
+    const panel = PanelUnidad({
+      state: muerta,
+      catalog,
+      unitId: caida,
+      esActiva: false,
+      ladoArriba: "A",
+      onFicha: (x) => pedidas.push(x),
+    });
+    const html = renderToStaticMarkup(panel);
+    expect(html).toContain('data-estado="muerta"');
+    expect(html).toContain("ha caído");
+    const boton = fichaCompleta(panel);
+    expect(boton?.props).toMatchObject({ disabled: true });
+    (boton?.props as { onClick: () => void }).onClick();
+    expect(pedidas).toEqual([]);
+    const info: string[] = [];
+    const propia: string[] = [];
+    expect(
+      abrirFicha(
+        muerta,
+        caida,
+        (x) => info.push(x),
+        (x) => propia.push(x),
+      ),
+    ).toBeNull();
+    expect(abrirFicha(muerta, caida, undefined, (x) => propia.push(x))).toBeNull();
+    expect([...info, ...propia]).toEqual([]);
+    evidence("TC-674", "unidad-caida.html", html);
+  });
+});

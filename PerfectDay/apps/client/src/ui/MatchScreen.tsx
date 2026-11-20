@@ -1,8 +1,13 @@
-/** Pantalla de partida: tablero Phaser + paneles React (acciones, pila, registro, avisos, fin). */
+/**
+ * Pantalla de partida: tablero Phaser + paneles React (acciones, línea de tiempo, registro, avisos, fin).
+ * DEC-077: tres columnas (panel de unidad; línea de tiempo, tablero enmarcado y barra de acciones;
+ * pronóstico, leyenda del tablero y registro), común a todos los modos.
+ */
 import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -23,7 +28,6 @@ import { enemySidesFor, threatZone } from "../game/threat";
 import { sound } from "../audio/player";
 import type { GameConnection } from "../net/GameConnection";
 import { ActionPanel } from "./ActionPanel";
-import { ActivationStack } from "./ActivationStack";
 import { BoardView } from "./BoardView";
 import { useGuideCells } from "./Tutorial"; // DEC-052
 import { CombatLog } from "./CombatLog";
@@ -39,6 +43,11 @@ import { battleReport } from "../game/battleReport"; // DEC-044
 import { draftAllowed, readDraftPref, writeDraftPref } from "../game/draft"; // DEC-053
 import { DraftConnection } from "../net/DraftConnection"; // DEC-053
 import { RetoResultado } from "./RetoDiario"; // DEC-043
+import { Timeline } from "./combate/Timeline"; // DEC-077
+import { PanelUnidad } from "./combate/PanelUnidad"; // DEC-077
+import { LeyendaTablero } from "./combate/LeyendaTablero"; // DEC-077
+import { abrirFicha } from "./combate/ficha"; // DEC-077
+import { preparacionFantasma, type FantasmaEntrada } from "../game/timeline"; // DEC-077
 
 /** Acción de la selección actual para la barra de coste (la selección «unidad» no tiene coste único). */
 function selectionAction(sel: Selection): CostAction | null {
@@ -68,11 +77,9 @@ interface Props {
   readonly exitLabel?: string;
   /** Contenido sobre el tablero; por defecto nada (La Senda: día, hora y luz de la batalla, DEC-054). */
   readonly header?: ReactNode;
-  /** Color del filete del marco del tablero; por defecto, el acento. Lo implementa U1-01. */
-  // DEC-077: contrato v2; las implementa el carril U
+  /** Color del filete del marco del tablero; por defecto, el acento (DEC-077, U1-01). */
   readonly frameColor?: string;
-  /** Si se pasa, «Ficha completa» llama a esta función con el id de la unidad de la partida. Lo implementa U1-06. */
-  // DEC-077: contrato v2; las implementa el carril U
+  /** Si se pasa, «Ficha completa» llama a esta función con el id de la unidad de la partida (DEC-077, U1-06). */
   readonly onUnitInfo?: (unitId: string) => void;
   /** Id de unidad de la partida → texto de su insignia de aviso. Lo implementa U2-01. */
   // DEC-077: contrato v2; las implementa el carril U
@@ -91,6 +98,8 @@ export function MatchScreen({
   guide,
   exitLabel,
   header,
+  frameColor,
+  onUnitInfo,
 }: Props) {
   // DEC-053: movimiento en borrador. La vista entera (tablero, resaltados, zona de peligro, barra de
   // coste, pronóstico y pila) se alimenta de esta conexión, que da el estado proyectado.
@@ -206,7 +215,33 @@ export function MatchScreen({
     previewAction ?? (myTurn ? selectionAction(selection) : null),
   );
   // Línea de tiempo predictiva: en el modo «unidad» manda la acción pronosticada.
-  const ghost = myTurn ? (timelineFromCost(state, costView) ?? forecast?.timeline ?? null) : null;
+  const fromCost = myTurn ? timelineFromCost(state, costView) : null;
+  const ghostBase = myTurn ? (fromCost ?? forecast?.timeline ?? null) : null;
+  // DEC-077 (U1-03): si el arma previsualizada tiene preparación, banda fantasma hasta su impacto.
+  const ghost = useMemo<FantasmaEntrada | null>(() => {
+    if (!ghostBase) return null;
+    const accion = previewAction ?? selectionAction(selection);
+    const preparacion = fromCost
+      ? preparacionFantasma(catalog, accion, costView)
+      : forecast?.preparedUt != null && costView
+        ? { inicio: costView.startedAt + costView.spent, impacto: forecast.preparedUt }
+        : null;
+    return { ...ghostBase, preparacion };
+  }, [ghostBase, fromCost, previewAction, selection, catalog, costView, forecast]);
+  const ladoArriba = controlled.length === 1 ? (controlled[0] ?? "A") : "A";
+  // DEC-077 (U1-06): el panel de unidad enseña la señalada en el tablero o, si no, la activa.
+  const panelUnit = inspected ?? activeId;
+  const fichaRef = useRef<HTMLDivElement>(null);
+  const openSheet = useCallback(
+    (unitId: string) => {
+      abrirFicha(state, unitId, onUnitInfo, (id) => {
+        setInspected(id);
+        const el = fichaRef.current;
+        el?.scrollIntoView?.({ block: "nearest" });
+      });
+    },
+    [state, onUnitInfo],
+  );
 
   const send = useCallback(
     (intent: Intent) => {
@@ -284,12 +319,31 @@ export function MatchScreen({
 
   return (
     <div
-      className="partida"
+      className="partida combate"
       data-testid="partida"
       data-modo={options.modo}
       data-semilla={options.seed}
     >
-      <div className="columna-tablero">
+      <aside className="combate-izq">
+        <PanelUnidad
+          state={state}
+          catalog={catalog}
+          unitId={panelUnit}
+          esActiva={inspected === null}
+          ladoArriba={ladoArriba}
+          onFicha={openSheet}
+        />
+        <div className="combate-ficha" ref={fichaRef}>
+          <UnitSheetPanel
+            state={state}
+            catalog={catalog}
+            unitId={hoverUnit ?? inspected ?? activeId}
+            pinned={inspected !== null}
+            onClear={() => setInspected(null)}
+          />
+        </div>
+      </aside>
+      <div className="columna-tablero combate-centro">
         {header}
         <div className="barra-turno">
           <span data-testid="turno" data-mi-turno={myTurn ? "true" : "false"}>
@@ -300,18 +354,6 @@ export function MatchScreen({
           </span>
           {options.modo !== "online" && <span className="semilla">semilla {options.seed}</span>}
           <span className="barra-tablero-vivo">
-            <button
-              type="button"
-              className="conmutador"
-              data-testid="zona-peligro"
-              aria-pressed={showThreat}
-              aria-keyshortcuts="P"
-              title="Casillas que el enemigo puede atacar (tecla P)"
-              data-casillas={threat ? threat.now.length + threat.afterMove.length : 0}
-              onClick={() => setShowThreat((v) => !v)}
-            >
-              Zona de peligro (P)
-            </button>
             <button
               type="button"
               className="conmutador"
@@ -341,29 +383,30 @@ export function MatchScreen({
           </span>
         </div>
         {connection instanceof RemoteConnection && <OnlineStatus connection={connection} />}
-        <BoardView
-          connection={conn}
-          highlights={highlights}
-          hoverUnit={hoverUnit}
-          threat={threat}
-          animSpeed={options.animSpeed}
-          vista={options.vista}
-          onCellClick={onCellClick}
-          onCellHover={setHoverCell}
-          onIdleChange={setBoardIdle}
-          guideCells={guideCells}
-        />
+        <div className="combate-escena">
+          <Timeline
+            state={state}
+            catalog={catalog}
+            ladoArriba={ladoArriba}
+            onHover={setHoverUnit}
+            ghost={ghost}
+            ghostLabel={costView?.label ?? forecast?.actionName ?? null}
+          />
+          <BoardView
+            connection={conn}
+            highlights={highlights}
+            hoverUnit={hoverUnit}
+            threat={threat}
+            animSpeed={options.animSpeed}
+            vista={options.vista}
+            onCellClick={onCellClick}
+            onCellHover={setHoverCell}
+            onIdleChange={setBoardIdle}
+            guideCells={guideCells}
+            {...(frameColor !== undefined ? { frameColor } : {})}
+          />
+        </div>
         <Notifications lines={log} />
-        <p className="leyenda">
-          <span className="ley mover" /> alcanzable <span className="ley objetivo" /> objetivo{" "}
-          <span className="ley alcance" /> alcance <span className="ley activa" /> unidad activa
-          {showThreat && (
-            <span data-testid="leyenda-peligro">
-              <span className="ley peligro-ahora" /> peligro ahora{" "}
-              <span className="ley peligro-mover" /> peligro tras mover
-            </span>
-          )}
-        </p>
         {rejection && (
           <div
             className="aviso-rechazo"
@@ -377,9 +420,6 @@ export function MatchScreen({
             </button>
           </div>
         )}
-      </div>
-      <aside className="columna-paneles">
-        {guide}
         <ActionPanel
           state={state}
           catalog={catalog}
@@ -399,11 +439,18 @@ export function MatchScreen({
           onAutoplay={setAutoplay}
           onAiStep={playAiStep}
           onPreview={setPreviewAction}
+          threatOn={showThreat}
+          threatCells={threat ? threat.now.length + threat.afterMove.length : 0}
+          onThreat={() => setShowThreat((v) => !v)}
         />
         <CostBar view={costView} />
-        {/* DEC-053: capa sin altura: el pronóstico se superpone y no desplaza los paneles de abajo. */}
-        <div className="pronostico-capa" data-testid="pronostico-capa">
-          {(forecast || targeting) && (
+      </div>
+      <aside className="combate-der">
+        {guide}
+        {/* DEC-053: el pronóstico se superpone (no desplaza los paneles de abajo); DEC-077: alto fijo
+            con el estado vacío, para que la leyenda y el registro no se muevan. */}
+        <div className="pronostico-capa combate-pronostico" data-testid="pronostico-capa">
+          {forecast || targeting ? (
             <ForecastPanel
               forecast={forecast}
               hint={
@@ -412,22 +459,11 @@ export function MatchScreen({
                   : "Pasa el ratón por una casilla objetivo (o tócala una vez) para ver el pronóstico."
               }
             />
+          ) : (
+            <ForecastPanel forecast={null} hint="" inicial />
           )}
         </div>
-        <UnitSheetPanel
-          state={state}
-          catalog={catalog}
-          unitId={hoverUnit ?? inspected ?? activeId}
-          pinned={inspected !== null}
-          onClear={() => setInspected(null)}
-        />
-        <ActivationStack
-          state={state}
-          catalog={catalog}
-          onHover={setHoverUnit}
-          ghost={ghost}
-          ghostLabel={costView?.label ?? forecast?.actionName ?? null}
-        />
+        <LeyendaTablero peligro={showThreat} />
         <CombatLog lines={log} />
         {extraPanel}
       </aside>
