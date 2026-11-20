@@ -68,6 +68,15 @@ interface Props {
   readonly exitLabel?: string;
   /** Contenido sobre el tablero; por defecto nada (La Senda: día, hora y luz de la batalla, DEC-054). */
   readonly header?: ReactNode;
+  /** Color del filete del marco del tablero; por defecto, el acento. Lo implementa U1-01. */
+  // DEC-077: contrato v2; las implementa el carril U
+  readonly frameColor?: string;
+  /** Si se pasa, «Ficha completa» llama a esta función con el id de la unidad de la partida. Lo implementa U1-06. */
+  // DEC-077: contrato v2; las implementa el carril U
+  readonly onUnitInfo?: (unitId: string) => void;
+  /** Id de unidad de la partida → texto de su insignia de aviso. Lo implementa U2-01. */
+  // DEC-077: contrato v2; las implementa el carril U
+  readonly avisos?: Readonly<Record<string, string>>;
 }
 
 /** DEC-053: localStorage puede no existir o lanzar (modo privado, permisos). */
