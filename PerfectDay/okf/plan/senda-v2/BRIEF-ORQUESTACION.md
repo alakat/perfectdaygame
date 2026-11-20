@@ -304,7 +304,7 @@ Rellénala y confírmala en git en dos momentos: tras la tarea 0.9 (la línea ba
 | Apartado | Contenido |
 |---|---|
 | Respuestas de Miki a ESP-012 §3 | 2026-11-20: Miki aprobó ESP-010, ESP-011, ESP-012, DEC-065..081 (sin DEC-070) y la maqueta, y ordenó las tres rondas encadenadas. P-01 sí; P-02, P-11, P-17 y P-18 con la opción por defecto. Ninguna respuesta distinta de la opción por defecto |
-| Línea base (tarea 0.9) | (pendiente: resultado de la verificación y lista de tests inestables o rojos de partida) |
+| Línea base (tarea 0.9) | 2026-11-20, commit fbb3273. Verificación de §10.1 en verde (Vitest: 84 ficheros, 595 tests; validate_okf 0 errores). `run_tests.py` con 5187 y 2587: 324/326 PASS; TC-022 no ejecutado (Docker parado, ajeno); único FAIL TC-008, solo por HU-049..053 y HU-060..069 (cobertura.log). Batería E2E completa en verde, sin inestables en esta pasada (inestables conocidos de v1: TC-436, TC-158, TC-162, TC-149). Nota: el cliente de 5187 lo servía un vite ya arrancado desde `senda-base` (mismo árbol), reutilizado por Playwright |
 | R1 | (pendiente: fechas, ramas fusionadas, relanzamientos, peticiones atendidas, casos con evidencia) |
 | R2 | (pendiente) |
 | R3 | (pendiente) |
