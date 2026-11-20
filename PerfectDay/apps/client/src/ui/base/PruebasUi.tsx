@@ -1,11 +1,12 @@
 /**
  * Página de pruebas de los componentes base (ESP-012 §4.5, punto 4): `?modo=pruebas-ui`. No se enlaza
- * desde la portada ni desde ningún menú; la usan los E2E del carril A (TC-610 y TC-615..617).
+ * desde la portada ni desde ningún menú; la usan los E2E del carril A (TC-610, TC-612, TC-615..617).
  */
 import { useState } from "react";
 import { loadContent } from "../../game/setup";
 import { Ayuda } from "./Ayuda";
 import { Icono } from "./Icono";
+import { BotonLeyenda, Leyenda, useLeyenda } from "./Leyenda";
 import { Popup } from "./Popup";
 import { Retrato } from "./Retrato";
 
@@ -13,6 +14,7 @@ import { Retrato } from "./Retrato";
 export const ID_DESCONOCIDO = "ui.recurso.fiebre";
 
 export function PruebasUi() {
+  const leyenda = useLeyenda();
   const [popup, setPopup] = useState(false);
   const units = loadContent().catalog.units;
   const soldado = units["unit.soldier"];
@@ -21,6 +23,7 @@ export function PruebasUi() {
     <main className="pd-pruebas" data-testid="pruebas-ui">
       <header className="pd-pruebas-cabecera">
         <h2>Componentes base</h2>
+        <BotonLeyenda onAbrir={leyenda.abrir} />
       </header>
 
       <section aria-label="Icono">
@@ -77,6 +80,8 @@ export function PruebasUi() {
           </p>
         </Popup>
       </section>
+
+      <Leyenda abierta={leyenda.abierta} onCerrar={leyenda.cerrar} />
     </main>
   );
 }
