@@ -41,7 +41,7 @@ Si tu encargo y esos documentos se contradicen, o falta un dato que necesitas, *
 
 1. `okf/plan/ESP-012-la-senda-v2-plan-de-implementacion.md`: §1.3, §4 (contrato, con §4.5), §6.3 y §6.3.1, §6.4, §6.5 (con la tabla de §6.5.1), §8 y §12 completos, y las filas de tu carril en §7.
 2. Los apartados de ESP-010 y ESP-011 que cite tu encargo.
-3. `decisions/INDEX.md` y las decisiones DEC-054 a DEC-080 que cite tu encargo. DEC-055 está sustituida por DEC-065; DEC-070 no existe (se rechazó).
+3. `decisions/INDEX.md` y las decisiones DEC-054 a DEC-081 que cite tu encargo (DEC-081 es la de la rama de ronda y la ronda 1 secuencial). DEC-055 está sustituida por DEC-065; DEC-070 no existe (se rechazó).
 4. `GLOSARIO.md`, sección «La Senda»: usa esos términos exactos en código visible, textos y documentos. En v2: **tramo** (la unidad del reloj; no «campanada», «fragmento» ni «minuto»), **experiencia** (no «galón»), **plaza de despliegue**, **asalto**, **arquetipo de rival**, **plantilla de encuentro**, **muerte permanente**, **participar**. Se mantienen: «encuentro», «mal encuentro», «reloj de la senda», «franja», «luz», «afinidad de luz», «marcha» (ya no es sinónimo de «tramo»), «descanso», «plazo», «recargo del plazo», «vigilia», «reliquia», «pacto», «maldición», «aflicción», «provisiones» y «jugador automático». «Ataque preparado», no «ataque cargado».
 5. El código existente que cite tu encargo. Léelo de verdad: tu trabajo debe parecerse al que ya hay.
 

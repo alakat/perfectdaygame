@@ -122,5 +122,5 @@ TC-807 a TC-811: reserva.
 
 - La tabla final de indicadores en los dos modos (objetivo, valor, cumple).
 - La lista de ajustes (parámetro, antes, después, indicador).
-- Orden exacta con la que se generó el informe.
+- Orden exacta con la que se generó el informe y **ruta de cada fichero de informe** (`tests/results/senda-balance/<fecha>-v2-r<ronda>-<modo>.json` y `.md`). Esa carpeta no está en git: no la borres ni la limpies al terminar; la sesión orquestadora la copia a `senda-base` antes de retirar tu worktree (BRIEF-ORQUESTACION §2, paso 7).
 - En R3: las tres semillas para Miki y el texto propuesto para DEC-074.

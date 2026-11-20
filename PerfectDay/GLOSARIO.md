@@ -957,7 +957,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** zona de despliegue (las casillas del campo de batalla donde se colocan las unidades) ni tamaño de la compañía (cuántas unidades se tienen).
 
 ### Asalto
-- **Definición:** propuesta v2 ([[ESP-010]] §4.5): cada una de las batallas encadenadas de una misma parada. Entre asaltos se arrastran PV y caídas de ambos bandos y el jugador puede relevar unidades desde la reserva. Sirve para oleadas de refuerzo y fases de jefe sin cambiar el núcleo de reglas.
+- **Definición:** propuesta v2 ([[ESP-010]] §4.5): cada una de las batallas encadenadas de una misma parada. Entre asaltos la compañía arrastra sus PV, sus PM gastados y sus caídas, y el jugador puede relevar unidades desde la reserva; las unidades rivales supervivientes solo pasan al asalto siguiente, con sus PV, si ese asalto lo dice en datos (`arrastraSupervivientes`): si no, el asalto trae un rival nuevo entero. Sirve para oleadas de refuerzo y fases de jefe sin cambiar el núcleo de reglas.
 - **Sinónimos detectados:** oleada, fase de jefe, relevo (el cambio de unidades entre asaltos).
 - **No confundir con:** activación ni batalla (la parada completa, con todos sus asaltos).
 
@@ -975,3 +975,23 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** medición del simulador de La Senda que repite una misma batalla (misma compañía, mismo rival y misma semilla) con la luz propia de la compañía y con la contraria, para calcular la ventaja de luchar en la luz propia ([[ESP-009]] §6, [[DEC-059]]).
 - **Sinónimos detectados:** —
 - **No confundir con:** duelo de calibración (el de IA contra IA que fija el coste en puntos de una unidad, [[DEC-038]]).
+
+### Familia de jefe
+- **Definición:** propuesta v2 ([[ESP-010]] §4.4; [[ESP-012]] §4.4, regla 18): la élite de la que deriva una plantilla de encuentro de tipo jefe (`furia`, `guardiana`, `cazadora` o `hechicera`). Las familias se barajan una vez por senda y cada acto que no es el último toma la suya en ese orden, de modo que el jefe del acto 2 es de otra élite que el del acto 1 sin guardar nada en el estado de la senda.
+- **Sinónimos detectados:** «otra élite» (el jefe del acto 2), élite base del jefe.
+- **No confundir con:** élite (la parada de combate de ese tipo), figura (la unidad principal del segundo asalto de un jefe: verdugo o campeón) ni familia de una reliquia (su grupo de efecto).
+
+### Unidad extra
+- **Definición:** propuesta v2 ([[ESP-012]] §4.4, regla 18): unidad rival que una ascensión añade al primer asalto de un tipo de parada de combate, sorteada de la cantera de ese asalto, sin gastar presupuesto ni contar para el máximo de unidades. Es un número de la configuración (`rivales.unidadesExtra`), 0 sin ascensión.
+- **Sinónimos detectados:** «una unidad más» (ascensiones 2 y 6).
+- **No confundir con:** refuerzos del plazo (las unidades que añade el recargo del plazo) ni el modificador «Refuerzos».
+
+### Asalto extra
+- **Definición:** propuesta v2 ([[ESP-010]] §4.4; [[ESP-012]] §4.4, regla 18): asalto de la plantilla del jefe final que está en datos pero solo se juega si lo activa una ascensión (`rivales.jefeFinal.asaltosExtra`; la ascensión 5). Trae presupuesto añadido al de la parada.
+- **Sinónimos detectados:** tercer asalto del jefe final.
+- **No confundir con:** los tres asaltos de la plantilla «Columna», que se juegan siempre y se reparten un solo presupuesto.
+
+### Guardia (del jefe final)
+- **Definición:** propuesta v2 ([[ESP-010]] §4.4): las unidades del núcleo del jefe final marcadas como guardia en datos (dos verdugos y el campeón del asalto extra). La ascensión 5 les sube un rango; nunca llegan a rango de héroe.
+- **Sinónimos detectados:** —
+- **No confundir con:** La Guardia (compañía del jugador), La Guardiana (élite) ni Guardia del alba (apoyo rival).

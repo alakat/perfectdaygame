@@ -535,13 +535,45 @@ Con las cuatro franjas iguales (§2.5), toda luz debe tener al menos 4 plantilla
 | El Sereno (cazadora), solo de noche | 3 acechadores, tirador con arco de sombras, Manto nocturno | Noche | No llegar de noche con una compañía diurna |
 | La Alborada (prudente), solo de día | Escuderos y tiradores con Guardia del alba | Día | Atacarla al ocaso o de noche |
 
-Jefes, siempre en dos asaltos:
+Las élites como plantilla de encuentro (tipo `elite`, un asalto, despliegue en su zona, presupuesto × 1,2, peso 1). La tabla anterior describe su carácter; esta es la que va a datos. El núcleo es lo mínimo que hace reconocible a la élite y cabe en el máximo de 5 unidades del acto 1; el resto de su composición sale de la cantera según el presupuesto:
 
-| Jefe | Asalto 1 | Asalto 2 |
-|---|---|---|
-| Jefe del acto 1 (una élite sorteada, rango +1) | Su vanguardia: plantilla de élite sin su figura | La figura (verdugo o campeón con su apoyo) y los supervivientes del asalto 1, con los PV con que acabaron |
-| Jefe del acto 2 (otra élite, rango +1) | Vanguardia con oleada: horda o línea de tiro según la élite | La figura con Égida y dos escoltas de rango alto |
-| La Estratega (jefe final, equilibrada) | Vanguardia mixta: escuderos, tiradores y un artillero | La Estratega (héroe de rango 5) con Égida, tres portaestandartes con los tres apoyos base y la guardia; lleva «Sentencia» (§4.3) |
+| Id | Núcleo | Cantera | Actos | Luces |
+|---|---|---|---|---|
+| `elite_furia` | 1 verdugo (rango máximo del acto), 1 portaestandarte con Tambor de guerra | Bruto, morralla | 1–3 | Todas |
+| `elite_guardiana` | 2 escuderos, 1 portaestandarte con Piel de piedra | Escudero, chamán | 1–3 | Todas |
+| `elite_cazadora` | 2 tiradores, 1 portaestandarte con Ojo del halcón | Tirador, hostigador | 1–3 | Todas |
+| `elite_hechicera` | 2 hechiceros, 1 portaestandarte con Custodia arcana | Bruto | 1–3 | Todas |
+| `elite_sereno` | 2 acechadores, 1 tirador con arco de sombras, 1 portaestandarte con Manto nocturno | Acechador | 1–3 | Noche |
+| `elite_alborada` | 2 escuderos, 1 tirador, 1 portaestandarte con Guardia del alba | Escudero, tirador | 1–3 | Día |
+
+«Portaestandarte con X» y «tirador con arco de sombras» son entradas propias del catálogo de rivales, una por apoyo o arma (`unit.rival_portaestandarte_<apoyo>`, `unit.rival_tirador_sombras`): mismos atributos y clase que su arquetipo; solo cambia la pieza. En el núcleo, salvo que se diga otro rango, las unidades salen al rango mínimo del acto. El núcleo entra siempre; el límite de unidades por clase solo frena el relleno ([[ESP-012]] §4.4, reglas 9 y 18).
+
+Jefes de acto, siempre en dos asaltos. Cada uno deriva de una de las **cuatro élites de cualquier luz** (su **familia**: `furia`, `guardiana`, `cazadora` o `hechicera`); El Sereno y La Alborada solo salen como élites, así que siempre hay jefe sea cual sea la luz de llegada. Son ocho plantillas de tipo `jefe` (cuatro familias por dos actos), todas válidas con cualquier luz, con el perfil de IA de su élite, presupuesto × 1,3, peso 1 y un rango más de tope (`jefes.rangoExtra`). El segundo asalto arrastra a las supervivientes del primero y no tiene relleno: es **la figura**.
+
+| Id | Acto | Asalto 1 | Asalto 2: la figura |
+|---|---|---|---|
+| `jefe1_furia` | 1 | «Vanguardia» (65 % del presupuesto). Núcleo: 1 bruto, 1 portaestandarte con Tambor de guerra. Cantera: bruto, morralla | «El Verdugo» (35 %). Núcleo: 1 verdugo al rango máximo |
+| `jefe1_guardiana` | 1 | «Vanguardia» (65 %). Núcleo: 2 escuderos, 1 portaestandarte con Piel de piedra. Cantera: escudero, chamán | «La Campeona» (35 %). Núcleo: 1 campeón al rango máximo (lleva Égida) |
+| `jefe1_cazadora` | 1 | «Vanguardia» (65 %). Núcleo: 2 tiradores, 1 portaestandarte con Ojo del halcón. Cantera: tirador, hostigador | «El Verdugo» (35 %). Núcleo: 1 verdugo al rango máximo |
+| `jefe1_hechicera` | 1 | «Vanguardia» (65 %). Núcleo: 1 hechicero, 1 portaestandarte con Custodia arcana. Cantera: hechicero, bruto | «La Campeona» (35 %). Núcleo: 1 campeón al rango máximo (lleva Égida) |
+| `jefe2_furia` | 2 | «Horda» (50 %). Núcleo: 1 portaestandarte con Furia de la manada. Cantera: morralla, hondero | «La figura» (50 %). Núcleo: 1 campeón y 2 brutos de escolta, los tres al rango máximo |
+| `jefe2_guardiana` | 2 | «Línea de tiro» (50 %). Núcleo: 2 escuderos, 2 tiradores, 1 portaestandarte con Ojo del halcón. Cantera: hondero | «La figura» (50 %). Núcleo: 1 campeón y 2 escuderos de escolta, al rango máximo |
+| `jefe2_cazadora` | 2 | «Línea de tiro» (50 %). El mismo núcleo y cantera que `jefe2_guardiana` | «La figura» (50 %). Núcleo: 1 campeón y 2 tiradores de escolta, al rango máximo |
+| `jefe2_hechicera` | 2 | «Horda» (50 %). El mismo núcleo y cantera que `jefe2_furia` | «La figura» (50 %). Núcleo: 1 campeón y 2 hechiceros de escolta, al rango máximo |
+
+- **La figura.** En el acto 1 es el verdugo (La Furia y La Cazadora, las dos ofensivas) o el campeón (La Guardiana y La Hechicera, que no tienen verdugo). En el acto 2 es siempre el campeón, que es quien lleva Égida, con dos escoltas del arquetipo propio de su familia.
+- **Otra élite en el acto 2.** Las familias se barajan una vez por senda con su subsemilla propia; el jefe del acto 1 es de la primera y el del acto 2, de la segunda. No hace falta recordar nada: sale de la semilla, no depende de la luz y es lo que ya hace la versión 1 con sus élites ([[ESP-012]] §4.4, regla 18).
+- Todos los asaltos de estas tablas despliegan en su zona. Los porcentajes, los pesos y los multiplicadores son valores de partida que calibra el simulador; la composición (núcleo y cantera) no la cambia el calibrado.
+
+El jefe final, una sola plantilla (`jefe_final`, tipo `jefeFinal`, acto 3, cualquier luz, perfil equilibrada, presupuesto × 1,5):
+
+| Asalto | Núcleo | Cantera | Notas |
+|---|---|---|---|
+| 1. «Vanguardia» (50 %) | 2 escuderos, 2 tiradores, 1 artillero | Escudero, tirador, morralla | — |
+| 2. «La Estratega» (50 %) | La Estratega: 1 campeón de rango 5 (el único héroe; lleva Égida); 3 portaestandartes (Tambor de guerra, Piel de piedra y Custodia arcana); la **guardia**: 2 verdugos de rango 3 | Sin relleno | Arrastra a las supervivientes. Lleva «Sentencia» (§4.3) |
+| 3. «Última guardia» (35 % añadido), **solo con la ascensión 5** | 1 campeón de rango 3, que también es guardia | Verdugo, bruto | Asalto extra: arrastra a las supervivientes; su presupuesto se suma al de la parada |
+
+La guardia son las unidades marcadas como tales en el núcleo del jefe final (los dos verdugos y el campeón del tercer asalto). La ascensión 5 les sube un rango (de 3 a 4) y activa el tercer asalto.
 
 ### 4.5 Asaltos: oleadas y fases sin tocar el núcleo
 
@@ -553,7 +585,7 @@ Un **asalto** es cada una de las batallas encadenadas de una misma parada. Entre
 - Las UT de los asaltos se suman y gastan tramos una sola vez, al terminar la parada (§2.3).
 - Experiencia y provisiones se dan una sola vez, al terminar la parada. Participar en cualquier asalto cuenta.
 - Perder un asalto es perder la batalla, y perder la batalla termina la senda (§4.7).
-- Una parada tiene como mucho 2 asaltos. Hay dos excepciones con 3: la plantilla «Columna» (tres asaltos pequeños que se reparten un solo presupuesto) y el jefe final con la ascensión 5.
+- Una parada tiene como mucho 2 asaltos. Hay dos excepciones con 3: la plantilla «Columna» (tres asaltos pequeños que se reparten un solo presupuesto) y el jefe final con la ascensión 5 (su tercer asalto es un **asalto extra**: está en datos, solo se juega con esa ascensión y trae presupuesto añadido; §4.4).
 - La pantalla previa enseña cuántos asaltos hay y qué trae cada uno. Los refuerzos no son sorpresa.
 
 Implementación prevista: `pendiente` en fase de batalla lleva el número de asalto; `battleSetup` genera cada asalto con su subsemilla. `rules-core` no cambia.
@@ -578,17 +610,19 @@ Valores de partida, a calibrar con los indicadores de §8. Están pensados para 
 - El escalado por día da un segundo motivo para no descansar de más, antes del plazo, y se entiende: «cada día que pasa, la Marca reúne más gente».
 - La morralla y el hondero convierten presupuesto en número sin sumar golpes letales: si cuestan 5 o 6 puntos, 24 puntos ya son 4 unidades.
 
-Ascensiones, todas con efecto discreto (ningún porcentaje que pueda quedarse en nada):
+Ascensiones. Siguen siendo ajustes numéricos sobre la configuración (ruta, operación y valor), como en la versión 1: para que «una unidad más», «un tercer asalto» y «un rango más» se puedan escribir así, la configuración tiene números dedicados que valen 0 (o 1, el rango mínimo) sin ascensión ([[ESP-012]] §4.1 y §4.4, regla 18). Todas tienen efecto discreto, salvo la 4, que es un porcentaje sobre precios:
 
-| Ascensión | v1 | v2 |
-|---|---|---|
-| 1 | Plazo −6 horas | Plazo −10 tramos |
-| 2 | Élites +15 % | Élites y jefes llevan una unidad más |
-| 3 | Las caídas vuelven con el 10 % | Sin muerte permanente: igual. Con muerte permanente: los campamentos no ofrecen recluta |
-| 4 | Mercado y descansos +25 % | Mercado, descansos y plazas +25 % |
-| 5 | Jefe final +20 % (sin efecto medido) | El jefe final sube un rango a su guardia y gana un tercer asalto |
-| 6 (nueva) | — | Las batallas del acto 3 llevan una unidad rival más |
-| 7 (nueva) | — | Los rivales empiezan con un rango más en el acto 1 |
+| Ascensión | v1 | v2 | Ajustes en datos (ruta · operación · valor) |
+|---|---|---|---|
+| 1 | Plazo −6 horas | Plazo −10 tramos | `reloj.plazo` · sumar · −10 |
+| 2 | Élites +15 % | Élites y jefes llevan una unidad más (los jefes de acto y el jefe final, en su primer asalto) | `rivales.unidadesExtra.elite.0`, `.1` y `.2` · sumar · 1; `rivales.unidadesExtra.jefe.0`, `.1` y `.2` · sumar · 1 |
+| 3 | Las caídas vuelven con el 10 % | Sin muerte permanente: igual. Con muerte permanente: los campamentos no ofrecen recluta | `caidas.pvRetorno` · fijar · 0,1; `modos.muertePermanente.reclutaEnCampamento` · fijar · 0 |
+| 4 | Mercado y descansos +25 % | Mercado, descansos y plazas +25 % | `mercado.multPrecio`, `descansos.multPrecio` y `compania.multPrecioPlaza` · multiplicar · 1,25 |
+| 5 | Jefe final +20 % (sin efecto medido) | El jefe final sube un rango a su guardia y gana un tercer asalto | `rivales.jefeFinal.rangoGuardiaExtra` · fijar · 1; `rivales.jefeFinal.asaltosExtra` · fijar · 1 |
+| 6 (nueva) | — | Las batallas del acto 3 llevan una unidad rival más | `rivales.unidadesExtra.batalla.2` · sumar · 1 |
+| 7 (nueva) | — | Los rivales empiezan con un rango más en el acto 1 (su rango mínimo pasa de 1 a 2) | `rivales.rangoMin.0` · sumar · 1 |
+
+La unidad de más se sortea de la cantera del primer asalto y no gasta presupuesto ni cuenta para el máximo de unidades, como los refuerzos del plazo.
 
 ### 4.7 Sin retirada: cómo se sostiene el desequilibrio
 
