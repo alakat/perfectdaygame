@@ -37,9 +37,20 @@ export type DrawOp =
       readonly y2: number;
       readonly width: number;
       readonly color: number;
+    }
+  | {
+      /**
+       * Trazado SVG con coordenadas en [-1, 1] (DEC-076). Solo comandos absolutos M, L, H, V, Z, C y Q:
+       * en Phaser se aproxima a polígonos (`flattenPath`).
+       */
+      readonly op: "path";
+      readonly d: string;
+      readonly fill: number;
+      readonly opacity?: number;
     };
 
-export type ArtKind = "sprite" | "icon";
+/** `ui`: icono de interfaz `ui.<grupo>.<nombre>`, de un solo color (DEC-076). */
+export type ArtKind = "sprite" | "icon" | "ui";
 
 export interface ArtEntry {
   readonly id: string;
