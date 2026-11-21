@@ -183,6 +183,8 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
     return setup ? { runAntes: run, setup, tras: null } : null;
   });
   const [tras, setTras] = useState<DatosTras | null>(null);
+  // Asalto recién ganado (para el aviso de la pantalla de relevo); null si no hay.
+  const [relevo, setRelevo] = useState<number | null>(null);
   const [descansando, setDescansando] = useState(false);
   const [abandonando, setAbandonando] = useState(false);
   const [inventario, setInventario] = useState(false);
@@ -246,6 +248,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   const actuar = (action: Parameters<SendaSesion["actuar"]>[0]) => {
     const p = sesion.actuar(action);
     if (p?.ok) notarDia(p.eventos);
+    if (p?.ok) setRelevo(null);
     if (p?.ok && action.type === "desplegar") {
       const setup = prepararBatalla(ctx, p.run);
       if (setup) setBatalla({ runAntes: p.run, setup, tras: null });
@@ -278,7 +281,11 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
           const datos = batalla.tras ?? resolver(batalla.setup, batalla.runAntes, fin);
           clearBattleLog(storage); // ESP-009 §4.5: la batalla resuelta ya no se retoma.
           setBatalla(null);
-          setTras(datos);
+          // Asalto ganado que no es el último: no hay «Tras la batalla»; se pasa al relevo (BRIEF-C, regla cerrada 9).
+          if (datos && !datos.eventos.some((e) => e.tipo === "batallaResuelta")) {
+            setTras(null);
+            setRelevo(batalla.setup.asalto);
+          } else setTras(datos);
         }}
       />
     );
@@ -321,7 +328,11 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   } else if (run.fase === "despliegue") {
     cuerpo = (
       <Despliegue
-        key={run.pendiente?.fase === "despliegue" ? run.pendiente.paradaId : ""}
+        key={
+          run.pendiente?.fase === "despliegue"
+            ? `${run.pendiente.paradaId}-${run.pendiente.asalto}`
+            : ""
+        }
         ctx={ctx}
         run={run}
         onDesplegar={(unidades, casillas) =>
@@ -350,6 +361,9 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   } else if (run.fase === "ascenso") {
     cuerpo = (
       <Ascenso
+        key={
+          run.pendiente?.fase === "ascenso" ? `${run.pendiente.unidad}-${run.pendiente.punto}` : ""
+        }
         ctx={ctx}
         run={run}
         onElegir={(unidad: string, attr: Attr) => actuar({ type: "asignarAscenso", unidad, attr })}
@@ -459,6 +473,11 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
           onCerrar={() => setFicha(null)}
           onCambiar={abrirFicha}
         />
+      )}
+      {relevo !== null && run.fase === "despliegue" && (
+        <p className="senda-aviso" role="status" data-testid="senda-asalto-ganado">
+          Asalto {relevo} ganado. Elige quién entra en el siguiente: las caídas no pueden volver.
+        </p>
       )}
       {sesion.error && (
         <p className="aviso-error" role="alert" data-testid="senda-error">

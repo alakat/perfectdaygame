@@ -340,13 +340,11 @@ function idsDeEfectos(efectos: readonly Efecto[]): string[] {
 export function reliquiasVisibles(run: RunState): readonly string[] {
   const p = run.pendiente;
   const opciones: readonly OpcionPendiente[] =
-    p === null
-      ? []
-      : p.fase === "mercado"
-        ? p.articulos
-        : "opciones" in p && Array.isArray(p.opciones)
-          ? (p.opciones as readonly OpcionPendiente[])
-          : [];
+    p?.fase === "mercado"
+      ? p.articulos
+      : p?.fase === "botin" || p?.fase === "encrucijada" || p?.fase === "malEncuentro"
+        ? p.opciones
+        : [];
   const ofrecidas = opciones.flatMap((o) => [
     ...idsDeEfectos(o.efectos),
     ...("reliquiaId" in o && typeof o.reliquiaId === "string" ? [o.reliquiaId] : []),

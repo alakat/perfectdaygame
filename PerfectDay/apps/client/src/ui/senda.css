@@ -1084,3 +1084,145 @@ button.senda-retrato-boton:focus-visible {
 .senda-inventario-detalle h3 {
   margin: 8px 0 2px;
 }
+
+/* R2 (C2-04): pantalla previa con el rival por asaltos, plazas y «¿potenciar o añadir?» (ESP-011 §5.6). */
+.senda-previa {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+@media (width <= 1000px) {
+  .senda-previa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.senda-en-juego {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.senda-rival-lista li,
+.senda-despliegue-tarjeta label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.senda-despliegue-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-despliegue-tarjeta {
+  border: 2px solid var(--pd-borde);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--pd-panel-alto);
+}
+
+.senda-despliegue-tarjeta--batalla {
+  border-color: var(--pd-aliado);
+}
+
+.senda-despliegue-tarjeta--bloqueada {
+  opacity: 0.6;
+}
+
+.senda-plaza-precio {
+  font-size: 12px;
+  color: var(--pd-texto-2);
+}
+
+.senda-potenciar {
+  margin-top: 8px;
+  border-top: 1px solid var(--pd-borde);
+  padding-top: 6px;
+}
+
+.senda-potenciar h4 {
+  margin: 4px 0;
+}
+
+.senda-potenciar-lados {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px;
+}
+
+.senda-potenciar-lados ul {
+  margin: 2px 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+/* R2 (C2-06): ascenso en tres columnas con previsualización (ESP-011 §5.7). */
+.senda-ascenso-columnas {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.2fr) minmax(260px, 1.2fr);
+  gap: 12px;
+  align-items: start;
+}
+
+@media (width <= 1000px) {
+  .senda-ascenso-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.senda-ascenso-attrs,
+.senda-ascenso-lista {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-ascenso-attrs li {
+  border-radius: 6px;
+  padding: 1px 4px;
+}
+
+.senda-ascenso-attr--foco {
+  background: color-mix(in srgb, var(--pd-acento) 20%, transparent);
+}
+
+.senda-ascenso-opciones {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.senda-ascenso-opcion {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: center;
+  border: 2px solid var(--pd-borde);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--pd-panel-alto);
+  color: var(--pd-texto);
+  text-align: left;
+}
+
+.senda-ascenso-opcion .senda-nota {
+  grid-column: 2;
+}
+
+.senda-ascenso-opcion:hover,
+.senda-ascenso-opcion:focus-visible,
+.senda-ascenso-opcion--elegida {
+  border-color: var(--pd-acento);
+}
+
+.senda-mejora {
+  color: var(--pd-mejora);
+}

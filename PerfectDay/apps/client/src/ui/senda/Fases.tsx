@@ -4,11 +4,18 @@
  * puntuación salen del núcleo (`pendiente` y `runScore`). DEC-054, DEC-056.
  */
 import { useState } from "react";
-import type { Attr } from "@perfectday/content";
+import { ATTRS, type Attr } from "@perfectday/content";
+import { PM_PER_AM } from "@perfectday/rules-core";
 import {
   deadline,
   effectiveConfig,
   legalActions,
+  lightAt,
+  previewAscension,
+  runCatalog,
+  unitAffinity,
+  unitAttrs,
+  unitMaxPv,
   runScore,
   runUnlocks,
   shareText,
@@ -20,6 +27,11 @@ import {
 } from "@perfectday/senda";
 import { CLASE_TEXTO, describirCoste } from "../../game/senda/efectos";
 import { ATTR_TEXTO, formatMomento, formatTramos, motivoTexto } from "../../game/senda/format";
+import { ayudaDe, ICONO_ATRIBUTO } from "../../game/ayuda";
+import { unidadEnBatalla } from "../../game/senda/ensenanzas";
+import { cambiosAscenso } from "../../game/senda/ficha";
+import { Icono } from "../base/Icono";
+import { Retrato } from "../base/Retrato";
 import { SelloModo } from "./comun";
 import { DetallePacto } from "./Compania";
 import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
@@ -158,11 +170,47 @@ interface AscensoProps {
   readonly onElegir: (unidad: string, attr: Attr) => void;
 }
 
+/**
+ * Ascenso con previsualización (ESP-011 §5.7; BRIEF-C, C2-06 y regla cerrada 17), en tres columnas: la unidad
+ * entera, las opciones de `pendiente.opciones` y «qué cambia» con `previewAscension` (atributos, PV y PM) y, para
+ * armas y hechizos, daño y acierto de antes y de después contra `previewAscension(...).rivalTipo`. Pasar o enfocar
+ * una opción la previsualiza; pulsarla la selecciona; nada se aplica sin «Confirmar». DEC-079.
+ */
 export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
   const p = run.pendiente;
+  const [elegida, setElegida] = useState<Attr | null>(null);
+  const [vista, setVista] = useState<Attr | null>(null);
   if (p?.fase !== "ascenso") return null;
   const u = run.compania.find((x) => x.key === p.unidad);
   if (!u) return null;
+  const config = effectiveConfig(ctx, run.ascension);
+  const def = ctx.catalog.units[u.unitId];
+  const cat = runCatalog(ctx, run, lightAt(config, run.reloj));
+  const battleId = unidadEnBatalla(cat, u);
+  const previas = new Map(
+    p.opciones.map((a) => [a, previewAscension(ctx, run, u.key, a)] as const),
+  );
+  const unica = p.opciones.length === 1 ? p.opciones[0] : undefined;
+  const foco = vista ?? elegida ?? unica ?? null;
+  const prev = foco ? previas.get(foco) : undefined;
+  const ok = prev?.ok ? prev : null;
+  const attrsAhora = unitAttrs(ctx, run, u.key);
+  const cambios = ok
+    ? cambiosAscenso(
+        cat,
+        battleId,
+        ok.attrsAntes,
+        ok.attrsDespues,
+        { antes: ok.pvMaxAntes, despues: ok.pvMaxDespues },
+        ok.rivalTipo,
+      )
+    : [];
+  const cambian = cambios.filter((c) => c.cambia);
+  const iguales = cambios.filter((c) => !c.cambia);
+  const ningunaAccion = ok !== null && !cambian.some((c) => c.accion);
+  const confirmable = elegida ?? unica ?? null;
+  const afinidad = unitAffinity(ctx, u.unitId);
+  const acciones = [...new Set(cat.units[battleId]?.actions ?? [])];
   return (
     <main
       className="senda-ascenso"
@@ -170,26 +218,163 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
       data-unidad={u.key}
       data-punto={p.punto}
       data-puntos={p.puntos}
+      data-elegida={elegida ?? ""}
     >
       <h2>
         {u.nombre} asciende a rango {p.rangoNuevo}
       </h2>
-      <p>
-        {ctx.catalog.units[u.unitId]?.name ?? u.unitId} · punto {p.punto} de {p.puntos}: elige qué
-        atributo sube.
-      </p>
-      <div className="botones">
-        {p.opciones.map((a) => (
+      <div className="senda-ascenso-columnas">
+        <section className="senda-tarjeta" data-testid="senda-ascenso-unidad">
+          {def && (
+            <Retrato unit={def} unitId={u.unitId} bando="compania" size={88} etiqueta={def.name} />
+          )}
+          <h3>
+            {u.nombre} <span className="senda-nota">· {def?.name ?? u.unitId}</span>
+          </h3>
+          <p data-testid="senda-ascenso-rango">
+            <Icono id="ui.recurso.rango" size={16} /> Rango {u.rank} → {p.rangoNuevo}
+          </p>
+          <p>
+            Afinidad de luz: {afinidad.afinidad}
+            {afinidad.attr ? ` (${afinidad.attr})` : ""}
+          </p>
+          <p>
+            <Icono id="ui.recurso.pv" size={16} /> PV {u.pv}/
+            {ok ? ok.pvMaxAntes : unitMaxPv(ctx, run, u.key)}
+            {ok && ok.pvMaxDespues !== ok.pvMaxAntes && (
+              <strong className="senda-mejora"> → {ok.pvMaxDespues}</strong>
+            )}{" "}
+            · <Icono id="ui.recurso.pm" size={16} /> PM {Math.round(attrsAhora.AM * PM_PER_AM)}
+          </p>
+          <ul className="senda-ascenso-attrs">
+            {ATTRS.map((a) => {
+              const antes = ok ? ok.attrsAntes[a] : attrsAhora[a];
+              const despues = ok ? ok.attrsDespues[a] : attrsAhora[a];
+              return (
+                <li
+                  key={a}
+                  className={foco === a ? "senda-ascenso-attr--foco" : undefined}
+                  data-testid={`senda-ascenso-attr-${a}`}
+                  data-valor={antes}
+                  data-nuevo={despues}
+                >
+                  <Icono id={ICONO_ATRIBUTO[a]} size={16} /> {ATTR_TEXTO[a]}: {antes}
+                  {despues !== antes && <strong className="senda-mejora"> → {despues}</strong>}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="senda-nota">
+            {acciones.map((id) => cat.weapons[id]?.name ?? cat.spells[id]?.name ?? id).join(", ") ||
+              "Sin acciones"}
+            {def?.supportId ? ` · apoyo ${cat.supports[def.supportId]?.name ?? def.supportId}` : ""}
+          </p>
+          {(u.aflicciones.length > 0 || u.cicatrices.length > 0) && (
+            <p className="senda-nota">
+              Lleva encima:{" "}
+              {[
+                ...u.aflicciones.map(
+                  (x) => config.aflicciones.lista.find((d) => d.id === x.id)?.name ?? x.id,
+                ),
+                ...u.cicatrices.map(
+                  (c) => config.caidas.cicatrices.find((d) => d.id === c.id)?.name ?? c.id,
+                ),
+              ].join(", ")}
+            </p>
+          )}
+        </section>
+        <section className="senda-tarjeta" data-testid="senda-ascenso-eleccion">
+          <h3>
+            Punto {p.punto} de {p.puntos}
+          </h3>
+          {unica && (
+            <p className="senda-nota" data-testid="senda-ascenso-unica">
+              Solo puede subir {ATTR_TEXTO[unica]}: el resto de atributos que reparte su clase ya no
+              puede subir más.
+            </p>
+          )}
+          <div className="senda-ascenso-opciones">
+            {p.opciones.map((a) => {
+              const r = previas.get(a);
+              const antes = r?.ok ? r.antes.attrs[a] : u.attrs[a];
+              const despues = r?.ok ? r.despues.attrs[a] : u.attrs[a] + 1;
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  className={`senda-ascenso-opcion${elegida === a ? " senda-ascenso-opcion--elegida" : ""}`}
+                  data-testid={`senda-ascenso-${a}`}
+                  data-valor={antes}
+                  data-nuevo={despues}
+                  aria-pressed={elegida === a}
+                  onClick={() => setElegida(a)}
+                  onMouseEnter={() => setVista(a)}
+                  onMouseLeave={() => setVista(null)}
+                  onFocus={() => setVista(a)}
+                  onBlur={() => setVista(null)}
+                >
+                  <Icono id={ICONO_ATRIBUTO[a]} size={28} />
+                  <strong>
+                    {ATTR_TEXTO[a]}: {antes} → {despues}
+                  </strong>
+                  <span className="senda-nota">{ayudaDe(ICONO_ATRIBUTO[a]).texto}</span>
+                </button>
+              );
+            })}
+          </div>
           <button
-            key={a}
             type="button"
-            data-testid={`senda-ascenso-${a}`}
-            data-valor={u.attrs[a]}
-            onClick={() => onElegir(u.key, a)}
+            className="senda-principal"
+            data-testid="senda-ascenso-confirmar"
+            disabled={confirmable === null}
+            onClick={() => confirmable && onElegir(u.key, confirmable)}
           >
-            {ATTR_TEXTO[a]}: {u.attrs[a]} → {u.attrs[a] + 1}
+            {confirmable ? `Confirmar: +1 ${ATTR_TEXTO[confirmable]}` : "Elige un atributo"}
           </button>
-        ))}
+        </section>
+        <section
+          className="senda-tarjeta"
+          data-testid="senda-ascenso-cambios"
+          data-attr={foco ?? ""}
+        >
+          <h3>Qué cambia</h3>
+          {!ok ? (
+            <p className="senda-nota">
+              Pasa por una opción para ver qué cambia antes de confirmarla.
+            </p>
+          ) : (
+            <>
+              <p className="senda-nota" data-testid="senda-ascenso-rival-tipo">
+                Daño y acierto contra un {ok.rivalTipo.unit.name} de rango {ok.rivalTipo.rank}.
+              </p>
+              <ul className="senda-ascenso-lista">
+                {cambian.map((c) => (
+                  <li
+                    key={c.id}
+                    data-testid={`senda-ascenso-cambio-${c.id}`}
+                    data-antes={c.antes}
+                    data-despues={c.despues}
+                  >
+                    {c.texto}: {c.antes} → <strong className="senda-mejora">{c.despues}</strong>
+                  </li>
+                ))}
+              </ul>
+              {ningunaAccion && (
+                <p className="senda-aviso" data-testid="senda-ascenso-sin-cambios">
+                  No cambia ninguna de sus acciones.
+                </p>
+              )}
+              <h4>Lo que no cambia</h4>
+              <ul className="senda-ascenso-lista senda-nota" data-testid="senda-ascenso-iguales">
+                {iguales.map((c) => (
+                  <li key={c.id} data-testid={`senda-ascenso-igual-${c.id}`}>
+                    {c.texto}: {c.antes}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
       </div>
     </main>
   );

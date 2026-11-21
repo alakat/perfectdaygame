@@ -6,7 +6,12 @@
  * combate. Los costes en UT salen de `initiativeCost`. Aquí no hay ninguna regla propia. DEC-079.
  */
 import type { Attrs, Catalog, Spell, Weapon } from "@perfectday/content";
-import { initiativeCost, strikeOutcome } from "@perfectday/rules-core";
+import {
+  initialActivationUt,
+  initiativeCost,
+  PM_PER_AM,
+  strikeOutcome,
+} from "@perfectday/rules-core";
 import type { RivalTipo, RunState } from "@perfectday/senda";
 import { expectedStrike, type ExpectedStrike } from "../../editor/preview";
 
@@ -110,4 +115,114 @@ export function fichaVigente(
     ficha: null,
     aviso: `${muerta?.nombre ?? "La unidad"} ya no está en la compañía: su ficha se ha cerrado.`,
   };
+}
+
+/** Una línea de «Qué cambia» del ascenso (ESP-011 §5.7): un número de antes y de después. */
+export interface CambioAscenso {
+  readonly id: string;
+  readonly texto: string;
+  readonly antes: string;
+  readonly despues: string;
+  /** Es un número de una acción de la unidad (arma o hechizo). */
+  readonly accion: boolean;
+  readonly cambia: boolean;
+}
+
+const pct = (x: number) => `${Math.round(x * 100)} %`;
+const pv = (x: number) => String(Math.round(x));
+
+/**
+ * Todo lo que depende de los atributos de una unidad, antes y después de un punto de ascenso (los atributos y los PV
+ * máximos los da `previewAscension`): PV, PM, casillas de movimiento, coste en UT, orden inicial, daño, acierto y
+ * coste de cada arma y hechizo contra el rival tipo, y «ser acertada». `unitId` es el de la unidad en batalla (con
+ * sus enseñanzas).
+ */
+export function cambiosAscenso(
+  cat: Catalog,
+  unitId: string,
+  antes: Attrs,
+  despues: Attrs,
+  pvMax: { readonly antes: number; readonly despues: number },
+  rival: RivalTipo,
+): readonly CambioAscenso[] {
+  const out: CambioAscenso[] = [];
+  const add = (id: string, texto: string, a: string, d: string, accion = false) =>
+    out.push({ id, texto, antes: a, despues: d, accion, cambia: a !== d });
+  const contra = `contra un ${rival.unit.name} de rango ${rival.rank}`;
+  add("pv", "PV máximos", String(pvMax.antes), String(pvMax.despues));
+  add(
+    "pm",
+    "PM",
+    String(Math.round(antes.AM * PM_PER_AM)),
+    String(Math.round(despues.AM * PM_PER_AM)),
+  );
+  add("mov", "Casillas por movimiento", String(antes.MOV), String(despues.MOV));
+  add(
+    "ut-mover",
+    "Coste de mover (UT)",
+    String(initiativeCost(cat.rules.costs.move, antes.INI)),
+    String(initiativeCost(cat.rules.costs.move, despues.INI)),
+  );
+  add(
+    "inicio",
+    "Primera activación (UT)",
+    String(initialActivationUt(antes.INI)),
+    String(initialActivationUt(despues.INI)),
+  );
+  const ids = [...new Set(cat.units[unitId]?.actions ?? [])];
+  for (const id of ids) {
+    const w = cat.weapons[id];
+    const sp = cat.spells[id];
+    if (w) {
+      const a = numerosArma(cat, w, antes, rival);
+      const d = numerosArma(cat, w, despues, rival);
+      add(
+        `arma-${id}-danio`,
+        `Daño de ${w.name} ${contra}`,
+        pv(a.danio.expected),
+        pv(d.danio.expected),
+        true,
+      );
+      add(
+        `arma-${id}-acierto`,
+        `Acierto de ${w.name} ${contra}`,
+        pct(a.acierto),
+        pct(d.acierto),
+        true,
+      );
+      add(`arma-${id}-ut`, `Coste de ${w.name} (UT)`, String(a.ut), String(d.ut), true);
+    } else if (sp) {
+      add(
+        `hechizo-${id}-ut`,
+        `Coste de ${sp.name} (UT)`,
+        String(utHechizo(cat, sp, antes)),
+        String(utHechizo(cat, sp, despues)),
+        true,
+      );
+      add(
+        `hechizo-${id}-usos`,
+        `Usos de ${sp.name} con los PM llenos`,
+        String(sp.pmCost > 0 ? Math.floor((antes.AM * PM_PER_AM) / sp.pmCost) : 0),
+        String(sp.pmCost > 0 ? Math.floor((despues.AM * PM_PER_AM) / sp.pmCost) : 0),
+        true,
+      );
+    }
+  }
+  const sa = serAcertada(cat, rival, antes);
+  const sd = serAcertada(cat, rival, despues);
+  if (sa && sd) {
+    add(
+      "ser-acertada-acierto",
+      `Te acierta un ${rival.unit.name} de rango ${rival.rank}`,
+      pct(sa.acierto),
+      pct(sd.acierto),
+    );
+    add(
+      "ser-acertada-danio",
+      `Daño que te hace un ${rival.unit.name} de rango ${rival.rank}`,
+      pv(sa.danio.expected),
+      pv(sd.danio.expected),
+    );
+  }
+  return out;
 }
