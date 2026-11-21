@@ -70,7 +70,9 @@ const calibrados = () => {
     economia: c.economia,
     experiencia: c.experiencia,
     ensenables: c.rivales.ensenables,
-    hitoNoctambulos: c.desbloqueos.find((d) => d.hito.batallasConLuz !== undefined)?.hito,
+    hitoNoctambulos: c.desbloqueos.find(
+      (d) => d.hito.kind === "victoria" && d.hito.batallasConLuz !== undefined,
+    )?.hito,
   };
 };
 
@@ -112,7 +114,12 @@ describe("TC-803 determinismo del informe final", () => {
     const ficheros = ["json", "md"].map((ext) =>
       join(PROJECT, "tests/results/senda-balance", `${FECHA}-v2-r3-permanente.${ext}`),
     );
-    const carpeta = join(PROJECT, "tests/evidence", new Date().toISOString().slice(0, 10), "TC-803");
+    const carpeta = join(
+      PROJECT,
+      "tests/evidence",
+      new Date().toISOString().slice(0, 10),
+      "TC-803",
+    );
     mkdirSync(carpeta, { recursive: true });
     const simular = (hilos: number) =>
       spawnSync(

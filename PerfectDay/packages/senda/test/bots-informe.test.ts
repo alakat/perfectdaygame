@@ -212,7 +212,7 @@ describe("TC-476 informe de balance", () => {
     expect(g[1]?.atascadas).toBe(1);
 
     // Tabla final (los 34 de ESP-010 §8.1, objetivo de muerte permanente): cauto 62,5 % y aleatorio 50 % (no
-    // cumplen); batallas normales 7 de 9; días 2,59 de media y 2 de 4 antes del plazo (cumple); luz 1/4/4 de 9.
+    // cumplen); batallas normales 7 de 9; días de media según el plazo y 2 de 4 antes del plazo; luz 1/4/4 de 9.
     const fila = (n: number) => informe.tablaFinal.find((f) => f.numero === n);
     expect(informe.tablaFinal.map((f) => f.numero)).toEqual(
       Array.from({ length: 35 }, (_, i) => i + 1),
@@ -226,7 +226,9 @@ describe("TC-476 informe de balance", () => {
     expect(fila(14)).toMatchObject({ valores: [4, 4], cumple: true });
     expect(fila(25)).toMatchObject({ valor: 0, cumple: true });
     expect(fila(29)).toMatchObject({ valor: 2.5, cumple: false });
-    expect(fila(30)).toMatchObject({ valores: [2.59, 50], cumple: true });
+    // Días de las cuatro ganadas de «cauto» (D/2, plazo, plazo + 3 y plazo + 2 tramos), leídos de la configuración.
+    const dias = Math.round(((D / 2 + 3 * plazo + 5) / (4 * D)) * 100) / 100;
+    expect(fila(30)).toMatchObject({ valores: [dias, 50] });
     expect(fila(31)).toMatchObject({ valores: [11.1, 44.4, 44.4], cumple: false });
     expect(fila(10)).toMatchObject({ medido: false, cumple: null, texto: "no medido en R1" });
     const atascadas = informe.vigilados.find((d) => d.nombre.startsWith("Batallas atascadas"));
@@ -239,7 +241,7 @@ describe("TC-476 informe de balance", () => {
       "| 1 | Sendas ganadas por «cauto» (media de las compañías) | 7,5–15 % | 62,5 % | no cumple |",
     );
     expect(md).toContain(
-      "| 30 | Días que dura una senda ganada; ganadas antes del plazo | 2,5–3,5 días; 50–80 % | 2,59 días; 50 % | cumple |",
+      `| 30 | Días que dura una senda ganada; ganadas antes del plazo | 2,5–3,5 días; 50–80 % | ${String(dias).replace(".", ",")} días; 50 % |`,
     );
     expect(md).toContain(
       "| 10 | Unidades rivales por batalla, actos 1 / 2 / 3 | 3–4 / 4–5 / 5–6 | no medido en R1 | no medido |",

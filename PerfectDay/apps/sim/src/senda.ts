@@ -5,8 +5,9 @@
 // Escribe tests/results/senda-balance/<fecha>-v2-r<ronda>-<modo>.json y .md (uno por modo; por defecto los dos) y
 // muestra la tabla final por consola. Los `--set` sobrescriben en memoria números de senda.json antes de validarlo.
 // En R1 y R2 juega las compañías iniciales en la ascensión 0. En R3 (BRIEF-S §6, S3-02), las seis compañías (con todos
-// los desbloqueos) en la ascensión 0 con `sendas`, y «cauto» con las compañías iniciales en cada ascensión de
-// `ascensiones` (de la 1 a la 7) con min(sendas, 300): es lo que mide el indicador 33.
+// los desbloqueos) en la ascensión 0, las iniciales con `sendas` y las desbloqueables con min(sendas, 300) (no entran en
+// los indicadores), y «cauto» con las compañías iniciales en cada ascensión de `ascensiones` (de la 1 a la 7) con
+// min(sendas, 300): es lo que mide el indicador 33.
 // En R2 y R3, «cauto» juega además el duelo de luz en élites y jefes (DEC-071).
 // Reparte los grupos (política, compañía, ascensión y modo) entre hilos (`--hilos`, por defecto los núcleos menos
 // uno); el informe no depende del reparto: es idéntico byte a byte con cualquier número de hilos.
@@ -42,7 +43,10 @@ import {
 
 const PROJECT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const DATA = join(PROJECT, "packages/content/data");
-/** Sendas máximas por grupo en las ascensiones que no son la 0 (R3, S3-02; ESP-012 §9: 300 por ascensión). */
+/**
+ * Sendas máximas por grupo en R3 en las ascensiones que no son la 0 (S3-02; ESP-012 §9: 300 por ascensión) y en las
+ * compañías desbloqueables, que no entran en los indicadores.
+ */
 const SENDAS_ASCENSION_MAX = 300;
 
 /** Un grupo de sendas: misma política, compañía y ascensión, semillas consecutivas. */
@@ -199,7 +203,10 @@ async function principal(): Promise<void> {
             companyId,
             ascension,
             semillaInicial: args.semillaInicial,
-            sendas: ascension === 0 ? args.sendas : Math.min(args.sendas, SENDAS_ASCENSION_MAX),
+            sendas:
+              ascension === 0 && iniciales.has(companyId)
+                ? args.sendas
+                : Math.min(args.sendas, SENDAS_ASCENSION_MAX),
             desbloqueos,
             muertePermanente: modo === "permanente",
             // El duelo de luz se juega con «cauto» y en la ascensión 0, donde se mide su indicador.
