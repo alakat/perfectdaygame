@@ -28,7 +28,13 @@ import {
 import { CLASE_TEXTO, describirCoste, iconoOpcion, reliquiaDef } from "../../game/senda/efectos";
 import { quePasaria, type QuePasaria } from "../../game/senda/botin";
 import { esEnsenanzaDeRival, nombreEnsenanza } from "../../game/senda/ensenanzas";
-import { ATTR_TEXTO, formatMomento, formatTramos, motivoTexto } from "../../game/senda/format";
+import {
+  ATTR_TEXTO,
+  descripcionDesbloqueo,
+  formatMomento,
+  formatTramos,
+  motivoTexto,
+} from "../../game/senda/format";
 import { ayudaDe, ICONO_ATRIBUTO } from "../../game/ayuda";
 import { unidadEnBatalla } from "../../game/senda/ensenanzas";
 import { cambiosAscenso } from "../../game/senda/ficha";
@@ -929,7 +935,10 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
               >
                 {cierre?.nuevos.includes(id) ? <strong>¡Nuevo! </strong> : null}
                 {nombreDesbloqueo(ctx, id)}:{" "}
-                {ctx.config.desbloqueos.find((d) => d.id === id)?.description ?? ""}
+                {(() => {
+                  const d = ctx.config.desbloqueos.find((x) => x.id === id);
+                  return d ? descripcionDesbloqueo(d) : "";
+                })()}
               </li>
             ))}
           </ul>

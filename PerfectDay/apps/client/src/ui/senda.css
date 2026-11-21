@@ -367,6 +367,23 @@
   fill: var(--pd-aliado);
 }
 
+/* C3-01: las casillas de la zona propia son botones; el foco se dibuja en su borde. */
+.senda-casilla:focus,
+.senda-casilla:focus-visible {
+  outline: none;
+}
+
+.senda-casilla-zona:focus-visible rect {
+  stroke: var(--pd-acento);
+  stroke-width: 3;
+}
+
+/* N3-01: casillas reales de un rival que despliega fuera de su zona. */
+.senda-casilla-rival-real rect {
+  fill: color-mix(in srgb, var(--pd-rival) 70%, var(--pd-fondo));
+  stroke: var(--pd-rival);
+}
+
 .senda-nodo-elegible {
   cursor: pointer;
 }
@@ -611,9 +628,11 @@
   outline: none;
 }
 
+/* C3-01: --pd-foco es un contorno completo (3px solid oro): en SVG se usa su color, con trazo discontinuo. */
 .senda-nodo:focus-visible circle:not(.senda-nodo-latido) {
-  stroke: var(--pd-foco);
-  stroke-width: 4;
+  stroke: var(--pd-acento);
+  stroke-width: 5;
+  stroke-dasharray: 6 3;
 }
 
 .senda-nodo--elegida circle:not(.senda-nodo-latido) {
@@ -1436,4 +1455,19 @@ button.senda-retrato-boton:focus-visible {
   vertical-align: middle;
   margin-right: 6px;
   filter: grayscale(1);
+}
+
+/* ── R3 (C3-01): accesibilidad ─────────────────────────────────────────────────────────────────── */
+
+/* Foco visible (borde dorado de 3 px, ESP-011 §7) en todo lo pulsable de La Senda. */
+.senda :focus-visible,
+.senda-inicio :focus-visible,
+.senda-companias :focus-visible {
+  outline: var(--pd-foco);
+  outline-offset: 2px;
+}
+
+/* La leyenda (tecla H) se abre siempre encima de cualquier otro popup: Escape cierra primero la de arriba. */
+.pd-popup-fondo:has(> [data-testid="leyenda"]) {
+  z-index: 110;
 }

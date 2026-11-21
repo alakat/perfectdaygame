@@ -136,3 +136,14 @@ const MOTIVOS: Readonly<Record<string, string>> = {
 export function motivoTexto(codigo: string | null): string {
   return codigo ? (MOTIVOS[codigo] ?? `No disponible (${codigo}).`) : "";
 }
+
+/**
+ * Requisito de un desbloqueo (BRIEF-C, notas de R3): la descripción de `senda.json` con el mínimo de batallas por luz
+ * tomado de la configuración (`hito.batallasConLuz.minimo`), para que el texto no se quede atrás si se recalibra.
+ */
+export function descripcionDesbloqueo(d: SendaConfig["desbloqueos"][number]): string {
+  const minimo = d.hito.kind === "victoria" ? d.hito.batallasConLuz?.minimo : undefined;
+  return minimo === undefined
+    ? d.description
+    : d.description.replace(/al menos \d+/, `al menos ${minimo}`);
+}

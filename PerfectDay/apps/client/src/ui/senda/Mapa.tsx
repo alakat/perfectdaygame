@@ -271,6 +271,8 @@ export function Mapa({
                   onClick={() => seleccionar(p.id)}
                   onMouseEnter={() => l && ver(l)}
                   onMouseLeave={() => ver(elegida ? porId.get(elegida) : undefined)}
+                  onFocus={() => l && ver(l)}
+                  onBlur={() => ver(elegida ? porId.get(elegida) : undefined)}
                   onKeyDown={(ev: KeyboardEvent<SVGGElement>) => {
                     if (ev.key === "Enter" || ev.key === " ") {
                       ev.preventDefault();
