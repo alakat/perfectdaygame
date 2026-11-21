@@ -1,6 +1,7 @@
 // La Senda v2, carril U (DEC-077): modelo de la línea de tiempo horizontal del combate (lógica pura).
 // TC-659 (orden, UT relativas, posiciones, grupos, «más tarde», bandas y fantasma) y TC-662 (pila vacía
-// y partida terminada); TC-673 y TC-674 (contrato de MatchScreen: `frameColor` y `onUnitInfo`).
+// y partida terminada); TC-673 y TC-674 (contrato de MatchScreen: `frameColor` y `onUnitInfo`);
+// TC-813 (U3-01: lista ordenada accesible de la línea de tiempo).
 import { createElement, isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -13,6 +14,7 @@ import { nextEntries } from "../src/game/stackView";
 import {
   dentroDe,
   ESCALA_TL,
+  listaAccesibleTL,
   preparacionFantasma,
   timelineModel,
   type FichaTL,
@@ -462,5 +464,136 @@ describe("TC-766 [alternativo] un aviso de una unidad que no existe, caída o si
     ).toEqual(["B1"]);
     expect(tabCon).toContain("Lleva Sentencia");
     evidence("TC-766", "linea-y-tablero.html", `${tlSin}\n${tabSin}\n${tlCon}\n${tabCon}\n`);
+  });
+});
+
+/** Entradas de la lista ordenada accesible del marcado de la línea de tiempo (U3-01). */
+function listaDelMarcado(html: string): {
+  ficha: string;
+  orden: number;
+  clase: string;
+  nombre: string;
+  paradas: number;
+}[] {
+  const ol = /<ol class="tl-lista" aria-label="Orden de actuación"[^>]*>([\s\S]*?)<\/ol>/.exec(
+    html,
+  );
+  if (!ol) throw new Error("sin lista ordenada");
+  const des = (t: string) =>
+    t
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;/g, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  return (ol[1] ?? "")
+    .split(/(?=<li )/)
+    .filter((c) => c.startsWith("<li "))
+    .map((c) => ({
+      ficha: /data-ficha="([^"]+)"/.exec(c)?.[1] ?? "",
+      orden: Number(/data-orden="(\d+)"/.exec(c)?.[1]),
+      clase: /class="([^"]+)"/.exec(c)?.[1] ?? "",
+      nombre: des(/class="pd-ayuda-ancla"[^>]*aria-label="([^"]*)"/.exec(c)?.[1] ?? ""),
+      paradas: (c.match(/tabindex="0"/g) ?? []).length,
+    }));
+}
+
+const lineaTL = (state: MatchState, avisos?: readonly AvisoUnidad[]) =>
+  renderToStaticMarkup(
+    createElement(Timeline, {
+      state,
+      catalog,
+      ladoArriba: "A",
+      onHover: () => undefined,
+      ...(avisos !== undefined ? { avisos } : {}),
+    }),
+  );
+
+describe("TC-813 la línea de tiempo expone una lista ordenada accesible que coincide con el modelo y se recorre en orden de actuación", () => {
+  it("TC-813 en cada estado de una partida jugada por la IA, la lista tiene una entrada por ficha del modelo, en orden de actuación, con su frase y una sola parada de tabulador", () => {
+    let s = partida("?modo=hotseat&semilla=7");
+    let estados = 0;
+    let preparados = 0;
+    const muestras: unknown[] = [];
+    for (let i = 0; i < 4000 && s.status === "playing"; i++) {
+      const m = timelineModel(s, catalog, null, { ladoArriba: "A" });
+      const esperada = listaAccesibleTL(m, s);
+      const lista = listaDelMarcado(lineaTL(s));
+      // Mismas fichas que el modelo (la pila del núcleo), en orden de actuación 1..n.
+      expect(lista.map((e) => e.ficha)).toEqual(esperado(s));
+      expect(lista.map((e) => e.orden)).toEqual(lista.map((_, k) => k + 1));
+      expect(esperada.map((e) => e.id)).toEqual(esperado(s));
+      // La frase accesible de cada entrada es la del modelo; cada entrada, una parada de tabulador.
+      expect(lista.map((e) => e.nombre)).toEqual(esperada.map((e) => e.texto));
+      expect(lista.every((e) => e.paradas === 1)).toBe(true);
+      for (const e of esperada) expect(e.texto.startsWith(`Orden ${e.orden}: `)).toBe(true);
+      if (s.active) expect(esperada[0]?.texto).toMatch(/^Orden 1: .+, actúa ahora \(UT \d+\)$/);
+      for (const f of todas(m).filter((x) => x.tipo === "ataque-preparado")) {
+        const t = esperada.find((e) => e.id === f.id)?.texto ?? "";
+        expect(t).toMatch(/^Orden \d+: .+, ataque preparado, impacta en UT \d+ sobre .+$/);
+        expect(t).toContain(`impacta en UT ${f.ut} sobre `);
+        preparados++;
+        if (muestras.length < 6) muestras.push(esperada);
+      }
+      if (estados < 2) muestras.push(esperada);
+      estados++;
+      const r = step(s, chooseIntent(s, catalog), catalog);
+      expect(r.ok).toBe(true);
+      s = r.state;
+    }
+    expect(s.status).toBe("ended");
+    expect(preparados).toBeGreaterThan(0);
+    // Partida terminada: la lista queda vacía.
+    expect(listaDelMarcado(lineaTL(s))).toEqual([]);
+    evidence("TC-813", "lista-accesible-partida.json", { estados, preparados, muestras });
+  });
+
+  it("TC-813 la frase dice quién es rival, cuándo actúa y el aviso de la unidad; las fichas de «más tarde» se intercalan en la lista por su orden", () => {
+    const s = partida("?modo=hotseat&semilla=7");
+    const avisos = avisosVisibles(s, { B1: "Lleva Sentencia" });
+    const lista = listaDelMarcado(lineaTL(s, avisos));
+    const de = (unitId: string) =>
+      lista.filter((e) => e.nombre.includes(`${s.units[unitId]?.name ?? ""} ${unitId}`));
+    expect(de("B1")[0]?.nombre).toMatch(/ B1 rival, .+; aviso: Lleva Sentencia$/);
+    expect(lista.filter((e) => / A\d+ rival/.test(e.nombre))).toEqual([]);
+    expect(lista.filter((e) => / B\d+,/.test(e.nombre))).toEqual([]);
+    const segunda = lista.find((e) => e.orden === 2)?.nombre ?? "";
+    expect(segunda).toMatch(/, activación en UT \d+, dentro de \d+ UT \(\+\d+\)(; aviso: .+)?$/);
+
+    // El grupo de arriba a +29 no cabe (pasa entero a «más tarde») y una ficha de abajo a +30 sí: en la
+    // lista, las de «más tarde» van antes que esa ficha posterior del eje (orden de actuación, no de caja).
+    const unaB = s.stack.find((a) => s.units[a.unitId]?.side === "B");
+    if (!unaB) throw new Error("sin activación de B");
+    const movida: MatchState = {
+      ...s,
+      stack: s.stack
+        .map((a) =>
+          s.units[a.unitId]?.side === "A"
+            ? { ...a, ut: s.time + 29 }
+            : a.id === unaB.id
+              ? { ...a, ut: s.time + 30 }
+              : a,
+        )
+        .sort((a, b) => a.ut - b.ut || a.prio - b.prio || a.seq - b.seq),
+    };
+    const m = timelineModel(movida, catalog, null);
+    expect(m.masTarde.length).toBeGreaterThan(1);
+    const visibleTardia = m.fichas.find((f) => f.id === unaB.id);
+    expect(visibleTardia).toBeDefined();
+    expect(m.masTarde.every((f) => f.orden < (visibleTardia?.orden ?? 0))).toBe(true);
+    const intercalada = listaDelMarcado(lineaTL(movida));
+    expect(intercalada.map((e) => e.ficha)).toEqual(esperado(movida));
+    expect(intercalada.map((e) => e.orden)).toEqual(intercalada.map((_, k) => k + 1));
+    const tarde = intercalada.filter((e) => e.clase.includes("tl-tarde")).map((e) => e.ficha);
+    expect(tarde).toEqual(m.masTarde.map((f) => f.id));
+    expect(intercalada.at(-1)?.ficha).toBe(unaB.id);
+    evidence("TC-813", "frases-y-mas-tarde.json", {
+      lista: lista.map((e) => e.nombre),
+      intercalada: intercalada.map((e) => ({
+        orden: e.orden,
+        ficha: e.ficha,
+        tarde: e.clase.includes("tl-tarde"),
+      })),
+    });
   });
 });

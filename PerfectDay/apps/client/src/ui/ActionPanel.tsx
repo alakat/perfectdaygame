@@ -3,13 +3,17 @@
  * coste en UT y una línea de detalle; la que no está disponible se ve apagada con el motivo debajo,
  * nunca oculta. Conmutadores de zona de peligro (DEC-042), deshacer (DEC-053) e «IA juega por mí».
  * Un arma sin objetivo al alcance se puede elegir igualmente para ver su alcance en el tablero.
+ * DEC-077 (U3-01; ESP-011 §7): atajos 1 a 6 (acciones, en su orden), Intro (terminar) y Z (deshacer);
+ * ninguno actúa escribiendo en un campo de texto.
  */
+import { useEffect, useRef } from "react";
 import type { Catalog } from "@perfectday/content";
 import type { Intent, MatchState } from "@perfectday/rules-core";
 import { chargeHint } from "../game/chargeHint";
 import type { CostAction } from "../game/costBar";
 import { activeUnit, type Selection } from "../game/selection";
 import { accionesDe, type AccionVista } from "./combate/acciones";
+import { atajoLibre, controlConIntro } from "./combate/atajos";
 import { Ayuda } from "./base/Ayuda";
 import { Icono } from "./base/Icono";
 
@@ -37,7 +41,15 @@ interface Props {
   readonly threatOn?: boolean;
   readonly threatCells?: number;
   readonly onThreat?: () => void;
+  /**
+   * U3-01: Intro con el cursor de casilla del tablero activo; devuelve true si lo ha consumido (elige la
+   * casilla) y entonces Intro no termina la activación.
+   */
+  readonly onIntro?: () => boolean;
 }
+
+/** Atajos numéricos: las seis primeras acciones de la barra, en su orden. */
+const TECLAS = 6;
 
 const isSel = (a: Selection, b: Selection) =>
   a.kind === b.kind &&
@@ -69,26 +81,69 @@ export function ActionPanel(p: Props) {
   const vistas = u ? accionesDe(p.state, p.catalog, u) : [];
   const general = !u ? "Sin activación en curso" : !p.myTurn ? "No es tu turno" : null;
 
-  const boton = (v: AccionVista) => {
-    const sel: Selection | null =
-      v.kind === "arma"
-        ? { kind: "arma", actionId: v.id }
-        : v.kind === "hechizo"
-          ? { kind: "hechizo", spellId: v.id }
-          : v.kind === "mover"
-            ? { kind: "mover" }
-            : null;
-    const onClick = () => {
-      if (sel) return pick(sel);
-      if (!u) return;
-      if (v.kind === "esperar") p.onSend({ type: "Wait", unitId: u.id });
-      else if (v.kind === "terminar") p.onSend({ type: "EndActivation", unitId: u.id });
-      else if (v.kind === "cargar") p.onSend({ type: "Charge", unitId: u.id });
-    };
-    // Mover sin poder moverse se desactiva (como siempre); las demás no disponibles se apagan con su
-    // motivo (asociado con `aria-describedby`), pero se pueden elegir: un arma sin objetivo enseña su
-    // alcance y el núcleo decide.
-    const off = disabled || (v.kind === "mover" && a?.moved === true && a.chargeSteps === 0);
+  const seleccionDe = (v: AccionVista): Selection | null =>
+    v.kind === "arma"
+      ? { kind: "arma", actionId: v.id }
+      : v.kind === "hechizo"
+        ? { kind: "hechizo", spellId: v.id }
+        : v.kind === "mover"
+          ? { kind: "mover" }
+          : null;
+  const ejecutar = (v: AccionVista) => {
+    const sel = seleccionDe(v);
+    if (sel) return pick(sel);
+    if (!u) return;
+    if (v.kind === "esperar") p.onSend({ type: "Wait", unitId: u.id });
+    else if (v.kind === "terminar") p.onSend({ type: "EndActivation", unitId: u.id });
+    else if (v.kind === "cargar") p.onSend({ type: "Charge", unitId: u.id });
+  };
+  // Mover sin poder moverse se desactiva (como siempre); las demás no disponibles se apagan con su
+  // motivo (asociado con `aria-describedby`), pero se pueden elegir: un arma sin objetivo enseña su
+  // alcance y el núcleo decide.
+  const desactivada = (v: AccionVista) =>
+    disabled || (v.kind === "mover" && a?.moved === true && a.chargeSteps === 0);
+
+  // U3-01: atajos de teclado. El manejador se renueva en cada render (lee la barra vigente); el
+  // listener de la ventana se registra una sola vez.
+  const atajos = useRef<(ev: KeyboardEvent) => void>(() => undefined);
+  atajos.current = (ev: KeyboardEvent) => {
+    if (!atajoLibre(ev)) return;
+    if (/^[1-6]$/.test(ev.key)) {
+      const v = vistas[Number(ev.key) - 1];
+      if (!v || desactivada(v)) return;
+      ev.preventDefault();
+      ejecutar(v);
+    } else if (ev.key === "Enter") {
+      // Con el foco en un botón, Intro lo pulsa a él.
+      if (controlConIntro(ev.target)) return;
+      if (p.onIntro?.()) {
+        ev.preventDefault();
+        return;
+      }
+      const t = vistas.find((x) => x.kind === "terminar");
+      if (!t || desactivada(t)) return;
+      ev.preventDefault();
+      ejecutar(t);
+    } else if (ev.key === "z" || ev.key === "Z") {
+      if (!p.draft || p.busy || !p.onUndo) return;
+      ev.preventDefault();
+      p.onUndo();
+    }
+  };
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => atajos.current(ev);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const boton = (v: AccionVista, i: number) => {
+    const sel = seleccionDe(v);
+    const onClick = () => ejecutar(v);
+    const off = desactivada(v);
+    const teclas = [
+      ...(i < TECLAS ? [String(i + 1)] : []),
+      ...(v.kind === "terminar" ? ["Enter"] : []),
+    ].join(" ");
     const motivo = v.motivo ?? (disabled ? general : null);
     const prepared = v.kind === "arma" && /preparación/.test(v.detalle);
     return (
@@ -96,6 +151,7 @@ export function ActionPanel(p: Props) {
         key={v.id}
         className={`accion${motivo ? " accion--apagada" : ""}`}
         data-accion={v.id}
+        data-tipo={v.kind}
         data-disponible={motivo ? "false" : "true"}
       >
         <button
@@ -103,6 +159,7 @@ export function ActionPanel(p: Props) {
           data-testid={`accion-${v.id}`}
           aria-pressed={sel ? isSel(p.selection, sel) : undefined}
           aria-describedby={motivo ? `motivo-${v.id}` : undefined}
+          aria-keyshortcuts={teclas || undefined}
           disabled={off}
           onClick={onClick}
           {...hover(costOf(v))}
@@ -114,6 +171,11 @@ export function ActionPanel(p: Props) {
                 : undefined
           }
         >
+          {i < TECLAS && (
+            <span className="accion-tecla" aria-hidden="true">
+              {i + 1}
+            </span>
+          )}
           <Icono id={v.icono} size={22} />
           <span className="accion-nombre">{v.nombre}</span>
           <span className="accion-ut">
@@ -195,7 +257,7 @@ export function ActionPanel(p: Props) {
         </div>
       </div>
       <div className="acciones">
-        {vistas.slice(0, 1).map(boton)}
+        {vistas.slice(0, 1).map((v) => boton(v, 0))}
         {p.draft && (
           <div className="accion">
             <button
@@ -203,16 +265,20 @@ export function ActionPanel(p: Props) {
               data-testid="deshacer"
               className="deshacer"
               disabled={p.busy}
+              aria-keyshortcuts="Z"
               title="Devuelve la unidad a donde estaba: el movimiento aún no se ha enviado"
               onClick={p.onUndo}
             >
               <Icono id="ui.accion.flecha" size={22} />
+              <span className="accion-tecla" aria-hidden="true">
+                Z
+              </span>
               <span className="accion-nombre">Deshacer</span>
               <span className="accion-detalle">el movimiento</span>
             </button>
           </div>
         )}
-        {vistas.slice(1).map(boton)}
+        {vistas.slice(1).map((v, k) => boton(v, k + 1))}
       </div>
     </section>
   );
