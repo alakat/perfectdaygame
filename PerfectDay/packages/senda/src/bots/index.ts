@@ -26,7 +26,14 @@ export {
 } from "./politicas";
 export { DUELO_DIFERENCIA_MIN, dueloDeLuz, type ResultadoDuelo } from "./duelo";
 export { MAX_ACCIONES, runSenda, type BatallaJugada, type ResultadoSenda } from "./runSenda";
-export { parseSimArgs, type SimArgs, type SimArgsResult } from "./args";
+export {
+  aplicarSets,
+  parseSimArgs,
+  type AjusteSim,
+  type ModoSim,
+  type SimArgs,
+  type SimArgsResult,
+} from "./args";
 export {
   construirInforme,
   ganadaSinDia,
@@ -43,5 +50,6 @@ export {
   type FilaIndicador,
   type GrupoInforme,
   type InformeSenda,
+  type ModoInforme,
   type ResumenSenda,
 } from "./informe";

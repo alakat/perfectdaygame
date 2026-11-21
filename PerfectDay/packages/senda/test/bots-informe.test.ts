@@ -308,13 +308,28 @@ describe("TC-476 informe de balance", () => {
 
 describe("TC-477 argumentos del simulador", () => {
   it("TC-477 [alternativo] valores por defecto, argumentos válidos y cada argumento no válido con su mensaje", () => {
+    const porDefecto = { modo: "ambos", sets: [], hilos: null };
     expect(parseSimArgs([])).toEqual({
       ok: true,
-      args: { sendas: 1000, semillaInicial: 1, politica: "todas", ronda: 1, fecha: null },
+      args: {
+        sendas: 1000,
+        semillaInicial: 1,
+        politica: "todas",
+        ronda: 1,
+        fecha: null,
+        ...porDefecto,
+      },
     });
     expect(parseSimArgs(["200", "5", "cauto", "1", "2026-11-20"])).toEqual({
       ok: true,
-      args: { sendas: 200, semillaInicial: 5, politica: "cauto", ronda: 1, fecha: "2026-11-20" },
+      args: {
+        sendas: 200,
+        semillaInicial: 5,
+        politica: "cauto",
+        ronda: 1,
+        fecha: "2026-11-20",
+        ...porDefecto,
+      },
     });
     const malos: Record<string, readonly string[]> = {
       sendas: ["0"],

@@ -761,9 +761,13 @@ function indicadores(
   ];
 }
 
+/** Modo de las sendas de un informe (DEC-080): cada informe es de un solo modo. */
+export type ModoInforme = "permanente" | "clasico";
+
 export interface InformeSenda {
   readonly ronda: 1 | 2 | 3;
   readonly fecha: string;
+  readonly modo: ModoInforme;
   readonly configuracion: {
     readonly utPorTramo: number;
     readonly plazo: number;
@@ -783,7 +787,13 @@ export interface InformeSenda {
 /** Construye el informe de balance a partir de los resúmenes de las sendas, agrupados por política y compañía. */
 export function construirInforme(
   resumenes: readonly ResumenSenda[],
-  opts: { readonly ronda: 1 | 2 | 3; readonly fecha: string; readonly config: SendaConfig },
+  opts: {
+    readonly ronda: 1 | 2 | 3;
+    readonly fecha: string;
+    readonly config: SendaConfig;
+    /** Por defecto, "permanente" (el modo principal). */
+    readonly modo?: ModoInforme;
+  },
 ): InformeSenda {
   const claves: string[] = [];
   const porClave = new Map<string, ResumenSenda[]>();
@@ -803,6 +813,7 @@ export function construirInforme(
   return {
     ronda: opts.ronda,
     fecha: opts.fecha,
+    modo: opts.modo ?? "permanente",
     configuracion: {
       utPorTramo: c.reloj.utPorTramo,
       plazo: c.reloj.plazo,

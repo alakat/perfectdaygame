@@ -1,20 +1,24 @@
-// Simulador de La Senda (ESP-009 §6, BRIEF-S §5, DEC-038): juega sendas enteras con los jugadores automáticos y
-// escribe el informe de balance. Uso:
+// Simulador de La Senda (ESP-009 §6, BRIEF-S §4, ESP-012 §9, DEC-038): juega sendas enteras con los jugadores
+// automáticos y escribe el informe de balance. Uso:
 //   pnpm --filter @perfectday/sim senda [sendas=1000] [semillaInicial=1] [politica=todas] [ronda=1] [fecha=hoy]
-// Escribe tests/results/senda-balance/<fecha>-r<ronda>.json y .md y muestra la tabla final por consola.
+//     [--modo=permanente|clasico|ambos] [--set ruta=valor]… [--hilos=N]
+// Escribe tests/results/senda-balance/<fecha>-v2-r<ronda>-<modo>.json y .md (uno por modo; por defecto los dos) y
+// muestra la tabla final por consola. Los `--set` sobrescriben en memoria números de senda.json antes de validarlo.
 // En R1 y R2 juega las compañías iniciales en la ascensión 0. En R3, las seis compañías (con todos los desbloqueos) en
 // las ascensiones 0, 1, 3 y 5: `sendas` en la ascensión 0 y min(sendas, 200) en las demás (BRIEF-S §7, R3).
-// Reparte los grupos (política, compañía y ascensión) entre hilos; el informe no depende del reparto.
+// Reparte los grupos (política, compañía, ascensión y modo) entre hilos (`--hilos`, por defecto los núcleos menos
+// uno); el informe no depende del reparto: es idéntico byte a byte con cualquier número de hilos.
 // Es una herramienta: puede leer el reloj del sistema para fechar el informe (packages/senda no lo hace nunca).
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Worker, isMainThread, parentPort } from "node:worker_threads";
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { loadCatalog, loadTiledMap, parseSendaConfig } from "@perfectday/content";
 import {
   DUELO_DIFERENCIA_MIN,
   POLITICAS,
+  aplicarSets,
   construirInforme,
   createRun,
   dueloDeLuz,
@@ -24,6 +28,7 @@ import {
   resumirSenda,
   runSenda,
   tablaFinalMarkdown,
+  type AjusteSim,
   type DueloResumido,
   type ResumenSenda,
   type RunState,
@@ -44,11 +49,14 @@ interface Tarea {
   readonly semillaInicial: number;
   readonly sendas: number;
   readonly desbloqueos: readonly string[];
+  /** Modo de las sendas del grupo (DEC-080). */
+  readonly muertePermanente: boolean;
   /** ¿Se juega el duelo de luz (R2) en las sendas que entren en él? */
   readonly duelo: boolean;
 }
 
-function cargarCtx(): SendaCtx {
+/** Contexto con senda.json y los `--set` aplicados sobre una copia (antes de validar con parseSendaConfig). */
+function cargarCtx(sets: readonly AjusteSim[]): SendaCtx {
   const loaded = loadCatalog(JSON.parse(readFileSync(join(DATA, "catalog.json"), "utf8")));
   if (!loaded.ok) throw new Error(`catálogo inválido: ${JSON.stringify(loaded.errors)}`);
   const catalog = loaded.catalog;
@@ -56,8 +64,10 @@ function cargarCtx(): SendaCtx {
     .filter((f) => f.endsWith(".tmj"))
     .sort()
     .map((f) => loadTiledMap(JSON.parse(readFileSync(join(DATA, "maps", f), "utf8")), catalog));
-  const cfg = parseSendaConfig(JSON.parse(readFileSync(join(DATA, "senda.json"), "utf8")));
-  if (!cfg.ok) throw new Error(`senda.json inválido: ${JSON.stringify(cfg.errors)}`);
+  const ajustada = aplicarSets(JSON.parse(readFileSync(join(DATA, "senda.json"), "utf8")), sets);
+  if (!ajustada.ok) throw new Error(ajustada.message);
+  const cfg = parseSendaConfig(ajustada.config);
+  if (!cfg.ok) throw new Error(`senda.json inválido con los --set: ${JSON.stringify(cfg.errors)}`);
   return { catalog, maps, config: cfg.config };
 }
 
@@ -71,6 +81,7 @@ function entraEnDuelo(ctx: SendaCtx, t: Tarea, seed: number): boolean {
     companyId: t.companyId,
     ascension: t.ascension,
     desbloqueos: t.desbloqueos,
+    muertePermanente: t.muertePermanente,
   });
   const luces = r.ok ? lucesDe(ctx, r.run) : null;
   return luces !== null && luces.diferencia >= DUELO_DIFERENCIA_MIN;
@@ -108,6 +119,7 @@ function jugarTarea(ctx: SendaCtx, t: Tarea): ResumenSenda[] {
       politica: jugar,
       ascension: t.ascension,
       desbloqueos: t.desbloqueos,
+      muertePermanente: t.muertePermanente,
       ...(conDuelo ? { onBatalla: observadorDeDuelo(ctx, duelos) } : {}),
     });
     out.push(
@@ -123,8 +135,8 @@ function jugarTarea(ctx: SendaCtx, t: Tarea): ResumenSenda[] {
 }
 
 if (!isMainThread) {
-  // Hilo de trabajo: juega las tareas que le manda el principal, de una en una.
-  const ctx = cargarCtx();
+  // Hilo de trabajo: juega las tareas que le manda el principal, de una en una, con los mismos `--set`.
+  const ctx = cargarCtx((workerData as { readonly sets: readonly AjusteSim[] }).sets);
   parentPort?.on("message", (m: { readonly i: number; readonly tarea: Tarea } | null) => {
     if (m === null) {
       parentPort?.close();
@@ -146,8 +158,16 @@ async function principal(): Promise<void> {
   }
   const args = parsed.args;
   const fecha = args.fecha ?? new Date().toISOString().slice(0, 10);
-  const ctx = cargarCtx();
+  let ctx: SendaCtx;
+  try {
+    ctx = cargarCtx(args.sets);
+  } catch (e) {
+    console.error(`Argumento no válido: ${(e as Error).message}`);
+    process.exit(1);
+  }
   const politicas = args.politica === "todas" ? Object.keys(POLITICAS) : [args.politica];
+  const modos: readonly ("permanente" | "clasico")[] =
+    args.modo === "ambos" ? ["permanente", "clasico"] : [args.modo];
   const r3 = args.ronda >= 3;
   // R1 y R2: compañías iniciales (sin desbloqueo). R3: las seis, con todos los desbloqueos.
   const companias = ctx.config.companias
@@ -156,33 +176,38 @@ async function principal(): Promise<void> {
   const desbloqueos = r3 ? ctx.config.desbloqueos.map((d) => d.id) : [];
   const ascensiones = r3 ? ASCENSIONES_R3 : [0];
   const tareas: Tarea[] = [];
-  for (const ascension of ascensiones) {
-    for (const politica of politicas) {
-      for (const companyId of companias) {
-        tareas.push({
-          politica,
-          companyId,
-          ascension,
-          semillaInicial: args.semillaInicial,
-          sendas: ascension === 0 ? args.sendas : Math.min(args.sendas, SENDAS_ASCENSION_MAX),
-          desbloqueos,
-          // El duelo de luz se juega con «cauto» y en la ascensión 0, donde se mide su indicador.
-          duelo: args.ronda >= 2 && politica === "cauto" && ascension === 0,
-        });
+  for (const modo of modos) {
+    for (const ascension of ascensiones) {
+      for (const politica of politicas) {
+        for (const companyId of companias) {
+          tareas.push({
+            politica,
+            companyId,
+            ascension,
+            semillaInicial: args.semillaInicial,
+            sendas: ascension === 0 ? args.sendas : Math.min(args.sendas, SENDAS_ASCENSION_MAX),
+            desbloqueos,
+            muertePermanente: modo === "permanente",
+            // El duelo de luz se juega con «cauto» y en la ascensión 0, donde se mide su indicador.
+            duelo: args.ronda >= 2 && politica === "cauto" && ascension === 0,
+          });
+        }
       }
     }
   }
 
   const t0 = Date.now();
   const porTarea: ResumenSenda[][] = Array.from({ length: tareas.length }, () => []);
-  const hilos = Math.max(1, Math.min(availableParallelism() - 1, tareas.length));
+  const hilos = Math.max(1, Math.min(args.hilos ?? availableParallelism() - 1, tareas.length));
   let siguiente = 0;
   await Promise.all(
     Array.from(
       { length: hilos },
       () =>
         new Promise<void>((ok, ko) => {
-          const w = new Worker(fileURLToPath(import.meta.url));
+          const w = new Worker(fileURLToPath(import.meta.url), {
+            workerData: { sets: args.sets },
+          });
           const pedir = () => {
             const i = siguiente++;
             const tarea = tareas[i];
@@ -193,7 +218,7 @@ async function principal(): Promise<void> {
             const t = tareas[m.i];
             if (t) {
               console.error(
-                `${t.politica} · ${t.companyId} · ascensión ${t.ascension}: ${t.sendas} sendas en ${m.ms} ms`,
+                `${t.muertePermanente ? "permanente" : "clasico"} · ${t.politica} · ${t.companyId} · ascensión ${t.ascension}: ${t.sendas} sendas en ${m.ms} ms`,
               );
             }
             pedir();
@@ -204,29 +229,48 @@ async function principal(): Promise<void> {
         }),
     ),
   );
-  const resumenes = porTarea.flat();
 
-  const informe = construirInforme(resumenes, { ronda: args.ronda, fecha, config: ctx.config });
-  const base = join(PROJECT, "tests/results/senda-balance", `${fecha}-r${args.ronda}`);
-  mkdirSync(dirname(base), { recursive: true });
-  writeFileSync(
-    `${base}.json`,
-    `${JSON.stringify(
-      {
-        generadoEn: new Date().toISOString(),
-        argumentos: { ...args, fecha },
-        sendasPorGrupo: args.sendas,
-        semillas: [args.semillaInicial, args.semillaInicial + args.sendas - 1],
-        ascensiones,
-        hilos,
-        ...informe,
-        elapsedMs: Date.now() - t0,
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  writeFileSync(`${base}.md`, informeMarkdown(informe));
-  console.log(tablaFinalMarkdown(informe));
-  console.log(`→ ${base}.json y .md (${Date.now() - t0} ms, ${hilos} hilos)`);
+  // Un informe por modo. Nada en los ficheros depende del reparto entre hilos ni del reloj del sistema (salvo la
+  // fecha por defecto): el informe es el mismo byte a byte con cualquier `--hilos`.
+  for (const modo of modos) {
+    const resumenes = tareas.flatMap((t, i) =>
+      t.muertePermanente === (modo === "permanente") ? (porTarea[i] ?? []) : [],
+    );
+    const informe = construirInforme(resumenes, {
+      ronda: args.ronda,
+      fecha,
+      config: ctx.config,
+      modo,
+    });
+    const base = join(PROJECT, "tests/results/senda-balance", `${fecha}-v2-r${args.ronda}-${modo}`);
+    mkdirSync(dirname(base), { recursive: true });
+    writeFileSync(
+      `${base}.json`,
+      `${JSON.stringify(
+        {
+          // Sin `hilos`: el informe no depende del reparto.
+          argumentos: {
+            sendas: args.sendas,
+            semillaInicial: args.semillaInicial,
+            politica: args.politica,
+            ronda: args.ronda,
+            fecha,
+            modo,
+            sets: args.sets,
+          },
+          sendasPorGrupo: args.sendas,
+          semillas: [args.semillaInicial, args.semillaInicial + args.sendas - 1],
+          ascensiones,
+          ...informe,
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    writeFileSync(`${base}.md`, informeMarkdown(informe));
+    console.log(`\n## ${modo}\n`);
+    console.log(tablaFinalMarkdown(informe));
+    console.log(`→ ${base}.json y .md`);
+  }
+  console.log(`(${Date.now() - t0} ms, ${hilos} hilos)`);
 }
