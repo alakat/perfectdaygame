@@ -338,8 +338,22 @@ describe("TC-581 [alternativo] validaciones nuevas del esquema v2", () => {
   });
 
   it("TC-581 [alternativo] Sentencia con números distintos de 0 sin el hechizo en el catálogo de rivales", () => {
-    rechaza("sentencia", (c) => (c.rivales.sentencia.maxPorBatalla = 1), "rivales.sentencia");
-    rechaza("sentenciaProb", (c) => (c.rivales.sentencia.probElite = 0.25), "rivales.sentencia");
+    const sinHechizo = (c: Json) => {
+      const id: string = c.rivales.sentencia.spellId;
+      c.rivales.catalogo.spells = Object.fromEntries(
+        Object.entries(c.rivales.catalogo.spells).filter(([k]) => k !== id),
+      );
+    };
+    rechaza(
+      "sentencia",
+      (c) => (sinHechizo(c), (c.rivales.sentencia.maxPorBatalla = 1)),
+      "rivales.sentencia",
+    );
+    rechaza(
+      "sentenciaProb",
+      (c) => (sinHechizo(c), (c.rivales.sentencia.probElite = 0.25)),
+      "rivales.sentencia",
+    );
   });
 
   it("TC-581 [alternativo] un encuentro o mal encuentro que da experiencia sin costar provisiones", () => {

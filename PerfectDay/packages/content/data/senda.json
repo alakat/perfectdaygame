@@ -118,7 +118,19 @@
         "afinidad": "neutra",
         "attr": null
       },
+      "unit.rival_acechador": {
+        "afinidad": "nocturna",
+        "attr": "ATQ"
+      },
+      "unit.rival_artillero": {
+        "afinidad": "neutra",
+        "attr": null
+      },
       "unit.rival_bruto": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_campeon": {
         "afinidad": "neutra",
         "attr": null
       },
@@ -130,7 +142,15 @@
         "afinidad": "diurna",
         "attr": "DEF"
       },
+      "unit.rival_hechicero": {
+        "afinidad": "nocturna",
+        "attr": "AM"
+      },
       "unit.rival_hondero": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_hostigador": {
         "afinidad": "neutra",
         "attr": null
       },
@@ -177,12 +197,37 @@
       "unit.rival_tirador": {
         "afinidad": "diurna",
         "attr": "ATQ"
+      },
+      "unit.rival_tirador_sombras": {
+        "afinidad": "diurna",
+        "attr": "ATQ"
+      },
+      "unit.rival_verdugo": {
+        "afinidad": "neutra",
+        "attr": null
       }
     },
     "porClase": {},
     "alcanceNoche": {
       "desde": 3,
-      "delta": -1
+      "delta": -1,
+      "excluidas": [
+        "weapon.rival_arco_de_sombras"
+      ]
+    },
+    "apoyosDeLuz": {
+      "support.rival_guardia_del_alba": {
+        "luces": [
+          "dia"
+        ],
+        "inactivo": "support.rival_guardia_del_alba_inactiva"
+      },
+      "support.rival_manto_nocturno": {
+        "luces": [
+          "noche"
+        ],
+        "inactivo": "support.rival_manto_nocturno_inactivo"
+      }
     },
     "botinNoche": 0.25
   },
@@ -376,6 +421,52 @@
     "maxPorClase": 2,
     "catalogo": {
       "units": {
+        "unit.rival_acechador": {
+          "id": "unit.rival_acechador",
+          "version": 1,
+          "name": "Acechador",
+          "classId": "class.assassin",
+          "baseAttrs": {
+            "ATQ": 3,
+            "DEF": 1,
+            "FUE": 3,
+            "RES": 1,
+            "INI": 4,
+            "VIT": 1,
+            "AM": 1,
+            "MOV": 5
+          },
+          "actions": [
+            "weapon.rival_daga_de_verdugo",
+            "weapon.rival_colmillo_ponzonoso"
+          ],
+          "baseCost": 15,
+          "spriteId": "sprite.assassin.2",
+          "description": "Asesino nocturno: castiga dejar malheridos y sanadores sin cubrir."
+        },
+        "unit.rival_artillero": {
+          "id": "unit.rival_artillero",
+          "version": 1,
+          "name": "Artillero",
+          "classId": "class.archer",
+          "baseAttrs": {
+            "ATQ": 2,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 3,
+            "MOV": 1
+          },
+          "actions": [
+            "weapon.rival_bombarda",
+            "weapon.rival_ballesta_pesada"
+          ],
+          "baseCost": 39,
+          "spriteId": "sprite.archer.2",
+          "description": "Daño en área con aviso: castiga agruparse y no presionar."
+        },
         "unit.rival_bruto": {
           "id": "unit.rival_bruto",
           "version": 1,
@@ -398,6 +489,30 @@
           "baseCost": 14,
           "spriteId": "sprite.soldier.2",
           "description": "Aguante y golpe con aviso: castiga quedarse quieto ante un golpe preparado."
+        },
+        "unit.rival_campeon": {
+          "id": "unit.rival_campeon",
+          "version": 1,
+          "name": "Campeón",
+          "classId": "class.soldier",
+          "baseAttrs": {
+            "ATQ": 3,
+            "DEF": 3,
+            "FUE": 3,
+            "RES": 2,
+            "INI": 2,
+            "VIT": 4,
+            "AM": 1,
+            "MOV": 2
+          },
+          "actions": [
+            "weapon.rival_espadon",
+            "weapon.rival_maza_rompescudos"
+          ],
+          "supportId": "support.rival_egida",
+          "baseCost": 22,
+          "spriteId": "sprite.soldier.2",
+          "description": "Mini jefe con Égida: castiga dispersarse lejos del objetivo principal."
         },
         "unit.rival_chaman": {
           "id": "unit.rival_chaman",
@@ -445,6 +560,29 @@
           "spriteId": "sprite.lancer.2",
           "description": "Muro con Falange: castiga atacar de frente e ignorar los apoyos."
         },
+        "unit.rival_hechicero": {
+          "id": "unit.rival_hechicero",
+          "version": 1,
+          "name": "Hechicero",
+          "classId": "class.mage",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 1,
+            "INI": 1,
+            "VIT": 1,
+            "AM": 5,
+            "MOV": 3
+          },
+          "actions": [
+            "spell.rival_rayo_encadenado",
+            "spell.rival_lluvia_de_fuego"
+          ],
+          "baseCost": 30,
+          "spriteId": "sprite.mage.2",
+          "description": "Daño en área: castiga las formaciones apretadas."
+        },
         "unit.rival_hondero": {
           "id": "unit.rival_hondero",
           "version": 1,
@@ -467,6 +605,29 @@
           "baseCost": 14,
           "spriteId": "sprite.archer.2",
           "description": "Número a distancia: castiga avanzar despacio."
+        },
+        "unit.rival_hostigador": {
+          "id": "unit.rival_hostigador",
+          "version": 1,
+          "name": "Hostigador",
+          "classId": "class.assassin",
+          "baseAttrs": {
+            "ATQ": 2,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 1,
+            "INI": 3,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 5
+          },
+          "actions": [
+            "weapon.rival_latigo",
+            "weapon.rival_red_y_tridente"
+          ],
+          "baseCost": 16,
+          "spriteId": "sprite.assassin.2",
+          "description": "Control: castiga golpear y huir."
         },
         "unit.rival_morralla": {
           "id": "unit.rival_morralla",
@@ -719,6 +880,52 @@
           "baseCost": 21,
           "spriteId": "sprite.archer.2",
           "description": "Daño a distancia con arco largo: castiga dejar atrás unidades frágiles."
+        },
+        "unit.rival_tirador_sombras": {
+          "id": "unit.rival_tirador_sombras",
+          "version": 1,
+          "name": "Tirador",
+          "classId": "class.archer",
+          "baseAttrs": {
+            "ATQ": 3,
+            "DEF": 1,
+            "FUE": 2,
+            "RES": 1,
+            "INI": 2,
+            "VIT": 1,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_arco_de_sombras",
+            "weapon.knife"
+          ],
+          "baseCost": 16,
+          "spriteId": "sprite.archer.2",
+          "description": "Tirador con arco de sombras: de noche ve igual de lejos."
+        },
+        "unit.rival_verdugo": {
+          "id": "unit.rival_verdugo",
+          "version": 1,
+          "name": "Verdugo",
+          "classId": "class.soldier",
+          "baseAttrs": {
+            "ATQ": 3,
+            "DEF": 2,
+            "FUE": 4,
+            "RES": 2,
+            "INI": 2,
+            "VIT": 3,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_mangual_aturdidor",
+            "weapon.rival_espadon"
+          ],
+          "baseCost": 19,
+          "spriteId": "sprite.soldier.2",
+          "description": "Élite de choque: castiga al héroe solitario y las líneas juntas."
         }
       },
       "weapons": {
@@ -730,6 +937,55 @@
             "kind": "cross",
             "min": 1,
             "max": 2
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_arco_de_sombras": {
+          "id": "weapon.rival_arco_de_sombras",
+          "name": "Arco de sombras",
+          "strength": 1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
           },
           "hit": {
             "base": 1,
@@ -784,6 +1040,303 @@
           },
           "preparationUt": 0
         },
+        "weapon.rival_ballesta_pesada": {
+          "id": "weapon.rival_ballesta_pesada",
+          "name": "Ballesta pesada",
+          "strength": 4,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 4
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 8
+        },
+        "weapon.rival_bombarda": {
+          "id": "weapon.rival_bombarda",
+          "name": "Bombarda",
+          "strength": 5,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 4
+          },
+          "area": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 1
+          },
+          "damage": {
+            "source": "AM",
+            "sourceCoef": 1,
+            "defense": "AM",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 1
+          },
+          "preparationUt": 18
+        },
+        "weapon.rival_cerbatana": {
+          "id": "weapon.rival_cerbatana",
+          "name": "Cerbatana",
+          "strength": 0,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_somnolencia"
+        },
+        "weapon.rival_colmillo_ponzonoso": {
+          "id": "weapon.rival_colmillo_ponzonoso",
+          "name": "Colmillo ponzoñoso",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_veneno_fuerte"
+        },
+        "weapon.rival_daga_de_verdugo": {
+          "id": "weapon.rival_daga_de_verdugo",
+          "name": "Daga de verdugo",
+          "strength": 1,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.6,
+            "critMult": 3,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_escudo_con_puas": {
+          "id": "weapon.rival_escudo_con_puas",
+          "name": "Escudo con púas",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_espadon": {
+          "id": "weapon.rival_espadon",
+          "name": "Espadón",
+          "strength": 4,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "area": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_flechas_incendiarias": {
+          "id": "weapon.rival_flechas_incendiarias",
+          "name": "Flechas incendiarias",
+          "strength": 1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_en_llamas"
+        },
         "weapon.rival_garrote": {
           "id": "weapon.rival_garrote",
           "name": "Garrote",
@@ -814,6 +1367,37 @@
             "distanceFalloff": 0
           },
           "preparationUt": 0
+        },
+        "weapon.rival_hacha_de_carnicero": {
+          "id": "weapon.rival_hacha_de_carnicero",
+          "name": "Hacha de carnicero",
+          "strength": 4,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 2,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 4,
+            "weakAt": 0.1,
+            "weakMult": 0.1,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 6
         },
         "weapon.rival_honda": {
           "id": "weapon.rival_honda",
@@ -864,6 +1448,133 @@
           },
           "preparationUt": 0
         },
+        "weapon.rival_hoz_mellada": {
+          "id": "weapon.rival_hoz_mellada",
+          "name": "Hoz mellada",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_sangrado"
+        },
+        "weapon.rival_jabalina": {
+          "id": "weapon.rival_jabalina",
+          "name": "Jabalina",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 3
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 1
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_latigo": {
+          "id": "weapon.rival_latigo",
+          "name": "Látigo",
+          "strength": 1,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 2
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_trabado"
+        },
+        "weapon.rival_mangual_aturdidor": {
+          "id": "weapon.rival_mangual_aturdidor",
+          "name": "Mangual aturdidor",
+          "strength": 3,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_aturdido"
+        },
         "weapon.rival_martillo_de_guerra": {
           "id": "weapon.rival_martillo_de_guerra",
           "name": "Martillo de guerra",
@@ -894,9 +1605,189 @@
             "distanceFalloff": 0
           },
           "preparationUt": 10
+        },
+        "weapon.rival_maza_rompescudos": {
+          "id": "weapon.rival_maza_rompescudos",
+          "name": "Maza rompescudos",
+          "strength": 3,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_escudo_roto"
+        },
+        "weapon.rival_pica_larga": {
+          "id": "weapon.rival_pica_larga",
+          "name": "Pica larga",
+          "strength": 3,
+          "reach": {
+            "kind": "cross",
+            "min": 2,
+            "max": 3
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_red_y_tridente": {
+          "id": "weapon.rival_red_y_tridente",
+          "name": "Red y tridente",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_enredado"
         }
       },
       "spells": {
+        "spell.rival_ceguera": {
+          "id": "spell.rival_ceguera",
+          "name": "Ceguera",
+          "pmCost": 150,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "area": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "effect": {
+            "kind": "applyState",
+            "target": "target",
+            "stateId": "state.senda_cegado"
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_coraza_arcana": {
+          "id": "spell.rival_coraza_arcana",
+          "name": "Coraza arcana",
+          "pmCost": 100,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "effect": {
+            "kind": "applyState",
+            "target": "self",
+            "stateId": "state.senda_coraza_arcana"
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_cura_en_corro": {
+          "id": "spell.rival_cura_en_corro",
+          "name": "Cura en corro",
+          "pmCost": 150,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "area": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "effect": {
+            "kind": "heal",
+            "attr": "AM",
+            "coef": 1
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
         "spell.rival_cura_mayor": {
           "id": "spell.rival_cura_mayor",
           "name": "Cura mayor",
@@ -911,6 +1802,124 @@
             "kind": "heal",
             "attr": "AM",
             "coef": 2
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_drenar_magia": {
+          "id": "spell.rival_drenar_magia",
+          "name": "Drenar magia",
+          "pmCost": 150,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "effect": {
+            "kind": "damage",
+            "hit": {
+              "base": 1,
+              "attrCoef": 0.1,
+              "attack": "ATQ",
+              "defense": "DEF",
+              "luck": 1,
+              "min": 0.1,
+              "distanceFalloff": 0
+            },
+            "damage": {
+              "source": "AM",
+              "sourceCoef": 1,
+              "defense": "AM",
+              "min": 1,
+              "critAt": 1,
+              "critMult": 1,
+              "weakAt": 0,
+              "weakMult": 1,
+              "distanceFalloff": 0
+            },
+            "strength": 3
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_lluvia_de_fuego": {
+          "id": "spell.rival_lluvia_de_fuego",
+          "name": "Lluvia de fuego",
+          "pmCost": 200,
+          "castUt": 15,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "area": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 1
+          },
+          "effect": {
+            "kind": "damage",
+            "hit": {
+              "base": 1,
+              "attrCoef": 0.1,
+              "attack": "ATQ",
+              "defense": "DEF",
+              "luck": 1,
+              "min": 0.1,
+              "distanceFalloff": 0
+            },
+            "damage": {
+              "source": "AM",
+              "sourceCoef": 1,
+              "defense": "AM",
+              "min": 1,
+              "critAt": 0.9,
+              "critMult": 2,
+              "weakAt": 0.1,
+              "weakMult": 0.5,
+              "distanceFalloff": 1
+            },
+            "strength": 0
           },
           "failEffect": {
             "kind": "none"
@@ -952,9 +1961,128 @@
           "failEffect": {
             "kind": "none"
           }
+        },
+        "spell.rival_plomo_en_las_botas": {
+          "id": "spell.rival_plomo_en_las_botas",
+          "name": "Plomo en las botas",
+          "pmCost": 100,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3
+          },
+          "effect": {
+            "kind": "applyState",
+            "target": "target",
+            "stateId": "state.senda_lastre"
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_rayo_encadenado": {
+          "id": "spell.rival_rayo_encadenado",
+          "name": "Rayo encadenado",
+          "pmCost": 150,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "area": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "effect": {
+            "kind": "damage",
+            "hit": {
+              "base": 1,
+              "attrCoef": 0.1,
+              "attack": "ATQ",
+              "defense": "DEF",
+              "luck": 1,
+              "min": 0.1,
+              "distanceFalloff": 0
+            },
+            "damage": {
+              "source": "AM",
+              "sourceCoef": 1,
+              "defense": "AM",
+              "min": 1,
+              "critAt": 1,
+              "critMult": 1,
+              "weakAt": 0,
+              "weakMult": 1,
+              "distanceFalloff": 0
+            },
+            "strength": 0
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_sentencia": {
+          "id": "spell.rival_sentencia",
+          "name": "Sentencia",
+          "pmCost": 300,
+          "castUt": 20,
+          "failChance": 0.7,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3
+          },
+          "effect": {
+            "kind": "death",
+            "target": "target"
+          },
+          "failEffect": {
+            "kind": "none"
+          }
         }
       },
       "supports": {
+        "support.rival_coro_funebre": {
+          "id": "support.rival_coro_funebre",
+          "name": "Coro fúnebre",
+          "order": "offensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "FUE",
+              "add": 1
+            },
+            {
+              "attr": "AM",
+              "add": 1
+            }
+          ]
+        },
         "support.rival_custodia_arcana": {
           "id": "support.rival_custodia_arcana",
           "name": "Custodia arcana",
@@ -968,6 +2096,26 @@
             {
               "attr": "AM",
               "add": 3
+            }
+          ]
+        },
+        "support.rival_egida": {
+          "id": "support.rival_egida",
+          "name": "Égida",
+          "order": "defensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 3
+          },
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 2
+            },
+            {
+              "attr": "RES",
+              "add": 2
             }
           ]
         },
@@ -1051,6 +2199,22 @@
             }
           ]
         },
+        "support.rival_guardia_del_alba_inactiva": {
+          "id": "support.rival_guardia_del_alba_inactiva",
+          "name": "Guardia del alba",
+          "order": "defensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 0
+            }
+          ]
+        },
         "support.rival_manto_nocturno": {
           "id": "support.rival_manto_nocturno",
           "name": "Manto nocturno",
@@ -1067,6 +2231,46 @@
             },
             {
               "attr": "FUE",
+              "add": 1
+            }
+          ]
+        },
+        "support.rival_manto_nocturno_inactivo": {
+          "id": "support.rival_manto_nocturno_inactivo",
+          "name": "Manto nocturno",
+          "order": "offensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "ATQ",
+              "add": 0
+            },
+            {
+              "attr": "FUE",
+              "add": 0
+            }
+          ]
+        },
+        "support.rival_muro_viviente": {
+          "id": "support.rival_muro_viviente",
+          "name": "Muro viviente",
+          "order": "defensive",
+          "influence": {
+            "kind": "square",
+            "min": 1,
+            "max": 1
+          },
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 1
+            },
+            {
+              "attr": "RES",
               "add": 1
             }
           ]
@@ -1125,6 +2329,98 @@
         }
       },
       "states": {
+        "state.senda_aturdido": {
+          "id": "state.senda_aturdido",
+          "name": "Aturdido",
+          "modifiers": [
+            {
+              "attr": "INI",
+              "add": -2
+            }
+          ],
+          "durationUt": 20
+        },
+        "state.senda_cegado": {
+          "id": "state.senda_cegado",
+          "name": "Cegado",
+          "modifiers": [
+            {
+              "attr": "ATQ",
+              "add": -2
+            }
+          ],
+          "durationUt": 20
+        },
+        "state.senda_coraza_arcana": {
+          "id": "state.senda_coraza_arcana",
+          "name": "Coraza arcana",
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 3
+            },
+            {
+              "attr": "RES",
+              "add": 2
+            }
+          ],
+          "durationUt": 20
+        },
+        "state.senda_en_llamas": {
+          "id": "state.senda_en_llamas",
+          "name": "En llamas",
+          "modifiers": [],
+          "tick": {
+            "everyUt": 5,
+            "effect": {
+              "kind": "percentVitDamage",
+              "target": "self",
+              "percent": 8
+            }
+          },
+          "durationUt": 15
+        },
+        "state.senda_enredado": {
+          "id": "state.senda_enredado",
+          "name": "Enredado",
+          "modifiers": [
+            {
+              "attr": "MOV",
+              "add": -3
+            },
+            {
+              "attr": "INI",
+              "add": -1
+            }
+          ],
+          "durationUt": 20
+        },
+        "state.senda_escudo_roto": {
+          "id": "state.senda_escudo_roto",
+          "name": "Escudo roto",
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": -2
+            }
+          ],
+          "durationUt": 30
+        },
+        "state.senda_lastre": {
+          "id": "state.senda_lastre",
+          "name": "Lastre",
+          "modifiers": [
+            {
+              "attr": "MOV",
+              "add": -2
+            },
+            {
+              "attr": "INI",
+              "add": -1
+            }
+          ],
+          "durationUt": 30
+        },
         "state.senda_marchito": {
           "id": "state.senda_marchito",
           "name": "Marchito",
@@ -1138,6 +2434,56 @@
               "add": -1
             }
           ],
+          "durationUt": 30
+        },
+        "state.senda_sangrado": {
+          "id": "state.senda_sangrado",
+          "name": "Sangrado",
+          "modifiers": [],
+          "tick": {
+            "everyUt": 10,
+            "effect": {
+              "kind": "percentVitDamage",
+              "target": "self",
+              "percent": 5
+            }
+          },
+          "durationUt": 40
+        },
+        "state.senda_somnolencia": {
+          "id": "state.senda_somnolencia",
+          "name": "Somnolencia",
+          "modifiers": [
+            {
+              "attr": "INI",
+              "add": -3
+            }
+          ],
+          "durationUt": 15
+        },
+        "state.senda_trabado": {
+          "id": "state.senda_trabado",
+          "name": "Trabado",
+          "modifiers": [
+            {
+              "attr": "MOV",
+              "add": -2
+            }
+          ],
+          "durationUt": 20
+        },
+        "state.senda_veneno_fuerte": {
+          "id": "state.senda_veneno_fuerte",
+          "name": "Veneno fuerte",
+          "modifiers": [],
+          "tick": {
+            "everyUt": 10,
+            "effect": {
+              "kind": "percentVitDamage",
+              "target": "self",
+              "percent": 15
+            }
+          },
           "durationUt": 30
         }
       }

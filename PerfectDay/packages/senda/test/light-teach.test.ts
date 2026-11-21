@@ -15,7 +15,8 @@ import {
 import { lineal, newRun, toBattle, withConfig } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
-const base = lineal(sendaCtx());
+// Sin apoyos de luz del catálogo de rivales (N2-02, TC-677): aquí solo cuentan las enseñanzas y la noche.
+const base = withConfig(lineal(sendaCtx()), (c) => (c.luz.apoyosDeLuz = {}));
 const LUCES: readonly Luz[] = ["dia", "crepusculo", "noche"];
 const derivadoId = (d: EnsenanzaLuzDef) =>
   `${{ arma: "weapon", hechizo: "spell", apoyo: "support" }[d.tipo]}.senda_${d.id.slice(4)}`;
@@ -178,7 +179,10 @@ describe("TC-544 [alternativo] de noche se ve peor y recortes", () => {
   });
 
   it("TC-544 [alternativo] reach.max no baja de reach.min", () => {
-    const c = withConfig(base, (x) => (x.luz.alcanceNoche = { desde: 1, delta: -50 }));
+    const c = withConfig(
+      base,
+      (x) => (x.luz.alcanceNoche = { desde: 1, delta: -50, excluidas: [] }),
+    );
     const cat = runCatalog(c, enBatalla(c, "noche"), "noche");
     for (const w of Object.values(cat.weapons)) expect(w.reach.max).toBe(w.reach.min);
     expect(validateRunCatalog(cat)).toEqual({ ok: true });

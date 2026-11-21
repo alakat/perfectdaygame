@@ -146,7 +146,37 @@ export function runCatalog(ctx: SendaCtx, run: RunState, luz: Luz): Catalog {
     .filter((u) => u.ensenanzas.length > 0)
     .sort((a, b) => Number(a.key.slice(1)) - Number(b.key.slice(1)));
   const noche = luz === "noche";
-  if (taught.length === 0 && !noche) return base;
+  // Apoyos de luz del catálogo de rivales que con esta luz no actúan (N2-02).
+  const apagados = Object.entries(config.luz.apoyosDeLuz).filter(
+    ([id, a]) => !a.luces.includes(luz) && base.supports[id] && base.supports[a.inactivo],
+  );
+  if (taught.length === 0 && !noche && apagados.length === 0) return base;
+  if (taught.length === 0) {
+    // Sin enseñanzas el derivado solo depende de la luz: se memoriza por contexto, ascensión y luz.
+    const clave = `${run.ascension}|${luz}`;
+    let porLuz = sinEnsenanzas.get(ctx);
+    if (!porLuz) sinEnsenanzas.set(ctx, (porLuz = new Map()));
+    const hecho = porLuz.get(clave);
+    if (hecho) return hecho;
+    const out = derive(ctx, run, luz, base, [], apagados);
+    porLuz.set(clave, out);
+    return out;
+  }
+  return derive(ctx, run, luz, base, taught, apagados);
+}
+
+const sinEnsenanzas = new WeakMap<SendaCtx, Map<string, Catalog>>();
+
+function derive(
+  ctx: SendaCtx,
+  run: RunState,
+  luz: Luz,
+  base: Catalog,
+  taught: readonly RunUnit[],
+  apagados: readonly (readonly [string, { readonly inactivo: string }])[],
+): Catalog {
+  const config = effectiveConfig(ctx, run.ascension);
+  const noche = luz === "noche";
 
   const weapons: Record<string, Weapon> = { ...base.weapons };
   const spells: Record<string, Spell> = { ...base.spells };
@@ -187,16 +217,23 @@ export function runCatalog(ctx: SendaCtx, run: RunState, luz: Luz): Catalog {
     };
   }
 
-  // 3. «De noche se ve peor» (ESP-008 §7.4): solo armas, sin bajar de reach.min.
+  // 3. «De noche se ve peor» (ESP-008 §7.4): solo armas, sin bajar de reach.min; las `excluidas` no (N2-02).
   if (noche) {
-    const { desde, delta } = config.luz.alcanceNoche;
+    const { desde, delta, excluidas } = config.luz.alcanceNoche;
     for (const [id, w] of Object.entries(weapons)) {
-      if (w.reach.max < desde) continue;
+      if (w.reach.max < desde || excluidas.includes(id)) continue;
       weapons[id] = {
         ...w,
         reach: { ...w.reach, max: Math.max(w.reach.min, w.reach.max + delta) },
       };
     }
+  }
+
+  // 4. Apoyos de luz que no actúan con esta luz: su entrada inactiva con el mismo id (N2-02).
+  for (const [id, a] of apagados) {
+    const inactivo = base.supports[a.inactivo];
+    const activo = base.supports[id];
+    if (inactivo && activo) supports[id] = { ...inactivo, id, name: activo.name };
   }
 
   return { ...base, weapons, spells, supports, units };

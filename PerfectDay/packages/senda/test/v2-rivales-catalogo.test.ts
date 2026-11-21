@@ -5,9 +5,9 @@
 import { describe, expect, it } from "vitest";
 import { ATTRS, checkUnitBalance, minUnitCost } from "@perfectday/content";
 import { unitCost } from "@perfectday/protocol";
-import { rivalCatalog, validateRunCatalog } from "../src/catalog";
+import { rivalCatalog, runCatalog, validateRunCatalog } from "../src/catalog";
 import { createRun } from "../src/run";
-import { withConfig } from "./helpers";
+import { newRun, withConfig } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
 const base = sendaCtx();
@@ -150,5 +150,72 @@ describe("TC-676 entrada inválida del catálogo de rivales", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.code).toBe("CONFIG_INVALIDA");
     evidence("TC-676", "coste-insuficiente.json", r);
+  });
+});
+
+describe("TC-677 catálogo de rivales, tanda 2", () => {
+  it("TC-677 al menos 13 arquetipos, 22 armas, 10 hechizos y 13 apoyos (los de luz cuentan una vez)", () => {
+    const c = rv();
+    const arquetipos = new Set(Object.keys(c.units).map(arquetipo));
+    const inactivos = new Set(Object.values(base.config.luz.apoyosDeLuz).map((a) => a.inactivo));
+    const apoyos = Object.keys(c.supports).filter((id) => !inactivos.has(id));
+    expect(arquetipos.size).toBeGreaterThanOrEqual(13);
+    expect(Object.keys(c.weapons).length).toBeGreaterThanOrEqual(22);
+    expect(Object.keys(c.spells).length).toBeGreaterThanOrEqual(10);
+    expect(apoyos.length).toBeGreaterThanOrEqual(13);
+    for (const k of ["hostigador", "hechicero", "artillero", "acechador", "verdugo", "campeon"]) {
+      expect(c.units[`unit.rival_${k}`], k).toBeDefined();
+    }
+    expect(c.spells[base.config.rivales.sentencia.spellId]).toBeDefined();
+    expect(c.units["unit.rival_tirador_sombras"]?.actions[0]).toBe("weapon.rival_arco_de_sombras");
+    const af = (k: string) => base.config.luz.porUnidad[`unit.rival_${k}`]?.afinidad;
+    expect(af("acechador")).toBe("nocturna");
+    expect(af("hechicero")).toBe("nocturna");
+    evidence("TC-677", "recuento.json", {
+      arquetipos: [...arquetipos].sort(),
+      armas: Object.keys(c.weapons),
+      hechizos: Object.keys(c.spells),
+      apoyos,
+      estados: Object.keys(c.states),
+    });
+  });
+
+  it("TC-677 de noche el arco de sombras conserva su alcance y el arco largo lo pierde", () => {
+    const run = newRun(base, 1);
+    const dia = runCatalog(base, run, "dia");
+    const noche = runCatalog(base, run, "noche");
+    const sombras = "weapon.rival_arco_de_sombras";
+    const largo = "weapon.rival_arco_largo";
+    expect(base.config.luz.alcanceNoche.excluidas).toContain(sombras);
+    expect(noche.weapons[sombras]?.reach.max).toBe(dia.weapons[sombras]?.reach.max);
+    expect(noche.weapons[largo]?.reach.max).toBe(
+      Math.max(
+        dia.weapons[largo]?.reach.min ?? 0,
+        (dia.weapons[largo]?.reach.max ?? 0) + base.config.luz.alcanceNoche.delta,
+      ),
+    );
+    evidence("TC-677", "arco-de-sombras.json", {
+      dia: dia.weapons[sombras]?.reach,
+      noche: noche.weapons[sombras]?.reach,
+      largoDia: dia.weapons[largo]?.reach,
+      largoNoche: noche.weapons[largo]?.reach,
+    });
+  });
+
+  it("TC-677 los apoyos de luz actúan solo con su luz y el catálogo derivado valida con las tres luces", () => {
+    const run = newRun(base, 1);
+    const rcat = rivalCatalog(base);
+    const filas: Record<string, unknown>[] = [];
+    for (const luz of ["dia", "crepusculo", "noche"] as const) {
+      const cat = runCatalog(base, run, luz);
+      expect(validateRunCatalog(cat), luz).toEqual({ ok: true });
+      for (const [id, a] of Object.entries(base.config.luz.apoyosDeLuz)) {
+        const esperado = a.luces.includes(luz) ? rcat.supports[id] : rcat.supports[a.inactivo];
+        expect(cat.supports[id]?.modifiers, `${id} ${luz}`).toEqual(esperado?.modifiers);
+        expect(cat.supports[id]?.id).toBe(id);
+        filas.push({ luz, id, modificadores: cat.supports[id]?.modifiers });
+      }
+    }
+    evidence("TC-677", "apoyos-de-luz.json", filas);
   });
 });

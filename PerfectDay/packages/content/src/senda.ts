@@ -77,7 +77,19 @@ export interface SendaConfig {
     readonly reglas: Readonly<Record<Afinidad, readonly AjusteLuz[]>>;
     readonly porUnidad: Readonly<Record<string, AfinidadDef>>;
     readonly porClase: Readonly<Record<string, AfinidadDef>>;
-    readonly alcanceNoche: { readonly desde: number; readonly delta: number };
+    /** «De noche se ve peor». `excluidas`: armas a las que no afecta (arco de sombras; ampliación de R2, N2-02). */
+    readonly alcanceNoche: {
+      readonly desde: number;
+      readonly delta: number;
+      readonly excluidas: readonly string[];
+    };
+    /**
+     * Apoyos de luz del catálogo de rivales (ampliación de R2, N2-02): con una luz de `luces` el apoyo actúa; con
+     * otra, `runCatalog` lo sustituye por su entrada `inactivo` (mismo id en la batalla).
+     */
+    readonly apoyosDeLuz: Readonly<
+      Record<string, { readonly luces: readonly Luz[]; readonly inactivo: string }>
+    >;
     /** Fracción extra de provisiones por batalla ganada de noche (R2, N2-09). */
     readonly botinNoche: number;
   };
@@ -704,7 +716,8 @@ export const sendaConfigSchema = z.strictObject({
     }),
     porUnidad: z.record(id, afinidadDef),
     porClase: z.record(id, afinidadDef),
-    alcanceNoche: z.strictObject({ desde: int.min(0), delta: int }),
+    alcanceNoche: z.strictObject({ desde: int.min(0), delta: int, excluidas: z.array(id) }),
+    apoyosDeLuz: z.record(id, z.strictObject({ luces: z.array(luz).min(1), inactivo: id })),
     botinNoche: nonNeg,
   }),
   modos: z.strictObject({
@@ -1300,6 +1313,14 @@ function v2Errors(c: SendaConfig): string[] {
       if (entry.id !== cid)
         err(["rivales", "catalogo", k, cid, "id"], "debe coincidir con su clave");
     }
+  }
+
+  // Apoyos de luz (N2-02): el apoyo y su entrada inactiva, en el catálogo de rivales.
+  for (const [sid, a] of Object.entries(c.luz.apoyosDeLuz)) {
+    if (rv.catalogo.supports[sid] === undefined)
+      err(["luz", "apoyosDeLuz", sid], "apoyo inexistente en rivales.catalogo");
+    if (rv.catalogo.supports[a.inactivo] === undefined)
+      err(["luz", "apoyosDeLuz", sid, "inactivo"], "apoyo inexistente en rivales.catalogo");
   }
 
   // Plantillas (DEC-068).
