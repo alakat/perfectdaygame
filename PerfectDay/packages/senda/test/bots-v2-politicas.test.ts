@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  CAUTO,
   POLITICAS,
   applyAction,
   aleatorio,
@@ -22,10 +23,17 @@ import {
   type RunUnit,
 } from "../src";
 import { enterStop } from "../src/stops";
-import { act, newRun } from "./helpers";
+import { act, newRun, withConfig } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
-const ctx = sendaCtx();
+/**
+ * Configuración de prueba: el umbral de malherida por debajo de la reserva de «cauto» con muerte permanente
+ * (CAUTO.reservaMuerte), para que una unidad pueda estar herida sin estar malherida (ESP-012 §8.1: no depende del
+ * `caidas.umbralMalherida` de senda.json).
+ */
+const ctx = withConfig(sendaCtx(), (c) => {
+  c.caidas.umbralMalherida = CAUTO.reservaMuerte / 2;
+});
 const elige = (p: Politica, run: RunState): RunAction => p(ctx, run, legalActions(ctx, run));
 
 /** Copia de una unidad con otra clave (y, si se pide, otra unidad del catálogo). */

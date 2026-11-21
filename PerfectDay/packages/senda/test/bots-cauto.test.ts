@@ -12,7 +12,8 @@ import {
   type RunState,
   type SendaCtx,
 } from "../src";
-import { act, newRun, toBattle, winFake } from "./helpers";
+import { REGLAS_LUZ_DE_PRUEBA } from "./bots-datos";
+import { act, newRun, toBattle, winFake, withConfig } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
@@ -197,13 +198,19 @@ describe("TC-479 cauto con el reloj de la senda", () => {
     evidence("TC-479", "decisiones.json", registro);
   });
 
-  it("TC-479 lucesDe: La Guardia dia/noche, El Círculo noche/dia y Los Cazadores crepusculo/dia", () => {
+  it("TC-479 lucesDe: La Guardia dia/noche, El Círculo noche/dia y Los Cazadores crepusculo/noche", () => {
+    // Reglas de afinidad de prueba (±1), no las de senda.json (ESP-012 §8.1).
+    const c = withConfig(ctx, (x) => {
+      x.luz.reglas = REGLAS_LUZ_DE_PRUEBA;
+    });
     const luces = Object.fromEntries(
-      ["guardia", "circulo", "cazadores"].map((c) => [c, lucesDe(ctx, newRun(ctx, 1, c))]),
+      ["guardia", "circulo", "cazadores"].map((id) => [id, lucesDe(c, newRun(c, 1, id))]),
     );
+    // La Guardia: tres diurnas. El Círculo: maga y asesino nocturnos y un goliath neutro. Los Cazadores: arquero y
+    // lancero diurnos, asesino nocturno y el druida crepuscular en la reserva.
     expect(luces.guardia).toEqual({ propia: "dia", contraria: "noche", diferencia: 6 });
     expect(luces.circulo).toEqual({ propia: "noche", contraria: "dia", diferencia: 4 });
-    expect(luces.cazadores).toEqual({ propia: "crepusculo", contraria: "dia", diferencia: 3 });
+    expect(luces.cazadores).toEqual({ propia: "crepusculo", contraria: "noche", diferencia: 3 });
     evidence("TC-479", "luces.json", luces);
   });
 });

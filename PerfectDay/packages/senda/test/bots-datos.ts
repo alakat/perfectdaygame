@@ -75,3 +75,25 @@ export function fabricaResumen(ctx: SendaCtx): (o: Partial<ResumenSenda>) => Res
     };
   };
 }
+
+/**
+ * Reglas de afinidad de prueba (+1 en su luz y −1 en la contraria; la crepuscular, −1 de día y de noche): los tests que
+ * comprueban valores de luz las fijan aquí para no depender de los números de `luz.reglas` de senda.json (ESP-012
+ * §8.1), que calibra el carril S.
+ */
+export const REGLAS_LUZ_DE_PRUEBA = {
+  diurna: [
+    { luz: "dia", attr: "propio", delta: 1 },
+    { luz: "noche", attr: "propio", delta: -1 },
+  ],
+  nocturna: [
+    { luz: "noche", attr: "propio", delta: 1 },
+    { luz: "dia", attr: "propio", delta: -1 },
+  ],
+  crepuscular: [
+    { luz: "crepusculo", attr: "propio", delta: 1 },
+    { luz: "dia", attr: "propio", delta: -1 },
+    { luz: "noche", attr: "propio", delta: -1 },
+  ],
+  neutra: [],
+} as const;
