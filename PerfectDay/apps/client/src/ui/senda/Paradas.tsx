@@ -15,7 +15,13 @@ import {
   type SendaCtx,
   type TipoDescanso,
 } from "@perfectday/senda";
-import { describirCoste, describirEfecto, reliquiaDef } from "../../game/senda/efectos";
+import {
+  describirCoste,
+  describirEfecto,
+  iconoEfecto,
+  iconoOpcion,
+  reliquiaDef,
+} from "../../game/senda/efectos";
 import { formatTramos, motivoTexto } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
@@ -163,16 +169,25 @@ export function Opciones({ ctx, run, opciones, prefijo, onElegir, azar }: Opcion
         : [],
     );
   return (
-    <ul className="senda-lista">
+    <ul className="senda-cartas">
       {opciones.map((o) => {
         const ens = ensenanzaDe(o);
+        const icono = iconoOpcion(config, o);
         return (
           <li
             key={o.id}
-            className="senda-tarjeta"
+            className={`senda-carta${o.disponible ? "" : " senda-apagada"}`}
             data-testid={`${prefijo}-ficha-${o.id}`}
             data-disponible={o.disponible ? "true" : "false"}
           >
+            <span
+              className="senda-carta-icono"
+              aria-hidden="true"
+              data-testid={`${prefijo}-icono-${o.id}`}
+              data-icono={icono}
+            >
+              <Icono id={icono} size={40} />
+            </span>
             <h3>{o.texto}</h3>
             {o.descripcion && <p>{o.descripcion}</p>}
             {ens && (
@@ -189,7 +204,9 @@ export function Opciones({ ctx, run, opciones, prefijo, onElegir, azar }: Opcion
               data-provisiones={o.coste.provisiones}
               data-tramos={o.coste.tramos}
             >
-              Coste: {describirCoste(o)}
+              {o.coste.provisiones > 0 && <Icono id="ui.recurso.prov" size={16} />}
+              {o.coste.tramos > 0 && <Icono id="ui.tiempo.tramo" size={16} />} Coste:{" "}
+              {describirCoste(o)}
             </p>
             {o.efectos.length > 0 && (
               <ul data-testid={`${prefijo}-efectos-${o.id}`}>
@@ -197,14 +214,19 @@ export function Opciones({ ctx, run, opciones, prefijo, onElegir, azar }: Opcion
                   e.kind === "azar" ? (
                     <li
                       key={i}
-                      className="senda-aviso"
+                      className="senda-aviso senda-efecto"
                       data-testid={`${prefijo}-azar-${o.id}`}
                       data-prob={e.prob}
+                      data-icono={iconoEfecto(config, e)}
                     >
+                      <Icono id={iconoEfecto(config, e)} size={16} />{" "}
                       {describirEfecto(ctx, e, azar)}
                     </li>
                   ) : (
-                    <li key={i}>{describirEfecto(ctx, e, azar)}</li>
+                    <li key={i} className="senda-efecto" data-icono={iconoEfecto(config, e)}>
+                      <Icono id={iconoEfecto(config, e)} size={16} />{" "}
+                      {describirEfecto(ctx, e, azar)}
+                    </li>
                   ),
                 )}
               </ul>
@@ -273,7 +295,9 @@ export function Encrucijada({ ctx, run, onElegir }: EncrucijadaProps) {
       data-encuentro={p.encuentroId}
       data-parada={p.paradaId}
     >
-      <h2>Encrucijada: {def?.name ?? p.encuentroId}</h2>
+      <h2>
+        <Icono id="ui.senda.encrucijada" size={24} /> Encrucijada: {def?.name ?? p.encuentroId}
+      </h2>
       <p data-testid="senda-encuentro-texto">{p.texto}</p>
       <Opciones
         ctx={ctx}
@@ -959,7 +983,9 @@ export function MalEncuentro({ ctx, run, onElegir }: MalEncuentroProps) {
       data-origen={p.origen}
       data-unidad={p.unidadAzar ?? ""}
     >
-      <h2>Mal encuentro: {def?.name ?? p.encuentroId}</h2>
+      <h2>
+        <Icono id="ui.senda.malencuentro" size={24} /> Mal encuentro: {def?.name ?? p.encuentroId}
+      </h2>
       <p className="senda-nota" data-testid="senda-mal-encuentro-origen">
         {p.origen === "marcha"
           ? `Te ha salido al marchar de noche${destino ? ` hacia la etapa ${destino.etapa}` : ""}; tras resolverlo, la marcha sigue (${formatTramos(p.enCurso.tramos)}).`
