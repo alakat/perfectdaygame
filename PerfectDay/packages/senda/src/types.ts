@@ -170,6 +170,11 @@ export interface EstadoAsalto {
   readonly utPrevias: number;
   /** PV arrastrados de las rivales, por índice de unidad; null en el primer asalto. */
   readonly pvRival: Readonly<Record<string, number>> | null;
+  /**
+   * PM arrastrados de la compañía, por key (ampliación de R2, N2-06: BattleSetup.pmIniciales los aplica). Sin él o
+   * null, ninguno (primer asalto).
+   */
+  readonly pmCompania?: Readonly<Record<string, number>> | null;
 }
 export type Pendiente =
   | {

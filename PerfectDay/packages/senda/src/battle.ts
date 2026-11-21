@@ -37,7 +37,7 @@ import {
 } from "./core";
 import { curses, loseRelic, removeAffliction } from "./effects";
 import { assaultDef } from "./rival";
-import { lootOffer } from "./stops";
+import { deployPending, lootOffer } from "./stops";
 import { battleUnitId, runCatalog, validateOnce } from "./catalog";
 import { subSeed } from "./rng";
 import {
@@ -154,6 +154,7 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   if (!v.ok) throw new Error(`battleSetup: catálogo derivado no válido: ${v.errors.join("; ")}`);
   const scale = catalog.rules.damageScale;
   const pvIniciales: Record<string, number> = {};
+  const pmIniciales: Record<string, number> = {};
   const unidades: Record<string, string> = {};
   const unitsA = p.desplegadas.map((key, i) => {
     const u = unitOf(run, key);
@@ -161,6 +162,8 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     const id = `A${i + 1}`;
     unidades[id] = key;
     pvIniciales[id] = initialPv(ctx, run, u, p.reloj, p.modificador);
+    const pm = p.pmCompania?.[key];
+    if (pm !== undefined) pmIniciales[id] = pm;
     const attrs = companyAttrs(ctx, run, u, {
       luz: p.luz,
       reloj: p.reloj,
@@ -195,7 +198,9 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
       if (e.kind === "pvInicial" && e.bando !== "compania")
         pv = Math.max(1, Math.round(pv * e.factor));
     }
-    pvIniciales[`B${i + 1}`] = pv;
+    // Supervivientes del asalto anterior (arrastraSupervivientes): entran con sus PV (ESP-012 §4.4, regla 8).
+    const arrastrado = p.pvRival?.[String(i)];
+    pvIniciales[`B${i + 1}`] = arrastrado !== undefined ? Math.min(pv, arrastrado) : pv;
     return { unitId: x.unitId, rank: x.rank, pos: posB[i] as readonly [number, number], attrs };
   });
   const armies: ArmyInput[] = [
@@ -207,7 +212,7 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     asalto: p.asalto,
     asaltos: p.asaltos,
     plantillaId: p.rival.plantillaId,
-    pmIniciales: {},
+    pmIniciales,
     map,
     catalog,
     armies,
@@ -222,7 +227,10 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   };
 }
 
-/** Fija los PV iniciales de todas las unidades (modelo de applyPuzzlePv, DEC-050). Para LocalConnection.prepare. */
+/**
+ * Fija los PV iniciales de todas las unidades (modelo de applyPuzzlePv, DEC-050) y los PM arrastrados entre asaltos
+ * (ESP-012 §4.4, regla 8). Para LocalConnection.prepare.
+ */
 export function applyInitialPv(state: MatchState, setup: BattleSetup): MatchState {
   const units: Record<string, UnitState> = { ...state.units };
   for (const [id, pv] of Object.entries(setup.pvIniciales)) {
@@ -230,6 +238,11 @@ export function applyInitialPv(state: MatchState, setup: BattleSetup): MatchStat
     if (!u) continue;
     const v = Math.max(1, Math.min(u.maxPv, pv));
     units[id] = { ...u, damage: u.maxPv - v };
+  }
+  for (const [id, pm] of Object.entries(setup.pmIniciales)) {
+    const u = units[id];
+    if (!u) continue;
+    units[id] = { ...u, pm: Math.max(0, Math.min(u.pm, pm)) };
   }
   return { ...state, units };
 }
@@ -419,6 +432,8 @@ export function resolveBattle(
   const participantes = [...new Set([...p.participantes, ...participants(setup, events)])].sort(
     (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
   );
+  // Asalto ganado que no es el último: relevo, sin botín, cura ni experiencia (ESP-012 §4.4, reglas 3 y 8).
+  if (ganada && p.asalto < p.asaltos) return nextAssault(ctx, run, setup, outcome, participantes);
   // DEC-065: una sola conversión de UT a tramos por parada, al ganar (la derrota no avanza el reloj).
   const tramos = ganada ? battleStretches(ctx, run, ut) : 0;
   const ev: RunEvent[] = [
@@ -456,11 +471,14 @@ export function resolveBattle(
   const relics = relicEffects(ctx, r);
   const retornos = relics.flatMap((e) => (e.kind === "pvRetorno" ? [e.fraccion] : []));
   const pvRetorno = retornos.length > 0 ? Math.min(...retornos) : config.caidas.pvRetorno;
-  // Orden de las bajas: el de sus UnitDied; las que no tengan evento, por key.
+  // Orden de las bajas: primero las caídas de asaltos anteriores (bloqueadas), después las de este asalto en el orden
+  // de sus UnitDied; las que no tengan evento, por key.
   const ordenMuerte = new Map<string, number>();
   events.forEach((e, i) => {
     if (e.type === "UnitDied" && !ordenMuerte.has(e.unitId)) ordenMuerte.set(e.unitId, i);
   });
+  const desplegadas = new Set(Object.values(setup.unidades));
+  const previas = p.bloqueadas.filter((k) => !desplegadas.has(k) && unitOf(r, k));
   const caidasIds = Object.keys(setup.unidades)
     .filter((mid) => state.units[mid] && !state.units[mid]?.alive)
     .sort(
@@ -468,23 +486,35 @@ export function resolveBattle(
         (ordenMuerte.get(a) ?? Infinity) - (ordenMuerte.get(b) ?? Infinity) ||
         Number(a.slice(1)) - Number(b.slice(1)),
     );
+  const primera = previas[0] ?? setup.unidades[caidasIds[0] ?? ""];
   const salvada =
-    r.muertePermanente && relics.some((e) => e.kind === "ultimoAliento") ? caidasIds[0] : undefined;
+    r.muertePermanente && relics.some((e) => e.kind === "ultimoAliento") ? primera : undefined;
   const cobran = new Set<string>();
-  for (const [mid, key] of Object.entries(setup.unidades)) {
-    const mu = state.units[mid];
+  // Fuera de la partida de este asalto (id null): las caídas de asaltos anteriores, que cayeron con los PV que tenían,
+  // y las participantes de asaltos anteriores que siguen vivas, con sus PV.
+  const vivasPrevias = p.participantes.filter(
+    (k) => !desplegadas.has(k) && !p.bloqueadas.includes(k) && unitOf(r, k),
+  );
+  const filas: { readonly mid: string | null; readonly key: string; readonly viva: boolean }[] = [
+    ...previas.map((key) => ({ mid: null, key, viva: false })),
+    ...vivasPrevias.map((key) => ({ mid: null, key, viva: true })),
+    ...Object.entries(setup.unidades).map(([mid, key]) => ({ mid, key, viva: false })),
+  ];
+  for (const { mid, key, viva } of filas) {
     const u = unitOf(r, key);
-    if (!mu || !u) continue;
+    const enPartida = mid !== null ? state.units[mid] : undefined;
+    if (!u || (mid !== null && !enPartida)) continue;
+    const mu = enPartida ?? { alive: viva, maxPv: u.pv, damage: viva ? 0 : u.pv };
     r = updateUnit(r, key, (x) => ({
       ...x,
       historial: {
         ...x.historial,
         batallas: x.historial.batallas + 1,
-        bajas: x.historial.bajas + (rep.get(mid)?.kills ?? 0),
-        masValiosa: x.historial.masValiosa + (mid === mvpId ? 1 : 0),
+        bajas: x.historial.bajas + (mid !== null ? (rep.get(mid)?.kills ?? 0) : 0),
+        masValiosa: x.historial.masValiosa + (mid !== null && mid === mvpId ? 1 : 0),
       },
     }));
-    if (mu.alive || mid === salvada) {
+    if (mu.alive || key === salvada) {
       cobran.add(key);
       const pv = mu.alive ? Math.min(unitMaxPv(ctx, r, key), mu.maxPv - mu.damage) : 1;
       if (pv !== u.pv) {
@@ -518,7 +548,7 @@ export function resolveBattle(
       };
       continue;
     }
-    const inicio = setup.pvIniciales[mid] ?? u.pv;
+    const inicio = (mid !== null ? setup.pvIniciales[mid] : undefined) ?? u.pv;
     const malherida = inicio < config.caidas.umbralMalherida * unitMaxPv(ctx, r, key);
     r = updateUnit(r, key, (x) => ({
       ...x,
@@ -632,6 +662,107 @@ export function resolveBattle(
     },
     ev,
   );
+}
+
+/**
+ * Relevo tras ganar un asalto que no es el último (ESP-012 §4.4, reglas 3 y 8; DEC-068): las propias conservan PV y
+ * PM, las caídas pasan a `bloqueadas`, las UT se acumulan en `utPrevias` y las rivales vivas entran en el asalto
+ * siguiente con sus PV si este arrastra supervivientes. Sin unidades para el siguiente asalto, derrota.
+ */
+function nextAssault(
+  ctx: SendaCtx,
+  run: RunState,
+  setup: BattleSetup,
+  outcome: { state: MatchState; events: readonly DomainEvent[] },
+  participantes: readonly string[],
+): RunResult {
+  const p = run.pendiente;
+  if (p?.fase !== "batalla") return fail("FASE_INCORRECTA", "no hay batalla en curso");
+  const config = effectiveConfig(ctx, run.ascension);
+  const { state } = outcome;
+  const ut = Math.round(state.time);
+  const ev: RunEvent[] = [{ tipo: "asaltoResuelto", paradaId: p.paradaId, asalto: p.asalto, ut }];
+  let r: RunState = run;
+  const caidas: string[] = [];
+  const pmCompania: Record<string, number> = { ...(p.pmCompania ?? {}) };
+  for (const [mid, key] of Object.entries(setup.unidades)) {
+    const mu = state.units[mid];
+    const u = unitOf(r, key);
+    if (!mu || !u) continue;
+    if (!mu.alive) {
+      caidas.push(key);
+      continue;
+    }
+    const pv = Math.max(1, Math.min(unitMaxPv(ctx, r, key), mu.maxPv - mu.damage));
+    if (pv !== u.pv) {
+      ev.push({ tipo: "pvCambiados", unidad: key, delta: pv - u.pv, pv, causa: "batalla" });
+      r = updateUnit(r, key, (x) => ({ ...x, pv }));
+    }
+    pmCompania[key] = mu.pm;
+  }
+  const porKey = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1));
+  const bloqueadas = [...new Set([...p.bloqueadas, ...caidas])].sort(porKey);
+  const utPrevias = p.utPrevias + ut;
+  if (!r.compania.some((u) => !bloqueadas.includes(u.key))) {
+    ev.push({
+      tipo: "batallaResuelta",
+      paradaId: p.paradaId,
+      ganada: false,
+      motivo: "derrota",
+      ut: utPrevias,
+      rival: p.rival.name,
+      masValiosa: null,
+      reloj: p.reloj,
+      luz: p.luz,
+      tramos: 0,
+      asaltos: p.asaltos,
+      plantillaId: p.rival.plantillaId,
+      unidadesRival: p.rival.asaltos.reduce((s, a) => s + a.units.length, 0),
+      participantes,
+    });
+    ev.push({ tipo: "sendaTerminada", resultado: "derrota", paradaId: p.paradaId });
+    return finish({ ...r, fase: "fin", resultado: "derrota", pendiente: null }, ev);
+  }
+  const siguiente = p.asalto + 1;
+  let asaltos = p.rival.asaltos;
+  let pvRival: Record<string, number> | null = null;
+  const enCurso = p.rival.asaltos[p.asalto - 1]?.units ?? [];
+  const prox = asaltos[siguiente - 1];
+  if (prox && assaultDef(config, p.rival.plantillaId, siguiente)?.arrastraSupervivientes) {
+    const vivas = enCurso.flatMap((x, i) => {
+      const mu = state.units[`B${i + 1}`];
+      return mu?.alive ? [{ x, pv: Math.max(1, mu.maxPv - mu.damage) }] : [];
+    });
+    if (vivas.length > 0) {
+      asaltos = asaltos.map((a, i) =>
+        i === siguiente - 1 ? { ...a, units: [...vivas.map((v) => v.x), ...a.units] } : a,
+      );
+      pvRival = Object.fromEntries(vivas.map((v, i) => [String(i), v.pv]));
+    }
+  }
+  const pendiente = deployPending(
+    ctx,
+    r,
+    {
+      paradaId: p.paradaId,
+      tipo: p.tipo,
+      mapId: p.mapId,
+      rival: { ...p.rival, asaltos },
+      modificador: p.modificador,
+      reloj: p.reloj,
+      luz: p.luz,
+    },
+    {
+      asalto: siguiente,
+      asaltos: p.asaltos,
+      bloqueadas,
+      participantes,
+      utPrevias,
+      pvRival,
+      pmCompania,
+    },
+  );
+  return finish({ ...r, fase: "despliegue", pendiente }, ev);
 }
 
 const finish = (run: RunState, eventos: RunEvent[]): RunResult => ({

@@ -14,7 +14,16 @@ import {
   type RunState,
   type SendaCtx,
 } from "../src";
-import { act, fakeOutcome, lineal, newRun, resolve, toBattle, withConfig } from "./helpers";
+import {
+  act,
+  fakeOutcome,
+  ganarParada,
+  lineal,
+  newRun,
+  resolve,
+  toBattle,
+  withConfig,
+} from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 const base = lineal(sendaCtx());
@@ -250,7 +259,7 @@ describe("TC-494 maldiciones", () => {
       base,
       act(base, r as RunState, { type: "elegirParada", paradaId: jefe.id }),
     );
-    const after = win(base, run);
+    const after = ganarParada(base, run);
     const n = cfg.recompensaJefe.quitaMaldiciones;
     expect(after.reliquias).toEqual(curses.slice(0, 2).slice(n));
     expect(

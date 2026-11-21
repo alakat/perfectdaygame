@@ -787,6 +787,7 @@ function deploy(
       participantes: p.participantes,
       utPrevias: p.utPrevias,
       pvRival: p.pvRival,
+      ...(p.pmCompania ? { pmCompania: p.pmCompania } : {}),
     },
   };
   return finish(r, []);

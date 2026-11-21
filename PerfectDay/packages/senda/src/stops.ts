@@ -33,6 +33,7 @@ import { pick, pickWeightedIndex, rngFor, subSeed } from "./rng";
 import type {
   AjusteAtributo,
   ArticuloMercado,
+  EstadoAsalto,
   OpcionDescanso,
   OpcionPendiente,
   Parada,
@@ -198,53 +199,78 @@ function combatStop(ctx: SendaCtx, run: RunState, parada: Parada): RunState {
     }
   }
   if (!map) throw new Error("La Senda necesita al menos un mapa");
+  const pendiente = deployPending(
+    ctx,
+    r,
+    { paradaId: parada.id, tipo: parada.tipo, mapId: map.id, rival, modificador, reloj, luz },
+    {
+      asalto: 1,
+      asaltos: rival.asaltos.length,
+      bloqueadas: [],
+      participantes: [],
+      utPrevias: 0,
+      pvRival: null,
+    },
+  );
+  r = { ...r, fase: "despliegue", pendiente };
+  return r;
+}
+
+type Despliegue = Extract<Pendiente, { fase: "despliegue" }>;
+
+/**
+ * `pendiente` de la fase "despliegue" de un asalto (ESP-012 §4.2): ajustes de la compañía y de las rivales del asalto
+ * (con los `ajustes` del asalto), plazas efectivas, máximo (sin las bloqueadas) y malheridas. Lo usan la entrada en
+ * la parada y el relevo entre asaltos (N2-06).
+ */
+export function deployPending(
+  ctx: SendaCtx,
+  run: RunState,
+  b: Pick<Despliegue, "paradaId" | "tipo" | "mapId" | "rival" | "modificador" | "reloj" | "luz">,
+  estado: EstadoAsalto,
+): Despliegue {
+  const config = effectiveConfig(ctx, run.ascension);
+  const { reloj, luz, modificador, rival } = b;
+  const parada = run.paradas[b.paradaId];
+  const plazas = parada
+    ? deploySlots(ctx, run, templateType(config, parada))
+    : config.compania.plazasIniciales;
   const ajustes: Record<string, readonly AjusteAtributo[]> = {};
   const malheridas: string[] = [];
-  for (const u of r.compania) {
-    ajustes[u.key] = companyAttrs(ctx, r, u, { luz, reloj, modificador }).batalla;
+  for (const u of run.compania) {
+    ajustes[u.key] = companyAttrs(ctx, run, u, { luz, reloj, modificador }).batalla;
     if (
-      initialPv(ctx, r, u, reloj, modificador) <
-      config.caidas.umbralMalherida * unitMaxPv(ctx, r, u.key)
+      initialPv(ctx, run, u, reloj, modificador) <
+      config.caidas.umbralMalherida * unitMaxPv(ctx, run, u.key)
     ) {
       malheridas.push(u.key);
     }
   }
   const rcat = rivalCatalog(ctx);
-  const ajustesRival = (rival.asaltos[0]?.units ?? []).map(
+  const ajustesAsalto = assaultDef(config, rival.plantillaId, estado.asalto)?.ajustes ?? [];
+  const ajustesRival = (rival.asaltos[estado.asalto - 1]?.units ?? []).map(
     (x) =>
       rivalAttrs(
         ctx,
-        r,
+        run,
         x.unitId,
         rcat.units[x.unitId]?.baseAttrs ?? UNOS,
         luz,
         modificador,
-        assaultDef(config, rival.plantillaId, 1)?.ajustes ?? [],
+        ajustesAsalto,
       ).batalla,
   );
-  const pendiente: Pendiente = {
+  const libres = run.compania.filter((u) => !estado.bloqueadas.includes(u.key)).length;
+  return {
     fase: "despliegue",
-    paradaId: parada.id,
-    tipo: parada.tipo,
-    mapId: map.id,
-    rival,
-    modificador,
-    reloj,
-    luz,
+    ...b,
     ajustes,
     ajustesRival,
     plazas,
-    maximo: Math.min(plazas, r.compania.length),
+    maximo: Math.min(plazas, libres),
     malheridas,
-    asalto: 1,
-    asaltos: rival.asaltos.length,
-    bloqueadas: [],
-    participantes: [],
-    utPrevias: 0,
-    pvRival: null,
+    ...estado,
   };
-  r = { ...r, fase: "despliegue", pendiente };
-  return r;
 }
 
 /**

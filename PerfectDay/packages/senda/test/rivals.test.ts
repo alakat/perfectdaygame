@@ -20,15 +20,7 @@ import {
 } from "../src";
 import { clockParts, dayLength } from "../src/clock";
 import { rngFor } from "../src/rng";
-import {
-  act,
-  fakeOutcome,
-  newRun,
-  resolve,
-  resolverAscensos,
-  toBattle,
-  withConfig,
-} from "./helpers";
+import { act, fakeOutcome, ganarParada, newRun, resolve, toBattle, withConfig } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 const real = sendaCtx();
@@ -171,16 +163,16 @@ describe("TC-498 élites y jefes", () => {
   it("TC-498 tras un jefe la compañía recupera recompensaJefe.cura", () => {
     const run0 = newRun(ctx, 3, "guardia", { plazas: 3 });
     const b = toBattle(ctx, enter(ctx, run0, jefeDe(run0, 1)));
-    const after = resolve(
+    // Primer asalto con las tres a 1 PV (se arrastran); el segundo, sin cambiar sus PV.
+    const after = ganarParada(
       ctx,
-      b,
-      fakeOutcome(ctx, b, { winner: "A", time: 50, pv: { u1: 1, u2: 1, u3: 1 } }),
+      resolve(ctx, b, fakeOutcome(ctx, b, { winner: "A", time: 50, pv: { u1: 1, u2: 1, u3: 1 } })),
     );
     for (const u of after.compania) {
       const max = unitMaxPv(ctx, after, u.key);
       expect(u.pv).toBe(Math.min(max, 1 + Math.round(cfg.recompensaJefe.cura * max)));
     }
-    expect(resolverAscensos(ctx, after).fase).toBe("botin");
+    expect(after.fase).toBe("botin");
   });
 });
 
