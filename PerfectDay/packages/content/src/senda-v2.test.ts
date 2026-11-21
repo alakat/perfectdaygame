@@ -1,0 +1,377 @@
+/**
+ * TC-580 (HU-052, camino feliz) y TC-581 (HU-052, camino de error): el esquema v2 de senda.json (ESP-012 §4.1) y sus
+ * validaciones nuevas. DEC-065, DEC-066, DEC-067, DEC-068, DEC-069, DEC-080.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { evidence, PKG } from "../test/support";
+import { parseSendaConfig } from "./senda";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- los tests mutan el JSON libremente
+type Json = Record<string, any>;
+const raw = (): Json => JSON.parse(readFileSync(join(PKG, "data/senda.json"), "utf8")) as Json;
+
+describe("TC-580 esquema v2 de senda.json", () => {
+  it("TC-580 el senda.json real es la versión 2 y pasa parseSendaConfig", () => {
+    const r = parseSendaConfig(raw());
+    expect(r.ok ? [] : r.errors).toEqual([]);
+    if (!r.ok) return;
+    const c = r.config;
+    expect(c.version).toBe(2);
+    expect(c.reloj.franjas.map((f) => f.id)).toEqual(["alba", "dia", "ocaso", "noche"]);
+    expect(c.compania.preciosPlaza).toHaveLength(c.compania.plazasMax - c.compania.plazasIniciales);
+    expect(["permanente", "clasico"]).toContain(c.modos.porDefecto);
+    evidence("TC-580", "resumen-v2.json", {
+      version: c.version,
+      reloj: c.reloj,
+      modos: c.modos,
+      compania: c.compania,
+      experiencia: c.experiencia,
+      plantillas: c.rivales.plantillas.map((t) => ({
+        id: t.id,
+        tipo: t.tipo,
+        familia: t.familia ?? null,
+        asaltos: t.asaltos.length,
+      })),
+      catalogoRivales: Object.keys(c.rivales.catalogo.units),
+      ascensiones: c.ascensiones.map((a) => a.ajustes.map((x) => x.ruta)),
+    });
+  });
+
+  it("TC-580 cada rival de v1 es una plantilla con un asalto en zona, en todos los actos y luces", () => {
+    const r = parseSendaConfig(raw());
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    const c = r.config;
+    const n = c.actos.length;
+    for (const t of c.rivales.plantillas) {
+      expect(t.id.startsWith("v1_")).toBe(true);
+      expect(t.asaltos).toHaveLength(1);
+      expect(t.asaltos[0]?.despliegue).toBe("zona");
+      expect(t.asaltos[0]?.fraccion).toBe(1);
+      expect([...t.luces].sort()).toEqual(["crepusculo", "dia", "noche"]);
+      if (t.tipo === "jefeFinal") expect(t.actos).toEqual([n]);
+      else if (t.tipo === "jefe")
+        expect(t.actos).toEqual(Array.from({ length: n - 1 }, (_, i) => i + 1));
+      else expect(t.actos).toEqual(Array.from({ length: n }, (_, i) => i + 1));
+    }
+    expect(c.rivales.plantillas.filter((t) => t.tipo === "jefeFinal")).toHaveLength(1);
+    // Cada élite de v1 tiene su jefe de la misma familia.
+    const elites = c.rivales.plantillas.filter((t) => t.tipo === "elite").map((t) => t.id.slice(9));
+    const familias = c.rivales.plantillas.filter((t) => t.tipo === "jefe").map((t) => t.familia);
+    expect(familias).toEqual(elites);
+  });
+
+  it("TC-580 los efectos de reloj son tramos enteros y ningún encuentro regala experiencia", () => {
+    const c = raw();
+    const opciones = [
+      ...c.encuentros.flatMap((e: Json) => e.opciones),
+      ...c.malosEncuentros.lista.flatMap((e: Json) => e.opciones),
+    ] as Json[];
+    for (const o of opciones) {
+      for (const e of o.efectos as Json[]) {
+        if (e.kind === "reloj") expect(Number.isInteger(e.tramos) && e.tramos >= 1).toBe(true);
+        if (e.kind === "experiencia") expect(o.coste?.provisiones ?? 0).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+/** Aplica una mutación y devuelve los errores (la configuración debe quedar inválida). */
+function errores(mutar: (c: Json) => void): string[] {
+  const c = raw();
+  mutar(c);
+  const r = parseSendaConfig(c);
+  return r.ok ? [] : [...r.errors];
+}
+const casos: Record<string, string[]> = {};
+function rechaza(nombre: string, mutar: (c: Json) => void, prefijo: string): void {
+  const e = errores(mutar);
+  casos[nombre] = e;
+  expect(e.length).toBeGreaterThan(0);
+  expect(e.some((x) => x.startsWith(prefijo))).toBe(true);
+}
+const plantilla = (c: Json, id: string): Json =>
+  c.rivales.plantillas.find((t: Json) => t.id === id) as Json;
+
+describe("TC-581 [alternativo] validaciones nuevas del esquema v2", () => {
+  it("TC-581 [alternativo] version distinta de 2", () => {
+    rechaza("version", (c) => (c.version = 1), "version");
+  });
+
+  it("TC-581 [alternativo] franjas que no son exactamente alba, dia, ocaso y noche", () => {
+    rechaza("franjasOrden", (c) => c.reloj.franjas.reverse(), "reloj.franjas");
+    rechaza("franjasTres", (c) => c.reloj.franjas.pop(), "reloj.franjas");
+  });
+
+  it("TC-581 [alternativo] números del reloj que deben ser enteros mayores que 0", () => {
+    for (const k of ["tramosPorFranja", "utPorTramo", "utPorTramoMin", "marchaMin", "plazo"]) {
+      rechaza(`reloj.${k}`, (c) => (c.reloj[k] = 0), `reloj.${k}`);
+      rechaza(`reloj.${k}.decimal`, (c) => (c.reloj[k] = 2.5), `reloj.${k}`);
+    }
+    rechaza("marchas", (c) => (c.reloj.marchas = [2, 0]), "reloj.marchas.1");
+    rechaza(
+      "recargo.tramosPorUnidad",
+      (c) => (c.reloj.recargo.tramosPorUnidad = 0),
+      "reloj.recargo",
+    );
+    rechaza("vigilia.tramos", (c) => (c.reloj.vigilia.tramos = 0), "reloj.vigilia.tramos");
+    rechaza("diaPerfecto.batallas", (c) => (c.reloj.diaPerfecto.batallas = 0), "reloj.diaPerfecto");
+    rechaza(
+      "diaPerfecto.provisiones",
+      (c) => (c.reloj.diaPerfecto.provisiones = 0),
+      "reloj.diaPerfecto",
+    );
+  });
+
+  it("TC-581 [alternativo] números del reloj que deben ser enteros mayores o iguales que 0", () => {
+    rechaza("tramosMinBatalla", (c) => (c.reloj.tramosMinBatalla = -1), "reloj.tramosMinBatalla");
+    rechaza("recargo.maxUnidades", (c) => (c.reloj.recargo.maxUnidades = -1), "reloj.recargo");
+    rechaza(
+      "diaPerfecto.maxBajas",
+      (c) => (c.reloj.diaPerfecto.maxBajas = 0.5),
+      "reloj.diaPerfecto",
+    );
+  });
+
+  it("TC-581 [alternativo] preciosPlaza con una longitud distinta de plazasMax − plazasIniciales", () => {
+    rechaza("preciosPlaza", (c) => c.compania.preciosPlaza.push(999), "compania.preciosPlaza");
+  });
+
+  it("TC-581 [alternativo] unidadesMin y unidadesMax sin una entrada por acto o con min > max", () => {
+    rechaza("unidadesMinLongitud", (c) => c.rivales.unidadesMin.pop(), "rivales.unidadesMin");
+    rechaza("unidadesMaxLongitud", (c) => c.rivales.unidadesMax.push(6), "rivales.unidadesMax");
+    rechaza(
+      "minMayor",
+      (c) => (c.rivales.unidadesMin[0] = c.rivales.unidadesMax[0] + 1),
+      "rivales.unidadesMin.0",
+    );
+  });
+
+  it("TC-581 [alternativo] asaltos: de 1 a 3 y fracciones que suman 1", () => {
+    rechaza(
+      "sinAsaltos",
+      (c) => (plantilla(c, "v1_batalla_1").asaltos = []),
+      "rivales.plantillas.0.asaltos",
+    );
+    rechaza(
+      "cuatroAsaltos",
+      (c) => {
+        const t = plantilla(c, "v1_batalla_1");
+        const a = t.asaltos[0];
+        t.asaltos = [0, 1, 2, 3].map(() => ({ ...a, fraccion: 0.25 }));
+      },
+      "rivales.plantillas.0.asaltos",
+    );
+    rechaza(
+      "fracciones",
+      (c) => (plantilla(c, "v1_batalla_1").asaltos[0].fraccion = 0.5),
+      "rivales.plantillas.0.asaltos",
+    );
+  });
+
+  it("TC-581 [alternativo] extra solo en la jefeFinal, al final, con fracción en (0, 1] y un asalto sin extra", () => {
+    rechaza(
+      "extraFueraDelJefeFinal",
+      (c) => {
+        const t = plantilla(c, "v1_batalla_1");
+        t.asaltos.push({ ...t.asaltos[0], extra: true, fraccion: 0.3 });
+      },
+      "rivales.plantillas.0.asaltos.1.extra",
+    );
+    rechaza(
+      "extraAntes",
+      (c) => {
+        const t = plantilla(c, "v1_jefe_final");
+        t.asaltos.unshift({ ...t.asaltos[0], extra: true, fraccion: 0.3 });
+      },
+      "rivales.plantillas",
+    );
+    rechaza(
+      "extraFraccion",
+      (c) => {
+        const t = plantilla(c, "v1_jefe_final");
+        t.asaltos.push({ ...t.asaltos[0], extra: true, fraccion: 0 });
+      },
+      "rivales.plantillas",
+    );
+    rechaza(
+      "todoExtra",
+      (c) => {
+        const t = plantilla(c, "v1_jefe_final");
+        t.asaltos[0].extra = true;
+      },
+      "rivales.plantillas",
+    );
+  });
+
+  it("TC-581 [alternativo] guardia fuera de la jefeFinal; núcleo mayor que unidadesMax; dos héroes de núcleo", () => {
+    rechaza(
+      "guardia",
+      (c) =>
+        (plantilla(c, "v1_batalla_1").asaltos[0].nucleo = [
+          { unitId: "unit.soldier", rank: 1, guardia: true },
+        ]),
+      "rivales.plantillas.0.asaltos.0.nucleo.0.guardia",
+    );
+    rechaza(
+      "nucleoGrande",
+      (c) => {
+        const n = c.rivales.unidadesMax[0] + 1;
+        plantilla(c, "v1_batalla_1").asaltos[0].nucleo = Array.from({ length: n }, () => ({
+          unitId: "unit.soldier",
+          rank: 1,
+        }));
+      },
+      "rivales.plantillas.0.asaltos.0.nucleo",
+    );
+    rechaza(
+      "dosHeroes",
+      (c) => {
+        const h = c.compania.rangoHeroe;
+        plantilla(c, "v1_batalla_1").asaltos[0].nucleo = [
+          { unitId: "unit.soldier", rank: h },
+          { unitId: "unit.lancer", rank: h },
+        ];
+      },
+      "rivales.plantillas.0.asaltos",
+    );
+  });
+
+  it("TC-581 [alternativo] actos inexistentes y menos de 4 batallas o ninguna élite por acto y luz", () => {
+    rechaza(
+      "actoInexistente",
+      (c) => plantilla(c, "v1_batalla_1").actos.push(99),
+      "rivales.plantillas.0.actos",
+    );
+    rechaza(
+      "tresBatallas",
+      (c) => (plantilla(c, "v1_batalla_1").luces = ["dia"]),
+      "rivales.plantillas",
+    );
+    rechaza("pesoCero", (c) => (plantilla(c, "v1_batalla_2").peso = 0), "rivales.plantillas");
+    rechaza(
+      "sinElite",
+      (c) =>
+        c.rivales.plantillas
+          .filter((t: Json) => t.tipo === "elite")
+          .forEach((t: Json) => (t.luces = ["dia", "crepusculo"])),
+      "rivales.plantillas",
+    );
+  });
+
+  it("TC-581 [alternativo] jefes: familia obligatoria y solo en jefe; familias suficientes y por acto y luz; una jefeFinal", () => {
+    rechaza(
+      "jefeSinFamilia",
+      (c) => delete c.rivales.plantillas.find((t: Json) => t.tipo === "jefe").familia,
+      "rivales.plantillas",
+    );
+    rechaza(
+      "familiaEnBatalla",
+      (c) => (plantilla(c, "v1_batalla_1").familia = "furia"),
+      "rivales.plantillas.0.familia",
+    );
+    rechaza(
+      "unaFamilia",
+      (c) =>
+        c.rivales.plantillas
+          .filter((t: Json) => t.tipo === "jefe")
+          .forEach((t: Json) => (t.familia = "furia")),
+      "rivales.plantillas",
+    );
+    rechaza(
+      "familiaSinLuz",
+      (c) => (c.rivales.plantillas.find((t: Json) => t.tipo === "jefe").luces = ["dia"]),
+      "rivales.plantillas",
+    );
+    rechaza(
+      "dosFinales",
+      (c) => c.rivales.plantillas.push({ ...plantilla(c, "v1_jefe_final"), id: "otro_final" }),
+      "rivales.plantillas",
+    );
+    rechaza(
+      "finalSinUltimoActo",
+      (c) => (plantilla(c, "v1_jefe_final").actos = [1]),
+      "rivales.plantillas",
+    );
+  });
+
+  it("TC-581 [alternativo] unidadesExtra, rangoMin y jefeFinal fuera de rango", () => {
+    rechaza(
+      "unidadesExtra",
+      (c) => (c.rivales.unidadesExtra.elite = [0, 0]),
+      "rivales.unidadesExtra.elite",
+    );
+    rechaza(
+      "unidadesExtraNegativa",
+      (c) => (c.rivales.unidadesExtra.batalla[0] = -1),
+      "rivales.unidadesExtra",
+    );
+    rechaza("rangoMin", (c) => (c.rivales.rangoMin[0] = 0), "rivales.rangoMin");
+    rechaza(
+      "asaltosExtra",
+      (c) => (c.rivales.jefeFinal.asaltosExtra = 1),
+      "rivales.jefeFinal.asaltosExtra",
+    );
+    rechaza(
+      "rangoGuardiaExtra",
+      (c) => (c.rivales.jefeFinal.rangoGuardiaExtra = -1),
+      "rivales.jefeFinal",
+    );
+  });
+
+  it("TC-581 [alternativo] catálogo de rivales sin prefijo; soloModo no válido; rivalTipo vacío", () => {
+    rechaza(
+      "prefijo",
+      (c) => {
+        const m = c.rivales.catalogo.units["unit.rival_morralla"];
+        c.rivales.catalogo.units["unit.morralla"] = { ...m, id: "unit.morralla" };
+      },
+      "rivales.catalogo.units.unit.morralla",
+    );
+    rechaza(
+      "soloModo",
+      (c) => (c.reliquias.lista[0].soloModo = "otro"),
+      "reliquias.lista.0.soloModo",
+    );
+    rechaza("rivalTipo", (c) => (c.rivales.rivalTipo = ""), "rivales.rivalTipo");
+  });
+
+  it("TC-581 [alternativo] Sentencia con números distintos de 0 sin el hechizo en el catálogo de rivales", () => {
+    rechaza("sentencia", (c) => (c.rivales.sentencia.maxPorBatalla = 1), "rivales.sentencia");
+    rechaza("sentenciaProb", (c) => (c.rivales.sentencia.probElite = 0.25), "rivales.sentencia");
+  });
+
+  it("TC-581 [alternativo] un encuentro o mal encuentro que da experiencia sin costar provisiones", () => {
+    rechaza(
+      "encuentroGratis",
+      (c) => {
+        const e = c.encuentros.find((x: Json) => x.id === "entrenamiento_alba");
+        delete e.opciones.find((o: Json) => o.id === "entrenar").coste;
+      },
+      "encuentros",
+    );
+    rechaza(
+      "malEncuentro",
+      (c) =>
+        c.malosEncuentros.lista[0].opciones[0].efectos.push({
+          kind: "experiencia",
+          cantidad: 1,
+          a: "elegida",
+        }),
+      "malosEncuentros.lista.0.opciones.0",
+    );
+  });
+
+  it("TC-581 [alternativo] una ascensión que apunta a una clave de v1 ya no es un número", () => {
+    rechaza(
+      "ascensionV1",
+      (c) =>
+        (c.ascensiones[1].ajustes = [
+          { ruta: "rivales.multElite", op: "multiplicar", valor: 1.15 },
+        ]),
+      "ascensiones.1.ajustes.0.ruta",
+    );
+    evidence("TC-581", "validaciones-v2.json", casos);
+  });
+});
