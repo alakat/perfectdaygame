@@ -15,8 +15,8 @@ import {
   type ResumenSenda,
   type RunState,
 } from "../src";
-import { act, newRun } from "./helpers";
-import { batalla, fabricaResumen } from "./bots-datos";
+import { act, newRun, withConfig } from "./helpers";
+import { REGLAS_LUZ_DE_PRUEBA, batalla, fabricaResumen } from "./bots-datos";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
@@ -85,8 +85,14 @@ describe("TC-575 informe por ascensión y duelo de luz de R3", () => {
     run = act(ctx, run, { type: "desplegar", unidades: run.compania.map((u) => u.key) });
     const p = run.pendiente;
     if (p?.fase !== "batalla") throw new Error("sin batalla");
-    const luces = lucesDe(ctx, run);
-    // Tres diurnas (+3/−3) y la Hoja del alba (+1/−1).
+    // Con reglas de afinidad de prueba (±1), no las de senda.json (ESP-012 §8.1): tres diurnas (+3/−3) y la Hoja del
+    // alba (+1/−1).
+    const luces = lucesDe(
+      withConfig(ctx, (x) => {
+        x.luz.reglas = REGLAS_LUZ_DE_PRUEBA;
+      }),
+      run,
+    );
     expect(luces).toEqual({ propia: "dia", contraria: "noche", diferencia: 8 });
     const setups = (["dia", "noche"] as const).map((luz) =>
       battleSetup(ctx, { ...run, pendiente: { ...p, luz } }),
