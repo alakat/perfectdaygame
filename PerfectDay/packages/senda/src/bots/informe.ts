@@ -1368,7 +1368,7 @@ export function tablaFinalMarkdown(informe: InformeSenda): string {
 }
 
 const MODO_NOMBRE: Readonly<Record<ModoInforme, string>> = {
-  permanente: "muerte permanente",
+  permanente: "modo con muerte permanente",
   clasico: "modo clásico (sin muerte permanente)",
 };
 
