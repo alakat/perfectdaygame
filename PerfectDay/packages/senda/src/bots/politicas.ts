@@ -2,7 +2,8 @@
  * Jugadores automáticos de La Senda (ESP-009 §6, BRIEF-S §4): políticas deterministas que eligen una acción entre
  * las legales. Deciden también el reloj de la senda: cuándo descansar y con qué luz llegar a cada batalla.
  * DEC-065 (reloj por tramos), DEC-059 y DEC-071 (luz), DEC-060 (descansos de pago), DEC-066 (experiencia),
- * DEC-069 (plazas), DEC-080 (muerte permanente). v2: ESP-010 §5.6, BRIEF-S §3.
+ * DEC-069 (plazas), DEC-080 (muerte permanente), DEC-068 (asaltos y relevo). v2: ESP-010 §5.6, BRIEF-S §3; R2: relevo
+ * entre asaltos, rival de la llegada (plantillas y avisos), luz v2 y las políticas «ancho», «alto» y «nocturno».
  */
 import type { Efecto, Luz, TipoDescanso } from "@perfectday/content";
 import { unitAffinity, unitMaxPv } from "../attrs";
@@ -13,6 +14,7 @@ import { slotOffer } from "../market";
 import { arrivals, restOptions } from "../run";
 import type {
   ArticuloMercado,
+  Llegada,
   OpcionDescanso,
   OpcionPendiente,
   RunAction,
@@ -41,6 +43,15 @@ export const CAUTO = {
 
 /** Umbral de la política «codicioso»: vendas del botín por debajo de esta fracción de los PV de la compañía (R3). */
 export const CODICIOSO = { vendas: 0.5 } as const;
+
+/**
+ * Relevo entre asaltos (BRIEF-S §3, todas las políticas): las caídas se sustituyen y una desplegada por debajo de
+ * esta fracción de sus PV se releva si en la reserva hay otra más sana. Regla del jugador automático, no balance.
+ */
+export const RELEVO = { umbral: 0.3 } as const;
+
+/** «cauto» evita una parada con aviso de superioridad si alguna unidad está por debajo de esta fracción de sus PV. */
+export const SUPERIORIDAD = { herida: 0.5 } as const;
 
 /** Compras tras las que `aleatorio` sale del mercado (R2). */
 const ALEATORIO_COMPRAS_MAX = 3;
@@ -132,6 +143,29 @@ export function valorDeLuzUnidad(ctx: SendaCtx, run: RunState, u: RunUnit, luz: 
   return total;
 }
 
+/**
+ * Valor de una luz para el rival de una llegada (luz v2, R2): los `delta` de afinidad que esa luz da a las unidades de
+ * todos sus asaltos (con las reglas de `luz.reglas`, como las propias). 0 si la parada no es de combate.
+ */
+export function valorDeLuzRival(ctx: SendaCtx, run: RunState, llegada: Llegada): number {
+  const reglas = effectiveConfig(ctx, run.ascension).luz.reglas;
+  let total = 0;
+  for (const a of llegada.rival?.asaltos ?? []) {
+    for (const u of a.units) {
+      const def = unitAffinity(ctx, u.unitId);
+      for (const r of reglas[def.afinidad]) {
+        if (r.luz !== llegada.luz || (r.attr === "propio" && def.attr === null)) continue;
+        total += r.delta;
+      }
+    }
+  }
+  return total;
+}
+
+/** Valor de una llegada a una parada de combate (luz v2): el de su luz para la compañía menos el del rival. */
+export const valorDeLlegada = (ctx: SendaCtx, run: RunState, llegada: Llegada): number =>
+  valorDeLuz(ctx, run, llegada.luz) - valorDeLuzRival(ctx, run, llegada);
+
 /** Plazas de despliegue de una batalla normal (`deploySlots`, con reliquias). */
 export const plazasDe = (ctx: SendaCtx, run: RunState): number => deploySlots(ctx, run, "batalla");
 
@@ -213,7 +247,21 @@ export function descansoCauto(ctx: SendaCtx, run: RunState): TipoDescanso | null
 
 const TIPOS_COMBATE = new Set(["batalla", "elite", "jefe"]);
 
-function paradaCauto(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
+/** ¿Hay alguna unidad por debajo de SUPERIORIDAD.herida de sus PV? (para evitar las paradas con superioridad). */
+const hayHerida = (ctx: SendaCtx, run: RunState): boolean =>
+  run.compania.some((u) => fraccionPv(ctx, run, u) < SUPERIORIDAD.herida);
+
+/**
+ * Parada de «cauto» (y de las políticas que se basan en él): campamento si está herida; si le faltan unidades, a
+ * reclutar; si no, la parada de combate de mejor llegada (`valorDeLlegada`, o `valor` si se da), sin élites con una
+ * malherida ni paradas con aviso de superioridad con una herida (R2).
+ */
+function paradaCauto(
+  ctx: SendaCtx,
+  run: RunState,
+  legales: readonly RunAction[],
+  valor: (l: Llegada) => number = (l) => valorDeLlegada(ctx, run, l),
+): RunAction {
   const paradas = deTipo(legales, "elegirParada");
   const primera = paradas[0];
   if (!primera) return primeraLegal(legales);
@@ -231,20 +279,32 @@ function paradaCauto(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]
     const m = c ?? paradas.find((a) => tipo(a) === "mercado");
     if (m) return m;
   }
+  return mejorCombate(ctx, run, paradas, valor) ?? primera;
+}
+
+/** Parada de combate de más `valor` entre las elegibles, con los vetos de «cauto»; undefined si no hay. */
+function mejorCombate(
+  ctx: SendaCtx,
+  run: RunState,
+  paradas: readonly Accion<"elegirParada">[],
+  valor: (l: Llegada) => number,
+): Accion<"elegirParada"> | undefined {
   const hayMalherida = run.compania.some((u) => malherida(ctx, run, u));
+  const herida = hayHerida(ctx, run);
   const llegadas = arrivals(ctx, run);
   let mejor: Accion<"elegirParada"> | undefined;
-  let valor = -Infinity;
+  let max = -Infinity;
   for (const a of paradas) {
-    const t = tipo(a);
+    const t = run.paradas[a.paradaId]?.tipo;
     if (t === undefined || !TIPOS_COMBATE.has(t)) continue;
     if (hayMalherida && t === "elite") continue;
     const llegada = llegadas.find((l) => l.paradaId === a.paradaId);
     if (!llegada) continue;
-    const v = valorDeLuz(ctx, run, llegada.luz);
-    if (v > valor) [valor, mejor] = [v, a];
+    if (herida && llegada.rival?.avisos.includes("superioridad") === true) continue;
+    const v = valor(llegada);
+    if (v > max) [max, mejor] = [v, a];
   }
-  return mejor ?? primera;
+  return mejor;
 }
 
 /** Acción `desplegar` legal con exactamente estas unidades, o undefined. */
@@ -265,6 +325,37 @@ function desplegables(run: RunState): RunUnit[] {
 }
 
 /**
+ * Relevo entre asaltos (BRIEF-S §3, todas las políticas; ESP-012 §4.4, regla 3): siguen las desplegadas del asalto
+ * anterior que no han caído (las que arrastran PM); las plazas que dejan las caídas se llenan con la reserva en el
+ * orden de la política, y después la que baje de `umbral` de sus PV se cambia por la primera de la reserva que esté
+ * más sana. null en el primer asalto.
+ */
+export function relevo(
+  ctx: SendaCtx,
+  run: RunState,
+  orden: (a: RunUnit, b: RunUnit) => number,
+  umbral: number = RELEVO.umbral,
+): readonly RunUnit[] | null {
+  const p = run.pendiente;
+  if (p?.fase !== "despliegue" || p.asalto <= 1) return null;
+  const fr = (u: RunUnit) => fraccionPv(ctx, run, u);
+  const todas = desplegables(run);
+  const previas = new Set(Object.keys(p.pmCompania ?? {}));
+  const elegidas = todas.filter((u) => previas.has(u.key)).slice(0, p.maximo);
+  const reserva = todas.filter((u) => !elegidas.includes(u)).sort(orden);
+  while (elegidas.length < p.maximo && reserva.length > 0)
+    elegidas.push(reserva.shift() as RunUnit);
+  for (let i = 0; i < elegidas.length; i++) {
+    const u = elegidas[i] as RunUnit;
+    if (fr(u) >= umbral) continue;
+    const j = reserva.findIndex((x) => fr(x) > fr(u));
+    if (j < 0) continue;
+    elegidas[i] = reserva.splice(j, 1, u)[0] as RunUnit;
+  }
+  return elegidas;
+}
+
+/**
  * Despliegue de «cauto» (BRIEF-S §3): llena las plazas (`pendiente.maximo`) con las sanas, por valor de luz de la
  * batalla y después por PV; una malherida solo si la plaza quedaría vacía. Con muerte permanente no despliega a una
  * unidad por debajo de CAUTO.reservaMuerte de sus PV si en la reserva queda otra más sana.
@@ -277,9 +368,17 @@ export function despliegueCauto(ctx: SendaCtx, run: RunState): readonly RunUnit[
   const esMal = (u: RunUnit) => p.malheridas.includes(u.key);
   const porSalud = (a: RunUnit, b: RunUnit) => fr(b) - fr(a) || keyNum(a.key) - keyNum(b.key);
   const todas = desplegables(run);
-  const sanas = todas.filter((u) => !esMal(u)).sort((a, b) => luz(b) - luz(a) || porSalud(a, b));
-  const mal = todas.filter(esMal).sort(porSalud);
-  const elegidas = [...sanas, ...mal].slice(0, p.maximo);
+  // Orden de preferencia: las sanas por luz y salud; después las malheridas por salud.
+  const orden = (a: RunUnit, b: RunUnit) =>
+    Number(esMal(a)) - Number(esMal(b)) ||
+    (esMal(a) ? porSalud(a, b) : luz(b) - luz(a) || porSalud(a, b));
+  // Entre asaltos, relevo; con muerte permanente, también por debajo de CAUTO.reservaMuerte (R2).
+  const umbral = run.muertePermanente
+    ? Math.max(RELEVO.umbral, CAUTO.reservaMuerte)
+    : RELEVO.umbral;
+  const relevadas = relevo(ctx, run, orden, umbral);
+  if (relevadas) return relevadas;
+  const elegidas = [...todas].sort(orden).slice(0, p.maximo);
   if (run.muertePermanente) {
     // Cambia a la desplegada más herida bajo el umbral por la más sana de la reserva, mientras mejore.
     for (let guard = 0; guard < todas.length; guard++) {
@@ -296,13 +395,21 @@ function desplegarCauto(ctx: SendaCtx, run: RunState, legales: readonly RunActio
   return desplegarCon(legales, despliegueCauto(ctx, run)) ?? primeraLegal(legales);
 }
 
-function botinCauto(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
+/** Botín de «cauto»; `conEnsenanza: false` (política «ancho») no acepta nunca una enseñanza. */
+function botinCauto(
+  ctx: SendaCtx,
+  run: RunState,
+  legales: readonly RunAction[],
+  conEnsenanza = true,
+): RunAction {
   const p = run.pendiente;
   if (p?.fase !== "botin") return primeraLegal(legales);
   const tiene = (a: Accion<"elegirBotin">, kind: string) =>
     p.opciones.find((o) => o.id === a.opcionId)?.efectos.some((e) => e.kind === kind) === true;
-  // Nunca un pacto.
-  const opciones = deTipo(legales, "elegirBotin").filter((a) => !tiene(a, "pacto"));
+  // Nunca un pacto (ni, en «ancho», una enseñanza).
+  const opciones = deTipo(legales, "elegirBotin").filter(
+    (a) => !tiene(a, "pacto") && (conEnsenanza || !tiene(a, "ensenanza")),
+  );
   if (pvCompania(ctx, run) < CAUTO.vendas) {
     const vendas = opciones.find((a) => tiene(a, "curar"));
     if (vendas) return vendas;
@@ -554,11 +661,9 @@ function desplegarCodicioso(
   const p = run.pendiente;
   if (p?.fase !== "despliegue") return primeraLegal(legales);
   const luz = (u: RunUnit) => valorDeLuzUnidad(ctx, run, u, p.luz);
-  const elegidas = desplegables(run)
-    .sort(
-      (a, b) => luz(b) - luz(a) || b.experiencia - a.experiencia || keyNum(a.key) - keyNum(b.key),
-    )
-    .slice(0, p.maximo);
+  const orden = (a: RunUnit, b: RunUnit) =>
+    luz(b) - luz(a) || b.experiencia - a.experiencia || keyNum(a.key) - keyNum(b.key);
+  const elegidas = relevo(ctx, run, orden) ?? [...desplegables(run)].sort(orden).slice(0, p.maximo);
   return desplegarCon(legales, elegidas) ?? primeraLegal(legales);
 }
 
@@ -728,5 +833,275 @@ export const cauto: Politica = (ctx, run, legales) => {
   }
 };
 
+// ── ancho, alto y nocturno (R2, ESP-010 §5.6) ───────────────────────────────────────────────────
+
+/** Precio de la plaza siguiente (null con el máximo), en cualquier fase. */
+const precioPlaza = (ctx: SendaCtx, run: RunState): number | null => slotOffer(ctx, run).precio;
+
+/** Cura en el mercado a las malheridas (como «cauto»), o undefined. */
+function curarMalheridas(
+  ctx: SendaCtx,
+  run: RunState,
+  legales: readonly RunAction[],
+): RunAction | undefined {
+  const malheridas = deTipo(legales, "comprar").filter((a) => {
+    const u = run.compania.find((x) => x.key === a.unidad);
+    return a.articuloId === "curar" && u !== undefined && malherida(ctx, run, u);
+  });
+  return conUnidad(ctx, run, malheridas, [{ kind: "curar", fraccion: 1, a: "elegida" }]);
+}
+
+/** «ancho»: plaza siempre que pueda y recluta mientras le falten unidades para las plazas. */
+function reponerAncho(
+  ctx: SendaCtx,
+  run: RunState,
+  legales: readonly RunAction[],
+): RunAction | undefined {
+  if (legales.some((a) => a.type === "comprarPlaza")) return { type: "comprarPlaza" };
+  return faltanUnidades(ctx, run) ? mejorRecluta(run, legales) : undefined;
+}
+
+/**
+ * `ancho` (R2): todo a plazas y reclutas; nunca entrena ni compra enseñanzas (ni las acepta del botín). Lo demás, como
+ * «cauto»; en el mapa va al mercado o al campamento cuando puede pagar la plaza siguiente.
+ */
+export const ancho: Politica = (ctx, run, legales) => {
+  switch (run.fase) {
+    case "mapa": {
+      const precio = precioPlaza(ctx, run);
+      if (precio !== null && run.provisiones >= precio) {
+        const paradas = deTipo(legales, "elegirParada");
+        const tienda = paradas.find((a) =>
+          ["campamento", "mercado"].includes(run.paradas[a.paradaId]?.tipo ?? ""),
+        );
+        if (tienda && !inVigil(ctx, run)) return tienda;
+      }
+      return cauto(ctx, run, legales);
+    }
+    case "botin":
+      return botinCauto(ctx, run, legales, false);
+    case "mercado": {
+      const salir = legales.find((a) => a.type === "salirDelMercado");
+      return (
+        curarMalheridas(ctx, run, legales) ??
+        reponerAncho(ctx, run, legales) ??
+        salir ??
+        primeraLegal(legales)
+      );
+    }
+    case "campamento": {
+      const reponer = reponerAncho(ctx, run, legales);
+      if (reponer) return reponer;
+      // El descanso de «cauto»; nunca entrena (cauto no entrena).
+      return campamentoCauto(ctx, run, legales);
+    }
+    default:
+      return cauto(ctx, run, legales);
+  }
+};
+
+/** Las tres primeras unidades vivas por key: las titulares de «alto». */
+const titularesAlto = (ctx: SendaCtx, run: RunState): readonly string[] =>
+  [...run.compania]
+    .sort((a, b) => keyNum(a.key) - keyNum(b.key))
+    .slice(0, effectiveConfig(ctx, run.ascension).compania.plazasIniciales)
+    .map((u) => u.key);
+
+/** ¿Le quedan provisiones para CAUTO.acampadasDeReserva acampadas tras gastar `precio`? */
+const conReserva = (ctx: SendaCtx, run: RunState, precio: number): boolean =>
+  run.provisiones - precio >= CAUTO.acampadasDeReserva * costeAcampada(ctx, run);
+
+/** «alto» recluta solo para reponer una titular muerta: con menos unidades que las plazas iniciales. */
+const altoRecluta = (ctx: SendaCtx, run: RunState): boolean =>
+  run.compania.length < effectiveConfig(ctx, run.ascension).compania.plazasIniciales;
+
+/** Mercado de «alto»: cura, repone una titular, enseñanza para una titular y reliquia; nunca plazas. */
+function mercadoAlto(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
+  const p = run.pendiente;
+  const salir = legales.find((a) => a.type === "salirDelMercado");
+  if (p?.fase !== "mercado") return salir ?? primeraLegal(legales);
+  const curar = curarMalheridas(ctx, run, legales);
+  if (curar) return curar;
+  if (altoRecluta(ctx, run)) {
+    const recluta = mejorRecluta(run, legales);
+    if (recluta) return recluta;
+  }
+  const titulares = titularesAlto(ctx, run);
+  const precio = (a: Accion<"comprar">) =>
+    p.articulos.find((x) => x.id === a.articuloId)?.coste.provisiones ?? Infinity;
+  const tipo = (a: Accion<"comprar">) => p.articulos.find((x) => x.id === a.articuloId)?.tipo;
+  const compras = deTipo(legales, "comprar").filter((a) => conReserva(ctx, run, precio(a)));
+  const ensenanzas = compras.filter(
+    (a) => tipo(a) === "ensenanza" && a.unidad !== undefined && titulares.includes(a.unidad),
+  );
+  const ensenanza = ensenanzas[0]
+    ? masExperiencia(
+        run,
+        ensenanzas.filter((a) => a.articuloId === ensenanzas[0]?.articuloId),
+      )
+    : undefined;
+  if (ensenanza) return ensenanza;
+  const reliquia = compras.find((a) => tipo(a) === "reliquia");
+  return reliquia ?? salir ?? primeraLegal(legales);
+}
+
+/** Campamento de «alto»: repone una titular; entrena a la titular a la que menos le falta; después, como «cauto». */
+function campamentoAlto(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
+  const p = run.pendiente;
+  if (p?.fase !== "campamento") return campamentoCauto(ctx, run, legales);
+  if (altoRecluta(ctx, run)) {
+    const recluta = mejorRecluta(run, legales);
+    if (recluta) return recluta;
+  }
+  const titulares = titularesAlto(ctx, run);
+  const entrenar = deTipo(legales, "campamento").filter(
+    (a) =>
+      a.accion === "entrenar" &&
+      a.unidad !== undefined &&
+      titulares.includes(a.unidad) &&
+      Number.isFinite(experienciaQueFalta(ctx, run, a.unidad)),
+  );
+  if (entrenar.length > 0 && conReserva(ctx, run, p.entrenar.coste.provisiones)) {
+    const a = entrenar.reduce((m, x) =>
+      experienciaQueFalta(ctx, run, x.unidad) < experienciaQueFalta(ctx, run, m.unidad) ? x : m,
+    );
+    return a;
+  }
+  return campamentoCauto(ctx, run, legales);
+}
+
+/** Botín de «alto»: vendas si está herida; después enseñanza, experiencia para una titular, reliquia. */
+function botinAlto(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
+  const p = run.pendiente;
+  if (p?.fase !== "botin") return primeraLegal(legales);
+  const titulares = titularesAlto(ctx, run);
+  const acciones = deTipo(legales, "elegirBotin");
+  const con = (o: OpcionPendiente, kind: string) => o.efectos.some((e) => e.kind === kind);
+  const de = (o: OpcionPendiente, soloTitulares = false) =>
+    conUnidad(
+      ctx,
+      run,
+      acciones.filter(
+        (x) =>
+          x.opcionId === o.id &&
+          (!soloTitulares || x.unidad === undefined || titulares.includes(x.unidad)),
+      ),
+      o.efectos,
+    );
+  const disponibles = p.opciones.filter((o) => o.disponible && !con(o, "pacto"));
+  const orden: readonly [(o: OpcionPendiente) => boolean, boolean][] = [
+    [(o) => pvCompania(ctx, run) < CAUTO.vendas && con(o, "curar"), false],
+    [(o) => con(o, "ensenanza"), true],
+    [(o) => con(o, "experiencia"), true],
+    [(o) => con(o, "reliquia"), false],
+  ];
+  for (const [regla, soloTitulares] of orden) {
+    for (const o of disponibles.filter(regla)) {
+      const a = de(o, soloTitulares);
+      if (a) return a;
+    }
+  }
+  return botinCauto(ctx, run, legales);
+}
+
+/**
+ * `alto` (R2): nunca compra plazas; entrena, enseña y compra reliquias para sus tres primeras unidades; con muerte
+ * permanente recluta solo para reponer una titular muerta. Lo demás, como «cauto».
+ */
+export const alto: Politica = (ctx, run, legales) => {
+  switch (run.fase) {
+    case "mapa":
+      // Con menos unidades que plazas no desvía la ruta a reclutar salvo para reponer una titular.
+      if (!altoRecluta(ctx, run) && faltanUnidades(ctx, run)) {
+        const descansos = deTipo(legales, "descansar");
+        const d = descansos.length > 0 ? descansoCauto(ctx, run) : null;
+        const a = d ? descansos.find((x) => x.descanso === d) : undefined;
+        return a ?? paradaSinReclutar(ctx, run, legales);
+      }
+      return cauto(ctx, run, legales);
+    case "botin":
+      return botinAlto(ctx, run, legales);
+    case "mercado":
+      return mercadoAlto(ctx, run, legales);
+    case "campamento":
+      return campamentoAlto(ctx, run, legales);
+    default:
+      return cauto(ctx, run, legales);
+  }
+};
+
+/** Parada de «cauto» sin el desvío para reclutar (campamento si está herida; si no, el mejor combate). */
+function paradaSinReclutar(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
+  const paradas = deTipo(legales, "elegirParada");
+  if (pvCompania(ctx, run) < CAUTO.campamento) {
+    const c = paradas.find((a) => run.paradas[a.paradaId]?.tipo === "campamento");
+    if (c) return c;
+  }
+  return (
+    mejorCombate(ctx, run, paradas, (l) => valorDeLlegada(ctx, run, l)) ??
+    paradas[0] ??
+    primeraLegal(legales)
+  );
+}
+
+/** Luces en las que «nocturno» quiere luchar (las del hito de Los Noctámbulos). */
+const LUCES_NOCTURNO: readonly Luz[] = ["noche", "crepusculo"];
+
+/**
+ * Valor de una llegada para «nocturno»: cualquier luz de LUCES_NOCTURNO antes que el día; dentro de cada grupo, el
+ * de `valorDeLlegada`.
+ */
+const valorNocturno = (ctx: SendaCtx, run: RunState, l: Llegada): number =>
+  (LUCES_NOCTURNO.includes(l.luz) ? 1000 : 0) + valorDeLlegada(ctx, run, l);
+
+/**
+ * Descanso de «nocturno» en el mapa: el de «cauto» con la luz propia «noche» (acampa hasta el ocaso); además, si todas
+ * las paradas de combate a las que puede llegar caen de día, espera (acampada hasta el ocaso o un alto) sin pasar el
+ * plazo. null si marcha.
+ */
+export function descansoNocturno(ctx: SendaCtx, run: RunState): TipoDescanso | null {
+  const opciones = restOptions(ctx, run).filter((o) => o.disponible);
+  if (opciones.length === 0) return null;
+  const pv = pvCompania(ctx, run);
+  const plazo = deadline(ctx, run);
+  const cabe = (o: OpcionDescanso) => run.reloj > plazo || o.hasta <= plazo;
+  if (inVigil(ctx, run) || pv < CAUTO.descansoLargo) {
+    const largo = descansoLargo(opciones, "noche");
+    if (largo && cabe(largo)) return largo.descanso;
+  }
+  const combate = arrivals(ctx, run).filter((l) =>
+    TIPOS_COMBATE.has(run.paradas[l.paradaId]?.tipo ?? ""),
+  );
+  if (combate.length > 0 && combate.every((l) => !LUCES_NOCTURNO.includes(l.luz))) {
+    const ocaso = opciones.find((o) => o.descanso === "acamparOcaso" && !o.comoAlto);
+    if (ocaso && cabe(ocaso)) return ocaso.descanso;
+    const altoD = opciones.find((o) => o.descanso === "alto");
+    if (altoD && cabe(altoD)) return altoD.descanso;
+  }
+  return pv < CAUTO.alto && opciones.some((o) => o.descanso === "alto" && o.pagado) ? "alto" : null;
+}
+
+/**
+ * `nocturno` (R2): como «cauto», pero elige ruta y descansos para luchar de noche o en el crepúsculo (mide el hito de
+ * Los Noctámbulos).
+ */
+export const nocturno: Politica = (ctx, run, legales) => {
+  if (run.fase !== "mapa") return cauto(ctx, run, legales);
+  const descansos = deTipo(legales, "descansar");
+  if (descansos.length > 0) {
+    const d = descansoNocturno(ctx, run);
+    const a = d ? descansos.find((x) => x.descanso === d) : undefined;
+    if (a) return a;
+  }
+  return paradaCauto(ctx, run, legales, (l) => valorNocturno(ctx, run, l));
+};
+
 /** Políticas por nombre. */
-export const POLITICAS: Readonly<Record<string, Politica>> = { aleatorio, cauto, codicioso };
+export const POLITICAS: Readonly<Record<string, Politica>> = {
+  aleatorio,
+  cauto,
+  codicioso,
+  ancho,
+  alto,
+  nocturno,
+};

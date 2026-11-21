@@ -18,7 +18,14 @@ describe("TC-474 jugadores automáticos y runSenda", () => {
       expect(a.acciones.length).toBeGreaterThan(0);
       hashes[nombre] = stableHash(a);
     }
-    expect(Object.keys(hashes).sort()).toEqual(["aleatorio", "cauto", "codicioso"]);
+    expect(Object.keys(hashes).sort()).toEqual([
+      "aleatorio",
+      "alto",
+      "ancho",
+      "cauto",
+      "codicioso",
+      "nocturno",
+    ]);
     evidence("TC-474", "determinismo.json", hashes);
   });
 

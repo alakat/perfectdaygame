@@ -1,6 +1,15 @@
 // Jugadores automáticos de La Senda, runSenda e informe de balance (ESP-009 §6, carril S).
 export {
   CAUTO,
+  RELEVO,
+  SUPERIORIDAD,
+  alto,
+  ancho,
+  descansoNocturno,
+  nocturno,
+  relevo,
+  valorDeLlegada,
+  valorDeLuzRival,
   cautoCompraPlaza,
   codicioso,
   costeAcampada,

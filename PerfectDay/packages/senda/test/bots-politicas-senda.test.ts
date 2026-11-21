@@ -18,7 +18,7 @@ import {
   type SendaCtx,
 } from "../src";
 import { enterStop } from "../src/stops";
-import { newRun, toBattle, winFake } from "./helpers";
+import { newRun, toBattle, winFake, withConfig } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
@@ -305,9 +305,15 @@ describe("TC-532 cauto en la senda completa con estados a medida", () => {
     const { run, ids } = mapaCon("guardia", [{ tipo: "elite" }, { tipo: "batalla" }], {
       reloj: MEDIODIA,
     });
-    expect(elige(cauto, run)).toEqual({ type: "elegirParada", paradaId: ids[0] });
+    // Sin reglas de afinidad todas las llegadas valen lo mismo (luz v2: la de la compañía menos la del rival) y gana la
+    // primera: la élite.
+    const neutro = withConfig(ctx, (c) => {
+      c.luz.reglas = { diurna: [], nocturna: [], crepuscular: [], neutra: [] };
+    });
+    const eligeNeutro = (r: RunState) => cauto(neutro, r, legalActions(neutro, r));
+    expect(eligeNeutro(run)).toEqual({ type: "elegirParada", paradaId: ids[0] });
     const malherida = conPv(ctx, run, { u1: ctx.config.caidas.umbralMalherida / 2 });
-    expect(elige(cauto, { ...malherida, descansoUsado: true })).toEqual({
+    expect(eligeNeutro({ ...malherida, descansoUsado: true })).toEqual({
       type: "elegirParada",
       paradaId: ids[1],
     });
