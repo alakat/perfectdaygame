@@ -833,3 +833,10 @@
   top: auto;
   bottom: -5px;
 }
+
+/* ---- Ficha completa en popup (U2-02): sin el alto fijo de la ficha de columna ---------------- */
+.pd-popup .panel.ficha {
+  height: auto;
+  max-height: 70vh;
+  margin: 0;
+}

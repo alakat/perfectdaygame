@@ -4,12 +4,13 @@
  * pronóstico, leyenda del tablero y registro), común a todos los modos.
  * DEC-077 (U2-01): `avisos` pinta una insignia con su texto sobre cada unidad marcada, en el tablero y
  * en su ficha de la línea de tiempo.
+ * DEC-077 (U2-02): «Ficha completa» abre la ficha de unidad en un popup (sin `onUnitInfo`); ya no hay
+ * ficha fija en la columna lateral.
  */
 import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -41,6 +42,7 @@ import { CostBar } from "./CostBar";
 import { ForecastPanel } from "./ForecastPanel";
 import { Notifications } from "./Notifications";
 import { UnitSheetPanel } from "./UnitSheetPanel";
+import { Popup } from "./base/Popup"; // DEC-077, DEC-078
 import { battleReport } from "../game/battleReport"; // DEC-044
 import { draftAllowed, readDraftPref, writeDraftPref } from "../game/draft"; // DEC-053
 import { DraftConnection } from "../net/DraftConnection"; // DEC-053
@@ -253,14 +255,11 @@ export function MatchScreen({
   const ladoArriba = controlled.length === 1 ? (controlled[0] ?? "A") : "A";
   // DEC-077 (U1-06): el panel de unidad enseña la señalada en el tablero o, si no, la activa.
   const panelUnit = inspected ?? activeId;
-  const fichaRef = useRef<HTMLDivElement>(null);
+  // DEC-077 (U2-02): unidad cuya ficha está abierta en el popup (null = cerrado).
+  const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
   const openSheet = useCallback(
     (unitId: string) => {
-      abrirFicha(state, unitId, onUnitInfo, (id) => {
-        setInspected(id);
-        const el = fichaRef.current;
-        el?.scrollIntoView?.({ block: "nearest" });
-      });
+      abrirFicha(state, unitId, onUnitInfo, setFichaAbierta);
     },
     [state, onUnitInfo],
   );
@@ -355,15 +354,6 @@ export function MatchScreen({
           ladoArriba={ladoArriba}
           onFicha={openSheet}
         />
-        <div className="combate-ficha" ref={fichaRef}>
-          <UnitSheetPanel
-            state={state}
-            catalog={catalog}
-            unitId={hoverUnit ?? inspected ?? activeId}
-            pinned={inspected !== null}
-            onClear={() => setInspected(null)}
-          />
-        </div>
       </aside>
       <div className="columna-tablero combate-centro">
         {header}
@@ -491,6 +481,26 @@ export function MatchScreen({
         <CombatLog lines={log} />
         {extraPanel}
       </aside>
+      <Popup
+        titulo="Ficha completa"
+        abierto={fichaAbierta !== null}
+        onCerrar={() => setFichaAbierta(null)}
+        ancho={460}
+      >
+        {fichaAbierta !== null && (
+          <UnitSheetPanel
+            state={state}
+            catalog={catalog}
+            unitId={fichaAbierta}
+            pinned={fichaAbierta !== activeId}
+            onClear={() => {
+              // «ver la activa»: la ficha pasa a la unidad activa sin cerrar el popup.
+              setInspected(null);
+              setFichaAbierta(activeId);
+            }}
+          />
+        )}
+      </Popup>
       {state.status === "ended" && boardIdle && (
         <EndScreen
           winner={state.winner}
