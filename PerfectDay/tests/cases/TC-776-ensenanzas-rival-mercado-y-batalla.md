@@ -15,7 +15,7 @@ relations:
 - **Tipo:** camino feliz
 - **Nivel:** unitario (vitest)
 - **Historia de usuario o requisito:** [[HU-068]]
-- **Datos de prueba:** senda con `ensenanzasVistas` = alabarda y `mercado.multPrecio` 1,25; cada pieza de `rivales.ensenables` enseñada a una unidad de «guardia» (semilla 2).
+- **Datos de prueba:** senda con `ensenanzasVistas` = la primera pieza de `rivales.ensenables` (leída de la configuración; precio de su tipo más su recargo) y `mercado.multPrecio` 1,25; cada pieza de `rivales.ensenables` enseñada a una unidad de «guardia» (semilla 2).
 - **Pasos:** `marketPending` en una parada del acto `actoMercado` y en los anteriores; enseñar la pieza, desplegar, `battleSetup` y `playBattle`.
 - **Resultado esperado:** desde el acto `actoMercado` una oferta de enseñanza es la vista, al precio de su tipo más su recargo (con el multiplicador) y sin pasar del número de ofertas; antes, ninguna de rival; la variante de la unidad lleva la pieza, el catálogo derivado valida y la batalla se juega.
 - **Evidencia:** `tests/evidence/<fecha>/TC-776/` (mercado.json, uso-en-batalla.json)
