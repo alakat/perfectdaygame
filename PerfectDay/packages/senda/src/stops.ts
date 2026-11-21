@@ -28,7 +28,7 @@ import {
   withExit,
 } from "./effects";
 import { availability, marketPending, slotOption } from "./market";
-import { generateRival, rivalWarnings, templateType } from "./rival";
+import { assaultDef, generateRival, rivalWarnings, templateType } from "./rival";
 import { pick, pickWeightedIndex, rngFor, subSeed } from "./rng";
 import type {
   AjusteAtributo,
@@ -212,8 +212,15 @@ function combatStop(ctx: SendaCtx, run: RunState, parada: Parada): RunState {
   const rcat = rivalCatalog(ctx);
   const ajustesRival = (rival.asaltos[0]?.units ?? []).map(
     (x) =>
-      rivalAttrs(ctx, r, x.unitId, rcat.units[x.unitId]?.baseAttrs ?? UNOS, luz, modificador)
-        .batalla,
+      rivalAttrs(
+        ctx,
+        r,
+        x.unitId,
+        rcat.units[x.unitId]?.baseAttrs ?? UNOS,
+        luz,
+        modificador,
+        assaultDef(config, rival.plantillaId, 1)?.ajustes ?? [],
+      ).batalla,
   );
   const pendiente: Pendiente = {
     fase: "despliegue",

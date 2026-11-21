@@ -4,9 +4,9 @@
  * `attrs` y por los PV iniciales. DEC-056, DEC-059; v2: tramos de batalla (DEC-065), participación y experiencia
  * (DEC-066), asaltos de una plantilla (DEC-068), plazas (DEC-069) y muerte permanente (DEC-080).
  */
-import type { Side } from "@perfectday/content";
+import type { Catalog, DespliegueRival, GameMap, Side } from "@perfectday/content";
 import { chooseIntent, profileById, type Evaluator } from "@perfectday/ai";
-import { autoDeploy } from "@perfectday/protocol";
+import { autoDeploy, deployableCells } from "@perfectday/protocol";
 import {
   advance,
   applyAll,
@@ -36,6 +36,7 @@ import {
   updateUnit,
 } from "./core";
 import { curses, loseRelic, removeAffliction } from "./effects";
+import { assaultDef } from "./rival";
 import { lootOffer } from "./stops";
 import { battleUnitId, runCatalog, validateOnce } from "./catalog";
 import { subSeed } from "./rng";
@@ -50,6 +51,92 @@ import {
 
 /** Constante de DEC-044 (no es un número de balance): valor de una baja para la unidad más valiosa. */
 const VALOR_BAJA = 100;
+
+type Cell = readonly [number, number];
+
+/**
+ * Casillas del despliegue rival de un asalto (ESP-012 §4.4, regla 10; DEC-068). El rival es el bando B. "zona":
+ * autoDeploy como en v1. "flancos": las dos filas extremas del tablero, lo más cerca posible de la zona del jugador
+ * sin entrar en ella. "dosBordes": la mitad en su zona y la otra mitad junto al borde opuesto (el del jugador), fuera
+ * de su zona. "adelantado": la columna libre más cercana al centro desde su zona. Siempre casillas transitables,
+ * libres y distintas; si no caben, se completa con "zona". Determinista: solo ordena casillas.
+ */
+export function rivalDeployment(
+  catalog: Catalog,
+  map: GameMap,
+  despliegue: DespliegueRival,
+  n: number,
+): Cell[] {
+  if (despliegue === "zona" || n === 0) return autoDeploy(catalog, map, "B", n);
+  const zona = autoDeploy(
+    catalog,
+    map,
+    "B",
+    Math.min(n, deployableCells(catalog, map, "B").length),
+  );
+  const key = (c: Cell) => `${c[0]},${c[1]}`;
+  const enA = new Set(map.deployZones.A.map(key));
+  const enB = new Set(map.deployZones.B.map(key));
+  const libres: Cell[] = [];
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const t = map.terrain[y]?.[x];
+      if (t !== undefined && catalog.terrains[t]?.passable === true && !enA.has(`${x},${y}`))
+        libres.push([x, y]);
+    }
+  }
+  const distA = (c: Cell) =>
+    Math.min(...map.deployZones.A.map((a) => Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1])));
+  const cy = (map.height - 1) / 2;
+  const cx = (map.width - 1) / 2;
+  const bx =
+    map.deployZones.B.reduce((s, c) => s + c[0], 0) / Math.max(1, map.deployZones.B.length);
+  let elegidas: Cell[];
+  if (despliegue === "flancos") {
+    elegidas = libres
+      .filter((c) => c[1] === 0 || c[1] === map.height - 1)
+      .sort((p, q) => distA(p) - distA(q) || p[1] - q[1] || p[0] - q[0])
+      .slice(0, n);
+  } else if (despliegue === "dosBordes") {
+    const enZona = Math.ceil(n / 2);
+    const propias = zona.slice(0, enZona);
+    const usadas = new Set(propias.map(key));
+    const opuesto = libres
+      .filter((c) => !enB.has(key(c)) && !usadas.has(key(c)))
+      .sort(
+        (p, q) =>
+          distA(p) - distA(q) ||
+          Math.abs(p[1] - cy) - Math.abs(q[1] - cy) ||
+          p[1] - q[1] ||
+          p[0] - q[0],
+      )
+      .slice(0, n - propias.length);
+    elegidas = [...propias, ...opuesto];
+  } else {
+    // "adelantado": columnas desde el centro hacia la zona propia; dentro de la columna, desde el centro.
+    const lado = Math.sign(bx - cx) || 1;
+    elegidas = libres
+      .filter((c) => (c[0] - cx) * lado >= 0)
+      .sort(
+        (p, q) =>
+          Math.abs(p[0] - cx) - Math.abs(q[0] - cx) ||
+          Math.abs(p[1] - cy) - Math.abs(q[1] - cy) ||
+          p[1] - q[1] ||
+          p[0] - q[0],
+      )
+      .slice(0, n);
+  }
+  // Si no caben, se completa con la zona propia.
+  const usadas = new Set(elegidas.map(key));
+  for (const c of autoDeploy(catalog, map, "B", deployableCells(catalog, map, "B").length)) {
+    if (elegidas.length >= n) break;
+    if (!usadas.has(key(c))) {
+      elegidas.push(c);
+      usadas.add(key(c));
+    }
+  }
+  return elegidas;
+}
 
 /** Prepara la batalla de la fase "batalla". Fuera de ella lanza: es un error de programación. */
 export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
@@ -83,8 +170,10 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     if (!pos) throw new Error(`battleSetup: falta la casilla de ${key}`);
     return { unitId: battleUnitId(u), rank: u.rank, pos, attrs };
   });
-  const asaltoRival = p.rival.asaltos[p.asalto - 1]?.units ?? [];
-  const posB = autoDeploy(catalog, map, "B", asaltoRival.length);
+  const asaltoP = p.rival.asaltos[p.asalto - 1];
+  const asaltoRival = asaltoP?.units ?? [];
+  const posB = rivalDeployment(catalog, map, asaltoP?.despliegue ?? "zona", asaltoRival.length);
+  const asaltoDef = assaultDef(config, p.rival.plantillaId, p.asalto);
   const mod = p.modificador ? config.modificadores.find((m) => m.id === p.modificador) : undefined;
   const unitsB = asaltoRival.map((x, i) => {
     const semilla =
@@ -92,7 +181,15 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
         ? subSeed(run.seed, "atributos-rival", p.paradaId, i)
         : subSeed(run.seed, "atributos-rival", p.paradaId, i, p.asalto);
     const base = rollRankAttrs(catalog, x.unitId, x.rank, createRng(semilla)).attrs;
-    const attrs = rivalAttrs(ctx, run, x.unitId, base, p.luz, p.modificador).attrs;
+    const attrs = rivalAttrs(
+      ctx,
+      run,
+      x.unitId,
+      base,
+      p.luz,
+      p.modificador,
+      asaltoDef?.ajustes ?? [],
+    ).attrs;
     let pv = Math.round(attrs.VIT * scale);
     for (const e of mod?.efectos ?? []) {
       if (e.kind === "pvInicial" && e.bando !== "compania")

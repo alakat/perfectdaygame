@@ -99,10 +99,7 @@ export function stopRanks(
   const rv = config.rivales;
   const maxRank = Math.max(...ctx.catalog.ranks.map((r) => r.rank));
   const extra = tipo === "jefe" || tipo === "jefeFinal" ? rv.jefes.rangoExtra : 0;
-  const tope = Math.max(
-    1,
-    Math.min((config.actos[acto - 1]?.rangoMaxRival ?? 1) + extra, maxRank),
-  );
+  const tope = Math.max(1, Math.min((config.actos[acto - 1]?.rangoMaxRival ?? 1) + extra, maxRank));
   const suelo = Math.max(1, Math.min(rv.rangoMin[acto - 1] ?? 1, tope));
   // Un ejército rival lleva un héroe como mucho: solo un `rank` escrito en un núcleo llega a rangoHeroe.
   const sinHeroe = Math.max(1, Math.min(tope, config.compania.rangoHeroe - 1));
@@ -175,6 +172,16 @@ function fill(
 export function playedAssaults(config: SendaConfig, plantilla: PlantillaDef): AsaltoDef[] {
   let extras = plantilla.tipo === "jefeFinal" ? config.rivales.jefeFinal.asaltosExtra : 0;
   return plantilla.asaltos.filter((x) => x.extra !== true || extras-- > 0);
+}
+
+/** Definición del asalto `asalto` (desde 1) de una plantilla, entre los que se juegan (ESP-012 §4.4, regla 18 d). */
+export function assaultDef(
+  config: SendaConfig,
+  plantillaId: string,
+  asalto: number,
+): AsaltoDef | undefined {
+  const t = config.rivales.plantillas.find((x) => x.id === plantillaId);
+  return t ? playedAssaults(config, t)[asalto - 1] : undefined;
 }
 
 /**

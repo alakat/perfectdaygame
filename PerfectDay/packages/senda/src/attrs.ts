@@ -9,6 +9,7 @@ import {
   type Attr,
   type Attrs,
   type EfectoAfliccion,
+  type EfectoModificador,
   type FiltroUnidad,
   type Luz,
 } from "@perfectday/content";
@@ -170,9 +171,16 @@ export function rivalAttrs(
   base: Attrs,
   luz: Luz,
   modificador: string | null,
+  /** `ajustes` del asalto («atrincherados», ESP-012 §4.1): los de atributo del bando rival o de los dos. */
+  ajustesAsalto: readonly EfectoModificador[] = [],
 ): { readonly attrs: Attrs; readonly batalla: readonly AjusteAtributo[] } {
   const config = effectiveConfig(ctx, run.ascension);
   const batalla: AjusteAtributo[] = [...affinityAdjust(ctx, unitId, luz)];
+  for (const e of ajustesAsalto) {
+    if (e.kind === "atributo" && e.bando !== "compania") {
+      batalla.push({ attr: e.attr, delta: e.delta, causa: "modificador", origen: null });
+    }
+  }
   for (const e of relicEffects(ctx, run)) {
     if (e.kind === "atributo" && e.bando === "rival" && (e.luz === undefined || e.luz === luz)) {
       batalla.push({ attr: e.attr, delta: e.delta, causa: "reliquia", origen: null });
