@@ -2,7 +2,7 @@
 id: DEC-064
 type: decision
 title: "La Senda: calibración final (ronda 3)"
-status: vigente
+status: sustituida
 tags: [decision, roguelite, balance, nivel-media]
 relations:
   supersedes: [DEC-063]
@@ -41,5 +41,5 @@ Trazabilidad:  Especificación: ESP-008 §14; ESP-009 §6
                Código: packages/content/data/senda.json, packages/senda/src/bots
 Sustituye a:   DEC-063
 Relacionadas:  [[DEC-055]], [[DEC-056]], [[DEC-059]]
-Estado:        vigente (2026-11-19; pendiente de la prueba jugando de Miki)
+Estado:        sustituida por DEC-074
 ```

@@ -2,12 +2,13 @@
 id: DEC-074
 type: decision
 title: "La Senda: indicadores de calibración v2"
-status: borrador
+status: vigente
 tags: [decision, roguelite, balance, nivel-media]
 relations:
   traces_to: [ESP-010, ESP-012, REQ-082]
   implemented_by: [packages/content/data/senda.json, packages/senda/src/bots, apps/sim/src/senda.ts]
-  related: [DEC-064, DEC-082]
+  supersedes: [DEC-064]
+  related: [DEC-082, DEC-083]
 ---
 
 # DEC-074 — La Senda: indicadores de calibración v2
@@ -17,19 +18,34 @@ ID:            DEC-074
 Fecha:         2026-11-20
 Nivel:         media
 Título:        La Senda: indicadores de calibración v2
-Decisión:      Los 34 indicadores de ESP-010 §8 sustituyen a los 14 de ESP-008 §14;
-               el objetivo de «cauto» baja a 15–30 %; políticas «ancho», «alto» y
-               «nocturno»; se miden en los dos modos y el principal es el de muerte
-               permanente. Se registra como propuesta: sustituye a DEC-064 al cerrar
-               la calibración de la ronda 3, y hasta entonces DEC-064 sigue vigente.
+Decisión:      Los 34 indicadores de ESP-010 §8 (más el 35 de DEC-083) sustituyen a
+               los 14 de ESP-008 §14; políticas «ancho», «alto» y «nocturno»; se miden
+               en los dos modos y el principal es el de muerte permanente (objetivos
+               rebajados por DEC-082). Calibración final (R3, 1 000 sendas por
+               política y compañía, dos modos): supervivencia vitMin 2 y vitFactor 1;
+               presupuesto rival 35 + 3,4 por parada, maxPorClase 4; plazas a 100,
+               160 y 240; 15 UT por tramo, plazo en el tramo 140, marchas de 2, 3 y 3
+               tramos; alto de 2 tramos; acampada de 8 tramos como mínimo a 4
+               provisiones por unidad; afinidad de luz +3/−2 (crepuscular +3/−1/−1);
+               umbrales de experiencia 40, 145, 165 y 175; hito de Los Noctámbulos en
+               11 batallas; seis enseñanzas de rival (Tambor de guerra con recargo
+               20); participaApoyo a true (decisión de Miki; versión estricta: apoyos
+               defensivos). En muerte permanente cumplen 1–4, 6, 7, 14–16, 20–23, 25,
+               29, 30 y 35 («cauto» 13 %; 35: mediana 3 golpes, 22 % de un golpe).
+               Desviaciones ACEPTADAS por Miki el 2026-11-21: 5 (87,8 %), 8 y 9
+               (muertes), 10–13 y 17 (tamaño del rival y letalidad), 18, 19, 24
+               (2,55; 23,1 %), 26–28 (economía), 31 (luz), 32 (crepusculares), 33
+               (estructural), 34 (20,9 %) y las dos métricas de enseñanzas de rival.
+               Sustituye a DEC-064.
 Razón:         Los indicadores v1 no medían número de rivales, letalidad, ascensos ni
                plazas, y una persona juega mejor que «cauto».
 Trazabilidad:  Especificación: ESP-010 §8; ESP-012 §9
                Requisitos/HU: REQ-082
                Código: packages/content/data/senda.json, packages/senda/src/bots,
                apps/sim/src/senda.ts
-Relacionadas:  [[DEC-064]]
-Estado:        propuesta (pasa a vigente al cerrar la calibración de la ronda 3)
+Sustituye a:   DEC-064
+Relacionadas:  [[DEC-082]], [[DEC-083]]
+Estado:        vigente (cierre de R3, 2026-11-21; desviaciones aceptadas por Miki)
 ```
 
 ## Objetivos de calibración (ESP-010 §8.1)
@@ -77,3 +93,7 @@ Copia de los objetivos de [[ESP-010]] §8.1 en el momento de registrar la decisi
 
 Se mantienen sin cambio de objetivo: malos encuentros por senda (1–3), opción de botín más y menos elegida por «codicioso» (ninguna por encima del 45 % ni por debajo del 8 %) y batallas atascadas (menos del 1 %). Se vigila además «Sentencia» con los tres topes de §4.3. Días perfectos por senda ganada pasa a 0,5–1,2. Ninguna plantilla de encuentro debe superar el 30 % de las batallas de su acto ni quedar por debajo del 3 %.
 
+
+## Resultado final
+
+Informes de 1 000 sendas en `tests/results/senda-balance/2026-11-21-v2-r3-{permanente,clasico}.{json,md}` (fuera de git; en `senda-base`), con la tabla antes de N3 / después de N3 / final en `2026-11-21-v2-r3-antes-despues-final.md`. `participaApoyo` se midió en `false` y en `true` sin efecto en los indicadores 21 a 25.

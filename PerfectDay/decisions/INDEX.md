@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009); DEC-055 reescrita y DEC-059..061 propuestas el 2026-11-19 tras sus indicaciones (varios días y noches, luz, descansos de pago, penalizaciones y conversión de UT configurable); todas aprobadas por Miki el 2026-11-19. DEC-065..081 (sin DEC-070, rechazada) nacieron el 2026-11-20 con La Senda v2 (ESP-010, ESP-011 y ESP-012) tras la primera partida de Miki, que las aprobó ese día; DEC-065 sustituye a DEC-055; DEC-074 queda propuesta hasta cerrar la calibración de la ronda 3, en que sustituirá a DEC-064; DEC-081 fija cómo se integra v2 (rama de ronda y ronda 1 secuencial). DEC-082 (2026-11-21, decisión de Miki tras el cierre de R1) rebaja los objetivos de calibración del modo de muerte permanente; DEC-083 (2026-11-21, tras el cierre de R2) arregla la estructura (supervivencia de la compañía y plantillas con relleno por presupuesto) en lugar de relajar objetivos.
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009); DEC-055 reescrita y DEC-059..061 propuestas el 2026-11-19 tras sus indicaciones (varios días y noches, luz, descansos de pago, penalizaciones y conversión de UT configurable); todas aprobadas por Miki el 2026-11-19. DEC-065..081 (sin DEC-070, rechazada) nacieron el 2026-11-20 con La Senda v2 (ESP-010, ESP-011 y ESP-012) tras la primera partida de Miki, que las aprobó ese día; DEC-065 sustituye a DEC-055; DEC-074 pasó a vigente el 2026-11-21 al cerrar la ronda 3 (desviaciones aceptadas por Miki) y sustituye a DEC-064; DEC-081 fija cómo se integra v2 (rama de ronda y ronda 1 secuencial). DEC-082 (2026-11-21, decisión de Miki tras el cierre de R1) rebaja los objetivos de calibración del modo de muerte permanente; DEC-083 (2026-11-21, tras el cierre de R2) arregla la estructura (supervivencia de la compañía y plantillas con relleno por presupuesto) en lugar de relajar objetivos.
 
 ## Estrategia y alcance
 
@@ -97,7 +97,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-061 — La Senda: aflicciones, maldiciones y malos encuentros con el riesgo a la vista](DEC-061-la-senda-penalizaciones.md) · nivel alta · vigente
 - [DEC-062 — La Senda: calibración de la ronda 1, 3 minutos por UT](DEC-062-la-senda-calibracion-r1.md) · nivel media · sustituida por DEC-063
 - [DEC-063 — La Senda: calibración de la senda completa (ronda 2)](DEC-063-la-senda-calibracion-r2.md) · nivel media · sustituida por DEC-064
-- [DEC-064 — La Senda: calibración final (ronda 3)](DEC-064-la-senda-calibracion-final.md) · nivel media · vigente
+- [DEC-064 — La Senda: calibración final (ronda 3)](DEC-064-la-senda-calibracion-final.md) · nivel media · sustituida por DEC-074
 - [DEC-065 — La Senda: reloj por tramos](DEC-065-la-senda-reloj-por-tramos.md) · nivel alta · vigente
 - [DEC-066 — La Senda: experiencia por participación](DEC-066-la-senda-experiencia-por-participacion.md) · nivel alta · vigente
 - [DEC-067 — La Senda: catálogo de rivales en el catálogo derivado](DEC-067-la-senda-catalogo-de-rivales.md) · nivel media · vigente
@@ -106,7 +106,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-071 — La Senda: luz v2](DEC-071-la-senda-luz-v2.md) · nivel media · vigente
 - [DEC-072 — La Senda: escalado por día y ascensiones discretas](DEC-072-la-senda-escalado-y-ascensiones.md) · nivel media · vigente
 - [DEC-073 — La Senda: economía v2 y compañías](DEC-073-la-senda-economia-v2.md) · nivel media · vigente
-- [DEC-074 — La Senda: indicadores de calibración v2](DEC-074-la-senda-indicadores-v2.md) · nivel media · propuesta
+- [DEC-074 — La Senda: indicadores de calibración v2](DEC-074-la-senda-indicadores-v2.md) · nivel media · vigente
 - [DEC-080 — La Senda: muerte permanente por defecto](DEC-080-la-senda-muerte-permanente.md) · nivel alta · vigente
 - [DEC-081 — La Senda v2: R1 secuencial y rama de ronda](DEC-081-la-senda-v2-r1-secuencial-y-rama-de-ronda.md) · nivel media · vigente
 - [DEC-082 — La Senda v2: objetivos de calibración rebajados en muerte permanente](DEC-082-la-senda-objetivos-rebajados-muerte-permanente.md) · nivel media · vigente
@@ -365,8 +365,8 @@ graph LR
   DEC072[DEC-072] --- DEC068[DEC-068]
   DEC073[DEC-073] --- DEC060[DEC-060]
   DEC073[DEC-073] --- DEC064[DEC-064]
-  DEC074[DEC-074] --- DEC064[DEC-064]
   DEC074[DEC-074] --- DEC082[DEC-082]
+  DEC074[DEC-074] --- DEC083[DEC-083]
   DEC075[DEC-075] --- DEC039[DEC-039]
   DEC076[DEC-076] --- DEC019[DEC-019]
   DEC076[DEC-076] --- DEC039[DEC-039]
