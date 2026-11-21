@@ -47,11 +47,16 @@ describe("TC-589 comprar una plaza y desplegar con ella", () => {
     const c = ctx.config.compania;
     expect(run0.plazas).toBe(c.plazasIniciales);
     const o = slotOffer(ctx, run0);
+    // `precios` (ampliación de R2 para el carril C): todas las plazas que quedan, con su precio.
     expect(o).toEqual({
       siguiente: c.plazasIniciales + 1,
       precio: precio(ctx, c.plazasIniciales),
       disponible: true,
       motivo: null,
+      precios: Array.from({ length: c.plazasMax - c.plazasIniciales }, (_, i) => ({
+        plaza: c.plazasIniciales + 1 + i,
+        precio: precio(ctx, c.plazasIniciales + i),
+      })),
     });
     const legales = legalActions(ctx, run0);
     expect(legales).toContainEqual({ type: "comprarPlaza" });
@@ -141,6 +146,7 @@ describe("TC-590 [alternativo] errores de compra y de despliegue", () => {
       siguiente: null,
       precio: null,
       disponible: false,
+      precios: [],
     });
     expect(
       lleno.pendiente?.fase === "mercado"

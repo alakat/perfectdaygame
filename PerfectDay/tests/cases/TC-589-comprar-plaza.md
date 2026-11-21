@@ -17,5 +17,5 @@ relations:
 - **Historia de usuario o requisito:** [[HU-051]]
 - **Datos de prueba:** Senda lineal con una cuarta unidad y provisiones de sobra; mercado y campamento.
 - **Pasos:** comprarPlaza y comprar plaza en el mercado; comprarPlaza en el campamento; guardar y leer; marchar y desplegar.
-- **Resultado esperado:** plazas sube en 1, se cobra ceil(preciosPlaza[i] × multPrecioPlaza), sale plazaComprada con su lugar, el artículo plaza se regenera con el precio siguiente sin marcarse vendido, legalActions ofrece comprarPlaza y no comprar plaza; el campamento sigue abierto; la plaza persiste y el despliegue admite pendiente.maximo = min(plazas, unidades).
+- **Resultado esperado:** plazas sube en 1, se cobra ceil(preciosPlaza[i] × multPrecioPlaza), sale plazaComprada con su lugar, slotOffer trae en `precios` el número y el precio de todas las plazas que quedan, el artículo plaza se regenera con el precio siguiente sin marcarse vendido, legalActions ofrece comprarPlaza y no comprar plaza; el campamento sigue abierto; la plaza persiste y el despliegue admite pendiente.maximo = min(plazas, unidades).
 - **Evidencia:** `tests/evidence/<fecha>/TC-589/` (compra-mercado.json)

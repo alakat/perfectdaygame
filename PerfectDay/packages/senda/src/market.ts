@@ -252,7 +252,12 @@ export function slotOffer(ctx: SendaCtx, run: RunState): OfertaPlaza {
         : run.provisiones < precio
           ? "PROVISIONES_INSUFICIENTES"
           : null;
-  return { siguiente, precio, disponible: motivo === null, motivo };
+  const precios: { plaza: number; precio: number }[] = [];
+  for (let n = run.plazas + 1; n <= c.plazasMax; n++) {
+    const b = c.preciosPlaza[n - 1 - c.plazasIniciales];
+    if (b !== undefined) precios.push({ plaza: n, precio: ceilPrice(b * c.multPrecioPlaza) });
+  }
+  return { siguiente, precio, disponible: motivo === null, motivo, precios };
 }
 
 /** Artículo «plaza» del mercado (id "plaza"; no se marca vendido: se regenera con el precio siguiente). */
