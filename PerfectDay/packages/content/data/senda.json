@@ -40,8 +40,8 @@
       "afliccion": "agotamiento"
     },
     "diaPerfecto": {
-      "batallas": 1,
-      "maxBajas": 0,
+      "batallas": 2,
+      "maxBajas": 1,
       "provisiones": 5
     }
   },
@@ -283,7 +283,7 @@
     {
       "id": "cazadores",
       "name": "Los Cazadores",
-      "description": "Distancia y estados alterados. Mixta: siempre hay alguien en su luz.",
+      "description": "Distancia y estados alterados, con un lancero delante. Mixta: siempre hay alguien en su luz. El druida empieza en la reserva.",
       "units": [
         {
           "unitId": "unit.archer",
@@ -291,6 +291,10 @@
         },
         {
           "unitId": "unit.assassin",
+          "rank": 1
+        },
+        {
+          "unitId": "unit.lancer",
           "rank": 1
         },
         {
@@ -3934,8 +3938,8 @@
     }
   },
   "caidas": {
-    "pvRetorno": 0.4,
-    "umbralMalherida": 0.3,
+    "pvRetorno": 0.25,
+    "umbralMalherida": 0.5,
     "maxCicatrices": 2,
     "cicatrices": [
       {
@@ -3981,7 +3985,7 @@
     "batalla": 14,
     "elite": 22,
     "jefe": 32,
-    "rapidezUtReferencia": 60,
+    "rapidezUtReferencia": 80,
     "rapidezPaso": 10,
     "rapidezMax": 4
   },
@@ -4026,12 +4030,12 @@
       {
         "id": "vendas",
         "name": "Vendas",
-        "description": "Toda la compañía recupera un 40 % de sus PV.",
+        "description": "Toda la compañía recupera un 30 % de sus PV.",
         "peso": 1,
         "efectos": [
           {
             "kind": "curar",
-            "fraccion": 0.4,
+            "fraccion": 0.3,
             "a": "todas"
           }
         ]
@@ -4893,7 +4897,7 @@
       "opciones": [
         {
           "id": "entrenar",
-          "texto": "Pagar 8 provisiones: una unidad gana 10 de experiencia y empieza la siguiente batalla con un 20 % menos de PV",
+          "texto": "Pagar provisiones: una unidad gana experiencia y empieza la siguiente batalla con menos PV",
           "coste": {
             "provisiones": 8
           },
@@ -4966,7 +4970,7 @@
         },
         {
           "id": "escuchar",
-          "texto": "Escuchar sus historias por 4 provisiones (+5 de experiencia a una unidad)",
+          "texto": "Escuchar sus historias pagando provisiones (experiencia para una unidad)",
           "coste": {
             "provisiones": 4
           },
@@ -5672,10 +5676,16 @@
     {
       "id": "noctambulos",
       "name": "Los Noctámbulos",
-      "description": "Vencer al jefe final sin luchar ninguna batalla de día desbloquea la compañía «Los Noctámbulos».",
+      "description": "Vencer al jefe final con al menos 6 batallas ganadas de noche o en el crepúsculo desbloquea la compañía «Los Noctámbulos».",
       "hito": {
         "kind": "victoria",
-        "sinLuz": "dia"
+        "batallasConLuz": {
+          "luces": [
+            "noche",
+            "crepusculo"
+          ],
+          "minimo": 6
+        }
       },
       "otorga": {
         "kind": "compania",

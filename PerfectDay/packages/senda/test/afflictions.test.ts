@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyAction,
+  legalActions,
   battleSetup,
   runScore,
   unitAttrs,
@@ -150,6 +151,19 @@ describe("TC-492 aflicciones", () => {
         unidad: run.pendiente.unidad,
         attr: run.pendiente.opciones[0] ?? "ATQ",
       });
+    // Regla 6 del generador (N2-11): la etapa 2 del mapa lineal es un campamento; se sigue sin descansar.
+    run = act(
+      c,
+      act(
+        c,
+        run,
+        legalActions(c, run).find((a) => a.type === "elegirParada") ?? { type: "abandonar" },
+      ),
+      {
+        type: "campamento",
+        accion: "seguir",
+      },
+    );
     run = win(c, toBattle(c, run, ["u1", "u2"]));
     expect(run.compania[2]?.aflicciones).toEqual([]);
     expect(run.cronica.some((e) => e.tipo === "afliccionPasada" && e.causa === "tiempo")).toBe(

@@ -17,7 +17,7 @@ describe("TC-440 crear una senda", () => {
     expect(stableHash(newRun(ctx, 43, "guardia"))).not.toBe(stableHash(a));
   });
 
-  it("TC-440 la senda lineal de un acto: batallas, el campamento de la última etapa y el jefe, con una marcha por parada", () => {
+  it("TC-440 la senda lineal de un acto: batallas, los campamentos de las reglas 2 y 6 y el jefe, con una marcha por parada", () => {
     const run = newRun(ctx, 7, "cazadores");
     const ids = Object.keys(run.paradas).sort();
     const etapas = ctx.config.actos[0]?.etapas ?? 0;
@@ -25,9 +25,14 @@ describe("TC-440 crear una senda", () => {
     const marchas: number[] = [];
     for (const id of ids) {
       const p = run.paradas[id];
-      // Regla 2 del generador: la última etapa lleva un campamento aunque el sorteo solo dé batallas.
+      // Reglas 2 y 6 del generador: la última etapa lleva un campamento aunque el sorteo solo dé batallas, y sin
+      // pesos de mercado ni de campamento la etapa 2 también (todo camino pasa por uno antes de la cuarta etapa).
       expect(p?.tipo).toBe(
-        p?.etapa === etapas + 1 ? "jefe" : p?.etapa === etapas ? "campamento" : "batalla",
+        p?.etapa === etapas + 1
+          ? "jefe"
+          : p?.etapa === etapas || p?.etapa === 2
+            ? "campamento"
+            : "batalla",
       );
       if (p?.entrada !== null && p?.entrada !== undefined) marchas.push(p.entrada);
       for (const c of p?.siguientes ?? []) marchas.push(c.tramos);

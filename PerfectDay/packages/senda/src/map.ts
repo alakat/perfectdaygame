@@ -1,6 +1,6 @@
 /**
  * Generador del mapa de la senda (ESP-008 §5.1 y §5.2, ESP-009 §4.6 «Mapa de la senda»): actos de `etapas` etapas
- * con 2 o 3 paradas, caminos solo entre paradas contiguas y los tramos de cada marcha (DEC-065). Las cinco reglas del
+ * con 2 o 3 paradas, caminos solo entre paradas contiguas y los tramos de cada marcha (DEC-065). Las seis reglas del
  * generador mandan sobre los pesos: si el sorteo no las cumple, el generador las impone. DEC-058.
  */
 import type { SendaConfig, TipoParada } from "@perfectday/content";
@@ -50,8 +50,45 @@ function minCombats(tipos: TipoEtapa[][], edges: number[][][]): number {
   return Math.min(...next);
 }
 
-/** Impone las reglas del generador sobre un sorteo de tipos (ESP-008 §5.2). */
-function imposeRules(tipos: TipoEtapa[][], edges: number[][][], rand: () => number): TipoEtapa[][] {
+const servicio = (t: TipoParada | undefined): boolean => t === "mercado" || t === "campamento";
+
+/**
+ * Regla 6 (ESP-010 §6.2, N2-11): todo camino de un acto pasa por un mercado o un campamento antes de la cuarta
+ * etapa. Con la primera etapa de batallas, son las etapas 2 y 3: una parada de la etapa 2 que no es de servicio y
+ * lleva a alguna de la etapa 3 que tampoco lo es pasa a ser mercado o campamento (según sus pesos), y sus destinos
+ * que no son de combate pasan a batalla (así la regla 4 se sigue cumpliendo). Solo con 4 etapas o más.
+ */
+function imposeService(
+  t: TipoEtapa[][],
+  edges: number[][][],
+  rand: () => number,
+  pesoMercado: number,
+  pesoCampamento: number,
+): void {
+  if (t.length < 4) return;
+  const e2 = t[1] as TipoEtapa[];
+  const e3 = t[2] as TipoEtapa[];
+  for (let cambio = true; cambio;) {
+    cambio = false;
+    e2.forEach((tipo, i) => {
+      const dest = edges[1]?.[i] ?? [];
+      if (servicio(tipo) || dest.every((j) => servicio(e3[j]))) return;
+      const total = pesoMercado + pesoCampamento;
+      // Sin pesos, campamento (como la regla 2).
+      e2[i] = total <= 0 || rand() * total < pesoCampamento ? "campamento" : "mercado";
+      for (const j of dest) if (!combate(e3[j] ?? "batalla")) e3[j] = "batalla";
+      cambio = true;
+    });
+  }
+}
+
+/** Impone las reglas del generador sobre un sorteo de tipos (ESP-008 §5.2; regla 6, ESP-010 §6.2). */
+function imposeRules(
+  tipos: TipoEtapa[][],
+  edges: number[][][],
+  rand: () => number,
+  pesos: Readonly<Record<TipoEtapa, number>>,
+): TipoEtapa[][] {
   const E = tipos.length;
   const t = tipos.map((x) => [...x]);
   // Regla 1 (y con ella la 3): la primera etapa es siempre de batallas.
@@ -70,6 +107,8 @@ function imposeRules(tipos: TipoEtapa[][], edges: number[][][], rand: () => numb
         (t[e] as TipoEtapa[])[i] = "batalla";
     });
   }
+  // Regla 6: mercado o campamento antes de la cuarta etapa en todo camino.
+  imposeService(t, edges, rand, pesos.mercado, pesos.campamento);
   // Regla 5 (una élite cuenta como batalla): si aún falla, todas las etapas salvo la última son de combate.
   if (minCombats(t, edges) < 2) {
     for (let e = 0; e < E - 1; e++) {
@@ -99,7 +138,7 @@ export function buildStops(config: SendaConfig, seed: number): Record<string, Pa
     const sorteo: TipoEtapa[][] = cuantas.map((n) =>
       Array.from({ length: n }, () => TIPOS[pickWeightedIndex(pesos, rand)] ?? "batalla"),
     );
-    const tipos = imposeRules(sorteo, edges, rand);
+    const tipos = imposeRules(sorteo, edges, rand, config.generador.pesos);
     const id = (e: number, p: number) => `a${a}e${e}p${p}`;
     const jefe = id(E + 1, 0);
     tipos.forEach((fila, e0) => {
