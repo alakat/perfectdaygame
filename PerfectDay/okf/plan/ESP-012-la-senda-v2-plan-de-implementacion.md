@@ -1115,6 +1115,14 @@ Decisiones ya tomadas que ningún agente reabre. Las de ESP-009 §4.6 siguen val
 34. El jefe de un acto sale de una plantilla `jefe` con `familia`; el orden de familias se baraja con la subsemilla `"jefes"` y el jefe del acto 2 es de otra élite que el del acto 1, sin guardar nada en `RunState`. Los jefes de acto derivan de las cuatro élites de cualquier luz; El Sereno y La Alborada solo salen como élites.
 35. Lo que no está en git (`tests/evidence/`, `tests/results/`) se copia a `senda-base` antes de retirar cualquier worktree.
 
+Reglas cerradas por los carriles en R1 (anotadas en el cierre, 2026-11-21):
+
+36. (A) Icono genérico por grupo sin ids nuevos (`ICONO_GENERICO` de `game/ayuda.ts`: attr → `ui.recurso.rango`, recurso → `ui.recurso.afliccion`, tiempo → `ui.tiempo.ut`, combate → `ui.combate.peligro`, senda → `ui.senda.reliquia`, accion → `ui.accion.info`); un id `ui.reliquia.*` es del grupo «senda». Las fuentes v2 no se aplican a `body`: las usan los componentes base y las pantallas v2.
+37. (U) La pantalla de partida pasa los paneles debajo del tablero a 1 200 px o menos; altura máxima del tablero `max(280px, 100vh − 400px)`. Línea de tiempo: «ahora» es `state.time`, la ficha 1 es `state.active`, el inicio de un ataque preparado es el impacto menos `preparationUt`, cabe lo que empieza en +30 o antes; el carril de arriba es el bando local (en hot-seat, el A). Bases: óvalo azul bando A, rombo rojo bando B.
+38. (N) Subsemilla `"batalla"` siempre con el número de asalto; `"atributos-rival"` y `"rival"` solo desde el asalto 2; la élite se sortea con `"plantilla"`. `participants` cuenta los hechizos por `SpellEffectResolved`. Orden de errores al desplegar: `DESPLIEGUE_VACIO`, `DESPLIEGUE_INVALIDO`, `UNIDAD_BLOQUEADA`, `DESPLIEGUE_EXCEDIDO`; de `slotOffer`: `FASE_INCORRECTA`, `PLAZAS_MAXIMAS`, `PROVISIONES_INSUFICIENTES`. Puntuación: `round(suma × multiplicador)`; `plazaSinComprar` solo puntúa en victoria. Día perfecto: `bajas` son caídas (clásico) o muertes (permanente).
+39. (S) Los indicadores 5 a 9, 13, 14, 18 a 26 y 28 a 31 se miden con «cauto»; el 21 y el 22, sobre las sendas que pasan el primer acto; el 14, sobre las batallas ganadas. «cauto» recluta cuando tiene menos unidades vivas que plazas, en los dos modos. `packages/senda/test/bots-datos.ts` es del carril S.
+40. (C) Las claves v1 del cliente se borran sin leerlas; las entradas de una crónica v1 pierden su reloj (`reloj: null`). `frameColor` sigue la franja de inicio de la batalla (`var(--pd-<franja>)`). La marcha con riesgo pide confirmación. La vela de la vigilia avisa a 5 tramos o menos (constante de interfaz). El registro de batalla se borra al pulsar «Continuar».
+
 ## 13. Restricciones de seguridad
 
 Valen para la sesión orquestadora y para todos los agentes; están copiadas en BRIEF-COMUN §4.
