@@ -3,11 +3,12 @@
  * experiencia de v2). Las caídas y cicatrices son del modo clásico (`muertePermanente: false`).
  */
 import { ATTRS } from "@perfectday/content";
-import { armyCost, validateArmy } from "@perfectday/protocol";
+import { armyCost } from "@perfectday/protocol";
 import { initMatch } from "@perfectday/rules-core";
 import { describe, expect, it } from "vitest";
 import {
   battleStretches,
+  clockParts,
   legalActions,
   rivalCatalog,
   type RunAction,
@@ -94,7 +95,7 @@ const tweak = (run: RunState, f: (r: ReturnType<typeof clone>) => void): RunStat
 };
 
 describe("TC-444 rival, preparación, batalla y victoria", () => {
-  it("TC-444 el rival sale de su plantilla, pasa validateArmy con su presupuesto y respeta el tope de rango del acto", () => {
+  it("TC-444 el rival sale de su plantilla: núcleo, relleno dentro del presupuesto y rangos del acto", () => {
     const rv = ctx.config.rivales;
     const catalogo = rivalCatalog(ctx);
     const maxRank = Math.max(...ctx.catalog.ranks.map((r) => r.rank));
@@ -118,22 +119,29 @@ describe("TC-444 rival, preparación, batalla y victoria", () => {
         expect(p.rival.profileId).toBe(plantilla?.profileId);
         const jugados = plantilla?.asaltos.filter((x) => x.extra !== true) ?? [];
         expect(p.rival.asaltos).toHaveLength(jugados.length);
-        const extraRango = tipo === "jefe" ? rv.jefes.rangoExtra : 0;
+        // ESP-012 §4.4, regla 18 (b): jefes y jefe final suben el tope; nadie pasa de rangoHeroe − 1 salvo un núcleo escrito.
+        const extraRango = tipo === "jefe" || tipo === "jefeFinal" ? rv.jefes.rangoExtra : 0;
         const tope = Math.max(
           1,
           Math.min((ctx.config.actos[acto - 1]?.rangoMaxRival ?? 1) + extraRango, maxRank),
         );
+        const sinHeroe = Math.min(tope, ctx.config.compania.rangoHeroe - 1);
+        const suelo = Math.min(rv.rangoMin[acto - 1] ?? 1, sinHeroe);
         const n = parada?.etapa ?? 0;
+        // Escalado por día (DEC-072): + escaladoPorDia por cada alba pasada desde el día 2.
+        const dia = clockParts(ctx.config, p.reloj).dia;
         expect(p.rival.presupuesto).toBe(
           Math.round(
-            (rv.presupuestoBase + rv.presupuestoPorParada * (n - 1)) * (plantilla?.mult ?? 0),
+            (rv.presupuestoBase + rv.presupuestoPorParada * (n - 1)) *
+              (plantilla?.mult ?? 0) *
+              (1 + rv.escaladoPorDia * (dia - 1)),
           ),
         );
         p.rival.asaltos.forEach((asalto, i) => {
           const def = jugados[i];
           const nucleo = (def?.nucleo ?? []).map((u) => ({
             unitId: u.unitId,
-            rank: u.rank === 0 ? tope : u.rank,
+            rank: u.rank === 0 ? sinHeroe : Math.max(u.rank, suelo),
           }));
           // Los refuerzos del plazo van al final del primer asalto y no cuentan para unidadesMax.
           const refuerzos = i === 0 ? p.rival.refuerzosPlazo : 0;
@@ -144,31 +152,51 @@ describe("TC-444 rival, preparación, batalla y victoria", () => {
           expect(
             propias.slice(0, nucleo.length).map((u) => ({ unitId: u.unitId, rank: u.rank })),
           ).toEqual(nucleo);
-          const relleno = propias.slice(nucleo.length);
-          for (const u of relleno) {
-            expect(u.rank).toBeLessThanOrEqual(tope);
-            expect(def?.cantera).toContain(u.unitId);
+          // Relleno de la cantera y, si no llega al mínimo, la unidad del recargo a rango 1.
+          const resto = propias.slice(nucleo.length);
+          const relleno = resto.filter((u) => def?.cantera.includes(u.unitId));
+          for (const u of resto) {
+            if (def?.cantera.includes(u.unitId)) {
+              expect(u.rank).toBeGreaterThanOrEqual(suelo);
+              expect(u.rank).toBeLessThanOrEqual(sinHeroe);
+            } else {
+              expect(u).toMatchObject({ unitId: ctx.config.reloj.recargo.unidad, rank: 1 });
+            }
           }
           if (i === 0) expect(propias.length).toBeGreaterThanOrEqual(rv.unidadesMin[acto - 1] ?? 1);
-          expect(propias.length).toBeLessThanOrEqual(rv.unidadesMax[acto - 1] ?? Infinity);
-          const units = propias.map((u) => ({ unitId: u.unitId, rank: u.rank }));
-          const presupuesto = Math.max(
-            Math.round(p.rival.presupuesto * (def?.fraccion ?? 1)),
-            armyCost(catalogo, { units: [...nucleo] }),
+          const conRelleno = [
+            ...nucleo,
+            ...relleno.map((u) => ({ unitId: u.unitId, rank: u.rank })),
+          ];
+          expect(conRelleno.length).toBeLessThanOrEqual(
+            Math.max(nucleo.length, rv.unidadesMax[acto - 1] ?? Infinity),
           );
-          const v = validateArmy(
-            catalogo,
-            { units },
-            {
-              budget: presupuesto,
-              minUnits: 1,
-              maxUnits: rv.unidadesMax[acto - 1] ?? units.length,
-              maxPerClass: rv.maxPorClase,
-              heroRankFrom: ctx.config.compania.rangoHeroe,
-              maxHeroes: 1,
-            },
+          // El núcleo entra siempre; el relleno no pasa del presupuesto del asalto ni de maxPorClase. Si el primer
+          // asalto se quedó en el mínimo, las últimas unidades del recargo a rango 1 pueden ser las del mínimo.
+          const pagadas = [...conRelleno];
+          const recargo = ctx.config.reloj.recargo.unidad;
+          if (i === 0 && propias.length === (rv.unidadesMin[acto - 1] ?? 0)) {
+            while (pagadas.length > nucleo.length && pagadas.at(-1)?.unitId === recargo)
+              pagadas.pop();
+          }
+          expect(armyCost(catalogo, { units: pagadas })).toBeLessThanOrEqual(
+            Math.max(
+              Math.round(p.rival.presupuesto * (def?.fraccion ?? 1)),
+              armyCost(catalogo, { units: [...nucleo] }),
+            ),
           );
-          expect(v.ok, JSON.stringify(v)).toBe(true);
+          const clase = (id: string) => catalogo.units[id]?.classId ?? "";
+          for (const u of relleno) {
+            const c = clase(u.unitId);
+            const enNucleo = nucleo.filter((x) => clase(x.unitId) === c).length;
+            expect(conRelleno.filter((x) => clase(x.unitId) === c).length).toBeLessThanOrEqual(
+              Math.max(enNucleo, rv.maxPorClase),
+            );
+          }
+          // Un héroe como mucho.
+          expect(
+            propias.filter((u) => u.rank >= ctx.config.compania.rangoHeroe).length,
+          ).toBeLessThanOrEqual(1);
         });
         if (seed === 1) info.push({ id, rival: p.rival, mapa: p.mapId });
       }

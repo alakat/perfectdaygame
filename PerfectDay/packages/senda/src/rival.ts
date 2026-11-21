@@ -1,16 +1,16 @@
 /**
- * Rivales de la senda por plantilla (ESP-012 §4.4, reglas 9, 15, 16 y 18; DEC-068): sorteo de la plantilla por
- * tipo, acto y luz, jefes por familia y rival tipo. En R1 cada plantilla es la expresión mínima de un rival de v1
- * (`v1_*`) y el relleno conserva el sorteo de v1 por presupuesto con unitCost y validateArmy de packages/protocol;
- * N2-04 lo rehace. DEC-058.
+ * Rivales de la senda por plantilla (ESP-012 §4.4, reglas 9, 15, 16 y 18; DEC-068, DEC-072): sorteo de la
+ * plantilla por tipo, acto y luz, jefes por familia, presupuesto con escalado por día, núcleo, relleno de la cantera,
+ * unidades extra, asalto extra y guardia del jefe final, refuerzos del plazo y rival tipo. Subsemillas (DEC-058):
+ * "plantilla", "jefes", "relleno" (por asalto) y "extra".
  */
-import type { Luz, PlantillaDef, SendaConfig } from "@perfectday/content";
-import { armyCost, unitCost, validateArmy, type ArmyRules } from "@perfectday/protocol";
+import type { AsaltoDef, Catalog, Luz, PlantillaDef, SendaConfig } from "@perfectday/content";
+import { armyCost, unitCost } from "@perfectday/protocol";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { rivalCatalog } from "./catalog";
-import { deadlineReinforcements, effectiveConfig, lightAt } from "./clock";
+import { clockParts, deadlineReinforcements, effectiveConfig, lightAt } from "./clock";
 import { deploySlots } from "./core";
-import { pickWeightedIndex, rngFor, subSeed } from "./rng";
+import { pick, pickWeightedIndex, rngFor, subSeed } from "./rng";
 import type {
   AsaltoPendiente,
   AvisoRival,
@@ -23,12 +23,6 @@ import type {
 import type { Attrs, Unit } from "@perfectday/content";
 
 type UnitPick = { readonly unitId: string; readonly rank: number };
-
-/**
- * Candidatos del relleno de v1 (los ejércitos que se sortean para quedarse con el más caro). En v1 era
- * `rivales.candidatos`, que v2 elimina; N2-04 sustituye este sorteo por el de las plantillas.
- */
-const CANDIDATOS_V1 = 3;
 
 /** Tipo de plantilla de una parada de combate: el jefe del último acto es la "jefeFinal". */
 export function templateType(config: SendaConfig, parada: Parada): PlantillaDef["tipo"] {
@@ -95,71 +89,101 @@ export function globalStop(ctx: SendaCtx, run: RunState, parada: Parada): number
   return n + parada.etapa;
 }
 
-/** Relleno de v1 de un asalto: el más caro de CANDIDATOS_V1 ejércitos válidos por presupuesto. */
-function fillV1(
+/** Rangos de una parada (ESP-012 §4.4, regla 18, punto b): tope, suelo y tope sin héroe. */
+export function stopRanks(
+  ctx: SendaCtx,
+  config: SendaConfig,
+  tipo: PlantillaDef["tipo"],
+  acto: number,
+): { readonly tope: number; readonly suelo: number; readonly sinHeroe: number } {
+  const rv = config.rivales;
+  const maxRank = Math.max(...ctx.catalog.ranks.map((r) => r.rank));
+  const extra = tipo === "jefe" || tipo === "jefeFinal" ? rv.jefes.rangoExtra : 0;
+  const tope = Math.max(
+    1,
+    Math.min((config.actos[acto - 1]?.rangoMaxRival ?? 1) + extra, maxRank),
+  );
+  const suelo = Math.max(1, Math.min(rv.rangoMin[acto - 1] ?? 1, tope));
+  // Un ejército rival lleva un héroe como mucho: solo un `rank` escrito en un núcleo llega a rangoHeroe.
+  const sinHeroe = Math.max(1, Math.min(tope, config.compania.rangoHeroe - 1));
+  return { tope, suelo: Math.min(suelo, sinHeroe), sinHeroe };
+}
+
+/** Presupuesto de la parada: (base + por parada) × mult de la plantilla × escalado por día (ESP-010 §4.6). */
+export function stopBudget(
   ctx: SendaCtx,
   run: RunState,
+  config: SendaConfig,
   parada: Parada,
-  asalto: number,
-  nucleo: readonly UnitPick[],
-  cantera: readonly string[],
-  presupuesto: number,
-  tope: number,
-  minUnits: number,
-  maxUnits: number,
-): UnitPick[] {
-  const config = effectiveConfig(ctx, run.ascension);
-  const catalog = rivalCatalog(ctx);
-  const nucleoCost = armyCost(catalog, { units: [...nucleo] });
-  const rules: ArmyRules = {
-    budget: Math.max(presupuesto, nucleoCost),
-    minUnits: 1,
-    maxUnits,
-    maxPerClass: config.rivales.maxPorClase,
-    heroRankFrom: config.compania.rangoHeroe,
-    maxHeroes: 1,
-  };
-  const pool = [...cantera].sort();
-  let best: UnitPick[] | null = null;
-  let bestCost = -1;
-  if (pool.length > 0) {
-    const pesos = pool.map(() => 1);
-    for (let c = 0; c < CANDIDATOS_V1; c++) {
-      const rand =
-        asalto === 1
-          ? rngFor(run.seed, "rival", parada.id, c)
-          : rngFor(run.seed, "rival", parada.id, c, asalto);
-      const units: UnitPick[] = [...nucleo];
-      let fails = 0;
-      while (units.length < maxUnits && fails < 40) {
-        const idx = pickWeightedIndex(pesos, rand);
-        const cand = { unitId: pool[idx] ?? "", rank: 1 + Math.floor(rand() * tope) };
-        if (validateArmy(catalog, { units: [...units, cand] }, rules).ok) units.push(cand);
-        else fails++;
-      }
-      if (units.length < minUnits) continue;
-      const cost = armyCost(catalog, { units });
-      if (cost > bestCost) {
-        best = units;
-        bestCost = cost;
-      }
-    }
-  }
-  if (best) return best;
-  const cheapest = (pool.length > 0 ? pool : [config.reloj.recargo.unidad]).sort(
-    (a, b) => (unitCost(catalog, a, 1) ?? 0) - (unitCost(catalog, b, 1) ?? 0) || a.localeCompare(b),
+  plantilla: PlantillaDef,
+  relojLlegada: number,
+): number {
+  const rv = config.rivales;
+  const n = globalStop(ctx, run, parada);
+  // DEC-072: + escaladoPorDia por cada alba pasada desde el día 2.
+  const albas = Math.max(0, clockParts(config, relojLlegada).dia - 1);
+  return Math.round(
+    (rv.presupuestoBase + rv.presupuestoPorParada * (n - 1)) *
+      plantilla.mult *
+      (1 + rv.escaladoPorDia * albas),
   );
-  const out: UnitPick[] = [...nucleo];
-  for (let k = 0; out.length < minUnits; k++) {
-    out.push({ unitId: cheapest[k % cheapest.length] ?? "", rank: 1 });
-  }
-  return out;
 }
 
 /**
- * Rival de una parada de combate con el reloj de llegada (ESP-012 §4.4, regla 9): función pura de la semilla, la
- * parada, el día y la luz de llegada. Los refuerzos del plazo (regla cerrada 4) van en el primer asalto y no cuentan
- * para unidadesMax. `avisos` lleva aquí solo lo que no depende de la compañía (ver `rivalWarnings`).
+ * Relleno de un asalto (ESP-012 §4.4, regla 9): de la cantera, mientras quede presupuesto y sin pasar de `maxUnits`;
+ * `maxPorClase` (contando el núcleo) solo frena el relleno. Cada unidad, uniforme entre las que caben al rango
+ * mínimo, a rango `suelo + floor(rand × (sinHeroe − suelo + 1))`, bajado lo justo para caber.
+ */
+function fill(
+  catalog: Catalog,
+  nucleo: readonly UnitPick[],
+  cantera: readonly string[],
+  presupuesto: number,
+  maxUnits: number,
+  maxPorClase: number,
+  ranks: { readonly suelo: number; readonly sinHeroe: number },
+  rand: () => number,
+): UnitPick[] {
+  const units: UnitPick[] = [...nucleo];
+  const pool = [...new Set(cantera)].filter((id) => catalog.units[id]).sort();
+  let resto = presupuesto - armyCost(catalog, { units: [...nucleo] });
+  const porClase = new Map<string, number>();
+  for (const u of units) {
+    const c = catalog.units[u.unitId]?.classId ?? "";
+    porClase.set(c, (porClase.get(c) ?? 0) + 1);
+  }
+  const coste = (id: string, rank: number) => unitCost(catalog, id, rank) ?? Infinity;
+  while (units.length < maxUnits) {
+    const caben = pool.filter(
+      (id) =>
+        coste(id, ranks.suelo) <= resto &&
+        (porClase.get(catalog.units[id]?.classId ?? "") ?? 0) < maxPorClase,
+    );
+    if (caben.length === 0) break;
+    const id = caben[Math.floor(rand() * caben.length) % caben.length] as string;
+    let rank = ranks.suelo + Math.floor(rand() * (ranks.sinHeroe - ranks.suelo + 1));
+    while (rank > ranks.suelo && coste(id, rank) > resto) rank--;
+    units.push({ unitId: id, rank });
+    resto -= coste(id, rank);
+    const c = catalog.units[id]?.classId ?? "";
+    porClase.set(c, (porClase.get(c) ?? 0) + 1);
+  }
+  return units;
+}
+
+/** Asaltos que se juegan: los que no son `extra` y los `asaltosExtra` primeros extra (regla 18, punto d). */
+export function playedAssaults(config: SendaConfig, plantilla: PlantillaDef): AsaltoDef[] {
+  let extras = plantilla.tipo === "jefeFinal" ? config.rivales.jefeFinal.asaltosExtra : 0;
+  return plantilla.asaltos.filter((x) => x.extra !== true || extras-- > 0);
+}
+
+/**
+ * Rival de una parada de combate con el reloj de llegada (ESP-012 §4.4, reglas 9 y 18): función pura de la semilla,
+ * la parada, el día y la luz de llegada (y de la ascensión). Sortea la plantilla, reparte el presupuesto por
+ * `fraccion`, pone el núcleo (rangos con suelo, tope sin héroe y guardia), rellena de la cantera y garantiza el
+ * mínimo del primer asalto con la unidad del recargo. Las unidades extra y los refuerzos del plazo (regla cerrada
+ * 4) van en el primer asalto y no gastan presupuesto ni cuentan para unidadesMax. `avisos` lleva aquí solo lo que
+ * no depende de la compañía (ver `rivalWarnings`).
  */
 export function generateRival(
   ctx: SendaCtx,
@@ -169,52 +193,69 @@ export function generateRival(
 ): RivalPendiente {
   const config = effectiveConfig(ctx, run.ascension);
   const rv = config.rivales;
+  const catalog = rivalCatalog(ctx);
   const luz = lightAt(config, relojLlegada);
   const plantilla = templateFor(ctx, run, parada, luz);
   const tipo = templateType(config, parada);
-  const acto = config.actos[parada.acto - 1];
-  const maxRank = Math.max(...ctx.catalog.ranks.map((r) => r.rank));
-  // Como en v1: solo los jefes de acto suben de rango; el del jefe final llega con N2-07 (regla 18, punto b).
-  const extraRango = tipo === "jefe" ? rv.jefes.rangoExtra : 0;
-  const tope = Math.max(1, Math.min((acto?.rangoMaxRival ?? 1) + extraRango, maxRank));
-  const n = globalStop(ctx, run, parada);
-  const presupuesto = Math.round(
-    (rv.presupuestoBase + rv.presupuestoPorParada * (n - 1)) * plantilla.mult,
-  );
-  const minUnits = rv.unidadesMin[parada.acto - 1] ?? 1;
-  const maxUnits = rv.unidadesMax[parada.acto - 1] ?? minUnits;
-  const jugados = plantilla.asaltos.filter((x) => x.extra !== true);
-  const asaltos: AsaltoPendiente[] = jugados.map((x, i) => {
-    const nucleo = x.nucleo.map((u) => ({ unitId: u.unitId, rank: u.rank === 0 ? tope : u.rank }));
-    const units = fillV1(
-      ctx,
-      run,
-      parada,
-      i + 1,
+  const i = parada.acto - 1;
+  const ranks = stopRanks(ctx, config, tipo, parada.acto);
+  const presupuesto = stopBudget(ctx, run, config, parada, plantilla, relojLlegada);
+  const minUnits = rv.unidadesMin[i] ?? 1;
+  const maxUnits = rv.unidadesMax[i] ?? minUnits;
+  const heroe = config.compania.rangoHeroe;
+  const guardiaExtra = tipo === "jefeFinal" ? rv.jefeFinal.rangoGuardiaExtra : 0;
+  const recargo = config.reloj.recargo.unidad;
+  const jugados = playedAssaults(config, plantilla);
+  const asaltos: AsaltoPendiente[] = jugados.map((x, j) => {
+    const nucleo = x.nucleo.map((u): UnitPick => {
+      let rank = u.rank === 0 ? ranks.sinHeroe : Math.max(u.rank, ranks.suelo);
+      // Guardia del jefe final (regla 18, punto e): sube sin llegar nunca a héroe.
+      if (u.guardia === true && guardiaExtra > 0) {
+        rank = Math.max(rank, Math.min(rank + guardiaExtra, heroe - 1));
+      }
+      return { unitId: u.unitId, rank };
+    });
+    const units = fill(
+      catalog,
       nucleo,
       x.cantera,
       Math.round(presupuesto * x.fraccion),
-      tope,
-      i === 0 ? minUnits : 1,
       maxUnits,
+      rv.maxPorClase,
+      ranks,
+      rngFor(run.seed, "relleno", parada.id, j + 1),
     );
+    // Mínimo del primer asalto (y al menos una unidad en los demás) con la unidad del recargo.
+    const minimo = j === 0 ? minUnits : 1;
+    while (units.length < minimo) units.push({ unitId: recargo, rank: 1 });
     return {
       nombre: x.nombre,
       despliegue: x.despliegue,
       units: units.map((u): UnidadRival => ({ ...u, sentencia: false })),
     };
   });
-  const refuerzosPlazo = deadlineReinforcements(ctx, run, relojLlegada);
   const primero = asaltos[0];
-  if (primero && refuerzosPlazo > 0) {
-    const refuerzo: UnidadRival = {
-      unitId: config.reloj.recargo.unidad,
-      rank: 1,
+  const def = jugados[0];
+  if (primero && def) {
+    // Unidades extra (regla 18, punto c): de la cantera del primer asalto, a rango suelo.
+    const t = tipo === "jefeFinal" ? "jefe" : tipo;
+    const nExtra = rv.unidadesExtra[t][i] ?? 0;
+    const pool = [...new Set(def.cantera)].filter((id) => catalog.units[id]).sort();
+    const randExtra = rngFor(run.seed, "extra", parada.id);
+    const extra: UnidadRival[] = Array.from({ length: nExtra }, () => ({
+      unitId: pool.length > 0 ? pick(pool, randExtra) : recargo,
+      rank: ranks.suelo,
       sentencia: false,
-    };
+    }));
+    asaltos[0] = { ...primero, units: [...primero.units, ...extra] };
+  }
+  const refuerzosPlazo = deadlineReinforcements(ctx, run, relojLlegada);
+  const conExtra = asaltos[0];
+  if (conExtra && refuerzosPlazo > 0) {
+    const refuerzo: UnidadRival = { unitId: recargo, rank: 1, sentencia: false };
     asaltos[0] = {
-      ...primero,
-      units: [...primero.units, ...Array.from({ length: refuerzosPlazo }, () => refuerzo)],
+      ...conExtra,
+      units: [...conExtra.units, ...Array.from({ length: refuerzosPlazo }, () => refuerzo)],
     };
   }
   const rival: RivalPendiente = {

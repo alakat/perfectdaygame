@@ -405,18 +405,18 @@
     "probModificador": 0.2
   },
   "rivales": {
-    "presupuestoBase": 20,
-    "presupuestoPorParada": 1,
-    "escaladoPorDia": 0,
+    "presupuestoBase": 22,
+    "presupuestoPorParada": 2,
+    "escaladoPorDia": 0.05,
     "unidadesMin": [
-      2,
-      2,
-      2
+      3,
+      3,
+      4
     ],
     "unidadesMax": [
+      5,
       6,
-      6,
-      6
+      7
     ],
     "maxPorClase": 2,
     "catalogo": {
@@ -2490,15 +2490,14 @@
     },
     "plantillas": [
       {
-        "id": "v1_batalla_1",
-        "name": "Patrulla enemiga",
-        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
+        "id": "patrulla",
+        "name": "Patrulla",
+        "description": "Ligera superioridad numérica: un escudero, un tirador y morralla.",
         "tipo": "batalla",
         "profileId": "equilibrada",
         "actos": [
           1,
-          2,
-          3
+          2
         ],
         "luces": [
           "dia",
@@ -2509,18 +2508,20 @@
         "mult": 1,
         "asaltos": [
           {
-            "nombre": "Asalto",
+            "nombre": "Patrulla",
             "fraccion": 1,
-            "nucleo": [],
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.archer",
-              "unit.assassin",
-              "unit.druid",
-              "unit.goliath",
-              "unit.healer",
-              "unit.lancer",
-              "unit.mage",
-              "unit.soldier"
+              "unit.rival_morralla"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -2528,124 +2529,10 @@
         ]
       },
       {
-        "id": "v1_batalla_2",
-        "name": "Patrulla enemiga",
-        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
+        "id": "horda",
+        "name": "Horda",
+        "description": "Número de dos a uno: un portaestandarte con Furia de la manada, morralla y honderos.",
         "tipo": "batalla",
-        "profileId": "equilibrada",
-        "actos": [
-          1,
-          2,
-          3
-        ],
-        "luces": [
-          "dia",
-          "crepusculo",
-          "noche"
-        ],
-        "peso": 1,
-        "mult": 1,
-        "asaltos": [
-          {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
-            "cantera": [
-              "unit.archer",
-              "unit.assassin",
-              "unit.druid",
-              "unit.goliath",
-              "unit.healer",
-              "unit.lancer",
-              "unit.mage",
-              "unit.soldier"
-            ],
-            "despliegue": "zona",
-            "arrastraSupervivientes": false
-          }
-        ]
-      },
-      {
-        "id": "v1_batalla_3",
-        "name": "Patrulla enemiga",
-        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
-        "tipo": "batalla",
-        "profileId": "equilibrada",
-        "actos": [
-          1,
-          2,
-          3
-        ],
-        "luces": [
-          "dia",
-          "crepusculo",
-          "noche"
-        ],
-        "peso": 1,
-        "mult": 1,
-        "asaltos": [
-          {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
-            "cantera": [
-              "unit.archer",
-              "unit.assassin",
-              "unit.druid",
-              "unit.goliath",
-              "unit.healer",
-              "unit.lancer",
-              "unit.mage",
-              "unit.soldier"
-            ],
-            "despliegue": "zona",
-            "arrastraSupervivientes": false
-          }
-        ]
-      },
-      {
-        "id": "v1_batalla_4",
-        "name": "Patrulla enemiga",
-        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
-        "tipo": "batalla",
-        "profileId": "equilibrada",
-        "actos": [
-          1,
-          2,
-          3
-        ],
-        "luces": [
-          "dia",
-          "crepusculo",
-          "noche"
-        ],
-        "peso": 1,
-        "mult": 1,
-        "asaltos": [
-          {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
-            "cantera": [
-              "unit.archer",
-              "unit.assassin",
-              "unit.druid",
-              "unit.goliath",
-              "unit.healer",
-              "unit.lancer",
-              "unit.mage",
-              "unit.soldier"
-            ],
-            "despliegue": "zona",
-            "arrastraSupervivientes": false
-          }
-        ]
-      },
-      {
-        "id": "v1_elite_furia",
-        "name": "La Furia",
-        "description": "Élite de v1: La Furia.",
-        "tipo": "elite",
         "profileId": "agresiva",
         "actos": [
           1,
@@ -2661,13 +2548,17 @@
         "mult": 1,
         "asaltos": [
           {
-            "nombre": "Asalto",
+            "nombre": "Horda",
             "fraccion": 1,
-            "nucleo": [],
+            "nucleo": [
+              {
+                "unitId": "unit.rival_portaestandarte_manada",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.assassin",
-              "unit.goliath",
-              "unit.soldier"
+              "unit.rival_morralla",
+              "unit.rival_hondero"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -2675,9 +2566,513 @@
         ]
       },
       {
-        "id": "v1_elite_guardiana",
+        "id": "linea_de_tiro",
+        "name": "Línea de tiro",
+        "description": "Alcance: escuderos delante y tiradores con Ojo del halcón detrás.",
+        "tipo": "batalla",
+        "profileId": "cazadora",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Línea de tiro",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_halcon",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_hondero"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "muro_y_martillo",
+        "name": "Muro y martillo",
+        "description": "Aguante y curación: escuderos con Falange, un bruto y un chamán.",
+        "tipo": "batalla",
+        "profileId": "prudente",
+        "actos": [
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Muro y martillo",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_bruto",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_chaman",
+                "rank": 1
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "caceria",
+        "name": "Cacería",
+        "description": "Despliegue en los flancos, cerca de la compañía, y mucha iniciativa.",
+        "tipo": "batalla",
+        "profileId": "cazadora",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "noche",
+          "crepusculo"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Cacería",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_acechador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_acechador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_hostigador",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_acechador"
+            ],
+            "despliegue": "flancos",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "bateria",
+        "name": "Batería",
+        "description": "Área con aviso: hay que llegar antes del disparo del artillero.",
+        "tipo": "batalla",
+        "profileId": "equilibrada",
+        "actos": [
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Batería",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_artillero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_morralla"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "aquelarre",
+        "name": "Aquelarre",
+        "description": "Daño en área: dos hechiceros con Foco arcano y un bruto de escolta.",
+        "tipo": "batalla",
+        "profileId": "hechicera",
+        "actos": [
+          2,
+          3
+        ],
+        "luces": [
+          "noche",
+          "crepusculo"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Aquelarre",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_foco",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_bruto",
+                "rank": 1
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "pinza",
+        "name": "Pinza",
+        "description": "Despliegue rival en dos bordes: dos grupos que se cierran.",
+        "tipo": "batalla",
+        "profileId": "agresiva",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Pinza",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier",
+              "unit.rival_morralla",
+              "unit.rival_hondero",
+              "unit.rival_bruto",
+              "unit.rival_escudero",
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
+            ],
+            "despliegue": "dosBordes",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "atrincherados",
+        "name": "Atrincherados",
+        "description": "Posición: escuderos y tiradores con +2 de defensa y −1 de movimiento. No vienen: hay que ir.",
+        "tipo": "batalla",
+        "profileId": "prudente",
+        "actos": [
+          2,
+          3
+        ],
+        "luces": [
+          "dia"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Atrincherados",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_tirador"
+            ],
+            "despliegue": "zona",
+            "ajustes": [
+              {
+                "kind": "atributo",
+                "bando": "rival",
+                "attr": "DEF",
+                "delta": 2
+              },
+              {
+                "kind": "atributo",
+                "bando": "rival",
+                "attr": "MOV",
+                "delta": -1
+              }
+            ],
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "retaguardia",
+        "name": "Retaguardia",
+        "description": "Oleadas: una patrulla y, después, una horda de refuerzo.",
+        "tipo": "batalla",
+        "profileId": "equilibrada",
+        "actos": [
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Patrulla",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_morralla"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "Horda de refuerzo",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_portaestandarte_manada",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_morralla",
+              "unit.rival_hondero"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          }
+        ]
+      },
+      {
+        "id": "columna",
+        "name": "Columna",
+        "description": "Desgaste: tres asaltos pequeños seguidos; los PV se arrastran.",
+        "tipo": "batalla",
+        "profileId": "agresiva",
+        "actos": [
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Cabeza",
+            "fraccion": 0.34,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier",
+              "unit.rival_morralla",
+              "unit.rival_hondero",
+              "unit.rival_bruto",
+              "unit.rival_escudero",
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "Cuerpo",
+            "fraccion": 0.33,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier",
+              "unit.rival_morralla",
+              "unit.rival_hondero",
+              "unit.rival_bruto",
+              "unit.rival_escudero",
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "Cola",
+            "fraccion": 0.33,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier",
+              "unit.rival_morralla",
+              "unit.rival_hondero",
+              "unit.rival_bruto",
+              "unit.rival_escudero",
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "elite_furia",
+        "name": "La Furia",
+        "description": "Choque: un verdugo, brutos y un tambor de guerra. Aguanta el primer golpe y mata al tambor.",
+        "tipo": "elite",
+        "profileId": "agresiva",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.2,
+        "asaltos": [
+          {
+            "nombre": "La Furia",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_verdugo",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_tambor",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_bruto",
+              "unit.rival_morralla"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "elite_guardiana",
         "name": "La Guardiana",
-        "description": "Élite de v1: La Guardiana.",
+        "description": "Aguante: escuderos con Falange, chamanes y Piel de piedra. Rompe la formación y corta la curación.",
         "tipo": "elite",
         "profileId": "prudente",
         "actos": [
@@ -2691,16 +3086,28 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1,
+        "mult": 1.2,
         "asaltos": [
           {
-            "nombre": "Asalto",
+            "nombre": "La Guardiana",
             "fraccion": 1,
-            "nucleo": [],
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_piel",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.druid",
-              "unit.healer",
-              "unit.lancer"
+              "unit.rival_escudero",
+              "unit.rival_chaman"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -2708,9 +3115,9 @@
         ]
       },
       {
-        "id": "v1_elite_cazadora",
+        "id": "elite_cazadora",
         "name": "La Cazadora",
-        "description": "Élite de v1: La Cazadora.",
+        "description": "Alcance y control: tiradores, hostigadores y Ojo del halcón. Cierra distancias protegiendo a los sanadores.",
         "tipo": "elite",
         "profileId": "cazadora",
         "actos": [
@@ -2724,15 +3131,28 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1,
+        "mult": 1.2,
         "asaltos": [
           {
-            "nombre": "Asalto",
+            "nombre": "La Cazadora",
             "fraccion": 1,
-            "nucleo": [],
+            "nucleo": [
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_halcon",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.archer",
-              "unit.assassin"
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -2740,9 +3160,9 @@
         ]
       },
       {
-        "id": "v1_elite_hechicera",
+        "id": "elite_hechicera",
         "name": "La Hechicera",
-        "description": "Élite de v1: La Hechicera.",
+        "description": "Área y antimagia: hechiceros con Custodia arcana y brutos. Dispérsate y gástale los PM.",
         "tipo": "elite",
         "profileId": "hechicera",
         "actos": [
@@ -2756,15 +3176,27 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1,
+        "mult": 1.2,
         "asaltos": [
           {
-            "nombre": "Asalto",
+            "nombre": "La Hechicera",
             "fraccion": 1,
-            "nucleo": [],
+            "nucleo": [
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_custodia",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.goliath",
-              "unit.mage"
+              "unit.rival_bruto"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -2772,15 +3204,107 @@
         ]
       },
       {
-        "id": "v1_jefe_furia",
+        "id": "elite_sereno",
+        "name": "El Sereno",
+        "description": "Noche: acechadores, un tirador con arco de sombras y Manto nocturno. No llegues de noche con una compañía diurna.",
+        "tipo": "elite",
+        "profileId": "cazadora",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.2,
+        "asaltos": [
+          {
+            "nombre": "El Sereno",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_acechador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_acechador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador_sombras",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_manto",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_acechador"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "elite_alborada",
+        "name": "La Alborada",
+        "description": "Día: escuderos y tiradores con Guardia del alba. Atácala al ocaso o de noche.",
+        "tipo": "elite",
+        "profileId": "prudente",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia"
+        ],
+        "peso": 1,
+        "mult": 1.2,
+        "asaltos": [
+          {
+            "nombre": "La Alborada",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_alba",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_tirador"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "jefe1_furia",
         "name": "La Furia",
-        "description": "Jefe de acto de v1: La Furia.",
+        "description": "Jefe del acto 1: La Furia, en dos asaltos.",
         "tipo": "jefe",
         "familia": "furia",
         "profileId": "agresiva",
         "actos": [
-          1,
-          2
+          1
         ],
         "luces": [
           "dia",
@@ -2788,32 +3312,52 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 0.85,
+        "mult": 1.3,
         "asaltos": [
           {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
+            "nombre": "Vanguardia",
+            "fraccion": 0.65,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_bruto",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_tambor",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.assassin",
-              "unit.goliath",
-              "unit.soldier"
+              "unit.rival_bruto",
+              "unit.rival_morralla"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "El Verdugo",
+            "fraccion": 0.35,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_verdugo",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
           }
         ]
       },
       {
-        "id": "v1_jefe_guardiana",
+        "id": "jefe1_guardiana",
         "name": "La Guardiana",
-        "description": "Jefe de acto de v1: La Guardiana.",
+        "description": "Jefe del acto 1: La Guardiana, en dos asaltos.",
         "tipo": "jefe",
         "familia": "guardiana",
         "profileId": "prudente",
         "actos": [
-          1,
-          2
+          1
         ],
         "luces": [
           "dia",
@@ -2821,32 +3365,56 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 0.85,
+        "mult": 1.3,
         "asaltos": [
           {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
+            "nombre": "Vanguardia",
+            "fraccion": 0.65,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_piel",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.druid",
-              "unit.healer",
-              "unit.lancer"
+              "unit.rival_escudero",
+              "unit.rival_chaman"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La Campeona",
+            "fraccion": 0.35,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
           }
         ]
       },
       {
-        "id": "v1_jefe_cazadora",
+        "id": "jefe1_cazadora",
         "name": "La Cazadora",
-        "description": "Jefe de acto de v1: La Cazadora.",
+        "description": "Jefe del acto 1: La Cazadora, en dos asaltos.",
         "tipo": "jefe",
         "familia": "cazadora",
         "profileId": "cazadora",
         "actos": [
-          1,
-          2
+          1
         ],
         "luces": [
           "dia",
@@ -2854,30 +3422,108 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 0.85,
+        "mult": 1.3,
         "asaltos": [
           {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
+            "nombre": "Vanguardia",
+            "fraccion": 0.65,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_halcon",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.archer",
-              "unit.assassin"
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "El Verdugo",
+            "fraccion": 0.35,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_verdugo",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
           }
         ]
       },
       {
-        "id": "v1_jefe_hechicera",
+        "id": "jefe1_hechicera",
         "name": "La Hechicera",
-        "description": "Jefe de acto de v1: La Hechicera.",
+        "description": "Jefe del acto 1: La Hechicera, en dos asaltos.",
         "tipo": "jefe",
         "familia": "hechicera",
         "profileId": "hechicera",
         "actos": [
-          1,
+          1
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.3,
+        "asaltos": [
+          {
+            "nombre": "Vanguardia",
+            "fraccion": 0.65,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_custodia",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_hechicero",
+              "unit.rival_bruto"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La Campeona",
+            "fraccion": 0.35,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          }
+        ]
+      },
+      {
+        "id": "jefe2_furia",
+        "name": "La Furia",
+        "description": "Jefe del acto 2: La Furia, en dos asaltos.",
+        "tipo": "jefe",
+        "familia": "furia",
+        "profileId": "agresiva",
+        "actos": [
           2
         ],
         "luces": [
@@ -2886,25 +3532,252 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 0.85,
+        "mult": 1.3,
         "asaltos": [
           {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
+            "nombre": "Horda",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_portaestandarte_manada",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.goliath",
-              "unit.mage"
+              "unit.rival_morralla",
+              "unit.rival_hondero"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La figura",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_bruto",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_bruto",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
           }
         ]
       },
       {
-        "id": "v1_jefe_final",
+        "id": "jefe2_guardiana",
+        "name": "La Guardiana",
+        "description": "Jefe del acto 2: La Guardiana, en dos asaltos.",
+        "tipo": "jefe",
+        "familia": "guardiana",
+        "profileId": "prudente",
+        "actos": [
+          2
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.3,
+        "asaltos": [
+          {
+            "nombre": "Línea de tiro",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_halcon",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_hondero"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La figura",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          }
+        ]
+      },
+      {
+        "id": "jefe2_cazadora",
+        "name": "La Cazadora",
+        "description": "Jefe del acto 2: La Cazadora, en dos asaltos.",
+        "tipo": "jefe",
+        "familia": "cazadora",
+        "profileId": "cazadora",
+        "actos": [
+          2
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.3,
+        "asaltos": [
+          {
+            "nombre": "Línea de tiro",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_halcon",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_hondero"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La figura",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          }
+        ]
+      },
+      {
+        "id": "jefe2_hechicera",
+        "name": "La Hechicera",
+        "description": "Jefe del acto 2: La Hechicera, en dos asaltos.",
+        "tipo": "jefe",
+        "familia": "hechicera",
+        "profileId": "hechicera",
+        "actos": [
+          2
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.3,
+        "asaltos": [
+          {
+            "nombre": "Horda",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_portaestandarte_manada",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_morralla",
+              "unit.rival_hondero"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La figura",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          }
+        ]
+      },
+      {
+        "id": "jefe_final",
         "name": "La Estratega",
-        "description": "Jefe final de v1.",
+        "description": "Jefe final: una vanguardia y La Estratega con su guardia; con la ascensión 5, una última guardia.",
         "tipo": "jefeFinal",
         "profileId": "equilibrada",
         "actos": [
@@ -2916,37 +3789,93 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1,
+        "mult": 1.5,
         "asaltos": [
           {
-            "nombre": "Asalto",
-            "fraccion": 1,
+            "nombre": "Vanguardia",
+            "fraccion": 0.5,
             "nucleo": [
               {
-                "unitId": "unit.soldier",
-                "rank": 5
+                "unitId": "unit.rival_escudero",
+                "rank": 1
               },
               {
-                "unitId": "unit.lancer",
-                "rank": 2
+                "unitId": "unit.rival_escudero",
+                "rank": 1
               },
               {
-                "unitId": "unit.mage",
-                "rank": 2
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_artillero",
+                "rank": 1
               }
             ],
             "cantera": [
-              "unit.archer",
-              "unit.assassin",
-              "unit.druid",
-              "unit.goliath",
-              "unit.healer",
-              "unit.lancer",
-              "unit.mage",
-              "unit.soldier"
+              "unit.rival_escudero",
+              "unit.rival_tirador",
+              "unit.rival_morralla"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La Estratega",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 5
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_tambor",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_piel",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_custodia",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_verdugo",
+                "rank": 3,
+                "guardia": true
+              },
+              {
+                "unitId": "unit.rival_verdugo",
+                "rank": 3,
+                "guardia": true
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          },
+          {
+            "nombre": "Última guardia",
+            "fraccion": 0.35,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 3,
+                "guardia": true
+              }
+            ],
+            "cantera": [
+              "unit.rival_verdugo",
+              "unit.rival_bruto"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true,
+            "extra": true
           }
         ]
       }
@@ -4589,46 +5518,61 @@
     {
       "nivel": 2,
       "name": "Ascensión 2",
-      "description": "Las élites son un 15 % más caras.",
+      "description": "Las élites y los jefes llevan una unidad más (los jefes, en su primer asalto).",
       "ajustes": [
         {
-          "ruta": "rivales.plantillas.4.mult",
-          "op": "multiplicar",
-          "valor": 1.15
+          "ruta": "rivales.unidadesExtra.elite.0",
+          "op": "sumar",
+          "valor": 1
         },
         {
-          "ruta": "rivales.plantillas.5.mult",
-          "op": "multiplicar",
-          "valor": 1.15
+          "ruta": "rivales.unidadesExtra.elite.1",
+          "op": "sumar",
+          "valor": 1
         },
         {
-          "ruta": "rivales.plantillas.6.mult",
-          "op": "multiplicar",
-          "valor": 1.15
+          "ruta": "rivales.unidadesExtra.elite.2",
+          "op": "sumar",
+          "valor": 1
         },
         {
-          "ruta": "rivales.plantillas.7.mult",
-          "op": "multiplicar",
-          "valor": 1.15
+          "ruta": "rivales.unidadesExtra.jefe.0",
+          "op": "sumar",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.unidadesExtra.jefe.1",
+          "op": "sumar",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.unidadesExtra.jefe.2",
+          "op": "sumar",
+          "valor": 1
         }
       ]
     },
     {
       "nivel": 3,
       "name": "Ascensión 3",
-      "description": "Las caídas vuelven con el 10 % de los PV.",
+      "description": "Sin muerte permanente, las caídas vuelven con el 10 % de los PV; con muerte permanente, los campamentos no ofrecen recluta.",
       "ajustes": [
         {
           "ruta": "caidas.pvRetorno",
           "op": "fijar",
           "valor": 0.1
+        },
+        {
+          "ruta": "modos.muertePermanente.reclutaEnCampamento",
+          "op": "fijar",
+          "valor": 0
         }
       ]
     },
     {
       "nivel": 4,
       "name": "Ascensión 4",
-      "description": "El mercado y los descansos son un 25 % más caros.",
+      "description": "El mercado, los descansos y las plazas son un 25 % más caros.",
       "ajustes": [
         {
           "ruta": "mercado.multPrecio",
@@ -4639,18 +5583,52 @@
           "ruta": "descansos.multPrecio",
           "op": "multiplicar",
           "valor": 1.25
+        },
+        {
+          "ruta": "compania.multPrecioPlaza",
+          "op": "multiplicar",
+          "valor": 1.25
         }
       ]
     },
     {
       "nivel": 5,
       "name": "Ascensión 5",
-      "description": "El jefe final cuesta un 20 % más.",
+      "description": "El jefe final sube un rango a su guardia y gana un tercer asalto.",
       "ajustes": [
         {
-          "ruta": "rivales.plantillas.12.mult",
-          "op": "multiplicar",
-          "valor": 1.2
+          "ruta": "rivales.jefeFinal.rangoGuardiaExtra",
+          "op": "fijar",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.jefeFinal.asaltosExtra",
+          "op": "fijar",
+          "valor": 1
+        }
+      ]
+    },
+    {
+      "nivel": 6,
+      "name": "Ascensión 6",
+      "description": "Las batallas del acto 3 llevan una unidad rival más.",
+      "ajustes": [
+        {
+          "ruta": "rivales.unidadesExtra.batalla.2",
+          "op": "sumar",
+          "valor": 1
+        }
+      ]
+    },
+    {
+      "nivel": 7,
+      "name": "Ascensión 7",
+      "description": "Los rivales del acto 1 empiezan con un rango más (su rango mínimo pasa de 1 a 2).",
+      "ajustes": [
+        {
+          "ruta": "rivales.rangoMin.0",
+          "op": "sumar",
+          "valor": 1
         }
       ]
     }
@@ -4756,6 +5734,32 @@
       "otorga": {
         "kind": "ascension",
         "nivel": 5
+      }
+    },
+    {
+      "id": "ascension_6",
+      "name": "Ascensión 6",
+      "description": "Superar la ascensión 5 desbloquea la ascensión 6.",
+      "hito": {
+        "kind": "victoria",
+        "ascension": 5
+      },
+      "otorga": {
+        "kind": "ascension",
+        "nivel": 6
+      }
+    },
+    {
+      "id": "ascension_7",
+      "name": "Ascensión 7",
+      "description": "Superar la ascensión 6 desbloquea la ascensión 7.",
+      "hito": {
+        "kind": "victoria",
+        "ascension": 6
+      },
+      "otorga": {
+        "kind": "ascension",
+        "nivel": 7
       }
     },
     {
