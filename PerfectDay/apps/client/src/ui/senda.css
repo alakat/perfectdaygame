@@ -609,7 +609,8 @@
   align-items: start;
 }
 
-@media (width <= 1200px) {
+/* C3-02: ESP-011 §5, los paneles laterales pasan debajo solo por debajo de 1 200 px. */
+@media (width < 1200px) {
   .senda-mapa-cuerpo {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1355,7 +1356,15 @@ button.senda-retrato-boton:focus-visible {
   align-items: start;
 }
 
-@media (max-width: 1200px) {
+/* C3-02: con los puestos al lado, la cesta acompaña al desplazarse. */
+@media (width >= 1200px) {
+  .senda-mercado-cuerpo .senda-cesta {
+    position: sticky;
+    top: 12px;
+  }
+}
+
+@media (width < 1200px) {
   .senda-mercado-cuerpo {
     grid-template-columns: minmax(0, 1fr);
   }
