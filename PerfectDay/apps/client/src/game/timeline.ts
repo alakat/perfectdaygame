@@ -362,3 +362,66 @@ export function preparacionFantasma(
 /** Qué anula un ataque preparado (rules-core: objetivo fuera de alcance o muerto, atacante muerto). */
 export const ANULA_PREPARADO =
   "Se anula si el objetivo sale del alcance del arma o si el atacante o el objetivo caen antes.";
+
+/** Una entrada de la lista ordenada accesible de la línea de tiempo (U3-01; ESP-011 §7). */
+export interface EntradaAccesibleTL {
+  /** Id de la ficha del modelo. */
+  readonly id: string;
+  readonly orden: number;
+  readonly texto: string;
+}
+
+/**
+ * Lista ordenada accesible de la línea de tiempo (U3-01; ESP-011 §7): todas las fichas del modelo (eje y
+ * «más tarde») en orden de actuación, con su frase para el lector de pantalla, p. ej. «Orden 4: Goliat B1
+ * rival, ataque preparado, impacta en UT 14 sobre Elvira A1». «rival» marca las unidades del carril de
+ * abajo (el bando que no es el del jugador local).
+ */
+export function listaAccesibleTL(
+  m: TimelineModel,
+  state: MatchState,
+  avisos?: ReadonlyMap<string, string>,
+): EntradaAccesibleTL[] {
+  const nombre = (unitId: string, carril: CarrilTL) =>
+    `${unitLabel(state, unitId)}${carril === "abajo" ? " rival" : ""}`;
+  return [...m.fichas, ...m.masTarde]
+    .sort((a, b) => a.orden - b.orden)
+    .map((f) => {
+      const quien = nombre(f.unitId, f.carril);
+      const cuando = `en UT ${f.ut}, ${dentroDe(f.rel)}`;
+      let que: string;
+      switch (f.tipo) {
+        case "activa":
+          que = `actúa ahora (UT ${f.ut})`;
+          break;
+        case "activacion":
+          que = `activación ${cuando}`;
+          break;
+        case "ataque-preparado": {
+          const obj = f.objetivoId
+            ? ` sobre ${nombre(f.objetivoId, carrilDeUnidad(state, f.objetivoId, f))}`
+            : "";
+          que = `ataque preparado, impacta en UT ${f.ut}${obj}`;
+          break;
+        }
+        case "tick":
+          que = `efecto de estado ${cuando}: ${f.detalle}`;
+          break;
+        default:
+          que = `fin de estado ${cuando}: ${f.detalle}`;
+      }
+      const aviso = avisos?.get(f.unitId);
+      return {
+        id: f.id,
+        orden: f.orden,
+        texto: `Orden ${f.orden}: ${quien}, ${que}${aviso ? `; aviso: ${aviso}` : ""}`,
+      };
+    });
+}
+
+/** Carril del objetivo de un ataque preparado: el contrario al del atacante si es enemigo. */
+function carrilDeUnidad(state: MatchState, unitId: string, atacante: FichaTL): CarrilTL {
+  const lado = state.units[unitId]?.side;
+  if (lado === undefined || lado === atacante.lado) return atacante.carril;
+  return atacante.carril === "arriba" ? "abajo" : "arriba";
+}

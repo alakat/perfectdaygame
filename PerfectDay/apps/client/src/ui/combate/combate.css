@@ -398,19 +398,33 @@
   box-sizing: border-box;
   padding: 2px 4px;
   border-left: 2px dashed var(--pd-borde);
-  overflow-y: auto;
 }
 
 .tl-mas-tarde-titulo {
   display: block;
+  height: 16px;
   font-size: 12px;
+  line-height: 16px;
   color: var(--pd-texto-2);
 }
 
-.tl-mas-tarde-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+/* U3-01: lista ordenada única (eje y «más tarde»); cada entrada se coloca en absoluto. */
+.tl-lista {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.tl-lista > li {
+  pointer-events: auto;
+}
+
+.tl-tarde--fantasma {
+  position: absolute;
+  left: 4px;
 }
 
 .tl-aviso {
@@ -839,4 +853,65 @@
   height: auto;
   max-height: 70vh;
   margin: 0;
+}
+
+/* ---- Accesibilidad del combate (U3-01; ESP-011 §7) ----------------------------------------- */
+/* Foco visible (borde dorado de 3 px) en todo lo que se puede pulsar o enfocar de la pantalla. */
+.combate
+  :is(
+    button,
+    a[href],
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+  outline: var(--pd-foco);
+  outline-offset: 2px;
+}
+
+/* Zonas pulsables de 40 × 40 px como mínimo. */
+.combate button {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.combate .conmutador-ia {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+/* Tecla del atajo de cada acción (1 a 6, Z), en la esquina del botón. */
+.accion > button {
+  position: relative;
+}
+
+.accion-tecla {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 700;
+  color: var(--pd-texto-2);
+}
+
+/* Cursor de casilla del teclado: marco dorado con borde oscuro debajo. */
+.capa-cursor {
+  z-index: 2;
+}
+
+.cursor-teclado {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid #e8c547;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 2px #07080c,
+    inset 0 0 0 1px #07080c;
 }

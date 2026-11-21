@@ -5,6 +5,8 @@
  * ataques preparados y el fantasma de la línea de tiempo predictiva (DEC-048). Sustituye a la pila
  * vertical; conserva sus `data-testid` (`pila`, `pila-activa`, `pila-entrada`, `pila-fantasma`).
  * DEC-077 (U2-01): la ficha de una unidad marcada en `avisos` lleva la insignia de aviso y su texto.
+ * DEC-077 (U3-01; ESP-011 §7): las fichas forman una lista ordenada accesible («Orden 4: Goliat B1 rival,
+ * ataque preparado, impacta en UT 14 sobre Elvira A1») que el tabulador recorre en orden de actuación.
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Catalog, Side } from "@perfectday/content";
@@ -12,6 +14,7 @@ import type { MatchState } from "@perfectday/rules-core";
 import {
   ANULA_PREPARADO,
   dentroDe,
+  listaAccesibleTL,
   timelineModel,
   type BandaTL,
   type FantasmaEntrada,
@@ -44,6 +47,9 @@ const EJE = 22;
 const PAD = 10;
 const TARDE = 92;
 const ALTO = CARRIL * 2 + EJE;
+/** «Más tarde»: alto del título y de cada fila (ficha mini de 26 px y 2 de separación). */
+const TITULO_TARDE = 16;
+const FILA_TARDE = 28;
 
 const TIPO_TEXTO = {
   activa: "Actúa ahora",
@@ -97,6 +103,12 @@ export function Timeline({
   for (const g of m.grupos) for (const id of g.fichas) enGrupo.set(id, g.fichas);
   const avisoDe = new Map((avisos ?? []).map((a) => [a.unitId, a.texto]));
   const porId = new Map([...m.fichas, ...m.masTarde].map((f) => [f.id, f]));
+  // U3-01: lista ordenada accesible (misma fuente que el modelo) y colocación de «más tarde».
+  const ordenadas = [...m.fichas, ...m.masTarde].sort((a, b) => a.orden - b.orden);
+  const textoDe = new Map(listaAccesibleTL(m, state, avisoDe).map((e) => [e.id, e.texto]));
+  const tardeIdx = new Map(m.masTarde.map((f, k) => [f.id, k]));
+  const filasTarde = m.masTarde.length + (m.fantasma && m.fantasma.x === null ? 1 : 0);
+  const altoTarde = Math.max(ALTO, 4 + TITULO_TARDE + filasTarde * FILA_TARDE);
 
   return (
     <section
@@ -107,7 +119,7 @@ export function Timeline({
       data-terminada={m.terminada ? "true" : "false"}
       aria-label={`Línea de tiempo: ahora es la UT ${m.ahora}`}
       ref={caja}
-      style={{ height: ALTO + 18 }}
+      style={{ height: altoTarde + 18 }}
     >
       <div className="tl-area" style={{ left: PAD, width: zona, height: ALTO }}>
         <div className="tl-carril tl-carril--arriba" style={{ height: CARRIL }} />
@@ -175,27 +187,6 @@ export function Timeline({
             }}
           />
         ))}
-        {m.fichas.map((f) => (
-          <div
-            key={f.id}
-            className="tl-pos"
-            style={{ left: px(f.x ?? 0), top: carrilTop(f.carril) }}
-            onMouseEnter={() => onHover(f.unitId)}
-            onMouseLeave={() => onHover(null)}
-          >
-            <Ficha
-              f={f}
-              m={m}
-              arriba={ladoArriba}
-              catalog={catalog}
-              state={state}
-              aviso={avisoDe.get(f.unitId)}
-              comparte={(enGrupo.get(f.id) ?? [])
-                .filter((id) => id !== f.id)
-                .map((id) => porId.get(id)?.etiqueta ?? id)}
-            />
-          </div>
-        ))}
         {m.fantasma && m.fantasma.x !== null && (
           <div
             className="tl-pos tl-pos--fantasma"
@@ -211,46 +202,70 @@ export function Timeline({
           </div>
         )}
       </div>
-      <div
-        className="tl-mas-tarde"
-        data-testid="tl-mas-tarde"
-        data-fichas={m.masTarde.length}
-        style={{ width: TARDE - 6, height: ALTO }}
-      >
-        <span className="tl-mas-tarde-titulo">más tarde</span>
-        <div className="tl-mas-tarde-lista">
-          {m.masTarde.map((f) => (
-            <div
+      {/* U3-01: todas las fichas (eje y «más tarde») en una sola lista ordenada, en orden de actuación:
+          el lector de pantalla la lee como lista y el tabulador la recorre en ese orden. */}
+      <ol className="tl-lista" aria-label="Orden de actuación" data-testid="tl-lista">
+        {ordenadas.map((f) => {
+          const k = tardeIdx.get(f.id);
+          const enTarde = k !== undefined;
+          return (
+            <li
               key={f.id}
-              className="tl-tarde"
+              className={`tl-pos${enTarde ? " tl-tarde" : ""}`}
+              data-testid="tl-lista-entrada"
+              data-orden={f.orden}
+              data-ficha={f.id}
+              style={
+                enTarde
+                  ? { left: `calc(100% - ${TARDE - 6}px)`, top: 10 + TITULO_TARDE + k * FILA_TARDE }
+                  : { left: PAD + px(f.x ?? 0), top: 8 + carrilTop(f.carril) }
+              }
               onMouseEnter={() => onHover(f.unitId)}
               onMouseLeave={() => onHover(null)}
             >
               <Ficha
                 f={f}
                 m={m}
+                texto={textoDe.get(f.id) ?? f.etiqueta}
                 arriba={ladoArriba}
                 catalog={catalog}
                 state={state}
                 aviso={avisoDe.get(f.unitId)}
-                comparte={[]}
-                mini
+                comparte={
+                  enTarde
+                    ? []
+                    : (enGrupo.get(f.id) ?? [])
+                        .filter((id) => id !== f.id)
+                        .map((id) => porId.get(id)?.etiqueta ?? id)
+                }
+                mini={enTarde}
               />
-            </div>
-          ))}
-          {m.fantasma && m.fantasma.x === null && (
-            <div className="tl-tarde">
-              <Fantasma
-                m={m}
-                catalog={catalog}
-                state={state}
-                arriba={ladoArriba}
-                label={ghostLabel}
-                mini
-              />
-            </div>
-          )}
-        </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div
+        className="tl-mas-tarde"
+        data-testid="tl-mas-tarde"
+        data-fichas={m.masTarde.length}
+        style={{ width: TARDE - 6, height: altoTarde }}
+      >
+        <span className="tl-mas-tarde-titulo">más tarde</span>
+        {m.fantasma && m.fantasma.x === null && (
+          <div
+            className="tl-tarde tl-tarde--fantasma"
+            style={{ top: 2 + TITULO_TARDE + m.masTarde.length * FILA_TARDE }}
+          >
+            <Fantasma
+              m={m}
+              catalog={catalog}
+              state={state}
+              arriba={ladoArriba}
+              label={ghostLabel}
+              mini
+            />
+          </div>
+        )}
       </div>
       {m.terminada && (
         <p className="tl-aviso" data-testid="tl-vacia">
@@ -269,6 +284,7 @@ export function Timeline({
 function Ficha({
   f,
   m,
+  texto,
   arriba,
   catalog,
   state,
@@ -278,6 +294,8 @@ function Ficha({
 }: {
   readonly f: FichaTL;
   readonly m: TimelineModel;
+  /** Frase de la lista accesible (U3-01): título del tooltip y nombre accesible de la ficha. */
+  readonly texto: string;
   readonly arriba: Side;
   readonly catalog: Catalog;
   readonly state: MatchState;
@@ -290,11 +308,10 @@ function Ficha({
   const banda =
     f.tipo === "ataque-preparado" ? m.bandas.find((b) => b.id === `banda-${f.id}`) : undefined;
   const cuando = f.tipo === "activa" ? "ahora (+0)" : dentroDe(f.rel);
-  const accesible = `Orden ${f.orden}: ${f.etiqueta}, ${TIPO_TEXTO[f.tipo].toLowerCase()}, ${cuando}${aviso ? `; aviso: ${aviso}` : ""}`;
   const size = mini ? 24 : FICHA - 4;
   return (
     <Ayuda
-      titulo={f.etiqueta}
+      titulo={texto}
       lado={f.carril === "arriba" ? "arriba" : "abajo"}
       contenido={
         <span className="tl-ayuda">
@@ -329,7 +346,6 @@ function Ficha({
         data-rel={f.rel}
         data-carril={f.carril}
         data-objetivo={f.objetivoId ?? undefined}
-        aria-label={accesible}
       >
         <Retrato unit={def} unitId={f.catalogId} bando={bandoDe(f.lado, arriba)} size={size} />
         <span className="tl-orden" aria-hidden="true">
