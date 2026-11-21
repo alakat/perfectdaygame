@@ -1,6 +1,9 @@
 // La Senda v2, carril A (ESP-012 §7.1; BRIEF-V2-A): biblioteca de arte con iconos `ui.*` y primitiva
 // `path` (DEC-076), sprite por unidad (`spriteFor`; ESP-012 §4.5, punto 2), tabla única de ayuda y
 // componentes base (DEC-075, DEC-078).
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ATTRS } from "@perfectday/content";
@@ -34,6 +37,7 @@ import { Ayuda } from "../src/ui/base/Ayuda";
 import { Icono } from "../src/ui/base/Icono";
 import { Popup } from "../src/ui/base/Popup";
 import { Retrato } from "../src/ui/base/Retrato";
+import sendaJson from "../../../packages/content/data/senda.json";
 import { evidence } from "./support";
 
 /** Ids de ESP-011 §4, columna «Id», en su orden (lista escrita a mano: no se lee del código). */
@@ -110,6 +114,9 @@ const IDS_ACCION = [
 
 /** Lo que devolvían `ART_CLASSES` y `defaultArtId` antes de v2 (no puede cambiar). */
 const CLASES_V1 = ["archer", "assassin", "goliath", "healer", "lancer", "mage", "soldier"];
+
+/** Prefijo de los glifos de reliquias, pactos y maldiciones (ESP-011 §3.3; A3-01). */
+const PREFIJO_GLIFO = "ui.reliquia.";
 
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el);
 
@@ -239,7 +246,8 @@ describe("TC-612 iconos del inventario de ESP-011 §4", () => {
     }
     const ids = UI_ENTRIES.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect([...ids].sort()).toEqual([...lista].sort());
+    // Los glifos `ui.reliquia.*` (A3-01) los comprueba TC-819 contra `senda.json`.
+    expect(ids.filter((id) => !id.startsWith(PREFIJO_GLIFO)).sort()).toEqual([...lista].sort());
     // Ningún icono repite la receta de otro.
     const recetas = new Map<string, string[]>();
     for (const e of UI_ENTRIES) {
@@ -403,5 +411,185 @@ describe("TC-614 tabla única de ayuda y componentes base", () => {
     expect(popup).toContain('data-testid="popup"');
     expect(popup).toContain('data-testid="popup-cerrar"');
     evidence("TC-614", "componentes.html", [conEtiqueta, ayuda, rival, comp, popup].join("\n"));
+  });
+});
+
+const CLIENTE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** Variables `--pd-*` con color hexadecimal de `tokens.css`. */
+function coloresTokens(): Readonly<Record<string, string>> {
+  const css = readFileSync(join(CLIENTE, "src/ui/tokens.css"), "utf8");
+  const out: Record<string, string> = {};
+  for (const m of css.matchAll(/--pd-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g))
+    if (m[1] && m[2]) out[m[1]] = m[2].toLowerCase();
+  return out;
+}
+
+/** Luminancia relativa y contraste de WCAG 2.x. */
+function luminancia(hex: string): number {
+  const canal = (i: number) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * canal(1) + 0.7152 * canal(3) + 0.0722 * canal(5);
+}
+function contraste(a: string, b: string): number {
+  const [hi, lo] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+}
+
+/** Fondos de ESP-011 §3.1 sobre los que se pinta texto e iconos. */
+const FONDOS = ["fondo", "panel", "panel-alto"];
+/** Texto normal: 4,5:1 (ESP-011 §7). */
+const TEXTOS = ["texto", "texto-2"];
+/** Iconos informativos y texto grande (títulos en acento): 3:1 (ESP-011 §7). */
+const INFORMATIVOS = [
+  "acento",
+  "aliado",
+  "rival",
+  "mover",
+  "atacar",
+  "objetivo",
+  "peligro",
+  "mejora",
+  "empeora",
+  "alba",
+  "dia",
+  "ocaso",
+  "noche",
+  "reliquia",
+  "pacto",
+  "maldicion",
+];
+
+describe("TC-818 contraste de la paleta de ESP-011 §3.1 con los valores de tokens.css", () => {
+  it("TC-818 el texto cumple 4,5:1 y los iconos informativos 3:1 sobre fondo, panel y panel elevado", () => {
+    const t = coloresTokens();
+    const filas: { color: string; fondo: string; contraste: number; minimo: number }[] = [];
+    const fallos: string[] = [];
+    for (const [lista, minimo] of [
+      [TEXTOS, 4.5],
+      [INFORMATIVOS, 3],
+    ] as const)
+      for (const color of lista)
+        for (const fondo of FONDOS) {
+          const a = t[color];
+          const b = t[fondo];
+          expect(a, color).toBeDefined();
+          expect(b, fondo).toBeDefined();
+          const c = Math.round(contraste(a ?? "", b ?? "") * 100) / 100;
+          filas.push({ color, fondo, contraste: c, minimo });
+          if (c < minimo) fallos.push(`${color} sobre ${fondo}: ${c} < ${minimo}`);
+        }
+    expect(filas).toHaveLength((TEXTOS.length + INFORMATIVOS.length) * FONDOS.length);
+    expect(fallos).toEqual([]);
+    // Los dos valores que cita ESP-011 §3.1 (texto principal y secundario sobre panel).
+    expect(contraste(t.texto ?? "", t.panel ?? "")).toBeCloseTo(13.3, 1);
+    expect(contraste(t["texto-2"] ?? "", t.panel ?? "")).toBeCloseTo(7.4, 1);
+    evidence("TC-818", "contraste.json", filas);
+  });
+
+  it("TC-818 el cálculo detecta un par sin contraste suficiente", () => {
+    // El borde no es informativo: sirve de control negativo del cálculo.
+    const t = coloresTokens();
+    expect(contraste(t.borde ?? "", t.panel ?? "")).toBeLessThan(3);
+    expect(contraste("#ffffff", "#000000")).toBeCloseTo(21, 5);
+    expect(contraste("#777777", "#777777")).toBeCloseTo(1, 5);
+    evidence("TC-818", "control-negativo.json", {
+      borde_sobre_panel: Math.round(contraste(t.borde ?? "", t.panel ?? "") * 100) / 100,
+    });
+  });
+});
+
+interface DatosReliquia {
+  readonly id: string;
+  readonly clase: string;
+  readonly familia?: string;
+  readonly iconId?: string;
+}
+interface DatosArquetipo {
+  readonly id: string;
+  readonly spriteId?: string;
+}
+const datosSenda = sendaJson as unknown as {
+  readonly reliquias: { readonly lista: readonly DatosReliquia[] };
+  readonly sprites: Readonly<Record<string, string>>;
+  readonly rivales: {
+    readonly catalogo: { readonly units: Readonly<Record<string, DatosArquetipo>> };
+  };
+};
+
+describe("TC-819 todo id de arte de senda.json existe en la biblioteca", () => {
+  it("TC-819 cada reliquia, pacto y maldición tiene iconId con su glifo ui propio, sin glifos de más", () => {
+    const lista = datosSenda.reliquias.lista;
+    expect(lista.length).toBeGreaterThan(0);
+    const sinIcono = lista.filter((r) => !r.iconId).map((r) => r.id);
+    expect(sinIcono).toEqual([]);
+    const iconIds = lista.map((r) => r.iconId ?? "");
+    expect(iconIds.length).toBeGreaterThan(0);
+    expect(new Set(iconIds).size).toBe(iconIds.length);
+    const faltan: string[] = [];
+    for (const r of lista) {
+      const id = r.iconId ?? "";
+      expect(id.startsWith(PREFIJO_GLIFO), id).toBe(true);
+      const e = artById(id);
+      if (!e) faltan.push(id);
+      else expect(e).toMatchObject({ id, kind: "ui", classKey: "", variant: 0 });
+    }
+    expect(faltan).toEqual([]);
+    // Ningún glifo sin reliquia, y ninguno repite el dibujo de otro (ni el de un icono genérico).
+    const glifos = UI_ENTRIES.filter((e) => e.id.startsWith(PREFIJO_GLIFO)).map((e) => e.id);
+    expect([...glifos].sort()).toEqual([...iconIds].sort());
+    const recetas = new Set(UI_ENTRIES.map((e) => JSON.stringify(e.ops)));
+    expect(recetas.size).toBe(UI_ENTRIES.length);
+    // La ficha indica la clase (ESP-011 §3.1): la capa de volumen es la del icono genérico.
+    const ficha: Record<string, string> = {
+      reliquia: "ui.senda.reliquia",
+      pacto: "ui.senda.pacto",
+      maldicion: "ui.senda.maldicion",
+    };
+    for (const r of lista) {
+      const generico = artById(ficha[r.clase] ?? "");
+      expect(generico, r.clase).toBeDefined();
+      expect(artById(r.iconId ?? "")?.ops[0], r.id).toEqual(generico?.ops[0]);
+    }
+    const hoja = lista
+      .map((r) => {
+        const e = artById(r.iconId ?? "");
+        return (
+          `<figure style="display:inline-block;width:150px;margin:6px;text-align:center;color:var(--c)" ` +
+          `data-clase="${r.clase}">` +
+          (e ? html(createElement(ArtSvg, { entry: e, size: 48 })) : "FALTA") +
+          `<figcaption style="font:11px sans-serif;color:#efe9d9">${r.id}<br>${r.clase} · ${r.familia ?? ""}</figcaption></figure>`
+        );
+      })
+      .join("");
+    evidence(
+      "TC-819",
+      "glifos.html",
+      `<!doctype html><meta charset="utf-8"><title>TC-819 glifos</title>` +
+        `<style>[data-clase=reliquia]{--c:#e8c547}[data-clase=pacto]{--c:#b78cf2}[data-clase=maldicion]{--c:#ee7a6e}</style>` +
+        `<body style="background:#1c2030">${hoja}</body>\n`,
+    );
+    evidence("TC-819", "icon-ids.json", iconIds);
+  });
+
+  it("TC-819 los sprites por unidad y los de los arquetipos de rival existen en la biblioteca", () => {
+    const sprites = Object.entries(datosSenda.sprites);
+    const arquetipos = Object.values(datosSenda.rivales.catalogo.units);
+    expect(arquetipos.length).toBeGreaterThan(0);
+    const faltan: string[] = [];
+    for (const [unidad, id] of sprites) if (!artById(id)) faltan.push(`${unidad}: ${id}`);
+    for (const a of arquetipos) {
+      expect(a.spriteId, a.id).toBeDefined();
+      const e = artById(a.spriteId ?? "");
+      if (!e) faltan.push(`${a.id}: ${a.spriteId ?? "(sin spriteId)"}`);
+      else expect(e.kind, a.id).toBe("sprite");
+    }
+    expect(faltan).toEqual([]);
+    evidence("TC-819", "sprites.json", {
+      sprites: datosSenda.sprites,
+      arquetipos: Object.fromEntries(arquetipos.map((a) => [a.id, a.spriteId])),
+    });
   });
 });

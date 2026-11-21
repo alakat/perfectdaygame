@@ -30,15 +30,25 @@ export {
   primeraLegal,
   pvCompania,
   sinAbandonar,
+  valorDeArticulo,
   valorDeLuz,
   type Politica,
 } from "./politicas";
 export {
+  DESPLEGADAS_DEL_DUELO,
   DUELO_DIFERENCIA_MIN,
+  UNIDAD_DEL_DUELO,
+  dueloDeEnsenanza,
   dueloDeLuz,
+  duelosDeEnsenanzas,
   hayDuelo,
   lucesDelDuelo,
+  primeraBatallaDeLaGuardia,
+  primeraEliteDeLaGuardia,
+  veredictoEnsenables,
+  type RendimientoEnsenanza,
   type ResultadoDuelo,
+  type ResultadoDueloEnsenanza,
 } from "./duelo";
 export { MAX_ACCIONES, runSenda, type BatallaJugada, type ResultadoSenda } from "./runSenda";
 export {
@@ -58,6 +68,7 @@ export {
   informeMarkdown,
   mediana,
   metricasDuelo,
+  metricasEnsenanzasDeRival,
   percentil,
   porcentaje,
   repartoBotin,

@@ -1,6 +1,6 @@
 /**
  * TC-650 (feliz): métricas por senda del informe v2. TC-651 (feliz): métricas por batalla y participación.
- * TC-652 (feliz): forma del informe en los dos modos (34 filas) y determinismo. Tres sendas construidas a mano con
+ * TC-652 (feliz): forma del informe en los dos modos (35 filas: las 34 de ESP-010 §8.1 y la 35 de DEC-083) y determinismo. Tres sendas construidas a mano con
  * resultados de batalla fabricados (fakeOutcome) sobre una configuración de prueba (los números se fijan aquí, no
  * en senda.json). REQ-082, ESP-010 §8, BRIEF-S §4 (S1-03).
  */
@@ -317,11 +317,11 @@ describe("TC-651 métricas por batalla y participación", () => {
 });
 
 describe("TC-652 forma del informe y determinismo", () => {
-  it("TC-652 en los dos modos el informe tiene 34 filas numeradas y en R1 mide justo los indicadores de la ronda", () => {
+  it("TC-652 en los dos modos el informe tiene 35 filas numeradas y en R1 mide justo los indicadores de la ronda", () => {
     const medidos = [
       1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31,
     ];
-    expect(INDICADORES.map((d) => d.numero)).toEqual(Array.from({ length: 34 }, (_, i) => i + 1));
+    expect(INDICADORES.map((d) => d.numero)).toEqual(Array.from({ length: 35 }, (_, i) => i + 1));
     const informes = {
       permanente: construirInforme([rA, rB], { ronda: 1, fecha: "2026-11-21", config: ctx.config }),
       clasico: construirInforme([rC], {
@@ -333,9 +333,9 @@ describe("TC-652 forma del informe y determinismo", () => {
     };
     for (const [modo, inf] of Object.entries(informes)) {
       expect(inf.modo).toBe(modo);
-      expect(inf.tablaFinal).toHaveLength(34);
+      expect(inf.tablaFinal).toHaveLength(35);
       expect(inf.tablaFinal.map((f) => f.numero)).toEqual(
-        Array.from({ length: 34 }, (_, i) => i + 1),
+        Array.from({ length: 35 }, (_, i) => i + 1),
       );
       expect(inf.tablaFinal.filter((f) => f.medido).map((f) => f.numero)).toEqual(medidos);
       for (const f of inf.tablaFinal.filter((x) => !x.medido)) {
@@ -344,7 +344,7 @@ describe("TC-652 forma del informe y determinismo", () => {
       const md = informeMarkdown(inf);
       expect(md).toContain(modo === "permanente" ? "muerte permanente" : "modo clásico");
       const tabla = md.split("## 12. Tabla final")[1]?.split("## 13.")[0] ?? "";
-      expect(tabla.split("\n").filter((l) => /^\| \d+ \| /.test(l))).toHaveLength(34);
+      expect(tabla.split("\n").filter((l) => /^\| \d+ \| /.test(l))).toHaveLength(35);
       expect(md).toContain("## 13. Datos vigilados");
       expect(md).toContain("UT de batalla totales por senda ganada");
       expect(md).not.toMatch(/NaN|Infinity|undefined/);

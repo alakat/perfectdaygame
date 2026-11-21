@@ -101,6 +101,25 @@ describe("TC-648 argumentos v2 del simulador", () => {
     });
   });
 
+  it("TC-648 --set admite claves con punto escapadas con «\\.» (ampliación de R3 para los duelos del catálogo de rivales)", () => {
+    const original = crudo();
+    const ruta = "rivales.catalogo.units.unit\\.rival_bruto.baseAttrs.VIT";
+    const leida = parseSimArgs([`--set=${ruta}=7`]);
+    if (!leida.ok) throw new Error(leida.message);
+    expect(leida.args.sets).toEqual([{ ruta, valor: 7 }]);
+    const r = aplicarSets(original, leida.args.sets);
+    if (!r.ok) throw new Error(r.message);
+    const cfg = parseSendaConfig(r.config);
+    if (!cfg.ok) throw new Error(JSON.stringify(cfg.errors));
+    expect(cfg.config.rivales.catalogo.units["unit.rival_bruto"]?.baseAttrs.VIT).toBe(7);
+    // Sin escape, la clave con punto no existe: error claro.
+    const sinEscape = aplicarSets(original, [
+      { ruta: "rivales.catalogo.units.unit.rival_bruto.baseAttrs.VIT", valor: 7 },
+    ]);
+    expect(sinEscape.ok).toBe(false);
+    evidence("TC-648", "set-con-escape.json", { ruta, vit: 7 });
+  });
+
   it("TC-648 el informe con --hilos=1 y con --hilos=2 es idéntico byte a byte, en los dos modos", () => {
     const carpeta = join(
       PROJECT,

@@ -63,6 +63,7 @@ export function fabricaResumen(ctx: SendaCtx): (o: Partial<ResumenSenda>) => Res
       elecciones: { mercado: {}, encuentros: {}, malosEncuentros: {}, pactos: {}, campamento: {} },
       duelos: [],
       ensenanzas: {},
+      ensenanzasDeRival: { ofrecidas: {}, elegidas: {} },
       paradas: 1,
       actoMaximo: 1,
       ascensos: [],
