@@ -51,7 +51,7 @@
         {
           "luz": "dia",
           "attr": "propio",
-          "delta": 1
+          "delta": 2
         },
         {
           "luz": "noche",
@@ -63,7 +63,7 @@
         {
           "luz": "noche",
           "attr": "propio",
-          "delta": 1
+          "delta": 2
         },
         {
           "luz": "dia",
@@ -75,12 +75,17 @@
         {
           "luz": "crepusculo",
           "attr": "propio",
-          "delta": 2
+          "delta": 1
         },
         {
-          "luz": "crepusculo",
-          "attr": "INI",
-          "delta": 1
+          "luz": "dia",
+          "attr": "propio",
+          "delta": -1
+        },
+        {
+          "luz": "noche",
+          "attr": "propio",
+          "delta": -1
         }
       ],
       "neutra": []

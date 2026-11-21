@@ -624,7 +624,11 @@ export function resolveBattle(
     0,
   );
   const factor = relicFactor(ctx, r, "provisionesBatallaFactor");
-  r = addProvisiones(r, Math.round((e[p.tipo] + rapidez + extra) * factor), "batalla", ev);
+  const ganancia = Math.round((e[p.tipo] + rapidez + extra) * factor);
+  // Botín nocturno (ESP-010 §2.5, DEC-071): una batalla ganada de noche da un `botinNoche` más, hacia arriba.
+  const nocturna =
+    p.luz === "noche" ? Math.ceil(ganancia * (1 + config.luz.botinNoche) - 1e-9) : ganancia;
+  r = addProvisiones(r, nocturna, "batalla", ev);
 
   // 8. Curas tras la batalla.
   const curas = relics.flatMap((x) => (x.kind === "curaTrasBatalla" ? [x.fraccion] : []));
