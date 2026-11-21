@@ -30,8 +30,9 @@ test.describe("La Senda v2: guardado", () => {
 
     await page.getByTestId("senda-continuar").click();
     await expect(page.getByTestId("senda-reloj")).toHaveAttribute("data-reloj", String(run.reloj));
-    const elegible = page.locator('[data-testid^="senda-parada-"][data-estado="elegible"]').first();
+    const elegible = page.locator('[data-testid^="senda-nodo-"][data-estado="elegible"]').first();
     await elegible.click();
+    await page.getByTestId("senda-marchar").click();
     await expect(page.getByTestId("senda-juego")).not.toHaveAttribute("data-fase", "mapa");
     const tras = await leerGuardado(page);
     expect(tras.version).toBe(2);

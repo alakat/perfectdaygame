@@ -123,7 +123,8 @@ test.describe("La Senda R2: reliquias, pactos y ficha de unidad", () => {
     await continuar(page);
     await page.getByTestId("senda-ficha-abrir-u1").click();
     const ficha = page.getByTestId("senda-ficha");
-    await expect(ficha).toHaveAttribute("data-unidad", "u1");
+    // R2 (C2-02): la ficha es un popup; la unidad va en su contenido.
+    await expect(ficha.locator(".senda-ficha")).toHaveAttribute("data-unidad", "u1");
     const linea = page.getByTestId(`senda-ficha-afliccion-${afl.id}`);
     await expect(linea).toHaveAttribute("data-restantes", String(afl.duracion));
     await expect(linea).toContainText(def?.name ?? "");
@@ -149,7 +150,10 @@ test.describe("La Senda R2: reliquias, pactos y ficha de unidad", () => {
     await continuar(page);
     await expect(page.getByTestId("senda-despliegue")).toBeVisible();
     await page.getByTestId("senda-despliegue-ficha-u1").click();
-    await expect(page.getByTestId("senda-ficha")).toHaveAttribute("data-unidad", "u1");
+    await expect(page.getByTestId("senda-ficha").locator(".senda-ficha")).toHaveAttribute(
+      "data-unidad",
+      "u1",
+    );
     await expect(page.getByTestId(`senda-ficha-afliccion-${afl.id}`)).toHaveAttribute(
       "data-restantes",
       String(afl.duracion),

@@ -20,6 +20,7 @@ import {
   serializeRun,
   arrivals,
   type Franja,
+  type Llegada,
   type RunAction,
   type RunEvent,
   type RunState,
@@ -609,4 +610,42 @@ export function enBotinConEnsenanza(): RunState {
       return r.run;
   }
   throw new Error("ningún botín ofrece una enseñanza");
+}
+
+// ── R2 (C2-01): en el mapa, pulsar una parada la selecciona y «Marchar» confirma ─────────────────────
+
+/** Selecciona una parada del mapa: el panel de detalle enseña su llegada o por qué no se puede elegir. */
+export async function elegirParada(page: Page, paradaId: string): Promise<void> {
+  await page.getByTestId(`senda-nodo-${paradaId}`).click();
+  await page.locator(`[data-testid="senda-mapa-detalle"][data-parada="${paradaId}"]`).waitFor();
+}
+
+/** Selecciona una parada elegible y pulsa «Marchar». */
+export async function marcharA(page: Page, paradaId: string): Promise<void> {
+  await elegirParada(page, paradaId);
+  await page.getByTestId("senda-marchar").click();
+}
+
+/**
+ * Senda en el mapa cuya primera parada elegible, convertida en `tipo`, tiene un rival que cumple `vale` (avisos,
+ * asaltos…). El rival lo sortea el núcleo con la semilla, así que se prueban semillas a partir de SEMILLA.
+ */
+export function conRivalQue(
+  vale: (rival: NonNullable<Llegada["rival"]>) => boolean,
+  tipo: TipoParada = "batalla",
+): RunState {
+  const ctx = sendaCtx();
+  for (let seed = SEMILLA; seed < SEMILLA + 3000; seed++) {
+    const run = conPrimeraParada(tipo, nueva(seed));
+    const rival = arrivals(ctx, run)[0]?.rival;
+    if (rival && vale(rival)) return run;
+  }
+  throw new Error("ningún rival cumple la condición");
+}
+
+/** La senda en el mapa justo después de la primera parada (la primera elegible, ya visitada). */
+export function trasLaPrimeraParada(base: RunState): RunState {
+  const primera = arrivals(sendaCtx(), base)[0];
+  if (!primera) throw new Error("sin llegadas");
+  return { ...base, fase: "mapa", pendiente: null, visitadas: [primera.paradaId] };
 }

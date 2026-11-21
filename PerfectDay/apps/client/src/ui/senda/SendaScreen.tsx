@@ -9,6 +9,7 @@ import { battleReport } from "../../game/battleReport";
 import { browserStorage, utcDay, type StorageLike } from "../../game/dailyChallenge";
 import { sendaContext } from "../../game/senda/context";
 import { loadCronica } from "../../game/senda/cronica";
+import { fichaVigente, type FichaAbierta } from "../../game/senda/ficha";
 import { prepararBatalla } from "../../game/senda/session";
 import {
   avisoDescarteVisto,
@@ -183,7 +184,19 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   const [tras, setTras] = useState<DatosTras | null>(null);
   const [descansando, setDescansando] = useState(false);
   const [abandonando, setAbandonando] = useState(false);
-  const [ficha, setFicha] = useState<string | null>(null);
+  const [ficha, setFicha] = useState<FichaAbierta | null>(null);
+  // ESP-011 §5.2: si la unidad de la ficha ya no existe (murió), la ficha se cierra y se avisa.
+  const [avisoFicha, setAvisoFicha] = useState<string | null>(null);
+  const vigente = fichaVigente(run, ficha);
+  if (ficha && !vigente.ficha) {
+    setFicha(null);
+    setAvisoFicha(vigente.aviso);
+  }
+  const abrirFicha = useCallback((key: string) => setFicha({ kind: "propia", key }), []);
+  const abrirFichaRival = useCallback(
+    (unitId: string, rank: number) => setFicha({ kind: "rival", unitId, rank }),
+    [],
+  );
   // Reloj de llegada que se previsualiza en la cabecera (marcha o descanso); se borra al cambiar de fase.
   const [llegada, setLlegada] = useState<number | undefined>(undefined);
   const [faseVista, setFaseVista] = useState(run.fase);
@@ -299,6 +312,8 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
           setDescansando(true);
         }}
         onPrevisualizar={setLlegada}
+        onFicha={abrirFicha}
+        onFichaRival={abrirFichaRival}
       />
     );
   } else if (run.fase === "despliegue") {
@@ -312,7 +327,8 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
             casillas ? { type: "desplegar", unidades, casillas } : { type: "desplegar", unidades },
           )
         }
-        onFicha={setFicha}
+        onFicha={abrirFicha}
+        onFichaRival={abrirFichaRival}
       />
     );
   } else if (run.fase === "botin") {
@@ -400,19 +416,39 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   }
 
   return (
-    <div className="senda" data-testid="senda-juego" data-fase={run.fase}>
+    <div
+      className={`senda${options.animSpeed === 0 ? " senda--sin-animacion" : ""}`}
+      data-testid="senda-juego"
+      data-fase={run.fase}
+    >
       <Cabecera
         ctx={ctx}
         run={run}
         sinGuardado={sesion.sinGuardado}
         onAbandonar={run.fase === "fin" ? null : () => setAbandonando(true)}
-        onFicha={setFicha}
+        onFicha={abrirFicha}
         llegada={llegada}
       />
       {avisoDia.length > 0 && (
         <AvisoDia ctx={ctx} eventos={avisoDia} onCerrar={() => setAvisoDia([])} />
       )}
-      {ficha && <FichaUnidad ctx={ctx} run={run} unidad={ficha} onCerrar={() => setFicha(null)} />}
+      {avisoFicha && (
+        <p className="senda-aviso" role="status" data-testid="senda-ficha-muerta">
+          {avisoFicha}{" "}
+          <button type="button" onClick={() => setAvisoFicha(null)} aria-label="Cerrar aviso">
+            ×
+          </button>
+        </p>
+      )}
+      {vigente.ficha && (
+        <FichaUnidad
+          ctx={ctx}
+          run={run}
+          ficha={vigente.ficha}
+          onCerrar={() => setFicha(null)}
+          onCambiar={abrirFicha}
+        />
+      )}
       {sesion.error && (
         <p className="aviso-error" role="alert" data-testid="senda-error">
           {sesion.error}{" "}

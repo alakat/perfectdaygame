@@ -17,17 +17,20 @@ import {
   companiaLlena,
   conAfliccion,
   continuar,
+  elegirParada,
   enEncuentro,
   enMapaA,
   enParada,
   herida,
   inyectar,
   leerGuardado,
+  marcharA,
   nueva,
   reemplazar,
   relojDe,
   sendaCtx,
   sinDesplazamientoHorizontal,
+  trasLaPrimeraParada,
 } from "./senda-fixtures";
 
 /** La cabecera muestra el día, la franja y el tramo de `reloj` según clockParts. */
@@ -52,13 +55,6 @@ function dosLlegadasDistintas(): RunState {
 }
 
 /** Senda en el mapa tras la primera parada (etapa 1) y sus caminos a la etapa 2. */
-function trasLaPrimeraParada(base: RunState): RunState {
-  const ctx = sendaCtx();
-  const primera = arrivals(ctx, base)[0];
-  if (!primera) throw new Error("sin llegadas");
-  return { ...base, fase: "mapa", pendiente: null, visitadas: [primera.paradaId] };
-}
-
 test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () => {
   test("TC-506 mapa ramificado: todo el acto, dos llegadas distintas y avanzar por un camino", async ({
     page,
@@ -71,10 +67,9 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     await continuar(page);
     const acto1 = Object.values(run.paradas).filter((p) => p.acto === 1);
     await expect(page.getByTestId("senda-acto")).toHaveText(ctx.config.actos[0]?.name ?? "");
-    // Todo el acto: un nodo del SVG y una entrada de la lista por parada, con su tipo escrito.
+    // Todo el acto: un nodo del grafo por parada, con su tipo (R2: la lista textual de etapas desaparece).
     for (const p of acto1) {
       await expect(page.getByTestId(`senda-nodo-${p.id}`)).toHaveAttribute("data-tipo", p.tipo);
-      await expect(page.getByTestId(`senda-parada-${p.id}`)).toHaveAttribute("data-tipo", p.tipo);
     }
     // Los caminos llevan la duración de su marcha.
     for (const p of acto1)
@@ -87,6 +82,7 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     const [a, b] = llegadas;
     if (!a || !b) throw new Error("hacen falta dos llegadas");
     for (const l of llegadas) {
+      await elegirParada(page, l.paradaId);
       const ll = page.getByTestId(`senda-llegada-${l.paradaId}`);
       await expect(ll).toHaveAttribute("data-reloj", String(l.reloj));
       await expect(ll).toHaveAttribute("data-franja", l.franja);
@@ -112,14 +108,17 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
       "actual",
     );
     for (const l of siguientes)
-      await expect(page.getByTestId(`senda-parada-${l.paradaId}`)).toBeEnabled();
+      await expect(page.getByTestId(`senda-nodo-${l.paradaId}`)).toHaveAttribute(
+        "data-estado",
+        "elegible",
+      );
     await evidencia(page, "caminos-desde-la-primera-parada");
-    // El nodo elegible del SVG también se pulsa (los botones de la lista siguen ahí).
+    // El nodo elegible del grafo se pulsa para seleccionarlo y «Marchar» confirma.
     await expect(page.getByTestId(`senda-nodo-${destino.paradaId}`)).toHaveAttribute(
       "role",
       "button",
     );
-    await page.getByTestId(`senda-nodo-${destino.paradaId}`).click();
+    await marcharA(page, destino.paradaId);
     await expect
       .poll(async () => (await leerGuardado(page)).visitadas.at(-1))
       .toBe(destino.paradaId);
@@ -152,17 +151,21 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     if (!run || !suelta) throw new Error("no hay ninguna parada sin camino");
     await inyectar(page, run);
     await continuar(page);
-    const boton = page.getByTestId(`senda-parada-${suelta}`);
-    await expect(boton).toBeDisabled();
+    const boton = page.getByTestId(`senda-nodo-${suelta}`);
+    await expect(boton).not.toHaveAttribute("data-estado", "elegible");
+    await elegirParada(page, suelta);
     await expect(page.getByTestId(`senda-parada-motivo-${suelta}`)).toContainText("No hay camino");
     await expect(page.getByTestId(`senda-llegada-${suelta}`)).toHaveCount(0);
+    await expect(page.getByTestId("senda-marchar")).toHaveCount(0);
     await evidencia(page, "parada-sin-camino-desactivada");
     // Las de etapas lejanas también explican por qué.
     const lejana = Object.values(run.paradas).find((p) => p.acto === 1 && p.etapa === 4);
-    if (lejana)
+    if (lejana) {
+      await elegirParada(page, lejana.id);
       await expect(page.getByTestId(`senda-parada-motivo-${lejana.id}`)).toContainText("Aún no");
-    // El núcleo tampoco la acepta: la senda guardada no cambia al intentar pulsarla.
-    await boton.click({ force: true }).catch(() => undefined);
+    }
+    // Seleccionarla no marcha: la senda guardada no cambia.
+    await boton.click();
     expect((await leerGuardado(page)).visitadas).toEqual(run.visitadas);
     await evidencia(page, "senda-sin-cambios");
   });

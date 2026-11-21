@@ -57,6 +57,7 @@ import {
 import { loadRun, saveRun, SENDA_RUN_KEY } from "../src/game/senda/storage";
 import { LocalConnection } from "../src/net/LocalConnection";
 import * as fx from "../../../tests/e2e/senda-fixtures";
+import { fichaVigente } from "../src/game/senda/ficha";
 import { evidence, manualScheduler } from "./support";
 
 function contexto(): SendaCtx {
@@ -674,4 +675,26 @@ describe("TC-639 fixtures de los E2E de La Senda v2: cada guardado lo acepta par
       ),
     );
   }, 120_000);
+});
+
+describe("TC-715 [alternativo] ficha de una unidad que ya no existe: se cierra y avisa", () => {
+  it("TC-715 [alternativo] la ficha de una unidad muerta se cierra con un aviso; la de una viva o una rival sigue abierta", () => {
+    const viva = fx.nueva();
+    const u = viva.compania[0];
+    if (!u) throw new Error("sin unidades");
+    const muerta = fx.conMuerta(viva, u.key);
+    const abierta = { kind: "propia", key: u.key } as const;
+    // Viva: la ficha sigue abierta y no hay aviso.
+    expect(fichaVigente(viva, abierta)).toEqual({ ficha: abierta, aviso: null });
+    // Muerta: se cierra y el aviso la nombra.
+    const r = fichaVigente(muerta, abierta);
+    expect(r.ficha).toBeNull();
+    expect(r.aviso).toContain(u.nombre);
+    expect(r.aviso).toContain("su ficha se ha cerrado");
+    // La de una rival no depende de la compañía; sin ficha, nada.
+    const rival = { kind: "rival", unitId: "unit.soldier", rank: 1 } as const;
+    expect(fichaVigente(muerta, rival)).toEqual({ ficha: rival, aviso: null });
+    expect(fichaVigente(muerta, null)).toEqual({ ficha: null, aviso: null });
+    evidence("TC-715", "ficha-vigente.json", { viva: fichaVigente(viva, abierta), muerta: r });
+  });
 });

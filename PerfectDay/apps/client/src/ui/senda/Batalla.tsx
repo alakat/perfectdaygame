@@ -18,7 +18,6 @@ import {
   slotOffer,
   unitMaxPv,
   utPerStretch,
-  type AjusteAtributo,
   type BattleSetup,
   type RunEvent,
   type RunState,
@@ -34,7 +33,7 @@ import {
 } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
-import { IconoLuz, RelojTramos, SelloModo } from "./comun";
+import { Ajustes, IconoLuz, RelojTramos, SelloModo } from "./comun";
 import { bajasTexto } from "./Fases";
 import type { StorageLike } from "../../game/dailyChallenge";
 import {
@@ -54,31 +53,6 @@ const MatchScreen = lazy(() => import("../MatchScreen").then((m) => ({ default: 
 
 const TIPO_TEXTO = { batalla: "Batalla", elite: "Élite", jefe: "Jefe del acto" } as const;
 
-function Ajustes({ lista, testid }: { lista: readonly AjusteAtributo[]; testid: string }) {
-  if (lista.length === 0)
-    return (
-      <span className="senda-ajustes" data-testid={testid} data-ajustes="0">
-        sin cambios por la luz
-      </span>
-    );
-  return (
-    <span className="senda-ajustes" data-testid={testid} data-ajustes={lista.length}>
-      {lista.map((a, i) => (
-        <span
-          key={i}
-          className={a.delta < 0 ? "senda-ajuste-negativo" : "senda-ajuste-positivo"}
-          data-attr={a.attr}
-          data-delta={a.delta}
-          data-causa={a.causa}
-        >
-          {formatAjuste(a)}
-          {i < lista.length - 1 ? ", " : ""}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 interface DespliegueProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
@@ -86,6 +60,8 @@ interface DespliegueProps {
   readonly onDesplegar: (unidades: readonly string[], casillas?: readonly Cell[]) => void;
   /** Abre la ficha de una unidad de la compañía. */
   readonly onFicha?: (key: string) => void;
+  /** Abre la ficha de una unidad rival. */
+  readonly onFichaRival?: (unitId: string, rank: number) => void;
 }
 
 /** Unidades de la compañía que la pantalla propone desplegar (BRIEF-C, regla cerrada 21). */
