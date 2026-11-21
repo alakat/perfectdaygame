@@ -3,6 +3,7 @@
 import { unitAttrs } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
+  elegirBotin,
   afliccionDePrueba,
   conAfliccion,
   continuar,
@@ -46,7 +47,7 @@ test.describe("La Senda R2: reliquias, pactos y ficha de unidad", () => {
       "reliquia",
     );
     await evidencia(page, "botin-de-elite");
-    await page.getByTestId(`senda-botin-${i}`).click();
+    await elegirBotin(page, i);
     await expect.poll(async () => (await leerGuardado(page)).reliquias).toContain(elegida.id);
     const grupo = page.getByTestId("senda-reliquias-reliquia");
     await expect(grupo).toBeVisible();
@@ -85,7 +86,7 @@ test.describe("La Senda R2: reliquias, pactos y ficha de unidad", () => {
         page.getByTestId(`senda-botin-${opciones.findIndex((o) => o.id === r.id)}`),
       ).toBeEnabled();
     await evidencia(page, "oferta-con-pacto");
-    await page.getByTestId(`senda-botin-${ip}`).click();
+    await elegirBotin(page, ip);
     await expect(
       page.getByTestId("senda-reliquias-pacto").getByTestId(`senda-reliquia-${pacto.id}`),
     ).toBeVisible();
@@ -100,9 +101,10 @@ test.describe("La Senda R2: reliquias, pactos y ficha de unidad", () => {
     if (!reliquia) throw new Error("la élite no ofrece reliquias");
     await reemplazar(page, run);
     await continuar(page);
-    await page
-      .getByTestId(`senda-botin-${opciones.findIndex((o) => o.id === reliquia.id)}`)
-      .click();
+    await elegirBotin(
+      page,
+      opciones.findIndex((o) => o.id === reliquia.id),
+    );
     await expect(page.getByTestId(`senda-reliquia-${reliquia.id}`)).toBeVisible();
     await expect(page.getByTestId("senda-reliquias-pacto")).toHaveCount(0);
     const g = await leerGuardado(page);
@@ -123,7 +125,8 @@ test.describe("La Senda R2: reliquias, pactos y ficha de unidad", () => {
     await continuar(page);
     await page.getByTestId("senda-ficha-abrir-u1").click();
     const ficha = page.getByTestId("senda-ficha");
-    await expect(ficha).toHaveAttribute("data-unidad", "u1");
+    // R2 (C2-02): la ficha es un popup; la unidad va en su contenido.
+    await expect(ficha.locator(".senda-ficha")).toHaveAttribute("data-unidad", "u1");
     const linea = page.getByTestId(`senda-ficha-afliccion-${afl.id}`);
     await expect(linea).toHaveAttribute("data-restantes", String(afl.duracion));
     await expect(linea).toContainText(def?.name ?? "");
@@ -149,7 +152,10 @@ test.describe("La Senda R2: reliquias, pactos y ficha de unidad", () => {
     await continuar(page);
     await expect(page.getByTestId("senda-despliegue")).toBeVisible();
     await page.getByTestId("senda-despliegue-ficha-u1").click();
-    await expect(page.getByTestId("senda-ficha")).toHaveAttribute("data-unidad", "u1");
+    await expect(page.getByTestId("senda-ficha").locator(".senda-ficha")).toHaveAttribute(
+      "data-unidad",
+      "u1",
+    );
     await expect(page.getByTestId(`senda-ficha-afliccion-${afl.id}`)).toHaveAttribute(
       "data-restantes",
       String(afl.duracion),

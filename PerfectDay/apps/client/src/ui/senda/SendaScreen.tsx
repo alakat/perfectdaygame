@@ -3,12 +3,13 @@
  * interfaz pregunta al núcleo y pinta el RunState; no pone reglas. DEC-054.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Attr } from "@perfectday/content";
+import type { Attr, Attrs } from "@perfectday/content";
 import type { BattleSetup, RunEvent, RunState, SendaCtx, TipoDescanso } from "@perfectday/senda";
 import { battleReport } from "../../game/battleReport";
 import { browserStorage, utcDay, type StorageLike } from "../../game/dailyChallenge";
 import { sendaContext } from "../../game/senda/context";
 import { loadCronica } from "../../game/senda/cronica";
+import { fichaVigente, type FichaAbierta } from "../../game/senda/ficha";
 import { prepararBatalla } from "../../game/senda/session";
 import {
   avisoDescarteVisto,
@@ -19,13 +20,21 @@ import {
 import { useSenda, type SendaSesion } from "../../game/senda/useSenda";
 import type { MatchOptions } from "../../game/setup";
 import { LESSONS, loadCompleted } from "../../game/tutorial";
-import { BatallaSenda, Despliegue, TrasBatalla, type DatosTras, type FinBatalla } from "./Batalla";
+import {
+  BatallaSenda,
+  datosTrasDeCronica,
+  Despliegue,
+  TrasBatalla,
+  type DatosTras,
+  type FinBatalla,
+} from "./Batalla";
 import { Cabecera } from "./Cabecera";
 import { FichaUnidad } from "./Compania";
 import { Ascenso, AvisoDia, Botin, FinSenda } from "./Fases";
 import { ElegirCompania, InicioSenda, type Arranque } from "./Inicio";
 import { Descansar, Mapa } from "./Mapa";
 import { Campamento, Encrucijada, MalEncuentro, Mercado } from "./Paradas";
+import { InventarioReliquias } from "./Reliquias";
 
 interface Props {
   readonly options: MatchOptions;
@@ -181,9 +190,25 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
     return setup ? { runAntes: run, setup, tras: null } : null;
   });
   const [tras, setTras] = useState<DatosTras | null>(null);
+  // Asalto recién ganado (para el aviso de la pantalla de relevo); null si no hay.
+  const [relevo, setRelevo] = useState<number | null>(null);
   const [descansando, setDescansando] = useState(false);
   const [abandonando, setAbandonando] = useState(false);
-  const [ficha, setFicha] = useState<string | null>(null);
+  const [inventario, setInventario] = useState(false);
+  const [ficha, setFicha] = useState<FichaAbierta | null>(null);
+  // ESP-011 §5.2: si la unidad de la ficha ya no existe (murió), la ficha se cierra y se avisa.
+  const [avisoFicha, setAvisoFicha] = useState<string | null>(null);
+  const vigente = fichaVigente(run, ficha);
+  if (ficha && !vigente.ficha) {
+    setFicha(null);
+    setAvisoFicha(vigente.aviso);
+  }
+  const abrirFicha = useCallback((key: string) => setFicha({ kind: "propia", key }), []);
+  const abrirFichaRival = useCallback(
+    (unitId: string, rank: number, attrs?: Attrs) =>
+      setFicha(attrs ? { kind: "rival", unitId, rank, attrs } : { kind: "rival", unitId, rank }),
+    [],
+  );
   // Reloj de llegada que se previsualiza en la cabecera (marcha o descanso); se borra al cambiar de fase.
   const [llegada, setLlegada] = useState<number | undefined>(undefined);
   const [faseVista, setFaseVista] = useState(run.fase);
@@ -231,6 +256,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   const actuar = (action: Parameters<SendaSesion["actuar"]>[0]) => {
     const p = sesion.actuar(action);
     if (p?.ok) notarDia(p.eventos);
+    if (p?.ok) setRelevo(null);
     if (p?.ok && action.type === "desplegar") {
       const setup = prepararBatalla(ctx, p.run);
       if (setup) setBatalla({ runAntes: p.run, setup, tras: null });
@@ -259,15 +285,21 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         setup={batalla.setup}
         options={options}
         onTerminada={onTerminada}
+        onFicha={abrirFicha}
+        onFichaRival={abrirFichaRival}
         onContinuar={(fin) => {
           const datos = batalla.tras ?? resolver(batalla.setup, batalla.runAntes, fin);
           clearBattleLog(storage); // ESP-009 §4.5: la batalla resuelta ya no se retoma.
           setBatalla(null);
-          setTras(datos);
+          // Asalto ganado que no es el último: no hay «Tras la batalla»; se pasa al relevo (BRIEF-C, regla cerrada 9).
+          if (datos && !datos.eventos.some((e) => e.tipo === "batallaResuelta")) {
+            setTras(null);
+            setRelevo(batalla.setup.asalto);
+          } else setTras(datos);
         }}
       />
     );
-  } else if (tras) {
+  } else if (tras && run.fase !== "botin") {
     cuerpo = <TrasBatalla ctx={ctx} run={run} datos={tras} onContinuar={() => setTras(null)} />;
   } else if (run.fase === "mapa" && descansando) {
     cuerpo = (
@@ -299,12 +331,18 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
           setDescansando(true);
         }}
         onPrevisualizar={setLlegada}
+        onFicha={abrirFicha}
+        onFichaRival={abrirFichaRival}
       />
     );
   } else if (run.fase === "despliegue") {
     cuerpo = (
       <Despliegue
-        key={run.pendiente?.fase === "despliegue" ? run.pendiente.paradaId : ""}
+        key={
+          run.pendiente?.fase === "despliegue"
+            ? `${run.pendiente.paradaId}-${run.pendiente.asalto}`
+            : ""
+        }
         ctx={ctx}
         run={run}
         onDesplegar={(unidades, casillas) =>
@@ -312,26 +350,45 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
             casillas ? { type: "desplegar", unidades, casillas } : { type: "desplegar", unidades },
           )
         }
-        onFicha={setFicha}
+        onFicha={abrirFicha}
+        onFichaRival={abrirFichaRival}
       />
     );
   } else if (run.fase === "botin") {
-    cuerpo = (
+    // C2-07: una sola pantalla con la Experiencia arriba y el botín abajo. Tras recargar, los datos salen de la crónica.
+    const datos = tras ?? datosTrasDeCronica(run);
+    const botin = (
       <Botin
+        key={run.pendiente?.fase === "botin" ? run.pendiente.paradaId : ""}
         ctx={ctx}
         run={run}
-        onElegir={(opcionId, unidad) =>
-          actuar(
+        onElegir={(opcionId, unidad) => {
+          const p = actuar(
             unidad === undefined
               ? { type: "elegirBotin", opcionId }
               : { type: "elegirBotin", opcionId, unidad },
-          )
-        }
+          );
+          if (p?.ok) setTras(null);
+        }}
       />
+    );
+    cuerpo = datos ? (
+      <TrasBatalla
+        ctx={ctx}
+        run={run}
+        datos={datos}
+        botin={botin}
+        onContinuar={() => setTras(null)}
+      />
+    ) : (
+      <main className="senda-tras">{botin}</main>
     );
   } else if (run.fase === "ascenso") {
     cuerpo = (
       <Ascenso
+        key={
+          run.pendiente?.fase === "ascenso" ? `${run.pendiente.unidad}-${run.pendiente.punto}` : ""
+        }
         ctx={ctx}
         run={run}
         onElegir={(unidad: string, attr: Attr) => actuar({ type: "asignarAscenso", unidad, attr })}
@@ -362,6 +419,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         run={run}
         onComprar={(a) => actuar(a)}
         onSalir={() => actuar({ type: "salirDelMercado" })}
+        vistas={loadCronica(storage).cronica.reliquiasVistas}
       />
     );
   } else if (run.fase === "encrucijada") {
@@ -400,19 +458,53 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   }
 
   return (
-    <div className="senda" data-testid="senda-juego" data-fase={run.fase}>
+    <div
+      className={`senda${options.animSpeed === 0 ? " senda--sin-animacion" : ""}`}
+      data-testid="senda-juego"
+      data-fase={run.fase}
+    >
       <Cabecera
         ctx={ctx}
         run={run}
         sinGuardado={sesion.sinGuardado}
         onAbandonar={run.fase === "fin" ? null : () => setAbandonando(true)}
-        onFicha={setFicha}
+        onFicha={abrirFicha}
         llegada={llegada}
+        onInventario={() => setInventario(true)}
       />
       {avisoDia.length > 0 && (
         <AvisoDia ctx={ctx} eventos={avisoDia} onCerrar={() => setAvisoDia([])} />
       )}
-      {ficha && <FichaUnidad ctx={ctx} run={run} unidad={ficha} onCerrar={() => setFicha(null)} />}
+      {avisoFicha && (
+        <p className="senda-aviso" role="status" data-testid="senda-ficha-muerta">
+          {avisoFicha}{" "}
+          <button type="button" onClick={() => setAvisoFicha(null)} aria-label="Cerrar aviso">
+            ×
+          </button>
+        </p>
+      )}
+      {inventario && (
+        <InventarioReliquias
+          ctx={ctx}
+          run={run}
+          vistas={loadCronica(storage).cronica.reliquiasVistas}
+          onCerrar={() => setInventario(false)}
+        />
+      )}
+      {vigente.ficha && (
+        <FichaUnidad
+          ctx={ctx}
+          run={run}
+          ficha={vigente.ficha}
+          onCerrar={() => setFicha(null)}
+          onCambiar={abrirFicha}
+        />
+      )}
+      {relevo !== null && run.fase === "despliegue" && (
+        <p className="senda-aviso" role="status" data-testid="senda-asalto-ganado">
+          Asalto {relevo} ganado. Elige quién entra en el siguiente: las caídas no pueden volver.
+        </p>
+      )}
       {sesion.error && (
         <p className="aviso-error" role="alert" data-testid="senda-error">
           {sesion.error}{" "}

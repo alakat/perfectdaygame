@@ -3,12 +3,19 @@
  * §6.6 y §10.1). Las opciones, los atributos ofrecidos y la
  * puntuación salen del núcleo (`pendiente` y `runScore`). DEC-054, DEC-056.
  */
-import { useState } from "react";
-import type { Attr } from "@perfectday/content";
+import { useState, type ReactNode } from "react";
+import { ATTRS, type Attr } from "@perfectday/content";
+import { PM_PER_AM } from "@perfectday/rules-core";
 import {
   deadline,
   effectiveConfig,
   legalActions,
+  lightAt,
+  previewAscension,
+  runCatalog,
+  unitAffinity,
+  unitAttrs,
+  unitMaxPv,
   runScore,
   runUnlocks,
   shareText,
@@ -18,12 +25,264 @@ import {
   type RunState,
   type SendaCtx,
 } from "@perfectday/senda";
-import { CLASE_TEXTO, describirCoste } from "../../game/senda/efectos";
+import { CLASE_TEXTO, describirCoste, iconoOpcion, reliquiaDef } from "../../game/senda/efectos";
+import { quePasaria, type QuePasaria } from "../../game/senda/botin";
+import { nombreEnsenanza } from "../../game/senda/ensenanzas";
 import { ATTR_TEXTO, formatMomento, formatTramos, motivoTexto } from "../../game/senda/format";
+import { ayudaDe, ICONO_ATRIBUTO } from "../../game/ayuda";
+import { unidadEnBatalla } from "../../game/senda/ensenanzas";
+import { cambiosAscenso } from "../../game/senda/ficha";
+import { Icono } from "../base/Icono";
+import { Retrato } from "../base/Retrato";
 import { SelloModo } from "./comun";
+import { PopupReliquia } from "./Reliquias";
 import { DetallePacto } from "./Compania";
 import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
 import { nombreDesbloqueo } from "./Cronica";
+
+const CAUSA_EXP: Readonly<Record<string, string>> = {
+  batalla: "batalla",
+  masValiosa: "más valiosa",
+  elite: "élite",
+  jefe: "jefe",
+};
+
+/**
+ * Experiencia de la última batalla (ESP-011 §5.8; BRIEF-C, C2-07): una tarjeta por unidad con su barra (lo que tenía,
+ * en dorado, y lo ganado ahora, resaltado) y el desglose por causa; las que no ganan, apagadas con el motivo. La que
+ * alcanza el umbral del rango siguiente se enmarca. Todo sale de los eventos `experienciaGanada` y de
+ * `batallaResuelta`. `desplegadas` es null si no se sabe (tras recargar): el motivo dice entonces «No participó».
+ * DEC-066.
+ */
+export function ExperienciaGanada({
+  ctx,
+  run,
+  eventos,
+  desplegadas,
+}: {
+  readonly ctx: SendaCtx;
+  readonly run: RunState;
+  readonly eventos: readonly RunEvent[];
+  readonly desplegadas: readonly string[] | null;
+}) {
+  const config = effectiveConfig(ctx, run.ascension);
+  const resuelta = eventos.find((e) => e.tipo === "batallaResuelta");
+  const participantes = resuelta?.tipo === "batallaResuelta" ? resuelta.participantes : [];
+  const ganancias = new Map<string, { causa: string; cantidad: number }[]>();
+  for (const e of eventos)
+    if (e.tipo === "experienciaGanada")
+      ganancias.set(e.unidad, [
+        ...(ganancias.get(e.unidad) ?? []),
+        { causa: e.causa, cantidad: e.cantidad },
+      ]);
+  const desanimo = (key: string): string | null => {
+    const u = run.compania.find((x) => x.key === key);
+    const a = u?.aflicciones
+      .map((x) => config.aflicciones.lista.find((d) => d.id === x.id))
+      .find((d) => d?.efecto.kind === "sinExperiencia");
+    return a?.name ?? null;
+  };
+  const sinExp = (key: string): string =>
+    desplegadas !== null && !desplegadas.includes(key)
+      ? "Reserva: no participó"
+      : !participantes.includes(key)
+        ? desplegadas !== null
+          ? "Desplegada: no llegó a combatir"
+          : "No participó"
+        : (desanimo(key) ?? "No gana Experiencia");
+  return (
+    <section className="senda-tarjeta" data-testid="senda-tras-experiencia">
+      <h3>
+        <Icono id="ui.recurso.exp" size={18} /> Experiencia
+      </h3>
+      <ul className="senda-exp-lista">
+        {run.compania.map((u) => {
+          const g = ganancias.get(u.key) ?? [];
+          const total = g.reduce((n, x) => n + x.cantidad, 0);
+          const antes = u.experiencia - total;
+          const siguiente = config.experiencia.umbrales[String(u.rank + 1)];
+          const tope = Math.max(siguiente ?? u.experiencia, u.experiencia, 1);
+          const asciende = siguiente !== undefined && u.experiencia >= siguiente;
+          const def = ctx.catalog.units[u.unitId];
+          const comun = (
+            <>
+              {def && (
+                <Retrato
+                  unit={def}
+                  unitId={u.unitId}
+                  bando="compania"
+                  size={40}
+                  etiqueta={u.nombre}
+                />
+              )}
+              <strong>{u.nombre}</strong>
+            </>
+          );
+          return g.length > 0 ? (
+            <li
+              key={u.key}
+              className={`senda-exp${asciende ? " senda-exp--asciende" : ""}`}
+              data-testid={`senda-tras-exp-${u.key}`}
+              data-total={total}
+              data-antes={antes}
+              data-despues={u.experiencia}
+              data-siguiente={siguiente ?? ""}
+            >
+              {comun}
+              <span>
+                +{total} de Experiencia (
+                {g.map((x) => `+${x.cantidad} ${CAUSA_EXP[x.causa] ?? x.causa}`).join(" · ")})
+              </span>
+              <span
+                className="senda-exp-barra"
+                role="meter"
+                aria-label={`Experiencia de ${u.nombre}`}
+                aria-valuemin={0}
+                aria-valuemax={tope}
+                aria-valuenow={u.experiencia}
+              >
+                <span
+                  className="senda-exp-tenia"
+                  style={{ width: `${Math.round((Math.max(0, antes) / tope) * 100)}%` }}
+                />
+                <span
+                  className="senda-exp-ganada"
+                  style={{
+                    width: `${Math.round((Math.min(total, tope - Math.max(0, antes)) / tope) * 100)}%`,
+                  }}
+                />
+              </span>
+              <span className="senda-nota">
+                {u.experiencia}
+                {siguiente !== undefined ? ` de ${siguiente} para el rango ${u.rank + 1}` : ""}
+              </span>
+              {asciende && (
+                <span className="senda-aviso" data-testid={`senda-tras-asciende-${u.key}`}>
+                  <Icono id="ui.recurso.rango" size={16} /> Alcanza el rango {u.rank + 1}: elegirás
+                  su ascenso al continuar.
+                </span>
+              )}
+            </li>
+          ) : (
+            <li
+              key={u.key}
+              className="senda-exp senda-apagada"
+              data-testid={`senda-tras-sin-exp-${u.key}`}
+              data-motivo={sinExp(u.key)}
+            >
+              {comun}
+              <span>{sinExp(u.key)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** «Qué pasaría» al elegir una opción (ESP-011 §5.8): provisiones, plazas, reliquias y cada unidad que cambia. */
+export function QuePasariaVista({
+  ctx,
+  run,
+  qp,
+  testid,
+}: {
+  readonly ctx: SendaCtx;
+  readonly run: RunState;
+  readonly qp: QuePasaria;
+  readonly testid: string;
+}) {
+  const config = effectiveConfig(ctx, run.ascension);
+  if (!qp.ok)
+    return (
+      <p className="senda-aviso" data-testid={testid} data-ok="false">
+        {motivoTexto(qp.code)}
+      </p>
+    );
+  const nombreReliquia = (id: string) => reliquiaDef(config, id)?.name ?? id;
+  const lineas: { k: string; testid: string; contenido: ReactNode }[] = [];
+  if (qp.provisiones.antes !== qp.provisiones.despues)
+    lineas.push({
+      k: "prov",
+      testid: `${testid}-provisiones`,
+      contenido: (
+        <>
+          <Icono id="ui.recurso.prov" size={16} /> Provisiones: {qp.provisiones.antes} →{" "}
+          {qp.provisiones.despues}
+        </>
+      ),
+    });
+  if (qp.plazas.antes !== qp.plazas.despues)
+    lineas.push({
+      k: "plazas",
+      testid: `${testid}-plazas`,
+      contenido: (
+        <>
+          <Icono id="ui.recurso.plaza" size={16} /> Plazas: {qp.plazas.antes} → {qp.plazas.despues}
+        </>
+      ),
+    });
+  if (qp.tramos > 0)
+    lineas.push({
+      k: "tramos",
+      testid: `${testid}-tramos`,
+      contenido: (
+        <>
+          <Icono id="ui.tiempo.tramo" size={16} /> Gasta {formatTramos(qp.tramos)}
+        </>
+      ),
+    });
+  for (const id of qp.reliquiasGanadas)
+    lineas.push({
+      k: `r+${id}`,
+      testid: `${testid}-reliquia-${id}`,
+      contenido: <>La compañía gana {nombreReliquia(id)}</>,
+    });
+  for (const id of qp.reliquiasPerdidas)
+    lineas.push({
+      k: `r-${id}`,
+      testid: `${testid}-reliquia-${id}`,
+      contenido: <>La compañía pierde {nombreReliquia(id)}</>,
+    });
+  for (const u of qp.unidades) {
+    const partes: string[] = [];
+    if (u.entra) partes.push("se une a la compañía");
+    if (u.sale) partes.push("deja la compañía");
+    if (!u.entra && !u.sale) {
+      if (u.pvAntes !== u.pvDespues || u.pvMaxAntes !== u.pvMaxDespues)
+        partes.push(`PV ${u.pvAntes}/${u.pvMaxAntes} → ${u.pvDespues}/${u.pvMaxDespues}`);
+      if (u.expAntes !== u.expDespues) partes.push(`Experiencia ${u.expAntes} → ${u.expDespues}`);
+      for (const id of u.aprende) partes.push(`aprende ${nombreEnsenanza(ctx, config, id)}`);
+    }
+    lineas.push({
+      k: `u${u.key}`,
+      testid: `${testid}-unidad-${u.key}`,
+      contenido: (
+        <>
+          <strong>{u.nombre}</strong>: {partes.join(" · ")}
+        </>
+      ),
+    });
+  }
+  return (
+    <div className="senda-que-pasaria" data-testid={testid} data-ok="true">
+      <h4>Qué pasaría</h4>
+      {lineas.length > 0 ? (
+        <ul>
+          {lineas.map((l) => (
+            <li key={l.k} data-testid={l.testid}>
+              {l.contenido}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="senda-nota" data-testid={`${testid}-nada`}>
+          No cambia nada de la compañía ahora mismo.
+        </p>
+      )}
+    </div>
+  );
+}
 
 interface BotinProps {
   readonly ctx: SendaCtx;
@@ -31,10 +290,22 @@ interface BotinProps {
   readonly onElegir: (opcionId: string, unidad?: string) => void;
 }
 
+/**
+ * Botín (ESP-011 §5.8; BRIEF-C, C2-07): tres cartas grandes con icono. Pasar por una carta o elegirla enseña «qué
+ * pasaría» (la opción aplicada a una copia con `applyAction`, sin guardarla); pulsar elige; si pide unidad, se elige
+ * entre las que da `legalActions`. «Continuar» solo aparece con una carta (y su unidad) elegida. DEC-079.
+ */
 export function Botin({ ctx, run, onElegir }: BotinProps) {
-  const [pidiendo, setPidiendo] = useState<string | null>(null);
+  const [elegida, setElegida] = useState<string | null>(null);
+  const [unidad, setUnidad] = useState<string | null>(null);
+  const [vista, setVista] = useState<string | null>(null);
+  const [detalle, setDetalle] = useState<string | null>(null);
   const p = run.pendiente;
   if (p?.fase !== "botin") return null;
+  const reliquiaDe = (o: OpcionPendiente): string | null => {
+    const e = o.efectos.find((x) => x.kind === "reliquia" || x.kind === "pacto");
+    return e?.kind === "reliquia" || e?.kind === "pacto" ? e.id : null;
+  };
   const claseDe = (o: OpcionPendiente): ClaseReliquia | null => {
     const e = o.efectos.find((x) => x.kind === "reliquia" || x.kind === "pacto");
     return e?.kind === "pacto" ? "pacto" : e?.kind === "reliquia" ? "reliquia" : null;
@@ -54,28 +325,63 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
   };
   const conReliquias = p.opciones.some((o) => claseDe(o) !== null);
   const conPacto = p.opciones.some((o) => claseDe(o) === "pacto");
+  const opcion = p.opciones.find((o) => o.id === elegida);
+  const lista = opcion !== undefined && (!opcion.pideUnidad || unidad !== null);
+  // Qué pasaría: la carta por la que se pasa o, si no, la elegida. Con unidad pedida y sin elegir, la primera válida.
+  const foco = p.opciones.find((o) => o.id === (vista ?? elegida));
+  const unidadFoco =
+    foco && foco.pideUnidad
+      ? foco.id === elegida && unidad !== null
+        ? unidad
+        : (validas(foco.id)[0]?.key ?? null)
+      : null;
+  const qp =
+    foco && foco.disponible && (!foco.pideUnidad || unidadFoco !== null)
+      ? quePasaria(
+          ctx,
+          run,
+          unidadFoco !== null
+            ? { type: "elegirBotin", opcionId: foco.id, unidad: unidadFoco }
+            : { type: "elegirBotin", opcionId: foco.id },
+        )
+      : null;
+  const elegir = (id: string) => {
+    setElegida(id);
+    setUnidad(null);
+  };
   return (
-    <main className="senda-botin" data-testid="senda-botin" data-origen={p.origen}>
+    <section
+      className="senda-botin"
+      data-testid="senda-botin"
+      data-origen={p.origen}
+      data-elegida={elegida ?? ""}
+    >
       <h2>{conReliquias ? `Botín de ${p.origen === "jefe" ? "jefe" : "élite"}` : "Botín"}</h2>
       <p>
         {conPacto
           ? "Elige una reliquia o acepta el pacto: una ventaja mayor con una contrapartida."
-          : "Elige una de las opciones."}
+          : "Elige una de las cartas."}
       </p>
-      <ul className="senda-lista">
+      <ul className="senda-cartas">
         {p.opciones.map((o, i) => {
           const clase = claseDe(o);
           const ens = ensenanzaDe(o);
           const def = ctx.config.botin.tabla.find((t) => t.id === o.id);
           const descripcion = o.descripcion || def?.description || "";
+          const sinUnidades = o.disponible && o.pideUnidad && validas(o.id).length === 0;
           return (
             <li
               key={o.id}
-              className={`senda-tarjeta${clase === "pacto" ? " senda-tarjeta-pacto" : ""}`}
+              className={`senda-carta${clase === "pacto" ? " senda-tarjeta-pacto" : ""}${elegida === o.id ? " senda-carta--elegida" : ""}`}
               data-testid={`senda-botin-ficha-${i}`}
               data-opcion={o.id}
               data-clase={clase ?? ""}
+              onMouseEnter={() => setVista(o.id)}
+              onMouseLeave={() => setVista(null)}
             >
+              <span className="senda-carta-icono" aria-hidden="true">
+                <Icono id={iconoOpcion(config, o)} size={48} />
+              </span>
               <h3>
                 {clase && <span className="senda-clase">{CLASE_TEXTO[clase]}: </span>}
                 {o.texto}
@@ -98,28 +404,37 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
                 />
               )}
               <p className="senda-nota">Coste: {describirCoste(o)}</p>
+              {reliquiaDe(o) !== null && (
+                <button
+                  type="button"
+                  className="senda-enlace"
+                  data-testid={`senda-botin-detalle-${i}`}
+                  onClick={() => setDetalle(reliquiaDe(o))}
+                >
+                  Ver detalle
+                </button>
+              )}
               <button
                 type="button"
                 data-testid={`senda-botin-${i}`}
                 data-opcion={o.id}
-                disabled={!o.disponible || (o.pideUnidad && validas(o.id).length === 0)}
-                onClick={() => (o.pideUnidad ? setPidiendo(o.id) : onElegir(o.id))}
+                aria-pressed={elegida === o.id}
+                disabled={!o.disponible || sinUnidades}
+                onClick={() => elegir(o.id)}
+                onFocus={() => setVista(o.id)}
+                onBlur={() => setVista(null)}
               >
-                {o.pideUnidad
-                  ? "Elegir unidad…"
-                  : clase === "pacto"
-                    ? "Aceptar el pacto"
-                    : "Elegir"}
+                {elegida === o.id ? "Elegida" : clase === "pacto" ? "Aceptar el pacto" : "Elegir"}
               </button>
               {!o.disponible && <p className="senda-nota">{motivoTexto(o.motivo)}</p>}
-              {o.disponible && o.pideUnidad && validas(o.id).length === 0 && (
+              {sinUnidades && (
                 <p className="senda-nota" data-testid={`senda-botin-sin-unidades-${i}`}>
                   {o.efectos.some((e) => e.kind === "experiencia")
                     ? "Ninguna unidad que participó en la batalla puede recibirla: solo la gana quien participa."
                     : "Ninguna unidad puede recibirla."}
                 </p>
               )}
-              {pidiendo === o.id && ens && (
+              {elegida === o.id && o.pideUnidad && ens && (
                 <ElegirAprendiz
                   ctx={ctx}
                   run={run}
@@ -127,17 +442,19 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
                   tipo={ens.tipo}
                   validas={validas(o.id).map((u) => u.key)}
                   testid="senda-botin-unidad"
-                  onElegir={(key) => onElegir(o.id, key)}
+                  elegida={unidad}
+                  onElegir={setUnidad}
                 />
               )}
-              {pidiendo === o.id && !ens && (
+              {elegida === o.id && o.pideUnidad && !ens && (
                 <div className="botones" data-testid={`senda-botin-unidades-${i}`}>
                   {validas(o.id).map((u) => (
                     <button
                       key={u.key}
                       type="button"
                       data-testid={`senda-botin-unidad-${u.key}`}
-                      onClick={() => onElegir(o.id, u.key)}
+                      aria-pressed={unidad === u.key}
+                      onClick={() => setUnidad(u.key)}
                     >
                       {u.nombre}
                     </button>
@@ -148,7 +465,35 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
           );
         })}
       </ul>
-    </main>
+      {detalle && (
+        <PopupReliquia ctx={ctx} run={run} id={detalle} onCerrar={() => setDetalle(null)} />
+      )}
+      {qp ? (
+        <QuePasariaVista ctx={ctx} run={run} qp={qp} testid="senda-botin-que-pasaria" />
+      ) : (
+        <p className="senda-nota" data-testid="senda-botin-que-pasaria-vacio">
+          Pasa por una carta o elígela para ver qué pasaría.
+        </p>
+      )}
+      {lista ? (
+        <button
+          type="button"
+          className="senda-principal"
+          data-testid="senda-botin-continuar"
+          onClick={() =>
+            opcion && onElegir(opcion.id, opcion.pideUnidad && unidad ? unidad : undefined)
+          }
+        >
+          Continuar
+        </button>
+      ) : (
+        <p className="senda-nota" data-testid="senda-botin-sin-eleccion">
+          {opcion?.pideUnidad
+            ? "Elige la unidad que la recibe para continuar."
+            : "Elige una carta para continuar."}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -158,11 +503,47 @@ interface AscensoProps {
   readonly onElegir: (unidad: string, attr: Attr) => void;
 }
 
+/**
+ * Ascenso con previsualización (ESP-011 §5.7; BRIEF-C, C2-06 y regla cerrada 17), en tres columnas: la unidad
+ * entera, las opciones de `pendiente.opciones` y «qué cambia» con `previewAscension` (atributos, PV y PM) y, para
+ * armas y hechizos, daño y acierto de antes y de después contra `previewAscension(...).rivalTipo`. Pasar o enfocar
+ * una opción la previsualiza; pulsarla la selecciona; nada se aplica sin «Confirmar». DEC-079.
+ */
 export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
   const p = run.pendiente;
+  const [elegida, setElegida] = useState<Attr | null>(null);
+  const [vista, setVista] = useState<Attr | null>(null);
   if (p?.fase !== "ascenso") return null;
   const u = run.compania.find((x) => x.key === p.unidad);
   if (!u) return null;
+  const config = effectiveConfig(ctx, run.ascension);
+  const def = ctx.catalog.units[u.unitId];
+  const cat = runCatalog(ctx, run, lightAt(config, run.reloj));
+  const battleId = unidadEnBatalla(cat, u);
+  const previas = new Map(
+    p.opciones.map((a) => [a, previewAscension(ctx, run, u.key, a)] as const),
+  );
+  const unica = p.opciones.length === 1 ? p.opciones[0] : undefined;
+  const foco = vista ?? elegida ?? unica ?? null;
+  const prev = foco ? previas.get(foco) : undefined;
+  const ok = prev?.ok ? prev : null;
+  const attrsAhora = unitAttrs(ctx, run, u.key);
+  const cambios = ok
+    ? cambiosAscenso(
+        cat,
+        battleId,
+        ok.attrsAntes,
+        ok.attrsDespues,
+        { antes: ok.pvMaxAntes, despues: ok.pvMaxDespues },
+        ok.rivalTipo,
+      )
+    : [];
+  const cambian = cambios.filter((c) => c.cambia);
+  const iguales = cambios.filter((c) => !c.cambia);
+  const ningunaAccion = ok !== null && !cambian.some((c) => c.accion);
+  const confirmable = elegida ?? unica ?? null;
+  const afinidad = unitAffinity(ctx, u.unitId);
+  const acciones = [...new Set(cat.units[battleId]?.actions ?? [])];
   return (
     <main
       className="senda-ascenso"
@@ -170,26 +551,163 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
       data-unidad={u.key}
       data-punto={p.punto}
       data-puntos={p.puntos}
+      data-elegida={elegida ?? ""}
     >
       <h2>
         {u.nombre} asciende a rango {p.rangoNuevo}
       </h2>
-      <p>
-        {ctx.catalog.units[u.unitId]?.name ?? u.unitId} · punto {p.punto} de {p.puntos}: elige qué
-        atributo sube.
-      </p>
-      <div className="botones">
-        {p.opciones.map((a) => (
+      <div className="senda-ascenso-columnas">
+        <section className="senda-tarjeta" data-testid="senda-ascenso-unidad">
+          {def && (
+            <Retrato unit={def} unitId={u.unitId} bando="compania" size={88} etiqueta={def.name} />
+          )}
+          <h3>
+            {u.nombre} <span className="senda-nota">· {def?.name ?? u.unitId}</span>
+          </h3>
+          <p data-testid="senda-ascenso-rango">
+            <Icono id="ui.recurso.rango" size={16} /> Rango {u.rank} → {p.rangoNuevo}
+          </p>
+          <p>
+            Afinidad de luz: {afinidad.afinidad}
+            {afinidad.attr ? ` (${afinidad.attr})` : ""}
+          </p>
+          <p>
+            <Icono id="ui.recurso.pv" size={16} /> PV {u.pv}/
+            {ok ? ok.pvMaxAntes : unitMaxPv(ctx, run, u.key)}
+            {ok && ok.pvMaxDespues !== ok.pvMaxAntes && (
+              <strong className="senda-mejora"> → {ok.pvMaxDespues}</strong>
+            )}{" "}
+            · <Icono id="ui.recurso.pm" size={16} /> PM {Math.round(attrsAhora.AM * PM_PER_AM)}
+          </p>
+          <ul className="senda-ascenso-attrs">
+            {ATTRS.map((a) => {
+              const antes = ok ? ok.attrsAntes[a] : attrsAhora[a];
+              const despues = ok ? ok.attrsDespues[a] : attrsAhora[a];
+              return (
+                <li
+                  key={a}
+                  className={foco === a ? "senda-ascenso-attr--foco" : undefined}
+                  data-testid={`senda-ascenso-attr-${a}`}
+                  data-valor={antes}
+                  data-nuevo={despues}
+                >
+                  <Icono id={ICONO_ATRIBUTO[a]} size={16} /> {ATTR_TEXTO[a]}: {antes}
+                  {despues !== antes && <strong className="senda-mejora"> → {despues}</strong>}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="senda-nota">
+            {acciones.map((id) => cat.weapons[id]?.name ?? cat.spells[id]?.name ?? id).join(", ") ||
+              "Sin acciones"}
+            {def?.supportId ? ` · apoyo ${cat.supports[def.supportId]?.name ?? def.supportId}` : ""}
+          </p>
+          {(u.aflicciones.length > 0 || u.cicatrices.length > 0) && (
+            <p className="senda-nota">
+              Lleva encima:{" "}
+              {[
+                ...u.aflicciones.map(
+                  (x) => config.aflicciones.lista.find((d) => d.id === x.id)?.name ?? x.id,
+                ),
+                ...u.cicatrices.map(
+                  (c) => config.caidas.cicatrices.find((d) => d.id === c.id)?.name ?? c.id,
+                ),
+              ].join(", ")}
+            </p>
+          )}
+        </section>
+        <section className="senda-tarjeta" data-testid="senda-ascenso-eleccion">
+          <h3>
+            Punto {p.punto} de {p.puntos}
+          </h3>
+          {unica && (
+            <p className="senda-nota" data-testid="senda-ascenso-unica">
+              Solo puede subir {ATTR_TEXTO[unica]}: el resto de atributos que reparte su clase ya no
+              puede subir más.
+            </p>
+          )}
+          <div className="senda-ascenso-opciones">
+            {p.opciones.map((a) => {
+              const r = previas.get(a);
+              const antes = r?.ok ? r.antes.attrs[a] : u.attrs[a];
+              const despues = r?.ok ? r.despues.attrs[a] : u.attrs[a] + 1;
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  className={`senda-ascenso-opcion${elegida === a ? " senda-ascenso-opcion--elegida" : ""}`}
+                  data-testid={`senda-ascenso-${a}`}
+                  data-valor={antes}
+                  data-nuevo={despues}
+                  aria-pressed={elegida === a}
+                  onClick={() => setElegida(a)}
+                  onMouseEnter={() => setVista(a)}
+                  onMouseLeave={() => setVista(null)}
+                  onFocus={() => setVista(a)}
+                  onBlur={() => setVista(null)}
+                >
+                  <Icono id={ICONO_ATRIBUTO[a]} size={28} />
+                  <strong>
+                    {ATTR_TEXTO[a]}: {antes} → {despues}
+                  </strong>
+                  <span className="senda-nota">{ayudaDe(ICONO_ATRIBUTO[a]).texto}</span>
+                </button>
+              );
+            })}
+          </div>
           <button
-            key={a}
             type="button"
-            data-testid={`senda-ascenso-${a}`}
-            data-valor={u.attrs[a]}
-            onClick={() => onElegir(u.key, a)}
+            className="senda-principal"
+            data-testid="senda-ascenso-confirmar"
+            disabled={confirmable === null}
+            onClick={() => confirmable && onElegir(u.key, confirmable)}
           >
-            {ATTR_TEXTO[a]}: {u.attrs[a]} → {u.attrs[a] + 1}
+            {confirmable ? `Confirmar: +1 ${ATTR_TEXTO[confirmable]}` : "Elige un atributo"}
           </button>
-        ))}
+        </section>
+        <section
+          className="senda-tarjeta"
+          data-testid="senda-ascenso-cambios"
+          data-attr={foco ?? ""}
+        >
+          <h3>Qué cambia</h3>
+          {!ok ? (
+            <p className="senda-nota">
+              Pasa por una opción para ver qué cambia antes de confirmarla.
+            </p>
+          ) : (
+            <>
+              <p className="senda-nota" data-testid="senda-ascenso-rival-tipo">
+                Daño y acierto contra un {ok.rivalTipo.unit.name} de rango {ok.rivalTipo.rank}.
+              </p>
+              <ul className="senda-ascenso-lista">
+                {cambian.map((c) => (
+                  <li
+                    key={c.id}
+                    data-testid={`senda-ascenso-cambio-${c.id}`}
+                    data-antes={c.antes}
+                    data-despues={c.despues}
+                  >
+                    {c.texto}: {c.antes} → <strong className="senda-mejora">{c.despues}</strong>
+                  </li>
+                ))}
+              </ul>
+              {ningunaAccion && (
+                <p className="senda-aviso" data-testid="senda-ascenso-sin-cambios">
+                  No cambia ninguna de sus acciones.
+                </p>
+              )}
+              <h4>Lo que no cambia</h4>
+              <ul className="senda-ascenso-lista senda-nota" data-testid="senda-ascenso-iguales">
+                {iguales.map((c) => (
+                  <li key={c.id} data-testid={`senda-ascenso-igual-${c.id}`}>
+                    {c.texto}: {c.antes}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
       </div>
     </main>
   );
@@ -342,12 +860,39 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
       <section className="senda-tarjeta" data-testid="senda-fin-cronica">
         <h3>Crónica de esta senda</h3>
         {muertes.length > 0 ? (
-          <ul data-testid="senda-fin-epitafios">
-            {muertes.map((m, i) => (
-              <li key={i}>
-                Aquí yace <strong>{m.nombre}</strong>.
-              </li>
-            ))}
+          <ul className="senda-lista" data-testid="senda-fin-epitafios">
+            {muertes.map((m, i) => {
+              const u = run.muertas.find((x) => x.key === m.unidad);
+              const def = u ? ctx.catalog.units[u.unitId] : undefined;
+              const parada = run.paradas[m.paradaId];
+              return (
+                <li
+                  key={i}
+                  className="senda-epitafio"
+                  data-testid={`senda-fin-muerta-${m.unidad}`}
+                  data-unidad={m.unidad}
+                >
+                  {u && def && (
+                    <span className="senda-retrato-gris">
+                      <Retrato
+                        unit={def}
+                        unitId={u.unitId}
+                        bando="compania"
+                        size={40}
+                        etiqueta={m.nombre}
+                      />
+                    </span>
+                  )}{" "}
+                  Aquí yace <strong>{m.nombre}</strong>
+                  {u ? `, ${def?.name ?? u.unitId} de rango ${u.rank}` : ""}
+                  {parada ? `, caída en la etapa ${parada.etapa} del acto ${parada.acto}` : ""}
+                  {u
+                    ? ` tras ${u.historial.batallas} ${u.historial.batallas === 1 ? "batalla" : "batallas"}`
+                    : ""}
+                  .
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="senda-nota">Nadie de la compañía ha muerto.</p>

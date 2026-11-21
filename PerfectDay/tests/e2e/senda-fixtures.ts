@@ -8,7 +8,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { loadCatalog, loadTiledMap, parseSendaConfig } from "../../packages/content/src/index";
+import {
+  loadCatalog,
+  loadTiledMap,
+  parseSendaConfig,
+  type Attr,
+} from "../../packages/content/src/index";
 import {
   applyAction,
   battleSetup,
@@ -20,6 +25,7 @@ import {
   serializeRun,
   arrivals,
   type Franja,
+  type Llegada,
   type RunAction,
   type RunEvent,
   type RunState,
@@ -417,6 +423,7 @@ export function batallaTerminada(
     if (!vale({ ganada, caidas, run })) continue;
     const registro = JSON.stringify({
       paradaId: setup.paradaId,
+      asalto: setup.asalto,
       seed: setup.seed,
       eventos: events,
     });
@@ -517,7 +524,10 @@ export function cronicaCompleta(): string {
 }
 
 /** Crónica mínima con estos desbloqueos (formato v2 de apps/client/src/game/senda/cronica.ts). */
-export function cronicaCon(desbloqueos: readonly string[]): string {
+export function cronicaCon(
+  desbloqueos: readonly string[],
+  reliquiasVistas: readonly string[] = [],
+): string {
   return JSON.stringify({
     version: 2,
     sendas: 0,
@@ -529,7 +539,7 @@ export function cronicaCon(desbloqueos: readonly string[]): string {
     desbloqueos,
     mejoresDelDia: {},
     firmas: [],
-    reliquiasVistas: [],
+    reliquiasVistas,
   });
 }
 
@@ -609,4 +619,219 @@ export function enBotinConEnsenanza(): RunState {
       return r.run;
   }
   throw new Error("ningún botín ofrece una enseñanza");
+}
+
+// ── R2 (C2-01): en el mapa, pulsar una parada la selecciona y «Marchar» confirma ─────────────────────
+
+/** Selecciona una parada del mapa: el panel de detalle enseña su llegada o por qué no se puede elegir. */
+export async function elegirParada(page: Page, paradaId: string): Promise<void> {
+  await page.getByTestId(`senda-nodo-${paradaId}`).click();
+  await page.locator(`[data-testid="senda-mapa-detalle"][data-parada="${paradaId}"]`).waitFor();
+}
+
+/** Selecciona una parada elegible y pulsa «Marchar». */
+export async function marcharA(page: Page, paradaId: string): Promise<void> {
+  await elegirParada(page, paradaId);
+  await page.getByTestId("senda-marchar").click();
+}
+
+/**
+ * Senda en el mapa cuya primera parada elegible, convertida en `tipo`, tiene un rival que cumple `vale` (avisos,
+ * asaltos…). El rival lo sortea el núcleo con la semilla, así que se prueban semillas a partir de SEMILLA.
+ */
+export function conRivalQue(
+  vale: (rival: NonNullable<Llegada["rival"]>) => boolean,
+  tipo: TipoParada = "batalla",
+): RunState {
+  const ctx = sendaCtx();
+  for (let seed = SEMILLA; seed < SEMILLA + 3000; seed++) {
+    const run = conPrimeraParada(tipo, nueva(seed));
+    const rival = arrivals(ctx, run)[0]?.rival;
+    if (rival && vale(rival)) return run;
+  }
+  throw new Error("ningún rival cumple la condición");
+}
+
+/** La senda en el mapa justo después de la primera parada (la primera elegible, ya visitada). */
+export function trasLaPrimeraParada(base: RunState): RunState {
+  const primera = arrivals(sendaCtx(), base)[0];
+  if (!primera) throw new Error("sin llegadas");
+  return { ...base, fase: "mapa", pendiente: null, visitadas: [primera.paradaId] };
+}
+
+/** Crónica con todos los desbloqueos y las reliquias, pactos y maldiciones `vistas` ya descubiertas. */
+export function cronicaConVistas(vistas: readonly string[]): string {
+  return cronicaCon(todosLosDesbloqueos(), vistas);
+}
+
+// ── R2 (C2-05): relevo entre asaltos ─────────────────────────────────────────────────────────────
+
+/**
+ * Despliegue de una parada con varios asaltos y rivales débiles: cada asalto conserva su nombre y su despliegue
+ * pero lleva una sola unidad de rango 1 (la primera de su asalto). `base`, en el mapa ante esa parada.
+ */
+export function asaltosSeguros(base: RunState): RunState {
+  const run = marchar(base);
+  const p = run.pendiente;
+  if (p?.fase !== "despliegue") throw new Error(`fase ${run.fase}`);
+  if (p.asaltos < 2) throw new Error("la parada tiene un solo asalto");
+  return {
+    ...run,
+    pendiente: {
+      ...p,
+      rival: {
+        ...p.rival,
+        refuerzosPlazo: 0,
+        asaltos: p.rival.asaltos.map((a) => ({
+          ...a,
+          units: a.units.slice(0, 1).map((u) => ({ ...u, rank: 1, sentencia: false })),
+        })),
+      },
+      ajustesRival: [p.ajustesRival[0] ?? []],
+    },
+  };
+}
+
+/**
+ * Mapa ante una parada de dos asaltos o más: la primera elegible convertida en jefe del acto 1 (sus plantillas
+ * tienen dos asaltos; el rival lo sortea el núcleo y se busca desde SEMILLA).
+ */
+export function anteAsaltos(muertePermanente = true): RunState {
+  const r = conRivalQue((x) => x.asaltos.length >= 2, "jefe");
+  return muertePermanente ? r : { ...r, muertePermanente: false };
+}
+
+/**
+ * Senda en el relevo (fase «despliegue» con `pendiente.asalto === 2`, BRIEF-C, regla cerrada 9): se gana el primer
+ * asalto con el núcleo (`playBattle` y `resolveBattle`) y, si `caida` no es null, esa unidad acaba el asalto en el
+ * suelo, de modo que queda en `pendiente.bloqueadas`.
+ */
+export function enRelevo(base: RunState = anteAsaltos(), caida: string | null = "u1"): RunState {
+  const ctx = sendaCtx();
+  const run = desplegarTodas(asaltosSeguros(base));
+  const setup = battleSetup(ctx, run);
+  const { state, events } = playBattle(ctx, setup);
+  if (state.winner !== "A") throw new Error("el primer asalto no se ganó");
+  const mid = caida
+    ? Object.entries(setup.unidades).find(([, key]) => key === caida)?.[0]
+    : undefined;
+  const st =
+    mid && state.units[mid]
+      ? { ...state, units: { ...state.units, [mid]: { ...state.units[mid], alive: false } } }
+      : state;
+  const r = resolveBattle(ctx, run, { state: st, events });
+  if (!r.ok) throw new Error(`${r.code}: ${r.message}`);
+  if (r.run.pendiente?.fase !== "despliegue" || r.run.pendiente.asalto !== 2)
+    throw new Error(`el relevo acabó en ${r.run.fase}`);
+  return r.run;
+}
+
+/**
+ * Primer asalto de una parada de dos asaltos, ya jugado y ganado con el núcleo (`playBattle`), con alguna caída
+ * propia: la senda en fase «batalla» y su registro de batalla para que el cliente lo retome y lo resuelva.
+ */
+export function primerAsaltoGanado(): {
+  readonly run: RunState;
+  readonly registro: string;
+  readonly caidas: readonly string[];
+} {
+  const ctx = sendaCtx();
+  for (let seed = SEMILLA; seed < SEMILLA + 400; seed++) {
+    let base: RunState;
+    try {
+      base = conPrimeraParada("jefe", nueva(seed));
+      if ((arrivals(ctx, base)[0]?.rival?.asaltos.length ?? 0) < 2) continue;
+    } catch {
+      continue;
+    }
+    const run = desplegarTodas(asaltosSeguros(base));
+    const setup = battleSetup(ctx, run);
+    const { state, events, atascada } = playBattle(ctx, setup);
+    if (atascada || state.winner !== "A") continue;
+    const caidas = Object.entries(setup.unidades)
+      .filter(([id]) => state.units[id]?.alive === false)
+      .map(([, key]) => key);
+    if (caidas.length === 0 || caidas.length === run.compania.length) continue;
+    const registro = JSON.stringify({
+      paradaId: setup.paradaId,
+      asalto: setup.asalto,
+      seed: setup.seed,
+      eventos: events,
+    });
+    return { run, registro, caidas };
+  }
+  throw new Error("ningún primer asalto ganado con caídas");
+}
+
+/**
+ * Despliegue cuya primera unidad rival lleva Sentencia (la Sentencia solo sale desde el acto 2: se marca a mano,
+ * como hace el núcleo al generar el rival, y se añade el aviso «sentencia» en su sitio, el primero; ESP-012 §4.4,
+ * reglas 11 y 15). Solo para probar cómo lo enseña la interfaz.
+ */
+export function conSentencia(run: RunState): RunState {
+  const p = run.pendiente;
+  if (p?.fase !== "despliegue") throw new Error(`fase ${run.fase}`);
+  return {
+    ...run,
+    pendiente: {
+      ...p,
+      rival: {
+        ...p.rival,
+        asaltos: p.rival.asaltos.map((a, i) =>
+          i === 0 ? { ...a, units: a.units.map((u, j) => ({ ...u, sentencia: j === 0 })) } : a,
+        ),
+        avisos: ["sentencia", ...p.rival.avisos.filter((x) => x !== "sentencia")],
+      },
+    },
+  };
+}
+
+/** Sustituye el guardado de la senda y el registro de batalla en una página ya abierta. */
+export async function reemplazarBatalla(
+  page: Page,
+  b: { readonly run: RunState; readonly registro: string },
+): Promise<void> {
+  await reemplazar(page, b.run);
+  await page.evaluate(([clave, valor]) => window.localStorage.setItem(clave, valor), [
+    CLAVE_BATALLA,
+    b.registro,
+  ] as const);
+}
+
+// ── R2 (C2-06): ascenso ──────────────────────────────────────────────────────────────────────────
+
+/**
+ * Senda en la fase «ascenso»: la primera unidad llega al umbral de rango 2 y se elige la primera opción de botín
+ * que lo dispara (con el núcleo). `opciones` sustituye, si se da, los atributos ofrecidos del primer punto.
+ */
+export function enAscenso(opciones?: readonly Attr[]): RunState {
+  const ctx = sendaCtx();
+  const umbral = ctx.config.experiencia.umbrales["2"];
+  if (umbral === undefined) throw new Error("sin umbral de rango 2");
+  const run = enBotin(umbral);
+  const p = run.pendiente;
+  if (p?.fase !== "botin") throw new Error("sin botín");
+  for (const o of p.opciones) {
+    if (!o.disponible) continue;
+    const u = run.compania[0]?.key;
+    const r = applyAction(ctx, run, {
+      type: "elegirBotin",
+      opcionId: o.id,
+      ...(o.pideUnidad && u ? { unidad: u } : {}),
+    });
+    if (!r.ok || r.run.pendiente?.fase !== "ascenso") continue;
+    if (!opciones) return r.run;
+    return { ...r.run, pendiente: { ...r.run.pendiente, opciones } };
+  }
+  throw new Error("ninguna opción de botín lleva al ascenso");
+}
+
+/**
+ * Elige la carta `i` del botín (C2-07): la pulsa, elige su unidad si la pide y pulsa «Continuar», que solo aparece
+ * con una carta (y su unidad) elegida.
+ */
+export async function elegirBotin(page: Page, i: number, unidad?: string): Promise<void> {
+  await page.getByTestId(`senda-botin-${i}`).click();
+  if (unidad !== undefined) await page.getByTestId(`senda-botin-unidad-${unidad}`).click();
+  await page.getByTestId("senda-botin-continuar").click();
 }

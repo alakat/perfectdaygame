@@ -5,20 +5,20 @@
  * tramo; al terminar se llama una vez a `resolveBattle` y se enseñan los tramos gastados, la Experiencia por unidad
  * y las muertes o caídas. DEC-054, DEC-059, DEC-065, DEC-066, DEC-069, DEC-079, DEC-080.
  */
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { profileById } from "@perfectday/ai";
-import type { GameMap } from "@perfectday/content";
+import type { Attrs, GameMap } from "@perfectday/content";
 import { deployableCells } from "@perfectday/protocol";
 import type { Cell, DomainEvent, MatchState } from "@perfectday/rules-core";
 import {
   battleStretches,
   effectiveConfig,
+  rivalCatalog,
   runCatalog,
   slotAt,
   slotOffer,
   unitMaxPv,
   utPerStretch,
-  type AjusteAtributo,
   type BattleSetup,
   type RunEvent,
   type RunState,
@@ -31,11 +31,14 @@ import {
   formatMomento,
   formatTramos,
   LUZ_TEXTO,
+  motivoTexto,
 } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
-import { IconoLuz, RelojTramos, SelloModo } from "./comun";
-import { bajasTexto } from "./Fases";
+import { Ajustes, AsaltosRival, AvisosRival, IconoLuz, RelojTramos, SelloModo } from "./comun";
+import { Retrato } from "../base/Retrato";
+import { bajasTexto, ExperienciaGanada } from "./Fases";
+import { eventosUltimaBatalla } from "../../game/senda/botin";
 import type { StorageLike } from "../../game/dailyChallenge";
 import {
   alcancePerdido,
@@ -53,31 +56,11 @@ import { BattleReportTable } from "../BattleReportTable";
 const MatchScreen = lazy(() => import("../MatchScreen").then((m) => ({ default: m.MatchScreen })));
 
 const TIPO_TEXTO = { batalla: "Batalla", elite: "Élite", jefe: "Jefe del acto" } as const;
-
-function Ajustes({ lista, testid }: { lista: readonly AjusteAtributo[]; testid: string }) {
-  if (lista.length === 0)
-    return (
-      <span className="senda-ajustes" data-testid={testid} data-ajustes="0">
-        sin cambios por la luz
-      </span>
-    );
-  return (
-    <span className="senda-ajustes" data-testid={testid} data-ajustes={lista.length}>
-      {lista.map((a, i) => (
-        <span
-          key={i}
-          className={a.delta < 0 ? "senda-ajuste-negativo" : "senda-ajuste-positivo"}
-          data-attr={a.attr}
-          data-delta={a.delta}
-          data-causa={a.causa}
-        >
-          {formatAjuste(a)}
-          {i < lista.length - 1 ? ", " : ""}
-        </span>
-      ))}
-    </span>
-  );
-}
+const ICONO_PARADA_COMBATE = {
+  batalla: "ui.senda.batalla",
+  elite: "ui.senda.elite",
+  jefe: "ui.senda.jefe",
+} as const;
 
 interface DespliegueProps {
   readonly ctx: SendaCtx;
@@ -86,6 +69,8 @@ interface DespliegueProps {
   readonly onDesplegar: (unidades: readonly string[], casillas?: readonly Cell[]) => void;
   /** Abre la ficha de una unidad de la compañía. */
   readonly onFicha?: (key: string) => void;
+  /** Abre la ficha de una unidad rival. */
+  readonly onFichaRival?: (unitId: string, rank: number) => void;
 }
 
 /** Unidades de la compañía que la pantalla propone desplegar (BRIEF-C, regla cerrada 21). */
@@ -98,7 +83,7 @@ export function propuestaDespliegue(run: RunState): readonly string[] {
     .map((u) => u.key);
 }
 
-export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) {
+export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: DespliegueProps) {
   const p = run.pendiente;
   const [elegidas, setElegidas] = useState<readonly string[]>(() => propuestaDespliegue(run));
   const [colocadas, setColocadas] = useState<Readonly<Record<string, Cell>>>({});
@@ -107,8 +92,11 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
   if (p?.fase !== "despliegue") return null;
   const perfil = profileById(p.rival.profileId);
   const mapa = ctx.maps.find((m) => m.id === p.mapId);
-  const unidadesRival = p.rival.asaltos[p.asalto - 1]?.units ?? [];
+  const asaltoActual = p.rival.asaltos[p.asalto - 1];
+  const unidadesRival = asaltoActual?.units ?? [];
+  const rcat = rivalCatalog(ctx);
   const oferta = slotOffer(ctx, run);
+  const relevo = p.asalto > 1;
   const alternar = (key: string) => {
     if (p.bloqueadas.includes(key)) return;
     if (!elegidas.includes(key) && elegidas.length >= p.maximo) {
@@ -153,6 +141,13 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
     catDia !== null &&
     (run.compania.some((u) => perdidoPropio(u.key).length > 0) ||
       unidadesRival.some((u) => perdidoRival(u.unitId).length > 0));
+  const precioDe = (n: number) => oferta.precios.find((x) => x.plaza === n)?.precio ?? null;
+  const motivoEmpezar =
+    orden.length === 0
+      ? motivoTexto("DESPLIEGUE_VACIO")
+      : aMano && !completo
+        ? "Coloca todas las unidades elegidas o pulsa «Despliegue automático»."
+        : null;
 
   return (
     <main
@@ -163,23 +158,31 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
       data-tipo={p.tipo}
       data-asalto={p.asalto}
       data-asaltos={p.asaltos}
+      data-relevo={relevo ? "true" : "false"}
     >
       <h2>
-        {TIPO_TEXTO[p.tipo]}: {p.rival.name}
+        <Icono id={ICONO_PARADA_COMBATE[p.tipo]} size={28} /> {TIPO_TEXTO[p.tipo]}: {p.rival.name}
+        {relevo && " · relevo"}
       </h2>
       {p.asaltos > 1 && (
-        <p data-testid={`asalto-${p.asalto}`} data-asalto={p.asalto} data-asaltos={p.asaltos}>
+        <p
+          className={relevo ? "senda-aviso" : undefined}
+          data-testid={`asalto-${p.asalto}`}
+          data-asalto={p.asalto}
+          data-asaltos={p.asaltos}
+        >
           <Icono id="ui.senda.asalto" size={18} /> Asalto {p.asalto} de {p.asaltos}
-          {p.asalto > 1 ? ": relevo. Las caídas en esta parada no pueden volver a entrar." : ""}
+          {relevo
+            ? ": relevo. Las caídas en esta parada no pueden volver a entrar; las demás conservan sus PV."
+            : ": los PV y las bajas se arrastran de un asalto al siguiente."}
         </p>
       )}
       <p data-testid="senda-batalla-luz" data-luz={p.luz} data-reloj={p.reloj}>
-        Empieza el {formatMomento(effectiveConfig(ctx, run.ascension), p.reloj).toLowerCase()} con{" "}
-        <IconoLuz luz={p.luz} /> luz de {LUZ_TEXTO[p.luz]}; la luz no cambia mientras dure la
-        batalla.
+        Empieza el {formatMomento(config, p.reloj).toLowerCase()} con <IconoLuz luz={p.luz} /> luz
+        de {LUZ_TEXTO[p.luz]}; la luz no cambia mientras dure la batalla.
       </p>
-      <p className="senda-aviso" data-testid="senda-en-juego">
-        Si pierdes, la senda termina
+      <p className="senda-aviso senda-en-juego" data-testid="senda-en-juego">
+        <Icono id="ui.combate.peligro" size={18} /> Si pierdes, la senda termina
         {run.muertePermanente ? " y quien caiga no vuelve" : ""}.{" "}
         <SelloModo muertePermanente={run.muertePermanente} />
       </p>
@@ -196,101 +199,147 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
           data-testid="senda-aviso-recargo"
           data-refuerzos={p.rival.refuerzosPlazo}
         >
-          Has pasado el plazo: el rival trae {p.rival.refuerzosPlazo}{" "}
-          {p.rival.refuerzosPlazo === 1 ? "refuerzo" : "refuerzos"}.
+          <Icono id="ui.tiempo.plazo" size={18} /> Has pasado el plazo: el rival trae{" "}
+          {p.rival.refuerzosPlazo} {p.rival.refuerzosPlazo === 1 ? "refuerzo" : "refuerzos"}.
         </p>
       )}
-      <section className="senda-tarjeta">
-        <h3>Rival</h3>
-        <p data-testid="senda-rival" data-perfil={p.rival.profileId}>
-          {p.rival.name} · perfil {perfil.name}: {perfil.description} · presupuesto{" "}
-          {p.rival.presupuesto}
-        </p>
-        <p data-testid="senda-mapa-batalla" data-mapa={p.mapId}>
-          Mapa: {mapa?.name ?? p.mapId}
-        </p>
-        <p data-testid="senda-modificador" data-modificador={p.modificador ?? ""}>
-          Modificador de la batalla:{" "}
-          {modificador ? (
-            <>
-              <strong>{modificador.name}</strong> · {modificador.description}
-            </>
-          ) : (
-            "ninguno"
-          )}
-        </p>
-        <p data-testid="senda-rival-numero" data-unidades={unidadesRival.length}>
-          {unidadesRival.length} {unidadesRival.length === 1 ? "unidad" : "unidades"}
-          {p.asaltos > 1 ? ` en el asalto ${p.asalto}` : ""}
-        </p>
-        <ul className="senda-unidades" data-testid="senda-rival-unidades">
-          {unidadesRival.map((u, i) => (
-            <li key={i} data-testid={`senda-rival-${i}`}>
-              {ctx.catalog.units[u.unitId]?.name ?? u.unitId} R{u.rank} ·{" "}
-              <Ajustes lista={p.ajustesRival[i] ?? []} testid={`senda-ajustes-rival-${i}`} />
-              {avisoAlcance(perdidoRival(u.unitId), `senda-alcance-rival-${i}`)}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="senda-tarjeta" data-testid="senda-plazas-despliegue">
-        <h3>Plazas de despliegue</h3>
-        <ol className="senda-plazas-fila" data-testid="senda-plazas-fila" data-plazas={p.plazas}>
-          {Array.from({ length: config.compania.plazasMax }, (_, i) => i + 1).map((n) => {
-            const comprada = n <= p.plazas;
-            const siguiente = !comprada && oferta.siguiente === n;
-            const estado = comprada
-              ? n <= orden.length
-                ? "ocupada"
-                : "vacia"
-              : siguiente
-                ? "siguiente"
-                : "bloqueada";
-            return (
-              <li
-                key={n}
-                className={`senda-plaza senda-plaza--${estado}`}
-                data-testid={`plaza-${n}`}
-                data-estado={estado}
-              >
-                {siguiente ? (
-                  <button
-                    type="button"
-                    className="senda-plaza-candado"
-                    data-testid="plaza-candado"
-                    aria-label={`Plaza ${n}: cuesta ${oferta.precio ?? 0} provisiones`}
-                    onClick={() => setCandado(true)}
-                  >
-                    <Icono id="ui.accion.candado" size={18} /> {oferta.precio}
-                  </button>
-                ) : (
-                  <Icono
-                    id={comprada ? "ui.recurso.plaza" : "ui.accion.candado"}
-                    size={18}
-                    etiqueta={`Plaza ${n}: ${comprada ? (estado === "ocupada" ? "ocupada" : "vacía") : "sin comprar"}`}
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ol>
-        <p
-          data-testid="senda-despliegue-contador"
-          data-elegidas={orden.length}
-          data-maximo={p.maximo}
-        >
-          En batalla: {orden.length} de {p.maximo}
-          {oferta.siguiente === null && (
-            <span data-testid="plazas-maximo"> · Máximo de plazas</span>
-          )}
-        </p>
-        {llenas && (
-          <p className="senda-aviso" role="alert" data-testid="senda-plazas-llenas">
-            No quedan plazas libres: saca a otra unidad. La siguiente plaza se compra en un mercado
-            o un campamento.
+      <div className="senda-previa">
+        <section className="senda-tarjeta senda-previa-rival" data-testid="senda-previa-rival">
+          <h3>Rival</h3>
+          <p data-testid="senda-rival" data-perfil={p.rival.profileId}>
+            <strong>{p.rival.name}</strong> · perfil {perfil.name}: {perfil.description}
           </p>
-        )}
-      </section>
+          <AvisosRival ctx={ctx} rival={p.rival} testid="senda-previa-avisos" />
+          <AsaltosRival
+            ctx={ctx}
+            rival={p.rival}
+            testid="senda-previa-asaltos"
+            actual={p.asalto}
+            {...(onFichaRival ? { onFicha: onFichaRival } : {})}
+          />
+          <p data-testid="senda-mapa-batalla" data-mapa={p.mapId}>
+            Mapa: {mapa?.name ?? p.mapId}
+          </p>
+          <p data-testid="senda-modificador" data-modificador={p.modificador ?? ""}>
+            Modificador de la batalla:{" "}
+            {modificador ? (
+              <>
+                <strong>{modificador.name}</strong> · {modificador.description}
+              </>
+            ) : (
+              "ninguno"
+            )}
+          </p>
+          <h4 data-testid="senda-rival-numero" data-unidades={unidadesRival.length}>
+            {p.asaltos > 1 ? `Asalto ${p.asalto}: ` : "En el campo: "}
+            {unidadesRival.length} {unidadesRival.length === 1 ? "unidad" : "unidades"}
+            {asaltoActual && asaltoActual.despliegue !== "zona"
+              ? " · despliega fuera de su zona"
+              : ""}
+          </h4>
+          <ul className="senda-unidades senda-rival-lista" data-testid="senda-rival-unidades">
+            {unidadesRival.map((u, i) => {
+              const def = rcat.units[u.unitId];
+              const pv = p.pvRival?.[String(i)];
+              return (
+                <li
+                  key={i}
+                  data-testid={`senda-rival-${i}`}
+                  data-unidad={u.unitId}
+                  data-sentencia={u.sentencia ? "true" : "false"}
+                  data-pv={pv ?? ""}
+                >
+                  {def && <Retrato unit={def} unitId={u.unitId} bando="rival" size={32} />}{" "}
+                  {def?.name ?? u.unitId} R{u.rank}
+                  {pv !== undefined && (
+                    <span className="senda-nota" data-testid={`senda-rival-pv-${i}`}>
+                      {" "}
+                      · <Icono id="ui.recurso.pv" size={14} /> {pv} PV (viene del asalto anterior)
+                    </span>
+                  )}
+                  {u.sentencia && (
+                    <span
+                      className="senda-etiqueta-aviso"
+                      data-testid={`senda-rival-sentencia-${i}`}
+                    >
+                      {" "}
+                      · Lleva Sentencia
+                    </span>
+                  )}{" "}
+                  · <Ajustes lista={p.ajustesRival[i] ?? []} testid={`senda-ajustes-rival-${i}`} />
+                  {avisoAlcance(perdidoRival(u.unitId), `senda-alcance-rival-${i}`)}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+        <section className="senda-tarjeta" data-testid="senda-plazas-despliegue">
+          <h3>
+            <Icono id="ui.recurso.plaza" size={18} /> Plazas de despliegue
+          </h3>
+          <ol className="senda-plazas-fila" data-testid="senda-plazas-fila" data-plazas={p.plazas}>
+            {Array.from({ length: config.compania.plazasMax }, (_, i) => i + 1).map((n) => {
+              const comprada = n <= p.plazas;
+              const siguiente = !comprada && oferta.siguiente === n;
+              const precio = comprada ? null : precioDe(n);
+              const estado = comprada
+                ? n <= orden.length
+                  ? "ocupada"
+                  : "vacia"
+                : siguiente
+                  ? "siguiente"
+                  : "bloqueada";
+              return (
+                <li
+                  key={n}
+                  className={`senda-plaza senda-plaza--${estado}`}
+                  data-testid={`plaza-${n}`}
+                  data-estado={estado}
+                  data-precio={precio ?? ""}
+                >
+                  {siguiente ? (
+                    <button
+                      type="button"
+                      className="senda-plaza-candado"
+                      data-testid="plaza-candado"
+                      aria-label={`Plaza ${n}: cuesta ${oferta.precio ?? 0} provisiones`}
+                      onClick={() => setCandado(true)}
+                    >
+                      <Icono id="ui.accion.candado" size={18} /> {oferta.precio}
+                    </button>
+                  ) : (
+                    <>
+                      <Icono
+                        id={comprada ? "ui.recurso.plaza" : "ui.accion.candado"}
+                        size={18}
+                        etiqueta={`Plaza ${n}: ${comprada ? (estado === "ocupada" ? "ocupada" : "vacía") : `sin comprar${precio !== null ? `, ${precio} provisiones` : ""}`}`}
+                      />
+                      {precio !== null && <span className="senda-plaza-precio">{precio}</span>}
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <p
+            data-testid="senda-despliegue-contador"
+            data-elegidas={orden.length}
+            data-maximo={p.maximo}
+          >
+            En batalla: {orden.length} de {p.maximo}
+            {oferta.siguiente === null && (
+              <span data-testid="plazas-maximo"> · Máximo de plazas</span>
+            )}
+          </p>
+          {llenas && (
+            <p className="senda-aviso" role="alert" data-testid="senda-plazas-llenas">
+              No quedan plazas libres: saca a otra unidad. La siguiente plaza se compra en un
+              mercado o un campamento.
+            </p>
+          )}
+          <PotenciarOAnadir ctx={ctx} run={run} oferta={oferta} />
+        </section>
+      </div>
       <Popup
         titulo={`Plaza ${oferta.siguiente ?? ""}`}
         abierto={candado}
@@ -305,18 +354,22 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
       </Popup>
       <section className="senda-tarjeta">
         <h3>
-          Tu compañía: despliega hasta {p.maximo} ({orden.length} elegidas)
+          <Icono id="ui.recurso.compania" size={18} /> Tu compañía: despliega hasta {p.maximo} (
+          {orden.length} elegidas)
         </h3>
-        <ul className="senda-unidades">
+        <ul className="senda-unidades senda-despliegue-tarjetas">
           {run.compania.map((u) => {
             const ajustes = p.ajustes[u.key] ?? [];
             const desfavorable = ajustes.some((a) => a.causa === "afinidad" && a.delta < 0);
             const malherida = p.malheridas.includes(u.key);
             const on = elegidas.includes(u.key);
             const bloqueada = p.bloqueadas.includes(u.key);
+            const def = ctx.catalog.units[u.unitId];
+            const max = unitMaxPv(ctx, run, u.key);
             return (
               <li
                 key={u.key}
+                className={`senda-despliegue-tarjeta senda-despliegue-tarjeta--${bloqueada ? "bloqueada" : on ? "batalla" : "reserva"}`}
                 data-testid={`senda-despliegue-${u.key}`}
                 data-estado={bloqueada ? "bloqueada" : on ? "batalla" : "reserva"}
               >
@@ -327,13 +380,30 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
                     checked={on}
                     disabled={bloqueada}
                     onChange={() => alternar(u.key)}
-                  />{" "}
-                  <strong>{u.nombre}</strong> {ctx.catalog.units[u.unitId]?.name ?? u.unitId} R
-                  {u.rank} · PV {u.pv}/{unitMaxPv(ctx, run, u.key)}
+                  />
+                  {def && (
+                    <Retrato
+                      unit={def}
+                      unitId={u.unitId}
+                      bando="compania"
+                      size={36}
+                      apagado={bloqueada}
+                    />
+                  )}
+                  <strong>{u.nombre}</strong> {def?.name ?? u.unitId} R{u.rank} ·{" "}
+                  <Icono id="ui.recurso.pv" size={14} /> {u.pv}/{max}
+                  {u.pv < max && !bloqueada && (
+                    <span className="senda-etiqueta-aviso" data-testid={`senda-herida-${u.key}`}>
+                      {" "}
+                      · herida
+                    </span>
+                  )}
                 </label>{" "}
                 <span className="senda-nota" data-testid={`senda-despliegue-estado-${u.key}`}>
                   {bloqueada
-                    ? "Caída: no vuelve hasta terminar la parada"
+                    ? run.muertePermanente
+                      ? "Muerta en esta parada: no vuelve"
+                      : "Caída: no vuelve hasta terminar la parada"
                     : on
                       ? "En batalla · ganará Experiencia si participa"
                       : "Reserva · no gana Experiencia"}
@@ -403,6 +473,7 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
           mapa={mapa}
           orden={orden}
           colocadas={colocadas}
+          fueraDeZona={asaltoActual !== undefined && asaltoActual.despliegue !== "zona"}
           onColocar={(key, cell) =>
             setColocadas((c) => ({
               ...Object.fromEntries(
@@ -425,7 +496,8 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
         type="button"
         className="senda-principal"
         data-testid="senda-desplegar"
-        disabled={orden.length === 0 || (aMano && !completo)}
+        disabled={motivoEmpezar !== null}
+        aria-describedby={motivoEmpezar !== null ? "senda-desplegar-motivo" : undefined}
         onClick={() =>
           aMano
             ? onDesplegar(
@@ -435,9 +507,91 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
             : onDesplegar(orden)
         }
       >
-        Desplegar y empezar la batalla
+        {relevo ? "Desplegar y empezar el asalto" : "Desplegar y empezar la batalla"}
       </button>
+      {orden.length === 0 && (
+        <p className="senda-nota" id="senda-desplegar-motivo" data-testid="senda-desplegar-motivo">
+          {motivoEmpezar}
+        </p>
+      )}
     </main>
+  );
+}
+
+/**
+ * «¿Potenciar o añadir?» (ESP-011 §5.6): informativo. Las provisiones de ahora y, lado a lado, lo que cuesta la
+ * siguiente plaza (`slotOffer`) y lo que se podría comprar con ellas en un mercado o un campamento (precios de
+ * partida de la configuración). Las plazas no se compran aquí.
+ */
+function PotenciarOAnadir({
+  ctx,
+  run,
+  oferta,
+}: {
+  ctx: SendaCtx;
+  run: RunState;
+  oferta: ReturnType<typeof slotOffer>;
+}) {
+  const config = effectiveConfig(ctx, run.ascension);
+  const m = config.mercado;
+  const alternativas: readonly { id: string; icono: string; texto: string; precio: string }[] = [
+    {
+      id: "reliquia",
+      icono: "ui.senda.reliquia",
+      texto: "Una reliquia",
+      precio: `${m.reliquias.precioMin}–${m.reliquias.precioMax}`,
+    },
+    {
+      id: "ensenanza",
+      icono: "ui.senda.ensenanza",
+      texto: "Una enseñanza (arma, hechizo o apoyo)",
+      precio: `${Math.min(m.ensenanzas.arma, m.ensenanzas.hechizo, m.ensenanzas.apoyo)}–${Math.max(m.ensenanzas.arma, m.ensenanzas.hechizo, m.ensenanzas.apoyo)}`,
+    },
+    { id: "curar", icono: "ui.senda.curar", texto: "Curar a una unidad", precio: String(m.curar) },
+    {
+      id: "entrenar",
+      icono: "ui.recurso.exp",
+      texto: "Entrenar en un campamento",
+      precio: String(config.descansos.campamento.entrenar.coste),
+    },
+  ];
+  return (
+    <div
+      className="senda-potenciar"
+      data-testid="senda-potenciar"
+      data-provisiones={run.provisiones}
+      data-precio-plaza={oferta.precio ?? ""}
+    >
+      <h4>¿Potenciar o añadir?</h4>
+      <p>
+        <Icono id="ui.recurso.prov" size={16} /> Tienes {run.provisiones} provisiones.
+      </p>
+      <div className="senda-potenciar-lados">
+        <div data-testid="senda-potenciar-anadir">
+          <strong>Añadir</strong>
+          <p>
+            <Icono id="ui.recurso.plaza" size={16} />{" "}
+            {oferta.siguiente === null
+              ? "Ya tienes el máximo de plazas."
+              : `La plaza ${oferta.siguiente} cuesta ${oferta.precio} provisiones.`}
+          </p>
+        </div>
+        <div data-testid="senda-potenciar-potenciar">
+          <strong>Potenciar</strong>
+          <ul>
+            {alternativas.map((a) => (
+              <li key={a.id} data-testid={`senda-potenciar-${a.id}`} data-precio={a.precio}>
+                <Icono id={a.icono} size={16} /> {a.texto}: {a.precio} provisiones
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p className="senda-nota">
+        Es solo para comparar: la plaza se compra en un mercado o un campamento, a precio de
+        partida.
+      </p>
+    </div>
   );
 }
 
@@ -452,6 +606,8 @@ interface CasillasProps {
   readonly colocadas: Readonly<Record<string, Cell>>;
   readonly onColocar: (key: string, cell: Cell) => void;
   readonly onAutomatico: () => void;
+  /** El asalto en curso despliega fuera de su zona: sus casillas reales se conocen al empezar. */
+  readonly fueraDeZona?: boolean;
 }
 
 /**
@@ -459,7 +615,16 @@ interface CasillasProps {
  * (`deployableCells` de protocol, la misma que valida el núcleo). Fuera de la zona no se acepta. Sin colocar
  * ninguna, el núcleo hace el despliegue automático.
  */
-function Casillas({ ctx, run, mapa, orden, colocadas, onColocar, onAutomatico }: CasillasProps) {
+function Casillas({
+  ctx,
+  run,
+  mapa,
+  orden,
+  colocadas,
+  onColocar,
+  onAutomatico,
+  fueraDeZona = false,
+}: CasillasProps) {
   const [unidad, setUnidad] = useState<string | null>(null);
   const [rechazada, setRechazada] = useState<Cell | null>(null);
   const zona = deployableCells(ctx.catalog, mapa, "A");
@@ -484,9 +649,15 @@ function Casillas({ ctx, run, mapa, orden, colocadas, onColocar, onAutomatico }:
     <section className="senda-tarjeta" data-testid="senda-casillas">
       <h3>Dónde despliegas</h3>
       <p className="senda-nota">
-        Elige una unidad y pulsa una casilla de tu zona (resaltada). Si no colocas ninguna, el
-        despliegue es automático.
+        Elige una unidad y pulsa una casilla de tu zona (azul). La zona del rival va en rojo. Si no
+        colocas ninguna, el despliegue es automático.
       </p>
+      {fueraDeZona && (
+        <p className="senda-aviso" data-testid="senda-casillas-fuera-de-zona">
+          Este asalto despliega fuera de su zona: sus casillas reales se verán al empezar la
+          batalla.
+        </p>
+      )}
       <div className="botones">
         {orden.map((k) => (
           <button
@@ -581,6 +752,8 @@ function CabeceraBatalla({
   const tramos = battleStretches(ctx, run, total);
   const resto = total % porTramo;
   const unidadesRival = setup.armies.find((a) => a.side === "B")?.units.length ?? 0;
+  const fueraDeZona =
+    run.pendiente?.fase === "batalla" && run.pendiente.rival.avisos.includes("fueraDeZona");
   return (
     <div
       className="senda-batalla-cabecera"
@@ -591,8 +764,17 @@ function CabeceraBatalla({
       <RelojTramos config={config} reloj={setup.reloj} compacto />
       <span data-testid="senda-batalla-rival" data-unidades={unidadesRival}>
         {setup.rival.name} · {unidadesRival} {unidadesRival === 1 ? "unidad" : "unidades"}
-        {setup.asaltos > 1 ? ` · asalto ${setup.asalto} de ${setup.asaltos}` : ""}
       </span>
+      {setup.asaltos > 1 && (
+        <span className="senda-asalto" data-testid={`asalto-${setup.asalto}`}>
+          <Icono id="ui.senda.asalto" size={16} /> Asalto {setup.asalto} de {setup.asaltos}
+        </span>
+      )}
+      {fueraDeZona && (
+        <span className="senda-aviso" data-testid="senda-batalla-fuera-de-zona">
+          <Icono id="ui.combate.peligro" size={16} /> Despliega fuera de su zona
+        </span>
+      )}
       <span data-testid="senda-batalla-luz-actual" data-luz={setup.luz}>
         <IconoLuz luz={setup.luz} /> luz de {LUZ_TEXTO[setup.luz]}
       </span>
@@ -645,6 +827,25 @@ interface BatallaProps {
   readonly onTerminada: (fin: FinBatalla) => void;
   /** «Continuar» en la pantalla de fin de la partida. */
   readonly onContinuar: (fin: FinBatalla) => void;
+  /** C2-12: «Ficha completa» de una unidad propia abre su ficha (clave de la compañía). */
+  readonly onFicha?: (key: string) => void;
+  /** C2-12: «Ficha completa» de una rival abre su ficha con los atributos con los que combate. */
+  readonly onFichaRival?: (unitId: string, rank: number, attrs?: Attrs) => void;
+}
+
+/** Texto de la insignia de la rival que lleva Sentencia (ESP-011 §5.1; BRIEF-C, C2-12). */
+export const AVISO_SENTENCIA = "Lleva Sentencia";
+
+/**
+ * Avisos de `MatchScreen` para el asalto en curso: cada rival con Sentencia, por su id de la partida (`B<n>`, el
+ * mismo orden que `battleSetup` da a las unidades del asalto). DEC-077.
+ */
+export function avisosAsalto(run: RunState, setup: BattleSetup): Readonly<Record<string, string>> {
+  const p = run.pendiente;
+  const units = p?.fase === "batalla" ? (p.rival.asaltos[setup.asalto - 1]?.units ?? []) : [];
+  return Object.fromEntries(
+    units.flatMap((u, i) => (u.sentencia ? [[`B${i + 1}`, AVISO_SENTENCIA] as const] : [])),
+  );
 }
 
 /**
@@ -660,7 +861,27 @@ export function BatallaSenda({
   storage,
   onTerminada,
   onContinuar,
+  onFicha,
+  onFichaRival,
 }: BatallaProps) {
+  const avisos = useMemo(() => avisosAsalto(run, setup), [run, setup]);
+  // «Ficha completa» (C2-12): la unidad de la partida se traduce a la de la compañía o a la rival del asalto.
+  const onUnitInfo = useCallback(
+    (mid: string) => {
+      const key = setup.unidades[mid];
+      if (key) {
+        onFicha?.(key);
+        return;
+      }
+      const p = run.pendiente;
+      const units = p?.fase === "batalla" ? (p.rival.asaltos[setup.asalto - 1]?.units ?? []) : [];
+      const i = mid.startsWith("B") ? Number(mid.slice(1)) - 1 : -1;
+      const x = units[i];
+      const attrs = setup.armies.find((a) => a.side === "B")?.units[i]?.attrs;
+      if (x) onFichaRival?.(x.unitId, x.rank, attrs);
+    },
+    [run, setup, onFicha, onFichaRival],
+  );
   const [conn, setConn] = useState<LocalConnection | null>(null);
   const [retomada, setRetomada] = useState(false);
   // Bytes del último registro guardado; null si la última escritura falló o no hay almacenamiento.
@@ -674,6 +895,7 @@ export function BatallaSenda({
       if (storage) {
         const n = saveBattleLog(storage, {
           paradaId: setup.paradaId,
+          asalto: setup.asalto,
           seed: setup.seed,
           eventos: c.eventLog(),
         });
@@ -718,6 +940,8 @@ export function BatallaSenda({
             options={matchOptions}
             exitLabel="Continuar"
             frameColor={COLOR_FRANJA[slotAt(effectiveConfig(ctx, run.ascension), setup.reloj)]}
+            avisos={avisos}
+            {...(onFicha || onFichaRival ? { onUnitInfo } : {})}
             header={<CabeceraBatalla ctx={ctx} run={run} setup={setup} conn={conn} />}
             onExit={() => onContinuar({ state: conn.getState(), events: conn.eventLog() })}
           />
@@ -729,69 +953,52 @@ export function BatallaSenda({
 
 export interface DatosTras {
   readonly eventos: readonly RunEvent[];
-  readonly informe: BattleReport;
+  /** Informe de la partida; null si ya no está (tras recargar en el botín). */
+  readonly informe: BattleReport | null;
   readonly relojAntes: number;
-  readonly runAntes: RunState;
+  /** La senda al empezar la batalla; null si ya no está (tras recargar en el botín). */
+  readonly runAntes: RunState | null;
+}
+
+/** «Tras la batalla» a partir de la crónica de la senda (al retomar una senda guardada en el botín). */
+export function datosTrasDeCronica(run: RunState): DatosTras | null {
+  const eventos = eventosUltimaBatalla(run);
+  const r = eventos[0];
+  if (r?.tipo !== "batallaResuelta") return null;
+  return { eventos, informe: null, relojAntes: r.reloj, runAntes: null };
 }
 
 interface TrasProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
   readonly datos: DatosTras;
+  /** Botín de la batalla (C2-07): va debajo de la Experiencia y trae su propio «Continuar». */
+  readonly botin?: ReactNode;
   readonly onContinuar: () => void;
 }
-
-const CAUSA_EXP: Readonly<Record<string, string>> = {
-  batalla: "batalla",
-  masValiosa: "más valiosa",
-  elite: "élite",
-  jefe: "jefe",
-};
 
 /**
  * Tras la batalla (ESP-011 §5.8, primera parte): UT y tramos gastados, muertes con su epitafio (muerte permanente)
  * o caídas (modo clásico), Experiencia por unidad con su desglose y el motivo de las que no ganan, provisiones e
  * informe. Todo sale de los eventos de la senda (`batallaResuelta`, `experienciaGanada`…). DEC-066, DEC-080.
  */
-export function TrasBatalla({ ctx, run, datos, onContinuar }: TrasProps) {
+export function TrasBatalla({ ctx, run, datos, botin, onContinuar }: TrasProps) {
   const ev = datos.eventos;
   const config = effectiveConfig(ctx, run.ascension);
   const resuelta = ev.find((e) => e.tipo === "batallaResuelta");
   const nombre = (key: string) =>
     run.compania.find((u) => u.key === key)?.nombre ??
     run.muertas.find((u) => u.key === key)?.nombre ??
-    datos.runAntes.compania.find((u) => u.key === key)?.nombre ??
+    datos.runAntes?.compania.find((u) => u.key === key)?.nombre ??
     key;
   const cicatriz = (id: string) =>
     ctx.config.caidas.cicatrices.find((c) => c.id === id)?.name ?? id;
   const ganada = resuelta?.tipo === "batallaResuelta" && resuelta.ganada;
   const ut = resuelta?.tipo === "batallaResuelta" ? resuelta.ut : 0;
   const tramos = resuelta?.tipo === "batallaResuelta" ? resuelta.tramos : 0;
-  const participantes = resuelta?.tipo === "batallaResuelta" ? resuelta.participantes : [];
-  const pAntes = datos.runAntes.pendiente;
-  const desplegadas = pAntes?.fase === "batalla" ? pAntes.desplegadas : [];
-  // Experiencia por unidad, con su desglose por causa.
-  const ganancias = new Map<string, { causa: string; cantidad: number }[]>();
-  for (const e of ev)
-    if (e.tipo === "experienciaGanada")
-      ganancias.set(e.unidad, [
-        ...(ganancias.get(e.unidad) ?? []),
-        { causa: e.causa, cantidad: e.cantidad },
-      ]);
+  const pAntes = datos.runAntes?.pendiente;
+  const desplegadas = pAntes?.fase === "batalla" ? pAntes.desplegadas : null;
   const muertas = ev.flatMap((e) => (e.tipo === "unidadMuerta" ? [e] : []));
-  const desanimo = (key: string): string | null => {
-    const u = run.compania.find((x) => x.key === key);
-    const a = u?.aflicciones
-      .map((x) => config.aflicciones.lista.find((d) => d.id === x.id))
-      .find((d) => d?.efecto.kind === "sinExperiencia");
-    return a?.name ?? null;
-  };
-  const sinExp = (key: string): string =>
-    !desplegadas.includes(key)
-      ? "Reserva: no participó"
-      : !participantes.includes(key)
-        ? "Desplegada: no llegó a combatir"
-        : (desanimo(key) ?? "No gana Experiencia");
   const lineas: { k: string; t: string; testid: string }[] = [];
   ev.forEach((e, i) => {
     switch (e.tipo) {
@@ -889,36 +1096,7 @@ export function TrasBatalla({ ctx, run, datos, onContinuar }: TrasProps) {
           </ul>
         </section>
       )}
-      {ganada && (
-        <section className="senda-tarjeta" data-testid="senda-tras-experiencia">
-          <h3>
-            <Icono id="ui.recurso.exp" size={18} /> Experiencia
-          </h3>
-          <ul>
-            {datos.runAntes.compania
-              .filter((u) => !muertas.some((m) => m.unidad === u.key))
-              .map((u) => {
-                const g = ganancias.get(u.key) ?? [];
-                const total = g.reduce((n, x) => n + x.cantidad, 0);
-                return g.length > 0 ? (
-                  <li key={u.key} data-testid={`senda-tras-exp-${u.key}`} data-total={total}>
-                    <strong>{u.nombre}</strong>: +{total} de Experiencia (
-                    {g.map((x) => `+${x.cantidad} ${CAUSA_EXP[x.causa] ?? x.causa}`).join(" · ")})
-                  </li>
-                ) : (
-                  <li
-                    key={u.key}
-                    className="senda-apagada"
-                    data-testid={`senda-tras-sin-exp-${u.key}`}
-                    data-motivo={sinExp(u.key)}
-                  >
-                    <strong>{u.nombre}</strong>: {sinExp(u.key)}
-                  </li>
-                );
-              })}
-          </ul>
-        </section>
-      )}
+      {ganada && <ExperienciaGanada ctx={ctx} run={run} eventos={ev} desplegadas={desplegadas} />}
       <p
         data-testid="senda-tras-dia"
         data-dia={run.diaEnCurso.dia}
@@ -932,24 +1110,35 @@ export function TrasBatalla({ ctx, run, datos, onContinuar }: TrasProps) {
           ? "Con tantas bajas ya no puede ser un día perfecto."
           : `Un día perfecto pide ${config.reloj.diaPerfecto.batallas} batallas ganadas con ${bajasTexto(config.reloj.diaPerfecto.maxBajas)} antes del alba.`}
       </p>
-      {lineas.length > 0 && (
-        <ul className="senda-lista-eventos">
-          {lineas.map((l) => (
-            <li key={l.k} data-testid={l.testid}>
-              {l.t}
-            </li>
-          ))}
-        </ul>
+      <details className="senda-tras-informe" data-testid="senda-tras-informe" open={!botin}>
+        <summary>Informe de la batalla</summary>
+        {lineas.length > 0 && (
+          <ul className="senda-lista-eventos">
+            {lineas.map((l) => (
+              <li key={l.k} data-testid={l.testid}>
+                {l.t}
+              </li>
+            ))}
+          </ul>
+        )}
+        {datos.informe ? (
+          <BattleReportTable report={datos.informe} controlledSides={["A"]} />
+        ) : (
+          <p className="senda-nota" data-testid="senda-tras-sin-informe">
+            El informe detallado de la partida ya no está disponible.
+          </p>
+        )}
+      </details>
+      {botin ?? (
+        <button
+          type="button"
+          className="senda-principal"
+          data-testid="senda-tras-continuar"
+          onClick={onContinuar}
+        >
+          Continuar
+        </button>
       )}
-      <BattleReportTable report={datos.informe} controlledSides={["A"]} />
-      <button
-        type="button"
-        className="senda-principal"
-        data-testid="senda-tras-continuar"
-        onClick={onContinuar}
-      >
-        Continuar
-      </button>
     </main>
   );
 }
