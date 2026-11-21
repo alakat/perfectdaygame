@@ -2,6 +2,8 @@
  * Pantalla de partida: tablero Phaser + paneles React (acciones, línea de tiempo, registro, avisos, fin).
  * DEC-077: tres columnas (panel de unidad; línea de tiempo, tablero enmarcado y barra de acciones;
  * pronóstico, leyenda del tablero y registro), común a todos los modos.
+ * DEC-077 (U2-01): `avisos` pinta una insignia con su texto sobre cada unidad marcada, en el tablero y
+ * en su ficha de la línea de tiempo.
  */
 import {
   useCallback,
@@ -48,6 +50,14 @@ import { PanelUnidad } from "./combate/PanelUnidad"; // DEC-077
 import { LeyendaTablero } from "./combate/LeyendaTablero"; // DEC-077
 import { abrirFicha } from "./combate/ficha"; // DEC-077
 import { preparacionFantasma, type FantasmaEntrada } from "../game/timeline"; // DEC-077
+import { avisosVisibles } from "./combate/avisos"; // DEC-077
+
+declare global {
+  interface Window {
+    /** DEC-077 (U2-01): gancho de E2E; equivale a pasar `avisos` a la pantalla (null = los de las propiedades). */
+    __pdAvisos?: (avisos: Readonly<Record<string, string>> | null) => void;
+  }
+}
 
 /** Acción de la selección actual para la barra de coste (la selección «unidad» no tiene coste único). */
 function selectionAction(sel: Selection): CostAction | null {
@@ -81,8 +91,7 @@ interface Props {
   readonly frameColor?: string;
   /** Si se pasa, «Ficha completa» llama a esta función con el id de la unidad de la partida (DEC-077, U1-06). */
   readonly onUnitInfo?: (unitId: string) => void;
-  /** Id de unidad de la partida → texto de su insignia de aviso. Lo implementa U2-01. */
-  // DEC-077: contrato v2; las implementa el carril U
+  /** Id de unidad de la partida → texto de su insignia de aviso (DEC-077, U2-01). */
   readonly avisos?: Readonly<Record<string, string>>;
 }
 
@@ -100,6 +109,7 @@ export function MatchScreen({
   header,
   frameColor,
   onUnitInfo,
+  avisos,
 }: Props) {
   // DEC-053: movimiento en borrador. La vista entera (tablero, resaltados, zona de peligro, barra de
   // coste, pronóstico y pila) se alimenta de esta conexión, que da el estado proyectado.
@@ -228,6 +238,18 @@ export function MatchScreen({
         : null;
     return { ...ghostBase, preparacion };
   }, [ghostBase, fromCost, previewAction, selection, catalog, costView, forecast]);
+  // DEC-077 (U2-01): avisos de las propiedades (o del gancho de E2E), solo de unidades vivas.
+  const [avisosPrueba, setAvisosPrueba] = useState<Readonly<Record<string, string>> | null>(null);
+  useEffect(() => {
+    window.__pdAvisos = (a) => setAvisosPrueba(a);
+    return () => {
+      delete window.__pdAvisos;
+    };
+  }, []);
+  const avisosVis = useMemo(
+    () => avisosVisibles(state, avisosPrueba ?? avisos),
+    [state, avisosPrueba, avisos],
+  );
   const ladoArriba = controlled.length === 1 ? (controlled[0] ?? "A") : "A";
   // DEC-077 (U1-06): el panel de unidad enseña la señalada en el tablero o, si no, la activa.
   const panelUnit = inspected ?? activeId;
@@ -391,6 +413,7 @@ export function MatchScreen({
             onHover={setHoverUnit}
             ghost={ghost}
             ghostLabel={costView?.label ?? forecast?.actionName ?? null}
+            avisos={avisosVis}
           />
           <BoardView
             connection={conn}
@@ -403,6 +426,7 @@ export function MatchScreen({
             onCellHover={setHoverCell}
             onIdleChange={setBoardIdle}
             guideCells={guideCells}
+            avisos={avisosVis}
             {...(frameColor !== undefined ? { frameColor } : {})}
           />
         </div>

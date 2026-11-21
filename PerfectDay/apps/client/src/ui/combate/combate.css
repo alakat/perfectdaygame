@@ -790,3 +790,46 @@
     animation: none !important;
   }
 }
+
+/* ---- Avisos de combate (U2-01): insignia con su texto sobre las unidades marcadas -------------- */
+.capa-avisos {
+  position: absolute;
+  inset: 5px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.capa-aviso-pos {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+.capa-aviso {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--pd-pacto);
+  border-radius: 50%;
+  background: #07080c;
+  color: var(--pd-pacto);
+  cursor: help;
+}
+
+.tl-aviso {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  display: inline-flex;
+  border-radius: 50%;
+  background: #07080c;
+  color: var(--pd-pacto);
+}
+
+/* En el carril de abajo la insignia va abajo, para no tapar las cifras del eje. */
+.tl-ficha[data-carril="abajo"] .tl-aviso {
+  top: auto;
+  bottom: -5px;
+}

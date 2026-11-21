@@ -24,7 +24,9 @@ import { Ayuda } from "../src/ui/base/Ayuda";
 import { Icono } from "../src/ui/base/Icono";
 import { Retrato } from "../src/ui/base/Retrato";
 import { BoardView } from "../src/ui/BoardView";
+import { avisosVisibles, type AvisoUnidad } from "../src/ui/combate/avisos";
 import { abrirFicha } from "../src/ui/combate/ficha";
+import { Timeline } from "../src/ui/combate/Timeline";
 import { PanelUnidad } from "../src/ui/combate/PanelUnidad";
 import { evidence, manualScheduler } from "./support";
 
@@ -391,5 +393,74 @@ describe("TC-674 [alternativo] «Ficha completa» de una unidad caída no abre n
     expect(abrirFicha(muerta, caida, undefined, (x) => propia.push(x))).toBeNull();
     expect([...info, ...propia]).toEqual([]);
     evidence("TC-674", "unidad-caida.html", html);
+  });
+});
+
+describe("TC-766 [alternativo] un aviso de una unidad que no existe, caída o sin texto se ignora; sin `avisos` nada cambia", () => {
+  const s = partida("?modo=hotseat&semilla=7");
+  const b2 = s.units.B2;
+  if (!b2) throw new Error("sin B2");
+  const conCaida: MatchState = { ...s, units: { ...s.units, B2: { ...b2, alive: false } } };
+  const invalidos = { Z9: "No existe", B2: "Ha caído", A1: "   " };
+  const tl = (state: MatchState, avisos?: readonly AvisoUnidad[]) =>
+    renderToStaticMarkup(
+      createElement(Timeline, {
+        state,
+        catalog,
+        ladoArriba: "A",
+        onHover: () => undefined,
+        ...(avisos !== undefined ? { avisos } : {}),
+      }),
+    );
+  const tablero = (state: MatchState, avisos?: readonly AvisoUnidad[]) =>
+    renderToStaticMarkup(
+      createElement(BoardView, {
+        connection: {
+          catalog,
+          controlledSides: ["A", "B"],
+          getState: () => state,
+        } as unknown as GameConnection,
+        highlights: { move: [], target: [], reach: [] },
+        hoverUnit: null,
+        threat: null,
+        animSpeed: 0,
+        vista: "cenital",
+        onCellClick: () => undefined,
+        onIdleChange: () => undefined,
+        ...(avisos !== undefined ? { avisos } : {}),
+      }),
+    );
+
+  it("TC-766 [alternativo] `avisosVisibles` descarta ids inexistentes, unidades caídas y textos vacíos", () => {
+    expect(avisosVisibles(conCaida, undefined)).toEqual([]);
+    expect(avisosVisibles(conCaida, {})).toEqual([]);
+    expect(avisosVisibles(conCaida, invalidos)).toEqual([]);
+    const mezcla = avisosVisibles(conCaida, { ...invalidos, B1: " Lleva Sentencia " });
+    expect(mezcla).toEqual([{ unitId: "B1", texto: "Lleva Sentencia", pos: s.units.B1?.pos }]);
+    evidence("TC-766", "avisos-visibles.json", { invalidos, mezcla });
+  });
+
+  it("TC-766 [alternativo] la línea de tiempo y el tablero quedan igual que sin `avisos` y solo pintan el válido", () => {
+    const tlSin = tl(conCaida);
+    const tabSin = tablero(conCaida);
+    for (const avisos of [{}, invalidos]) {
+      expect(tl(conCaida, avisosVisibles(conCaida, avisos))).toBe(tlSin);
+      expect(tablero(conCaida, avisosVisibles(conCaida, avisos))).toBe(tabSin);
+    }
+    expect(tlSin).not.toContain("tl-aviso");
+    expect(tabSin).not.toContain("capa-aviso");
+    const valido = avisosVisibles(conCaida, { ...invalidos, B1: "Lleva Sentencia" });
+    const tlCon = tl(conCaida, valido);
+    const tabCon = tablero(conCaida, valido);
+    expect(tlCon.match(/data-testid="tl-aviso"/g)?.length ?? 0).toBeGreaterThan(0);
+    expect(
+      [...tlCon.matchAll(/data-testid="tl-aviso" data-unidad="([^"]+)"/g)].map((m) => m[1]),
+    ).toEqual(expect.arrayContaining(["B1"]));
+    expect(tlCon).not.toMatch(/data-testid="tl-aviso" data-unidad="(?!B1")/);
+    expect(
+      [...tabCon.matchAll(/data-testid="capa-aviso" data-unidad="([^"]+)"/g)].map((m) => m[1]),
+    ).toEqual(["B1"]);
+    expect(tabCon).toContain("Lleva Sentencia");
+    evidence("TC-766", "linea-y-tablero.html", `${tlSin}\n${tabSin}\n${tlCon}\n${tabCon}\n`);
   });
 });

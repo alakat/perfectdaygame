@@ -23,6 +23,7 @@ declare global {
     };
     __pdFiguras?: () => Record<string, string>;
     __pdPreparando?: () => readonly string[];
+    __pdAvisos?: (avisos: Readonly<Record<string, string>> | null) => void;
   }
 }
 
@@ -692,5 +693,51 @@ test.describe("DEC-077 regresión de los demás modos con la pantalla nueva (U1-
     await clicCelda(page, [4, 3]);
     await expect(page.getByTestId("puzle-resultado")).toBeVisible(CARGA);
     await evidencia(page, "puzle-resuelto");
+  });
+});
+
+test.describe("DEC-077 avisos de combate y ficha en popup (U2-01, U2-02)", () => {
+  test("TC-765 una unidad marcada en `avisos` enseña su insignia con el texto en el tablero y en la línea de tiempo", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    const insignias = page.getByTestId("capa-aviso");
+    const enLinea = page.getByTestId("tl-aviso");
+    await expect(insignias).toHaveCount(0);
+    await expect(enLinea).toHaveCount(0);
+    await evidencia(page, "sin-avisos");
+    // El gancho de pruebas hace lo mismo que pasar `avisos` a MatchScreen.
+    await page.evaluate(() => window.__pdAvisos?.({ B1: "Lleva Sentencia", Z9: "No existe" }));
+    await expect(insignias).toHaveCount(1);
+    const enTablero = page.locator('[data-testid="capa-aviso"][data-unidad="B1"]');
+    await expect(enTablero).toBeVisible();
+    // La insignia está sobre la casilla de B1.
+    const pos = JSON.parse((await enTablero.getAttribute("data-pos")) ?? "[0,0]") as Cell;
+    const centro = await puntoDe(page, pos);
+    const b = await caja(enTablero);
+    const lado = (await caja(tablero(page).locator("canvas"))).width / 10;
+    expect(Math.abs(b.x + b.width / 2 - centro.x)).toBeLessThan(lado);
+    expect(Math.abs(b.y + b.height / 2 - centro.y)).toBeLessThan(lado);
+    await enTablero.hover();
+    await expect(page.getByTestId("ayuda")).toContainText("Lleva Sentencia");
+    await evidencia(page, "insignia-en-el-tablero");
+    // En la línea de tiempo, solo las fichas de B1 llevan la insignia y su tooltip dice el aviso.
+    await expect(enLinea.first()).toBeVisible();
+    for (const id of await enLinea.evaluateAll((els) =>
+      els.map((e) => e.getAttribute("data-unidad")),
+    ))
+      expect(id).toBe("B1");
+    const ficha = page.locator('[data-testid="pila-entrada"][data-unidad="B1"]').first();
+    await page.mouse.move(2, 2);
+    await ficha.hover();
+    await expect(page.getByTestId("ayuda")).toContainText("Lleva Sentencia");
+    await evidencia(page, "insignia-en-la-linea-de-tiempo");
+    await page.evaluate(() => window.__pdAvisos?.(null));
+    await expect(insignias).toHaveCount(0);
+    await expect(enLinea).toHaveCount(0);
+    await evidencia(page, "avisos-quitados");
   });
 });
