@@ -697,8 +697,10 @@ const pasaPrimerActo = (r: ResumenSenda): boolean => r.actoMaximo > 1 || r.resul
 /** Métricas de progresión, plazas y reposición de unas sendas (apartado 11 y varios indicadores). */
 function progresion(rs: readonly ResumenSenda[]): GrupoInforme["progresion"] {
   const ganadas = rs.filter((r) => r.resultado === "victoria");
-  const primeros = rs.flatMap((r) => (r.ascensos[0] ? [r.ascensos[0].batalla] : []));
   const pasan = rs.filter(pasaPrimerActo);
+  // Solo las sendas que pasan el primer acto: con las que pierden pronto, la mediana se sesga hacia ascensos tempranos
+  // (una senda que muere antes de ascender no aporta valor, y una que asciende pronto y muere, sí).
+  const primeros = pasan.flatMap((r) => (r.ascensos[0] ? [r.ascensos[0].batalla] : []));
   const titulares = ganadas.flatMap((r) => r.rangosTitulares);
   const batallasGanadas = rs.flatMap((r) => r.batallas.filter((b) => b.ganada));
   const conDespliegue = rs.flatMap((r) => r.batallas.filter((b) => b.desplegadas.length > 0));
@@ -945,7 +947,7 @@ export const INDICADORES: readonly DefIndicador[] = [
   },
   {
     numero: 21,
-    nombre: "Batalla del primer ascenso (mediana)",
+    nombre: "Batalla del primer ascenso (mediana, sendas que pasan el primer acto)",
     permanente: obj("3–4", r(3, 4)),
     unidad: "",
   },
@@ -1609,7 +1611,7 @@ export function informeMarkdown(informe: InformeSenda): string {
       [
         ...cab,
         "Ascensos por senda ganada",
-        "Batalla del primer ascenso (mediana)",
+        "Batalla del primer ascenso (mediana; sendas que pasan el primer acto)",
         "Ascensos en el primer acto",
         "Rango de las titulares (ganadas)",
         "Ganadas con héroe",
