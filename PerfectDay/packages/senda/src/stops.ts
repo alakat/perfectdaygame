@@ -1,20 +1,23 @@
 /**
  * Entrada en las paradas (ESP-009 §3.4 «Entrada en una parada», §4.6): combate (rival, mapa, luz, modificador y
  * ajustes), encrucijada, campamento y mercado; botín; descansos y malos encuentros. DEC-058, DEC-059, DEC-060,
- * DEC-061.
+ * DEC-061, DEC-065 (tramos), DEC-068 (rival por plantilla), DEC-069 (plazas), DEC-080 (recluta de campamento).
  */
 import { ATTRS, type Attr, type Luz, type TipoDescanso } from "@perfectday/content";
 import { autoDeploy, deployableCells, unitCost } from "@perfectday/protocol";
+import type { Llegada } from "./types";
 import { companyAttrs, rivalAttrs, unitMaxPv } from "./attrs";
 import {
+  deadlineReinforcements,
   effectiveConfig,
   inVigil,
   lightAt,
-  nextMinuteOfDay,
+  nextSlotStart,
   relicEffects,
   relicFactor,
+  slotAt,
 } from "./clock";
-import { byKey, initialPv } from "./core";
+import { byKey, deploySlots, initialPv } from "./core";
 import {
   availableRelics,
   buildOption,
@@ -23,18 +26,21 @@ import {
   resolveVisible,
   withExit,
 } from "./effects";
-import { marketPending } from "./market";
-import { generateRival } from "./rival";
+import { availability, marketPending, slotOption } from "./market";
+import { generateRival, rivalWarnings, templateType } from "./rival";
 import { pick, pickWeightedIndex, rngFor, subSeed } from "./rng";
 import type {
   AjusteAtributo,
+  ArticuloMercado,
   OpcionDescanso,
   OpcionPendiente,
   Parada,
   Pendiente,
+  RivalPendiente,
   RunEvent,
   RunState,
   SendaCtx,
+  UnidadRival,
 } from "./types";
 
 /** Precio con multiplicadores: siempre hacia arriba (ESP-009 §3.3 regla 9; §4.6, regla cerrada 8). */
@@ -64,21 +70,26 @@ export function enterStop(ctx: SendaCtx, run: RunState, parada: Parada, ev: RunE
   switch (parada.tipo) {
     case "encrucijada":
       return encounterStop(ctx, r, parada);
-    case "campamento":
+    case "campamento": {
+      const rc: RunState = { ...r, fase: "campamento" };
       return {
-        ...r,
-        fase: "campamento",
+        ...rc,
         pendiente: {
           fase: "campamento",
           paradaId: parada.id,
           descansos: (["alto", "acamparAlba", "acamparOcaso"] as const).map((d) =>
-            restOption(ctx, r, d, "campamento"),
+            restOption(ctx, rc, d, "campamento"),
           ),
-          entrenar: trainOption(ctx, r),
+          entrenar: trainOption(ctx, rc),
+          plaza: slotOption(ctx, rc),
+          recluta: campRecruit(ctx, rc, parada),
         },
       };
-    case "mercado":
-      return { ...r, fase: "mercado", pendiente: marketPending(ctx, r, parada) };
+    }
+    case "mercado": {
+      const rm: RunState = { ...r, fase: "mercado" };
+      return { ...rm, pendiente: marketPending(ctx, rm, parada) };
+    }
     default:
       return combatStop(ctx, r, parada);
   }
@@ -99,17 +110,22 @@ function battleModifier(ctx: SendaCtx, run: RunState, parada: Parada): string | 
   return pool[idx]?.id ?? null;
 }
 
-function combatStop(ctx: SendaCtx, run: RunState, parada: Parada): RunState {
-  if (parada.tipo !== "batalla" && parada.tipo !== "elite" && parada.tipo !== "jefe") return run;
+/**
+ * Rival de una parada de combate al llegar con `reloj` (ESP-012 §4.4, regla 9): el de la plantilla más las unidades
+ * del modificador «refuerzo» en el primer asalto, con sus avisos (regla 15). Es el mismo en `arrivals` y al entrar.
+ */
+export function stopRival(
+  ctx: SendaCtx,
+  run: RunState,
+  parada: Parada,
+  reloj: number,
+): { readonly rival: RivalPendiente; readonly modificador: string | null } {
   const config = effectiveConfig(ctx, run.ascension);
-  const reloj = run.reloj;
-  const luz: Luz = lightAt(config, reloj);
   const modificador = battleModifier(ctx, run, parada);
-  let r: RunState = { ...run, modificadorSiguiente: null };
-  const base = generateRival(ctx, r, parada, reloj);
-  // «Refuerzos»: la unidad de menor unitCost a ese rango (en empate, el menor id), aunque supere el presupuesto.
+  const base = generateRival(ctx, run, parada, reloj);
+  // «Refuerzos» (v1 hasta N2-10): la unidad de menor unitCost a ese rango (en empate, el menor id).
   const mod = config.modificadores.find((m) => m.id === modificador);
-  const extra: { unitId: string; rank: number }[] = [];
+  const extra: UnidadRival[] = [];
   for (const e of mod?.efectos ?? []) {
     if (e.kind !== "refuerzo") continue;
     const ids = Object.keys(ctx.catalog.units).sort(
@@ -119,11 +135,54 @@ function combatStop(ctx: SendaCtx, run: RunState, parada: Parada): RunState {
     );
     const id = ids[0];
     if (id !== undefined)
-      for (let k = 0; k < e.unidades; k++) extra.push({ unitId: id, rank: e.rank });
+      for (let k = 0; k < e.unidades; k++)
+        extra.push({ unitId: id, rank: e.rank, sentencia: false });
   }
-  const rival = { ...base, units: [...base.units, ...extra] };
+  const [primero, ...resto] = base.asaltos;
+  const asaltos = primero ? [{ ...primero, units: [...primero.units, ...extra] }, ...resto] : [];
+  const tipo = templateType(config, parada);
+  const avisos = rivalWarnings(ctx, run, { ...base, asaltos }, tipo, extra.length > 0);
+  return { rival: { ...base, asaltos, avisos }, modificador };
+}
+
+/** Lo que el mapa enseña de una parada alcanzable al llegar con `reloj` (ESP-012 §4.2, `Llegada`). */
+export function arrivalAt(
+  ctx: SendaCtx,
+  run: RunState,
+  parada: Parada,
+  tramos: number,
+  riesgo: number,
+): Llegada {
+  const config = effectiveConfig(ctx, run.ascension);
+  const reloj = run.reloj + tramos;
+  const luz = lightAt(config, reloj);
+  const ajustes: Record<string, readonly AjusteAtributo[]> = {};
+  for (const u of run.compania) ajustes[u.key] = companyAttrs(ctx, run, u, { luz, reloj }).batalla;
+  const combate = parada.tipo === "batalla" || parada.tipo === "elite" || parada.tipo === "jefe";
+  return {
+    paradaId: parada.id,
+    tramos,
+    reloj,
+    franja: slotAt(config, reloj),
+    luz,
+    riesgo,
+    refuerzosPlazo: deadlineReinforcements(ctx, run, reloj),
+    ajustes,
+    rival: combate ? stopRival(ctx, run, parada, reloj).rival : null,
+  };
+}
+
+function combatStop(ctx: SendaCtx, run: RunState, parada: Parada): RunState {
+  if (parada.tipo !== "batalla" && parada.tipo !== "elite" && parada.tipo !== "jefe") return run;
+  const config = effectiveConfig(ctx, run.ascension);
+  const reloj = run.reloj;
+  const luz: Luz = lightAt(config, reloj);
+  const { rival, modificador } = stopRival(ctx, run, parada, reloj);
+  let r: RunState = { ...run, modificadorSiguiente: null };
+  const plazas = deploySlots(ctx, r, templateType(config, parada));
   const maps = [...ctx.maps].sort((a, b) => a.id.localeCompare(b.id));
-  const needA = Math.min(config.compania.despliegueMax, r.compania.length);
+  const needA = Math.min(plazas, r.compania.length);
+  const needB = Math.max(0, ...rival.asaltos.map((a) => a.units.length));
   const i0 = subSeed(r.seed, "mapa-batalla", parada.id) % Math.max(1, maps.length);
   let map = maps[i0];
   for (let k = 0; k < maps.length; k++) {
@@ -131,7 +190,7 @@ function combatStop(ctx: SendaCtx, run: RunState, parada: Parada): RunState {
     if (!m) continue;
     if (
       deployableCells(ctx.catalog, m, "A").length >= needA &&
-      deployableCells(ctx.catalog, m, "B").length >= rival.units.length
+      deployableCells(ctx.catalog, m, "B").length >= needB
     ) {
       map = m;
       break;
@@ -149,7 +208,7 @@ function combatStop(ctx: SendaCtx, run: RunState, parada: Parada): RunState {
       malheridas.push(u.key);
     }
   }
-  const ajustesRival = rival.units.map(
+  const ajustesRival = (rival.asaltos[0]?.units ?? []).map(
     (x) =>
       rivalAttrs(ctx, r, x.unitId, ctx.catalog.units[x.unitId]?.baseAttrs ?? UNOS, luz, modificador)
         .batalla,
@@ -165,11 +224,55 @@ function combatStop(ctx: SendaCtx, run: RunState, parada: Parada): RunState {
     luz,
     ajustes,
     ajustesRival,
-    maximo: config.compania.despliegueMax,
+    plazas,
+    maximo: Math.min(plazas, r.compania.length),
     malheridas,
+    asalto: 1,
+    asaltos: rival.asaltos.length,
+    bloqueadas: [],
+    participantes: [],
+    utPrevias: 0,
+    pvRival: null,
   };
   r = { ...r, fase: "despliegue", pendiente };
   return r;
+}
+
+/**
+ * Recluta del campamento con muerte permanente (regla cerrada 15 del carril N): una unidad de rango igual al acto,
+ * sorteada con la subsemilla «recluta-campamento»; se compra con `comprar` y el id "recluta.campamento".
+ */
+function campRecruit(ctx: SendaCtx, run: RunState, parada: Parada): ArticuloMercado | null {
+  const config = effectiveConfig(ctx, run.ascension);
+  if (!run.muertePermanente || config.modos.muertePermanente.reclutaEnCampamento < 1) return null;
+  const ids = Object.keys(ctx.catalog.units).sort();
+  if (ids.length === 0) return null;
+  const unitId = pick(ids, rngFor(run.seed, "recluta-campamento", parada.id));
+  const maxRank = Math.max(...ctx.catalog.ranks.map((x) => x.rank));
+  const rank = Math.min(parada.acto, maxRank);
+  const def = ctx.catalog.units[unitId];
+  const a: ArticuloMercado = {
+    id: "recluta.campamento",
+    texto: `${def?.name ?? unitId} · rango ${rank}`,
+    descripcion: "",
+    coste: {
+      provisiones: ceilPrice(
+        (unitCost(ctx.catalog, unitId, rank) ?? 0) * config.mercado.multPrecio,
+      ),
+      tramos: 0,
+    },
+    efectos: [],
+    pideUnidad: false,
+    disponible: true,
+    motivo: null,
+    tipo: "recluta",
+    vendido: false,
+    unidad: { unitId, rank },
+    reliquiaId: null,
+    ensenanza: null,
+  };
+  const motivo = availability(ctx, run, a);
+  return { ...a, disponible: motivo === null, motivo };
 }
 
 // ── Encrucijada ─────────────────────────────────────────────────────────────────────────────────
@@ -206,7 +309,7 @@ function encounterStop(ctx: SendaCtx, run: RunState, parada: Parada): RunState {
 
 /** Lo que queda en curso mientras se resuelve un mal encuentro: la marcha o el descanso. */
 export interface EnCurso {
-  readonly minutos: number;
+  readonly tramos: number;
   readonly pagado: boolean;
   readonly cura: number;
   readonly coste: number;
@@ -286,12 +389,9 @@ export function restOption(
   const d = config.descansos;
   const hasta =
     descanso === "alto"
-      ? run.reloj + d.alto.minutos
-      : nextMinuteOfDay(
-          run.reloj,
-          descanso === "acamparAlba" ? d.acampar.hastaAlba : d.acampar.hastaOcaso,
-        );
-  const comoAlto = descanso !== "alto" && hasta - run.reloj < d.acampar.minimoMinutos;
+      ? run.reloj + d.alto.tramos
+      : nextSlotStart(config, run.reloj, descanso === "acamparAlba" ? "alba" : "ocaso");
+  const comoAlto = descanso !== "alto" && hasta - run.reloj < d.acampar.minimoTramos;
   const esAlto = descanso === "alto" || comoAlto;
   const tarifa = esAlto ? d.alto : d.acampar;
   const coste = ceilPrice(
@@ -316,7 +416,7 @@ export function restOption(
     id: descanso,
     texto: TEXTOS[descanso],
     descripcion: "",
-    coste: { provisiones: coste, minutos: hasta - run.reloj },
+    coste: { provisiones: coste, tramos: hasta - run.reloj },
     efectos: [],
     pideUnidad: false,
     disponible: !usado,
@@ -331,7 +431,7 @@ export function restOption(
   };
 }
 
-/** Entrenar en un campamento: `entrenar.minutos`, `ceil(coste × multPrecio)` y galones a la elegida. */
+/** Entrenar en un campamento: `entrenar.tramos`, `ceil(coste × multPrecio)` y experiencia a la elegida. */
 export function trainOption(ctx: SendaCtx, run: RunState): OpcionPendiente {
   const d = effectiveConfig(ctx, run.ascension).descansos;
   const t = d.campamento.entrenar;
@@ -340,10 +440,10 @@ export function trainOption(ctx: SendaCtx, run: RunState): OpcionPendiente {
     run,
     "entrenar",
     "Entrenar",
-    [{ kind: "galones", cantidad: t.galones, a: "elegida" }],
+    [{ kind: "experiencia", cantidad: t.experiencia, a: "elegida" }],
     ceilPrice(t.coste * d.multPrecio),
   );
-  return { ...o, coste: { ...o.coste, minutos: t.minutos } };
+  return { ...o, coste: { ...o.coste, tramos: t.tramos } };
 }
 
 // ── Botín ───────────────────────────────────────────────────────────────────────────────────────

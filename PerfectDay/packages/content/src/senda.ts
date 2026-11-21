@@ -1,10 +1,20 @@
 /**
  * La Senda (ESP-008, ESP-009 §3.1): esquema Zod y tipos de los datos del modo roguelite (`data/senda.json`).
  * Solo valida la FORMA y la coherencia interna; que los ids de unidad, clase, arma, hechizo, apoyo y perfil
- * existan en el catálogo lo comprueba `createRun` de packages/senda (CONFIG_INVALIDA). DEC-054, DEC-055, DEC-059.
+ * existan en el catálogo lo comprueba `createRun` de packages/senda (CONFIG_INVALIDA). DEC-054, DEC-059.
+ * Versión 2 (ESP-012 §4.1): tramos (DEC-065), experiencia (DEC-066), catálogo de rivales y plantillas (DEC-067,
+ * DEC-068), plazas (DEC-069) y modos (DEC-080).
  */
 import { z } from "zod";
-import { ATTRS, type Attr } from "./types";
+import {
+  ATTRS,
+  type Attr,
+  type Spell,
+  type StateDef,
+  type Support,
+  type Unit,
+  type Weapon,
+} from "./types";
 
 export type ActoId = "marca" | "paso" | "ciudadela"; // La Marca, El Paso, La Ciudadela
 export type TipoParada = "batalla" | "elite" | "jefe" | "encrucijada" | "campamento" | "mercado";
@@ -32,31 +42,64 @@ export interface AfinidadDef {
   readonly attr: Attr | null;
 }
 
+export type ModoSenda = "permanente" | "clasico";
+export type DespliegueRival = "zona" | "flancos" | "dosBordes" | "adelantado";
+
+/** Configuración v2 de La Senda (ESP-012 §4.1). El reloj cuenta tramos; no hay horas ni minutos. DEC-065. */
 export interface SendaConfig {
-  readonly version: 1;
+  readonly version: 2;
   readonly reloj: {
-    readonly inicio: number;
-    readonly franjas: readonly { readonly id: Franja; readonly desde: number; readonly luz: Luz }[];
-    /** Minutos del reloj de la senda por cada UT del reloj de partida (DEC-055). Se calibra: nunca se da por 1. */
-    readonly minutosPorUT: number;
+    /** Tramos de cada franja. El día tiene 4 × tramosPorFranja tramos. */
+    readonly tramosPorFranja: number;
+    /** Siempre 4 entradas, en este orden: alba, dia, ocaso, noche. */
+    readonly franjas: readonly { readonly id: Franja; readonly luz: Luz }[];
+    /** UT del reloj de partida que gastan un tramo en batalla (DEC-065). */
+    readonly utPorTramo: number;
+    readonly utPorTramoMin: number;
+    readonly tramosMinBatalla: number;
     readonly marchas: readonly number[];
     readonly marchaMin: number;
     readonly plazo: number;
-    readonly recargoPorHora: number;
-    readonly recargoMax: number;
-    readonly vigilia: { readonly horas: number; readonly afliccion: string };
-    readonly diaPerfecto: { readonly batallas: number; readonly provisiones: number };
+    /** Pasado el plazo: 1 unidad `unidad` de rango 1 por cada `tramosPorUnidad` tramos de retraso empezados, hasta `maxUnidades`. */
+    readonly recargo: {
+      readonly tramosPorUnidad: number;
+      readonly maxUnidades: number;
+      readonly unidad: string;
+    };
+    readonly vigilia: { readonly tramos: number; readonly afliccion: string };
+    readonly diaPerfecto: {
+      readonly batallas: number;
+      readonly maxBajas: number;
+      readonly provisiones: number;
+    };
   };
   readonly luz: {
     readonly reglas: Readonly<Record<Afinidad, readonly AjusteLuz[]>>;
     readonly porUnidad: Readonly<Record<string, AfinidadDef>>;
     readonly porClase: Readonly<Record<string, AfinidadDef>>;
-    readonly pesoNocturnoRival: number;
     readonly alcanceNoche: { readonly desde: number; readonly delta: number };
+    /** Fracción extra de provisiones por batalla ganada de noche (R2, N2-09). */
+    readonly botinNoche: number;
+  };
+  /** Modos de la senda (DEC-080). */
+  readonly modos: {
+    readonly porDefecto: ModoSenda;
+    readonly muertePermanente: {
+      readonly multPuntuacion: number;
+      /** Reclutas que ofrece el campamento con muerte permanente (0 = ninguno). */
+      readonly reclutaEnCampamento: number;
+      readonly reclutasMinMercado: number;
+    };
   };
   readonly compania: {
     readonly max: number;
-    readonly despliegueMax: number;
+    /** Plazas de despliegue (DEC-069). */
+    readonly plazasIniciales: number;
+    readonly plazasMax: number;
+    readonly plazasMin: number;
+    /** Precio de la plaza plazasIniciales+1, +2…; longitud = plazasMax − plazasIniciales. */
+    readonly preciosPlaza: readonly number[];
+    readonly multPrecioPlaza: number;
     readonly maxPorClase: number;
     readonly maxHeroes: number;
     readonly rangoHeroe: number;
@@ -68,12 +111,14 @@ export interface SendaConfig {
     readonly description: string;
     readonly units: readonly UnidadRef[];
     readonly desbloqueo?: string;
+    readonly iconId?: string;
   }[];
   readonly actos: readonly {
     readonly id: ActoId;
     readonly name: string;
     readonly etapas: number;
     readonly rangoMaxRival: number;
+    readonly iconId?: string;
   }[];
   readonly generador: {
     readonly paradasPorEtapa: readonly [number, number];
@@ -85,29 +130,50 @@ export interface SendaConfig {
   readonly rivales: {
     readonly presupuestoBase: number;
     readonly presupuestoPorParada: number;
-    readonly multElite: number;
-    readonly candidatos: number;
-    readonly perfilBatalla: string;
-    readonly nombreBatalla: string;
-    readonly reglas: {
-      readonly minUnits: number;
-      readonly maxUnits: number;
-      readonly maxPerClass: number;
+    /** Escalado del presupuesto por cada alba pasada desde el día 2 (R2, N2-04). */
+    readonly escaladoPorDia: number;
+    /** Por acto. */
+    readonly unidadesMin: readonly number[];
+    readonly unidadesMax: readonly number[];
+    readonly maxPorClase: number;
+    /** Catálogo de rivales (DEC-067): entradas con la forma del catálogo resuelto del juego. */
+    readonly catalogo: {
+      readonly units: Readonly<Record<string, Unit>>;
+      readonly weapons: Readonly<Record<string, Weapon>>;
+      readonly spells: Readonly<Record<string, Spell>>;
+      readonly supports: Readonly<Record<string, Support>>;
+      readonly states: Readonly<Record<string, StateDef>>;
     };
-    readonly elites: readonly {
+    /** Plantillas de encuentro (DEC-068). */
+    readonly plantillas: readonly PlantillaDef[];
+    /** Unidades añadidas al primer asalto, por tipo de plantilla y acto (ESP-012 §4.4, regla 18). */
+    readonly unidadesExtra: {
+      readonly batalla: readonly number[];
+      readonly elite: readonly number[];
+      readonly jefe: readonly number[];
+    };
+    /** Rango mínimo de núcleo y relleno, por acto. */
+    readonly rangoMin: readonly number[];
+    readonly jefes: { readonly rangoExtra: number };
+    readonly jefeFinal: { readonly asaltosExtra: number; readonly rangoGuardiaExtra: number };
+    /** Rival tipo (ESP-012 §4.4, regla 16): id de la única unidad contra la que compara la interfaz, a rango 1. */
+    readonly rivalTipo: string;
+    readonly sentencia: {
+      readonly spellId: string;
+      readonly maxPorBatalla: number;
+      readonly maxJefeFinal: number;
+      readonly probElite: number;
+      readonly probBatalla: number;
+    };
+    /** Enseñanzas de rival (R3): piezas de `catalogo` que la compañía puede aprender. */
+    readonly ensenables: readonly {
       readonly id: string;
-      readonly name: string;
-      readonly profileId: string;
-      readonly units: readonly string[];
+      readonly tipo: TipoEnsenanza;
+      readonly recargo: number;
     }[];
-    readonly jefes: { readonly rangoExtra: number; readonly mult: number };
-    readonly jefeFinal: {
-      readonly name: string;
-      readonly profileId: string;
-      readonly mult: number;
-      readonly units: readonly { readonly unitId: string; readonly rank: number }[];
-    };
+    readonly ensenanzaDeRival: { readonly probBotin: number; readonly actoMercado: number };
   };
+  /** Caídas: rigen solo en el modo clásico (DEC-056, DEC-080). */
   readonly caidas: {
     readonly pvRetorno: number;
     readonly umbralMalherida: number;
@@ -117,13 +183,18 @@ export interface SendaConfig {
       readonly name: string;
       readonly attr: Attr;
       readonly delta: number;
+      readonly iconId?: string;
     }[];
   };
-  readonly galones: {
+  /** Experiencia de las unidades (DEC-066). */
+  readonly experiencia: {
     readonly porBatalla: number;
     readonly masValiosa: number;
-    readonly eliteOJefe: number;
+    readonly elite: number;
+    readonly jefe: number;
     readonly umbrales: Readonly<Record<string, number>>;
+    /** Si true, también participa la portadora de un apoyo que cubrió a una aliada atacada (R3, N3-02). */
+    readonly participaApoyo: boolean;
   };
   readonly economia: {
     readonly batalla: number;
@@ -136,24 +207,23 @@ export interface SendaConfig {
   readonly descansos: {
     readonly multPrecio: number;
     readonly alto: {
-      readonly minutos: number;
+      readonly tramos: number;
       readonly cura: number;
       readonly costePorUnidad: number;
     };
+    /** Una acampada de menos de `minimoTramos` cuenta como un alto. */
     readonly acampar: {
       readonly cura: number;
       readonly costePorUnidad: number;
-      readonly minimoMinutos: number;
-      readonly hastaAlba: number;
-      readonly hastaOcaso: number;
+      readonly minimoTramos: number;
     };
     readonly campamento: {
       readonly factorCoste: number;
       readonly quitaAflicciones: number;
       readonly entrenar: {
-        readonly minutos: number;
+        readonly tramos: number;
         readonly coste: number;
-        readonly galones: number;
+        readonly experiencia: number;
       };
     };
   };
@@ -199,18 +269,21 @@ export interface SendaConfig {
   };
   readonly modificadores: readonly ModificadorDef[];
   readonly ensenanzas: { readonly accionesMax: number; readonly deLuz: readonly EnsenanzaLuzDef[] };
+  /** Sprite de las unidades del catálogo base que no declaran `spriteId` (ESP-012 §4.5, punto 2). */
+  readonly sprites: Readonly<Record<string, string>>;
   readonly puntuacion: Readonly<
     Record<
       | "batalla"
       | "elite"
       | "jefe"
       | "diaPerfecto"
-      | "horaDeMargen"
-      | "horasDeMargenMax"
+      | "tramoDeMargen"
+      | "tramosDeMargenMax"
       | "unidadViva"
       | "cicatriz"
       | "maldicion"
-      | "muerte",
+      | "muerte"
+      | "plazaSinComprar",
       number
     >
   >;
@@ -219,20 +292,60 @@ export interface SendaConfig {
   readonly desbloqueos: readonly DesbloqueoDef[];
 }
 
+/** Plantilla de encuentro (ESP-012 §4.1, DEC-068). */
+export interface PlantillaDef {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly tipo: "batalla" | "elite" | "jefe" | "jefeFinal";
+  /** Obligatoria en las de tipo "jefe": id de la élite de la que deriva. */
+  readonly familia?: string;
+  readonly profileId: string;
+  readonly actos: readonly number[];
+  readonly luces: readonly Luz[];
+  readonly peso: number;
+  readonly mult: number;
+  readonly mapas?: readonly string[];
+  readonly asaltos: readonly AsaltoDef[];
+  readonly iconId?: string;
+}
+export interface AsaltoDef {
+  readonly nombre: string;
+  readonly fraccion: number;
+  readonly nucleo: readonly NucleoRef[];
+  readonly cantera: readonly string[];
+  readonly despliegue: DespliegueRival;
+  readonly ajustes?: readonly EfectoModificador[];
+  readonly arrastraSupervivientes: boolean;
+  /** Solo en la plantilla "jefeFinal" y en sus últimos asaltos: lo activa `rivales.jefeFinal.asaltosExtra`. */
+  readonly extra?: boolean;
+}
+/** Unidad de núcleo; rank 0 = «rango máximo del acto». `guardia` solo en la plantilla "jefeFinal". */
+export interface NucleoRef {
+  readonly unitId: string;
+  readonly rank: number;
+  readonly guardia?: boolean;
+}
+
 export interface BotinDef {
   readonly id: string;
   readonly name: string;
   readonly description: string;
   readonly peso: number;
   readonly efectos: readonly Efecto[];
+  readonly iconId?: string;
 }
 export interface ReliquiaDef {
   readonly id: string;
   readonly name: string;
   readonly description: string;
   readonly clase: ClaseReliquia;
-  readonly familia: "atributos" | "curacion" | "economia" | "galones" | "luz" | "reloj";
+  readonly familia:
+    "atributos" | "curacion" | "economia" | "experiencia" | "luz" | "reloj" | "plazas";
   readonly efectos: readonly EfectoReliquia[];
+  readonly iconId?: string;
+  /** Modo en el que existe (DEC-080); sin él, en los dos. */
+  readonly soloModo?: ModoSenda;
 }
 export interface AfliccionDef {
   readonly id: string;
@@ -240,11 +353,12 @@ export interface AfliccionDef {
   readonly description: string;
   readonly duracion: number;
   readonly efecto: EfectoAfliccion;
+  readonly iconId?: string;
 }
 export type EfectoAfliccion =
   | { readonly kind: "atributo"; readonly attr: Attr; readonly delta: number; readonly luz?: Luz }
   | { readonly kind: "pvInicial"; readonly factor: number }
-  | { readonly kind: "sinGalones" };
+  | { readonly kind: "sinExperiencia" };
 export interface EncuentroDef {
   readonly id: string;
   readonly name: string;
@@ -255,6 +369,7 @@ export interface EncuentroDef {
     readonly coste?: { readonly provisiones: number };
     readonly efectos: readonly Efecto[];
   }[];
+  readonly iconId?: string;
 }
 export interface MalEncuentroDef extends EncuentroDef {
   readonly cuando: readonly ("marcha" | "acampada")[];
@@ -265,6 +380,7 @@ export interface ModificadorDef {
   readonly description: string;
   readonly peso: number;
   readonly efectos: readonly EfectoModificador[];
+  readonly iconId?: string;
 }
 export type EfectoModificador =
   | {
@@ -286,6 +402,7 @@ export interface EnsenanzaLuzDef {
   readonly tipo: TipoEnsenanza;
   readonly baseId: string;
   readonly porLuz: Readonly<Partial<Record<Luz, AjusteEnsenanza>>>;
+  readonly iconId?: string;
 }
 export interface AjusteEnsenanza {
   readonly fuerza?: number;
@@ -303,6 +420,7 @@ export interface AscensionDef {
     readonly op: "sumar" | "multiplicar" | "fijar";
     readonly valor: number;
   }[];
+  readonly iconId?: string;
 }
 export interface DesbloqueoDef {
   readonly id: string;
@@ -315,19 +433,22 @@ export interface DesbloqueoDef {
         readonly ascension?: number;
         readonly companyId?: string;
         readonly sinLuz?: Luz;
+        /** Batallas ganadas con alguna de esas luces (Los Noctámbulos). */
+        readonly batallasConLuz?: { readonly luces: readonly Luz[]; readonly minimo: number };
       };
   readonly otorga:
     | { readonly kind: "compania"; readonly id: string }
     | { readonly kind: "ascension"; readonly nivel: number }
     | { readonly kind: "estandarte"; readonly companyId: string };
+  readonly iconId?: string;
 }
 
 export type Efecto =
   | { kind: "provisiones"; cantidad: number }
-  | { kind: "reloj"; minutos: number }
+  | { kind: "reloj"; tramos: number }
   | { kind: "curar"; fraccion: number; a: "todas" | "elegida" | "azar" }
   | { kind: "herir"; fraccion: number; a: "todas" | "elegida" | "azar" }
-  | { kind: "galones"; cantidad: number; a: "elegida" | "todas" }
+  | { kind: "experiencia"; cantidad: number; a: "elegida" | "todas" }
   | { kind: "cicatriz"; accion: "quitar" | "poner"; a: "elegida" | "azar" }
   | { kind: "afliccion"; accion: "poner"; id: string; a: "elegida" | "azar" | "todas" }
   | { kind: "afliccion"; accion: "quitar"; a: "elegida" | "azar" | "todas" }
@@ -355,12 +476,21 @@ export type EfectoReliquia =
   | { kind: "curaTrasBatalla"; fraccion: number }
   | { kind: "pvRetorno"; fraccion: number }
   | { kind: "provisionesPorBatalla"; cantidad: number }
-  | { kind: "galonesMasValiosa"; cantidad: number }
+  | { kind: "experienciaMasValiosa"; cantidad: number }
   | { kind: "costeDescanso"; factor: number }
   | { kind: "curaDescanso"; factor: number }
   | { kind: "costeCurar"; factor: number }
-  | { kind: "marcha"; minutos: number; factor: number }
-  | { kind: "minutosPorUT"; factor: number }
+  /** Marcha = ceil((base + Σ tramos) × Π factor), mínimo marchaMin (DEC-065). */
+  | { kind: "marcha"; tramos: number; factor: number }
+  /** Suma `delta` a reloj.utPorTramo (con suelo utPorTramoMin). */
+  | { kind: "utPorTramo"; delta: number }
+  /** Tramos de batalla: resta `gratis` y suma `extra`. */
+  | { kind: "tramosBatalla"; gratis: number; extra: number }
+  /** Plazas de despliegue; `solo: "jefe"`, solo en batallas contra jefes (DEC-069). */
+  | { kind: "plazas"; delta: number; solo?: "jefe" }
+  | { kind: "provisionesBatallaFactor"; factor: number }
+  /** Muerte permanente: la primera baja de cada parada ganada sobrevive con 1 PV (DEC-080). */
+  | { kind: "ultimoAliento" }
   | { kind: "herirPorMarcha"; fraccion: number }
   | { kind: "sinRiesgoAlRaso" };
 
@@ -385,18 +515,18 @@ const nonNeg = num.min(0);
 const pos = num.gt(0);
 const int = z.number().int();
 const fraccion = num.min(0).max(1);
-const minutoDelDia = int.min(0).max(1439);
+const iconId = id.optional();
 const objetivo3 = z.enum(["todas", "elegida", "azar"]);
 const unidadRef = z.strictObject({ unitId: id, rank: int.min(1).max(6) });
 
 const efecto: z.ZodType = z.lazy(() =>
   z.union([
     z.strictObject({ kind: z.literal("provisiones"), cantidad: int }),
-    z.strictObject({ kind: z.literal("reloj"), minutos: int.min(1) }),
+    z.strictObject({ kind: z.literal("reloj"), tramos: int.min(1) }),
     z.strictObject({ kind: z.literal("curar"), fraccion: pos.max(1), a: objetivo3 }),
     z.strictObject({ kind: z.literal("herir"), fraccion: pos.max(1), a: objetivo3 }),
     z.strictObject({
-      kind: z.literal("galones"),
+      kind: z.literal("experiencia"),
       cantidad: int.min(1),
       a: z.enum(["elegida", "todas"]),
     }),
@@ -456,12 +586,16 @@ const efectoReliquia = z.union([
   z.strictObject({ kind: z.literal("curaTrasBatalla"), fraccion: pos.max(1) }),
   z.strictObject({ kind: z.literal("pvRetorno"), fraccion: pos.max(1) }),
   z.strictObject({ kind: z.literal("provisionesPorBatalla"), cantidad: int }),
-  z.strictObject({ kind: z.literal("galonesMasValiosa"), cantidad: int.min(0) }),
+  z.strictObject({ kind: z.literal("experienciaMasValiosa"), cantidad: int.min(0) }),
   z.strictObject({ kind: z.literal("costeDescanso"), factor: nonNeg }),
   z.strictObject({ kind: z.literal("curaDescanso"), factor: nonNeg }),
   z.strictObject({ kind: z.literal("costeCurar"), factor: nonNeg }),
-  z.strictObject({ kind: z.literal("marcha"), minutos: int, factor: pos }),
-  z.strictObject({ kind: z.literal("minutosPorUT"), factor: pos }),
+  z.strictObject({ kind: z.literal("marcha"), tramos: int, factor: pos }),
+  z.strictObject({ kind: z.literal("utPorTramo"), delta: int }),
+  z.strictObject({ kind: z.literal("tramosBatalla"), gratis: int.min(0), extra: int.min(0) }),
+  z.strictObject({ kind: z.literal("plazas"), delta: int, solo: z.literal("jefe").optional() }),
+  z.strictObject({ kind: z.literal("provisionesBatallaFactor"), factor: nonNeg }),
+  z.strictObject({ kind: z.literal("ultimoAliento") }),
   z.strictObject({ kind: z.literal("herirPorMarcha"), fraccion: pos.max(1) }),
   z.strictObject({ kind: z.literal("sinRiesgoAlRaso") }),
 ]);
@@ -469,7 +603,7 @@ const efectoReliquia = z.union([
 const efectoAfliccion = z.union([
   z.strictObject({ kind: z.literal("atributo"), attr, delta: int, luz: luz.optional() }),
   z.strictObject({ kind: z.literal("pvInicial"), factor: pos.max(1) }),
-  z.strictObject({ kind: z.literal("sinGalones") }),
+  z.strictObject({ kind: z.literal("sinExperiencia") }),
 ]);
 
 const bando3 = z.enum(["compania", "rival", "ambos"]);
@@ -485,7 +619,13 @@ const opcion = z.strictObject({
   coste: z.strictObject({ provisiones: int.min(0) }).optional(),
   efectos: z.array(efecto),
 });
-const encuentroShape = { id, name: texto, texto, opciones: z.array(opcion).min(1).max(3) };
+const encuentroShape = {
+  id,
+  name: texto,
+  texto,
+  opciones: z.array(opcion).min(1).max(3),
+  iconId,
+};
 const encuentro = z.strictObject(encuentroShape);
 const malEncuentro = z.strictObject({
   ...encuentroShape,
@@ -502,27 +642,58 @@ const ajusteEnsenanza = z.strictObject({
   modificadoresFactor: pos.optional(),
 });
 
+const modo = z.enum(["permanente", "clasico"]);
+const porActo = (min: number) => z.array(int.min(min)).min(1);
+const catalogoEntrada = z.looseObject({ id, name: texto });
+const nucleoRef = z.strictObject({
+  unitId: id,
+  rank: int.min(0).max(6),
+  guardia: z.boolean().optional(),
+});
+const asalto = z.strictObject({
+  nombre: texto,
+  fraccion: num.gt(0).max(1),
+  nucleo: z.array(nucleoRef),
+  cantera: z.array(id),
+  despliegue: z.enum(["zona", "flancos", "dosBordes", "adelantado"]),
+  ajustes: z.array(efectoModificador).optional(),
+  arrastraSupervivientes: z.boolean(),
+  extra: z.boolean().optional(),
+});
+const plantilla = z.strictObject({
+  id,
+  name: texto,
+  description: texto,
+  tipo: z.enum(["batalla", "elite", "jefe", "jefeFinal"]),
+  familia: id.optional(),
+  profileId: id,
+  actos: z.array(int.min(1)).min(1),
+  luces: z.array(luz).min(1),
+  peso: nonNeg,
+  mult: pos,
+  mapas: z.array(id).min(1).optional(),
+  asaltos: z.array(asalto).min(1).max(3),
+  iconId,
+});
+
 export const sendaConfigSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(2),
   reloj: z.strictObject({
-    inicio: int.min(0),
-    franjas: z
-      .array(
-        z.strictObject({
-          id: z.enum(["alba", "dia", "ocaso", "noche"]),
-          desde: minutoDelDia,
-          luz,
-        }),
-      )
-      .min(1),
-    minutosPorUT: pos,
+    tramosPorFranja: int.min(1),
+    franjas: z.array(z.strictObject({ id: z.enum(["alba", "dia", "ocaso", "noche"]), luz })),
+    utPorTramo: int.min(1),
+    utPorTramoMin: int.min(1),
+    tramosMinBatalla: int.min(0),
     marchas: z.array(int.min(1)).min(1),
     marchaMin: int.min(1),
     plazo: int.min(1),
-    recargoPorHora: nonNeg,
-    recargoMax: nonNeg,
-    vigilia: z.strictObject({ horas: pos, afliccion: id }),
-    diaPerfecto: z.strictObject({ batallas: int.min(0), provisiones: int.min(0) }),
+    recargo: z.strictObject({ tramosPorUnidad: int.min(1), maxUnidades: int.min(0), unidad: id }),
+    vigilia: z.strictObject({ tramos: int.min(1), afliccion: id }),
+    diaPerfecto: z.strictObject({
+      batallas: int.min(1),
+      maxBajas: int.min(0),
+      provisiones: int.min(1),
+    }),
   }),
   luz: z.strictObject({
     reglas: z.strictObject({
@@ -533,12 +704,24 @@ export const sendaConfigSchema = z.strictObject({
     }),
     porUnidad: z.record(id, afinidadDef),
     porClase: z.record(id, afinidadDef),
-    pesoNocturnoRival: nonNeg,
     alcanceNoche: z.strictObject({ desde: int.min(0), delta: int }),
+    botinNoche: nonNeg,
+  }),
+  modos: z.strictObject({
+    porDefecto: modo,
+    muertePermanente: z.strictObject({
+      multPuntuacion: pos,
+      reclutaEnCampamento: int.min(0),
+      reclutasMinMercado: int.min(0),
+    }),
   }),
   compania: z.strictObject({
     max: int.min(1),
-    despliegueMax: int.min(1),
+    plazasIniciales: int.min(1),
+    plazasMax: int.min(1),
+    plazasMin: int.min(1),
+    preciosPlaza: z.array(int.min(0)),
+    multPrecioPlaza: nonNeg,
     maxPorClase: int.min(1),
     maxHeroes: int.min(0),
     rangoHeroe: int.min(1).max(6),
@@ -552,6 +735,7 @@ export const sendaConfigSchema = z.strictObject({
         description: texto,
         units: z.array(unidadRef).min(1),
         desbloqueo: id.optional(),
+        iconId,
       }),
     )
     .min(1),
@@ -562,6 +746,7 @@ export const sendaConfigSchema = z.strictObject({
         name: texto,
         etapas: int.min(1),
         rangoMaxRival: int.min(1).max(6),
+        iconId,
       }),
     )
     .min(1),
@@ -578,36 +763,49 @@ export const sendaConfigSchema = z.strictObject({
   }),
   rivales: z.strictObject({
     presupuestoBase: int.min(1),
-    presupuestoPorParada: int.min(0),
-    multElite: pos,
-    candidatos: int.min(1),
-    perfilBatalla: id,
-    nombreBatalla: texto,
-    reglas: z.strictObject({
-      minUnits: int.min(1),
-      maxUnits: int.min(1),
-      maxPerClass: int.min(1),
+    presupuestoPorParada: nonNeg,
+    escaladoPorDia: nonNeg,
+    unidadesMin: porActo(1),
+    unidadesMax: porActo(1),
+    maxPorClase: int.min(1),
+    catalogo: z.strictObject({
+      units: z.record(id, catalogoEntrada.extend({ classId: id })),
+      weapons: z.record(id, catalogoEntrada),
+      spells: z.record(id, catalogoEntrada),
+      supports: z.record(id, catalogoEntrada),
+      states: z.record(id, catalogoEntrada),
     }),
-    elites: z.array(z.strictObject({ id, name: texto, profileId: id, units: z.array(id).min(1) })),
-    jefes: z.strictObject({ rangoExtra: int.min(0), mult: pos }),
-    jefeFinal: z.strictObject({
-      name: texto,
-      profileId: id,
-      mult: pos,
-      units: z.array(unidadRef),
+    plantillas: z.array(plantilla).min(1),
+    unidadesExtra: z.strictObject({ batalla: porActo(0), elite: porActo(0), jefe: porActo(0) }),
+    rangoMin: porActo(1),
+    jefes: z.strictObject({ rangoExtra: int.min(0) }),
+    jefeFinal: z.strictObject({ asaltosExtra: int.min(0), rangoGuardiaExtra: int.min(0) }),
+    rivalTipo: id,
+    sentencia: z.strictObject({
+      spellId: id,
+      maxPorBatalla: int.min(0),
+      maxJefeFinal: int.min(0),
+      probElite: fraccion,
+      probBatalla: fraccion,
     }),
+    ensenables: z.array(
+      z.strictObject({ id, tipo: z.enum(["arma", "hechizo", "apoyo"]), recargo: int.min(0) }),
+    ),
+    ensenanzaDeRival: z.strictObject({ probBotin: fraccion, actoMercado: int.min(1) }),
   }),
   caidas: z.strictObject({
     pvRetorno: pos.max(1),
     umbralMalherida: fraccion,
     maxCicatrices: int.min(0),
-    cicatrices: z.array(z.strictObject({ id, name: texto, attr, delta: int })).min(1),
+    cicatrices: z.array(z.strictObject({ id, name: texto, attr, delta: int, iconId })).min(1),
   }),
-  galones: z.strictObject({
+  experiencia: z.strictObject({
     porBatalla: int.min(0),
     masValiosa: int.min(0),
-    eliteOJefe: int.min(0),
+    elite: int.min(0),
+    jefe: int.min(0),
     umbrales: z.record(z.string().regex(/^[1-6]$/), int.min(0)),
+    participaApoyo: z.boolean(),
   }),
   economia: z.strictObject({
     batalla: int.min(0),
@@ -619,18 +817,12 @@ export const sendaConfigSchema = z.strictObject({
   }),
   descansos: z.strictObject({
     multPrecio: nonNeg,
-    alto: z.strictObject({ minutos: int.min(1), cura: fraccion, costePorUnidad: nonNeg }),
-    acampar: z.strictObject({
-      cura: fraccion,
-      costePorUnidad: nonNeg,
-      minimoMinutos: int.min(0),
-      hastaAlba: minutoDelDia,
-      hastaOcaso: minutoDelDia,
-    }),
+    alto: z.strictObject({ tramos: int.min(1), cura: fraccion, costePorUnidad: nonNeg }),
+    acampar: z.strictObject({ cura: fraccion, costePorUnidad: nonNeg, minimoTramos: int.min(0) }),
     campamento: z.strictObject({
       factorCoste: nonNeg,
       quitaAflicciones: int.min(0),
-      entrenar: z.strictObject({ minutos: int.min(1), coste: nonNeg, galones: int.min(0) }),
+      entrenar: z.strictObject({ tramos: int.min(1), coste: nonNeg, experiencia: int.min(0) }),
     }),
   }),
   botin: z.strictObject({
@@ -643,6 +835,7 @@ export const sendaConfigSchema = z.strictObject({
           description: texto,
           peso: nonNeg,
           efectos: z.array(efecto),
+          iconId,
         }),
       )
       .min(1),
@@ -689,8 +882,18 @@ export const sendaConfigSchema = z.strictObject({
         name: texto,
         description: texto,
         clase: z.enum(["reliquia", "pacto", "maldicion"]),
-        familia: z.enum(["atributos", "curacion", "economia", "galones", "luz", "reloj"]),
+        familia: z.enum([
+          "atributos",
+          "curacion",
+          "economia",
+          "experiencia",
+          "luz",
+          "reloj",
+          "plazas",
+        ]),
         efectos: z.array(efectoReliquia).min(1),
+        iconId,
+        soloModo: modo.optional(),
       }),
     ),
   }),
@@ -703,6 +906,7 @@ export const sendaConfigSchema = z.strictObject({
         description: texto,
         duracion: int.min(1),
         efecto: efectoAfliccion,
+        iconId,
       }),
     ),
   }),
@@ -720,6 +924,7 @@ export const sendaConfigSchema = z.strictObject({
       description: texto,
       peso: nonNeg,
       efectos: z.array(efectoModificador).min(1),
+      iconId,
     }),
   ),
   ensenanzas: z.strictObject({
@@ -736,20 +941,23 @@ export const sendaConfigSchema = z.strictObject({
           crepusculo: ajusteEnsenanza.optional(),
           noche: ajusteEnsenanza.optional(),
         }),
+        iconId,
       }),
     ),
   }),
+  sprites: z.record(id, id),
   puntuacion: z.strictObject({
     batalla: int,
     elite: int,
     jefe: int,
     diaPerfecto: int,
-    horaDeMargen: int,
-    horasDeMargenMax: int.min(0),
+    tramoDeMargen: int,
+    tramosDeMargenMax: int.min(0),
     unidadViva: int,
     cicatriz: int,
     maldicion: int,
     muerte: int,
+    plazaSinComprar: int,
   }),
   nombres: z.array(z.string().trim().min(1).max(20)).min(1),
   ascensiones: z.array(
@@ -766,6 +974,7 @@ export const sendaConfigSchema = z.strictObject({
           }),
         )
         .min(1),
+      iconId,
     }),
   ),
   desbloqueos: z.array(
@@ -780,6 +989,9 @@ export const sendaConfigSchema = z.strictObject({
           ascension: int.min(0).optional(),
           companyId: id.optional(),
           sinLuz: luz.optional(),
+          batallasConLuz: z
+            .strictObject({ luces: z.array(luz).min(1), minimo: int.min(1) })
+            .optional(),
         }),
       ]),
       otorga: z.union([
@@ -787,6 +999,7 @@ export const sendaConfigSchema = z.strictObject({
         z.strictObject({ kind: z.literal("ascension"), nivel: int.min(1) }),
         z.strictObject({ kind: z.literal("estandarte"), companyId: id }),
       ]),
+      iconId,
     }),
   ),
 });
@@ -829,7 +1042,7 @@ function semanticErrors(c: SendaConfig): string[] {
   unique(c.reloj.franjas, (f) => f.id, ["reloj", "franjas"]);
   unique(c.companias, (x) => x.id, ["companias"]);
   unique(c.actos, (x) => x.id, ["actos"]);
-  unique(c.rivales.elites, (x) => x.id, ["rivales", "elites"]);
+  unique(c.rivales.plantillas, (x) => x.id, ["rivales", "plantillas"]);
   unique(c.caidas.cicatrices, (x) => x.id, ["caidas", "cicatrices"]);
   unique(c.botin.tabla, (x) => x.id, ["botin", "tabla"]);
   unique(c.reliquias.lista, (x) => x.id, ["reliquias", "lista"]);
@@ -944,18 +1157,15 @@ function semanticErrors(c: SendaConfig): string[] {
     }),
   );
 
-  // 3. Reloj.
-  c.reloj.franjas.forEach((f, i) => {
-    const prev = c.reloj.franjas[i - 1];
-    if (prev && f.desde <= prev.desde) {
-      err(
-        ["reloj", "franjas", i, "desde"],
-        "las franjas deben ir ordenadas por desde y sin repetir",
-      );
-    }
-  });
-  if (c.reloj.plazo <= c.reloj.inicio)
-    err(["reloj", "plazo"], "el plazo debe ser posterior al inicio");
+  // 3. Reloj (v2, DEC-065): exactamente las cuatro franjas en su orden.
+  const ORDEN_FRANJAS = ["alba", "dia", "ocaso", "noche"];
+  if (
+    c.reloj.franjas.length !== ORDEN_FRANJAS.length ||
+    c.reloj.franjas.some((f, i) => f.id !== ORDEN_FRANJAS[i])
+  ) {
+    err(["reloj", "franjas"], "deben ser exactamente alba, dia, ocaso y noche, en ese orden");
+  }
+  errors.push(...v2Errors(c));
 
   // 4. Luz: ningún ajuste que dependa de la luz toca VIT; ningún modificador de atributo tampoco.
   for (const af of ["diurna", "nocturna", "crepuscular", "neutra"] as const) {
@@ -998,7 +1208,7 @@ function semanticErrors(c: SendaConfig): string[] {
   // 6. Malos encuentros.
   const prohibidos = new Set([
     "cicatriz",
-    "galones",
+    "experiencia",
     "reclutar",
     "reliquia",
     "pacto",
@@ -1042,7 +1252,170 @@ function semanticErrors(c: SendaConfig): string[] {
   return errors;
 }
 
-/** Valida `senda.json`: forma y las 7 validaciones de ESP-009 §3.1. Nunca lanza. */
+/** Validaciones de la versión 2 (ESP-012 §4.1). */
+function v2Errors(c: SendaConfig): string[] {
+  const errors: string[] = [];
+  const err = (p: Path, msg: string) => errors.push(`${at(p)}: ${msg}`);
+  const nActos = c.actos.length;
+  const actos = Array.from({ length: nActos }, (_, i) => i + 1);
+  const LUCES: readonly Luz[] = ["dia", "crepusculo", "noche"];
+
+  // Plazas (DEC-069).
+  const cp = c.compania;
+  if (cp.preciosPlaza.length !== cp.plazasMax - cp.plazasIniciales) {
+    err(["compania", "preciosPlaza"], "debe tener plazasMax − plazasIniciales precios");
+  }
+  if (!(cp.plazasMin <= cp.plazasIniciales && cp.plazasIniciales <= cp.plazasMax)) {
+    err(["compania", "plazasIniciales"], "debe estar entre plazasMin y plazasMax");
+  }
+
+  // Números por acto.
+  const rv = c.rivales;
+  const porActo = (xs: readonly number[], p: Path) => {
+    if (xs.length !== nActos) err(p, `debe tener una entrada por acto (${nActos})`);
+  };
+  porActo(rv.unidadesMin, ["rivales", "unidadesMin"]);
+  porActo(rv.unidadesMax, ["rivales", "unidadesMax"]);
+  porActo(rv.unidadesExtra.batalla, ["rivales", "unidadesExtra", "batalla"]);
+  porActo(rv.unidadesExtra.elite, ["rivales", "unidadesExtra", "elite"]);
+  porActo(rv.unidadesExtra.jefe, ["rivales", "unidadesExtra", "jefe"]);
+  porActo(rv.rangoMin, ["rivales", "rangoMin"]);
+  rv.unidadesMin.forEach((m, i) => {
+    const max = rv.unidadesMax[i];
+    if (max !== undefined && m > max) err(["rivales", "unidadesMin", i], "mayor que unidadesMax");
+  });
+
+  // Catálogo de rivales: prefijos (DEC-067).
+  const PREFIJOS = {
+    units: "unit.rival_",
+    weapons: "weapon.rival_",
+    spells: "spell.rival_",
+    supports: "support.rival_",
+    states: "state.senda_",
+  } as const;
+  for (const [k, pre] of Object.entries(PREFIJOS) as [keyof typeof PREFIJOS, string][]) {
+    for (const [cid, entry] of Object.entries(rv.catalogo[k])) {
+      if (!cid.startsWith(pre))
+        err(["rivales", "catalogo", k, cid], `el id debe empezar por ${pre}`);
+      if (entry.id !== cid)
+        err(["rivales", "catalogo", k, cid, "id"], "debe coincidir con su clave");
+    }
+  }
+
+  // Plantillas (DEC-068).
+  const heroe = cp.rangoHeroe;
+  rv.plantillas.forEach((t, i) => {
+    const p: Path = ["rivales", "plantillas", i];
+    t.actos.forEach((a, j) => {
+      if (a < 1 || a > nActos) err([...p, "actos", j], `acto inexistente: ${a}`);
+    });
+    if (t.tipo === "jefe" && (t.familia === undefined || t.familia === "")) {
+      err([...p, "familia"], "una plantilla jefe lleva familia");
+    }
+    if (t.tipo !== "jefe" && t.familia !== undefined) {
+      err([...p, "familia"], "solo las plantillas jefe llevan familia");
+    }
+    const normales = t.asaltos.filter((x) => x.extra !== true);
+    if (normales.length === 0) err([...p, "asaltos"], "al menos un asalto sin extra");
+    const suma = normales.reduce((s2, x) => s2 + x.fraccion, 0);
+    if (Math.abs(suma - 1) > 0.001) err([...p, "asaltos"], `las fracciones suman ${suma}, no 1`);
+    let vistoExtra = false;
+    const minMax = Math.min(...t.actos.map((a) => rv.unidadesMax[a - 1] ?? Infinity));
+    let heroes = 0;
+    t.asaltos.forEach((x, j) => {
+      const pa: Path = [...p, "asaltos", j];
+      if (x.extra === true) {
+        vistoExtra = true;
+        if (t.tipo !== "jefeFinal") err([...pa, "extra"], "extra solo en la plantilla jefeFinal");
+      } else if (vistoExtra) {
+        err([...pa, "extra"], "los asaltos extra van al final");
+      }
+      if (x.nucleo.length > minMax) err([...pa, "nucleo"], "el núcleo supera unidadesMax");
+      x.nucleo.forEach((n, k) => {
+        if (n.guardia !== undefined && t.tipo !== "jefeFinal") {
+          err([...pa, "nucleo", k, "guardia"], "guardia solo en la plantilla jefeFinal");
+        }
+        if (n.rank >= heroe) heroes += 1;
+      });
+    });
+    if (heroes > 1) err([...p, "asaltos"], "más de una unidad de núcleo de rango de héroe");
+  });
+  const validas = (tipo: PlantillaDef["tipo"], acto: number, l: Luz) =>
+    rv.plantillas.filter(
+      (t) => t.tipo === tipo && t.peso > 0 && t.actos.includes(acto) && t.luces.includes(l),
+    );
+  for (const a of actos) {
+    for (const l of LUCES) {
+      if (validas("batalla", a, l).length < 4)
+        err(["rivales", "plantillas"], `acto ${a}, luz ${l}: menos de 4 plantillas batalla`);
+      if (validas("elite", a, l).length < 1)
+        err(["rivales", "plantillas"], `acto ${a}, luz ${l}: ninguna plantilla elite`);
+    }
+  }
+  // Jefes por familia (ESP-012 §4.4, regla 18).
+  const familias = [
+    ...new Set(rv.plantillas.flatMap((t) => (t.tipo === "jefe" && t.familia ? [t.familia] : []))),
+  ];
+  if (familias.length < nActos - 1) {
+    err(["rivales", "plantillas"], `hacen falta al menos ${nActos - 1} familias de jefe`);
+  }
+  for (const f of familias) {
+    for (const a of actos.slice(0, -1)) {
+      for (const l of LUCES) {
+        if (!validas("jefe", a, l).some((t) => t.familia === f)) {
+          err(["rivales", "plantillas"], `familia ${f}: sin plantilla jefe en acto ${a}, luz ${l}`);
+        }
+      }
+    }
+  }
+  const finales = rv.plantillas.filter((t) => t.tipo === "jefeFinal");
+  const final = finales[0];
+  if (finales.length !== 1) err(["rivales", "plantillas"], "debe haber exactamente una jefeFinal");
+  else if (
+    final &&
+    (!final.actos.includes(nActos) || !LUCES.every((l) => final.luces.includes(l)))
+  ) {
+    err(["rivales", "plantillas"], "la jefeFinal debe valer en el último acto y en las tres luces");
+  }
+  const extras = final ? final.asaltos.filter((x) => x.extra === true).length : 0;
+  if (rv.jefeFinal.asaltosExtra > extras) {
+    err(["rivales", "jefeFinal", "asaltosExtra"], `mayor que los asaltos extra (${extras})`);
+  }
+
+  // Sentencia: sin el hechizo en el catálogo de rivales, sus números valen 0 (R1).
+  const st = rv.sentencia;
+  if (
+    rv.catalogo.spells[st.spellId] === undefined &&
+    (st.maxPorBatalla !== 0 || st.maxJefeFinal !== 0 || st.probElite !== 0 || st.probBatalla !== 0)
+  ) {
+    err(["rivales", "sentencia"], `sin ${st.spellId} en el catálogo de rivales todo vale 0`);
+  }
+
+  // La experiencia fuera de una batalla se compra (ESP-012 §4.4, regla 5; DEC-066).
+  const conExperiencia = (xs: readonly Efecto[]): boolean =>
+    xs.some(
+      (e) => e.kind === "experiencia" || (e.kind === "azar" && conExperiencia([...e.si, ...e.no])),
+    );
+  const listas = [
+    ["encuentros", c.encuentros],
+    ["malosEncuentros.lista", c.malosEncuentros.lista],
+  ] as const;
+  for (const [nombre, lista] of listas) {
+    lista.forEach((e, i) =>
+      e.opciones.forEach((o, j) => {
+        if (conExperiencia(o.efectos) && !((o.coste?.provisiones ?? 0) > 0)) {
+          err(
+            [...nombre.split("."), i, "opciones", j, "coste"],
+            "una opción que da experiencia debe costar provisiones",
+          );
+        }
+      }),
+    );
+  }
+  return errors;
+}
+
+/** Valida `senda.json`: forma, las validaciones de ESP-009 §3.1 y las de v2 (ESP-012 §4.1). Nunca lanza. */
 export function parseSendaConfig(
   raw: unknown,
 ): { ok: true; config: SendaConfig } | { ok: false; errors: readonly string[] } {

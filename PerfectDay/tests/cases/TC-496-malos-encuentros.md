@@ -14,7 +14,7 @@ relations:
 - **Tipo:** camino feliz
 - **Nivel:** unitario (vitest)
 - **Historia de usuario:** [[HU-048]]
-- **Datos de prueba:** contexto lineal de prueba con los 7 malos encuentros reales y probabilidad 0 o 1; reloj de día y de noche.
-- **Pasos:** marchar de día y de noche; acampar al raso; resolver cada mal encuentro real por sus dos opciones.
-- **Resultado esperado:** de día no sale; de noche y al raso con probabilidad 1 sale, y tras elegir se completa la marcha (reloj de la marcha más el de la opción) o el descanso; arrivals() y restOptions() anuncian el riesgo real; los 7 se resuelven.
+- **Datos de prueba:** contexto lineal de prueba con los malos encuentros reales (ids únicos) y probabilidad 0 o 1; reloj en tramos, un tramo después del inicio de la franja de día (día 1) o de noche (día 2), calculado con `tramosPorFranja`.
+- **Pasos:** marchar de día y de noche; acampar al raso; resolver cada mal encuentro real por todas sus opciones.
+- **Resultado esperado:** de día no sale; de noche y al raso con probabilidad 1 sale, y tras elegir se completa la marcha (tramos de la marcha más los de la opción) o el descanso; arrivals() y restOptions() anuncian el riesgo real; todos se resuelven.
 - **Evidencia:** `tests/evidence/<fecha>/TC-496/marcha-nocturna.json`, `tests/evidence/<fecha>/TC-496/malos-encuentros-reales.json`.

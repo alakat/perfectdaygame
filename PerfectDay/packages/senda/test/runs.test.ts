@@ -15,7 +15,7 @@ function perfecta(): RunState {
   const r = clone(newRun(ctx, 5, "guardia"));
   r.resultado = "victoria";
   r.fase = "fin";
-  r.reloj = ctx.config.reloj.plazo - 60;
+  r.reloj = Math.max(0, ctx.config.reloj.plazo - 1);
   r.diasCerrados = 3;
   r.diasPerfectos = 3;
   return r as RunState;
@@ -36,7 +36,13 @@ describe("TC-504 puntuación completa, senda perfecta y sendas completas", () =>
     });
     expect(linea("maldicion")?.cantidad).toBe(maldicion ? 1 : 0);
     expect(linea("maldicion")?.puntos).toBe((maldicion ? 1 : 0) * pts.maldicion);
-    expect(s.total).toBe(s.lineas.reduce((t, l) => t + l.puntos, 0));
+    expect(s.multiplicador).toBe(ctx.config.modos.muertePermanente.multPuntuacion);
+    expect(s.total).toBe(Math.round(s.lineas.reduce((t, l) => t + l.puntos, 0) * s.multiplicador));
+    const clasico = clone(r);
+    clasico.muertePermanente = false;
+    const sc = runScore(ctx, clasico as RunState);
+    expect(sc.multiplicador).toBe(1);
+    expect(sc.total).toBe(sc.lineas.reduce((t, l) => t + l.puntos, 0));
     evidence("TC-504", "puntuacion.json", s);
   });
 

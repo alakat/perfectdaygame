@@ -1,11 +1,11 @@
 /**
- * TC-490 (HU-044, feliz) y TC-491 (HU-044, feliz): las reliquias (un `it` por cada kind de EfectoReliquia y de
- * FiltroUnidad) y los pactos. Configuraciones de prueba con reliquias a medida.
+ * TC-490 (HU-044, feliz) y TC-491 (HU-044, feliz): las reliquias (un `it` por cada kind de EfectoReliquia de v1 y
+ * de FiltroUnidad; los de v2 —utPorTramo, tramosBatalla, plazas, provisionesBatallaFactor, ultimoAliento— los prueban
+ * sus casos de ESP-012 §7.1) y los pactos. Configuraciones de prueba con reliquias a medida.
  */
 import { describe, expect, it } from "vitest";
 import {
   arrivals,
-  battleMinutes,
   battleSetup,
   playBattle,
   restOptions,
@@ -52,16 +52,28 @@ const run0 = newRun(base, 6, "guardia");
 const log: Record<string, unknown> = {};
 
 describe("TC-490 reliquias", () => {
-  it("TC-490 el senda.json real trae 17 reliquias, 4 pactos y 7 maldiciones (con las de conversión de ESP-008 §6.6)", () => {
-    const n = (c: string) => real.config.reliquias.lista.filter((r) => r.clase === c).length;
-    expect([n("reliquia"), n("pacto"), n("maldicion")]).toEqual([17, 4, 7]);
+  it("TC-490 el senda.json real trae reliquias, pactos y maldiciones con ids únicos; pvRetorno solo en clásico y ultimoAliento solo en permanente", () => {
+    const lista = real.config.reliquias.lista;
+    const n = (c: string) => lista.filter((r) => r.clase === c).length;
+    expect(n("reliquia")).toBeGreaterThan(0);
+    expect(n("pacto")).toBeGreaterThan(0);
+    expect(n("maldicion")).toBeGreaterThan(0);
+    expect(n("reliquia") + n("pacto") + n("maldicion")).toBe(lista.length);
+    expect(new Set(lista.map((r) => r.id)).size).toBe(lista.length);
+    for (const r of lista) {
+      if (r.efectos.some((e) => e.kind === "pvRetorno")) expect(r.soloModo).toBe("clasico");
+      if (r.efectos.some((e) => e.kind === "ultimoAliento")) expect(r.soloModo).toBe("permanente");
+    }
   });
 
   const filtros: Record<
     FiltroUnidad["kind"],
     (r: ReturnType<typeof clone>) => { filtro: FiltroUnidad; esperadas: string[] }
   > = {
-    todas: () => ({ filtro: { kind: "todas" }, esperadas: ["u1", "u2", "u3"] }),
+    todas: (r) => ({
+      filtro: { kind: "todas" },
+      esperadas: r.compania.map((u: { key: string }) => u.key),
+    }),
     clases: (r) => ({
       filtro: {
         kind: "clases",
@@ -75,7 +87,12 @@ describe("TC-490 reliquias", () => {
     ),
     rangoMax: (r) => (
       (r.compania[0].rank = 2),
-      { filtro: { kind: "rangoMax", rank: 1 }, esperadas: ["u2", "u3"] }
+      {
+        filtro: { kind: "rangoMax", rank: 1 },
+        esperadas: r.compania
+          .filter((u: { rank: number }) => u.rank <= 1)
+          .map((u: { key: string }) => u.key),
+      }
     ),
     atributoMax: (r) => {
       r.compania[0].attrs.MOV = 1;
@@ -145,13 +162,16 @@ describe("TC-490 reliquias", () => {
     }
   });
 
-  it("TC-490 pvRetorno: la caída vuelve con su fracción; con dos, vale la menor", () => {
+  it("TC-490 pvRetorno (modo clásico): la caída vuelve con su fracción; con dos, vale la menor", () => {
     const c = relic([{ kind: "pvRetorno", fraccion: 0.5 }], [{ kind: "pvRetorno", fraccion: 0.1 }]);
     for (const [ids, f] of [
       [["r"], 0.5],
       [["r", "r2"], 0.1],
     ] as const) {
-      const run = toBattle(c, withRelics(newRun(c, 6), [...ids]));
+      const run = toBattle(
+        c,
+        withRelics(newRun(c, 6, "guardia", { muertePermanente: false }), [...ids]),
+      );
       const after = resolve(c, run, fakeOutcome(c, run, { winner: "A", time: 50, dead: ["u1"] }));
       expect(after.compania[0]?.pv).toBe(Math.max(1, Math.round(f * unitMaxPv(c, after, "u1"))));
     }
@@ -166,8 +186,10 @@ describe("TC-490 reliquias", () => {
     expect(b.provisiones - a.provisiones).toBe(4);
   });
 
-  it("TC-490 galonesMasValiosa: sustituye a galones.masValiosa para la unidad más valiosa", () => {
-    const c = relic([{ kind: "galonesMasValiosa", cantidad: 5 }]);
+  it("TC-490 experienciaMasValiosa: sustituye a experiencia.masValiosa para la unidad más valiosa", () => {
+    // Una cantidad distinta de la del fichero, para que la diferencia no sea 0.
+    const cantidad = cfg.experiencia.masValiosa + 7;
+    const c = relic([{ kind: "experienciaMasValiosa", cantidad }]);
     let hecho = false;
     for (let seed = 1; seed <= 40 && !hecho; seed++) {
       const sin = toBattle(c, newRun(c, seed));
@@ -178,8 +200,8 @@ describe("TC-490 reliquias", () => {
       const mvp = a1.cronica.find((e) => e.tipo === "batallaResuelta");
       const key = mvp?.tipo === "batallaResuelta" ? mvp.masValiosa : null;
       if (!key) continue;
-      const g = (r: RunState) => r.compania.find((u) => u.key === key)?.galones ?? 0;
-      expect(g(a2) - g(a1)).toBe(5 - cfg.galones.masValiosa);
+      const g = (r: RunState) => r.compania.find((u) => u.key === key)?.experiencia ?? 0;
+      expect(g(a2) - g(a1)).toBe(cantidad - cfg.experiencia.masValiosa);
       hecho = true;
     }
     expect(hecho).toBe(true);
@@ -217,27 +239,25 @@ describe("TC-490 reliquias", () => {
     );
   });
 
-  it("TC-490 marcha: (base + minutos) × factor, nunca por debajo de reloj.marchaMin", () => {
-    const c = relic(
-      [{ kind: "marcha", minutos: -30, factor: 1 }],
-      [{ kind: "marcha", minutos: 0, factor: 0.5 }],
+  it("TC-490 marcha: ceil((base + tramos) × factor), nunca por debajo de reloj.marchaMin", () => {
+    // Marchas fijadas en el test: la entrada a a1e1p0 vale `entrada` tramos y el mínimo, 1.
+    const entrada = 7;
+    const fija = (c0: SendaCtx) => withConfig(c0, (x) => (x.reloj.marchaMin = 1));
+    const c = fija(
+      relic(
+        [{ kind: "marcha", tramos: -1, factor: 1 }],
+        [{ kind: "marcha", tramos: 0, factor: 0.5 }],
+      ),
     );
-    const baseM = run0.paradas.a1e1p0?.entrada ?? 0;
-    expect(arrivals(c, withRelics(run0, ["r"]))[0]?.minutos).toBe(
-      Math.max(cfg.reloj.marchaMin, baseM - 30),
+    const r = clone(run0);
+    r.paradas.a1e1p0.entrada = entrada;
+    const run = r as RunState;
+    expect(arrivals(c, withRelics(run, ["r"]))[0]?.tramos).toBe(entrada - 1);
+    expect(arrivals(c, withRelics(run, ["r", "r2"]))[0]?.tramos).toBe(
+      Math.ceil((entrada - 1) * 0.5),
     );
-    expect(arrivals(c, withRelics(run0, ["r", "r2"]))[0]?.minutos).toBe(
-      Math.max(cfg.reloj.marchaMin, Math.round((baseM - 30) * 0.5)),
-    );
-    const enorme = relic([{ kind: "marcha", minutos: -10_000, factor: 1 }]);
-    expect(arrivals(enorme, withRelics(run0, ["r"]))[0]?.minutos).toBe(cfg.reloj.marchaMin);
-  });
-
-  it("TC-490 minutosPorUT: multiplica la conversión de UT a minutos", () => {
-    const c = relic([{ kind: "minutosPorUT", factor: 2 }]);
-    expect(battleMinutes(c, withRelics(run0, ["r"]), 40)).toBe(
-      Math.round(40 * cfg.reloj.minutosPorUT * 2),
-    );
+    const enorme = fija(relic([{ kind: "marcha", tramos: -10_000, factor: 1 }]));
+    expect(arrivals(enorme, withRelics(run, ["r"]))[0]?.tramos).toBe(1);
   });
 
   it("TC-490 herirPorMarcha: cada marcha quita esa fracción a toda la compañía, sin bajar de 1 PV", () => {

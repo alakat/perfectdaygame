@@ -14,7 +14,7 @@ relations:
 - **Tipo:** camino de error
 - **Nivel:** unitario (vitest)
 - **Historia de usuario:** [[HU-043]]
-- **Datos de prueba:** configuraciones de prueba sin élites y con presupuesto mínimo.
+- **Datos de prueba:** configuraciones de prueba sin plantillas de jefe y con presupuesto mínimo.
 - **Pasos:** entrar en el jefe de acto y en el jefe final.
-- **Resultado esperado:** sin élites el jefe de acto usa nombreBatalla y perfilBatalla; el núcleo del jefe final entra entero aunque supere el presupuesto.
-- **Evidencia:** `tests/evidence/<fecha>/TC-499/nucleo-jefe-final.json`.
+- **Resultado esperado:** sin plantillas de jefe, el jefe de acto se sortea entre las demás plantillas sin lanzar y lleva su nombre y su perfil; el núcleo del jefe final entra entero aunque supere el presupuesto.
+- **Evidencia:** `tests/evidence/<fecha>/TC-499/jefe-sin-plantillas.json`, `tests/evidence/<fecha>/TC-499/nucleo-jefe-final.json`.

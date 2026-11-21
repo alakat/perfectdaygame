@@ -1,45 +1,47 @@
 {
-  "version": 1,
+  "version": 2,
   "reloj": {
-    "inicio": 360,
+    "tramosPorFranja": 10,
     "franjas": [
       {
         "id": "alba",
-        "desde": 360,
         "luz": "crepusculo"
       },
       {
         "id": "dia",
-        "desde": 450,
         "luz": "dia"
       },
       {
         "id": "ocaso",
-        "desde": 1080,
         "luz": "crepusculo"
       },
       {
         "id": "noche",
-        "desde": 1200,
         "luz": "noche"
       }
     ],
-    "minutosPorUT": 3,
+    "utPorTramo": 10,
+    "utPorTramoMin": 3,
+    "tramosMinBatalla": 1,
     "marchas": [
-      90,
-      120,
-      150
+      2,
+      3,
+      4
     ],
-    "marchaMin": 15,
-    "plazo": 5040,
-    "recargoPorHora": 0.1,
-    "recargoMax": 0.5,
+    "marchaMin": 1,
+    "plazo": 130,
+    "recargo": {
+      "tramosPorUnidad": 6,
+      "maxUnidades": 3,
+      "unidad": "unit.rival_morralla"
+    },
     "vigilia": {
-      "horas": 24,
+      "tramos": 40,
       "afliccion": "agotamiento"
     },
     "diaPerfecto": {
       "batallas": 1,
+      "maxBajas": 0,
       "provisiones": 5
     }
   },
@@ -118,15 +120,31 @@
       }
     },
     "porClase": {},
-    "pesoNocturnoRival": 2,
     "alcanceNoche": {
       "desde": 3,
       "delta": -1
+    },
+    "botinNoche": 0.25
+  },
+  "modos": {
+    "porDefecto": "permanente",
+    "muertePermanente": {
+      "multPuntuacion": 1.5,
+      "reclutaEnCampamento": 1,
+      "reclutasMinMercado": 2
     }
   },
   "compania": {
     "max": 6,
-    "despliegueMax": 5,
+    "plazasIniciales": 3,
+    "plazasMax": 6,
+    "plazasMin": 2,
+    "preciosPlaza": [
+      80,
+      130,
+      200
+    ],
+    "multPrecioPlaza": 1,
     "maxPorClase": 2,
     "maxHeroes": 1,
     "rangoHeroe": 5,
@@ -284,77 +302,552 @@
   "rivales": {
     "presupuestoBase": 20,
     "presupuestoPorParada": 1,
-    "multElite": 1,
-    "candidatos": 3,
-    "perfilBatalla": "equilibrada",
-    "nombreBatalla": "Patrulla enemiga",
-    "reglas": {
-      "minUnits": 2,
-      "maxUnits": 6,
-      "maxPerClass": 2
+    "escaladoPorDia": 0,
+    "unidadesMin": [
+      2,
+      2,
+      2
+    ],
+    "unidadesMax": [
+      6,
+      6,
+      6
+    ],
+    "maxPorClase": 2,
+    "catalogo": {
+      "units": {
+        "unit.rival_morralla": {
+          "id": "unit.rival_morralla",
+          "version": 1,
+          "name": "Morralla",
+          "classId": "class.healer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 1,
+            "AM": 2,
+            "MOV": 3
+          },
+          "actions": [
+            "spell.heal",
+            "weapon.knife"
+          ],
+          "baseCost": 10,
+          "description": "Rival barato que rellena filas: refuerzos del plazo y de los modificadores."
+        }
+      },
+      "weapons": {},
+      "spells": {},
+      "supports": {},
+      "states": {}
     },
-    "elites": [
+    "plantillas": [
       {
-        "id": "furia",
+        "id": "v1_batalla_1",
+        "name": "Patrulla enemiga",
+        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
+        "tipo": "batalla",
+        "profileId": "equilibrada",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "v1_batalla_2",
+        "name": "Patrulla enemiga",
+        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
+        "tipo": "batalla",
+        "profileId": "equilibrada",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "v1_batalla_3",
+        "name": "Patrulla enemiga",
+        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
+        "tipo": "batalla",
+        "profileId": "equilibrada",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "v1_batalla_4",
+        "name": "Patrulla enemiga",
+        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
+        "tipo": "batalla",
+        "profileId": "equilibrada",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "v1_elite_furia",
         "name": "La Furia",
+        "description": "Élite de v1: La Furia.",
+        "tipo": "elite",
         "profileId": "agresiva",
-        "units": [
-          "unit.goliath",
-          "unit.assassin",
-          "unit.soldier"
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.assassin",
+              "unit.goliath",
+              "unit.soldier"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
         ]
       },
       {
-        "id": "guardiana",
+        "id": "v1_elite_guardiana",
         "name": "La Guardiana",
+        "description": "Élite de v1: La Guardiana.",
+        "tipo": "elite",
         "profileId": "prudente",
-        "units": [
-          "unit.lancer",
-          "unit.healer",
-          "unit.druid"
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.druid",
+              "unit.healer",
+              "unit.lancer"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
         ]
       },
       {
-        "id": "cazadora",
+        "id": "v1_elite_cazadora",
         "name": "La Cazadora",
+        "description": "Élite de v1: La Cazadora.",
+        "tipo": "elite",
         "profileId": "cazadora",
-        "units": [
-          "unit.archer",
-          "unit.assassin"
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
         ]
       },
       {
-        "id": "hechicera",
+        "id": "v1_elite_hechicera",
         "name": "La Hechicera",
+        "description": "Élite de v1: La Hechicera.",
+        "tipo": "elite",
         "profileId": "hechicera",
-        "units": [
-          "unit.mage",
-          "unit.goliath"
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.goliath",
+              "unit.mage"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "v1_jefe_furia",
+        "name": "La Furia",
+        "description": "Jefe de acto de v1: La Furia.",
+        "tipo": "jefe",
+        "familia": "furia",
+        "profileId": "agresiva",
+        "actos": [
+          1,
+          2
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 0.85,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.assassin",
+              "unit.goliath",
+              "unit.soldier"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "v1_jefe_guardiana",
+        "name": "La Guardiana",
+        "description": "Jefe de acto de v1: La Guardiana.",
+        "tipo": "jefe",
+        "familia": "guardiana",
+        "profileId": "prudente",
+        "actos": [
+          1,
+          2
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 0.85,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.druid",
+              "unit.healer",
+              "unit.lancer"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "v1_jefe_cazadora",
+        "name": "La Cazadora",
+        "description": "Jefe de acto de v1: La Cazadora.",
+        "tipo": "jefe",
+        "familia": "cazadora",
+        "profileId": "cazadora",
+        "actos": [
+          1,
+          2
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 0.85,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "v1_jefe_hechicera",
+        "name": "La Hechicera",
+        "description": "Jefe de acto de v1: La Hechicera.",
+        "tipo": "jefe",
+        "familia": "hechicera",
+        "profileId": "hechicera",
+        "actos": [
+          1,
+          2
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 0.85,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.goliath",
+              "unit.mage"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "v1_jefe_final",
+        "name": "La Estratega",
+        "description": "Jefe final de v1.",
+        "tipo": "jefeFinal",
+        "profileId": "equilibrada",
+        "actos": [
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Asalto",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.soldier",
+                "rank": 5
+              },
+              {
+                "unitId": "unit.lancer",
+                "rank": 2
+              },
+              {
+                "unitId": "unit.mage",
+                "rank": 2
+              }
+            ],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
         ]
       }
     ],
+    "unidadesExtra": {
+      "batalla": [
+        0,
+        0,
+        0
+      ],
+      "elite": [
+        0,
+        0,
+        0
+      ],
+      "jefe": [
+        0,
+        0,
+        0
+      ]
+    },
+    "rangoMin": [
+      1,
+      1,
+      1
+    ],
     "jefes": {
-      "rangoExtra": 1,
-      "mult": 0.85
+      "rangoExtra": 1
     },
     "jefeFinal": {
-      "name": "La Estratega",
-      "profileId": "equilibrada",
-      "mult": 1,
-      "units": [
-        {
-          "unitId": "unit.soldier",
-          "rank": 5
-        },
-        {
-          "unitId": "unit.lancer",
-          "rank": 2
-        },
-        {
-          "unitId": "unit.mage",
-          "rank": 2
-        }
-      ]
+      "asaltosExtra": 0,
+      "rangoGuardiaExtra": 0
+    },
+    "rivalTipo": "unit.soldier",
+    "sentencia": {
+      "spellId": "spell.rival_sentencia",
+      "maxPorBatalla": 0,
+      "maxJefeFinal": 0,
+      "probElite": 0,
+      "probBatalla": 0
+    },
+    "ensenables": [],
+    "ensenanzaDeRival": {
+      "probBotin": 0.5,
+      "actoMercado": 2
     }
   },
   "caidas": {
@@ -388,16 +881,18 @@
       }
     ]
   },
-  "galones": {
-    "porBatalla": 2,
-    "masValiosa": 1,
-    "eliteOJefe": 1,
+  "experiencia": {
+    "porBatalla": 10,
+    "masValiosa": 5,
+    "elite": 5,
+    "jefe": 10,
     "umbrales": {
-      "2": 1,
-      "3": 3,
-      "4": 6,
-      "5": 10
-    }
+      "2": 40,
+      "3": 100,
+      "4": 170,
+      "5": 260
+    },
+    "participaApoyo": false
   },
   "economia": {
     "batalla": 14,
@@ -410,24 +905,22 @@
   "descansos": {
     "multPrecio": 1,
     "alto": {
-      "minutos": 120,
+      "tramos": 3,
       "cura": 0.35,
       "costePorUnidad": 2
     },
     "acampar": {
       "cura": 0.75,
       "costePorUnidad": 3,
-      "minimoMinutos": 360,
-      "hastaAlba": 360,
-      "hastaOcaso": 1080
+      "minimoTramos": 10
     },
     "campamento": {
       "factorCoste": 0.5,
       "quitaAflicciones": 1,
       "entrenar": {
-        "minutos": 120,
-        "coste": 4,
-        "galones": 2
+        "tramos": 3,
+        "coste": 8,
+        "experiencia": 10
       }
     }
   },
@@ -435,14 +928,14 @@
     "opciones": 3,
     "tabla": [
       {
-        "id": "galon",
-        "name": "Galón",
-        "description": "+1 galón a la unidad que elijas.",
+        "id": "experiencia",
+        "name": "Experiencia",
+        "description": "+10 de experiencia a una unidad que participó en la batalla.",
         "peso": 1,
         "efectos": [
           {
-            "kind": "galones",
-            "cantidad": 1,
+            "kind": "experiencia",
+            "cantidad": 10,
             "a": "elegida"
           }
         ]
@@ -670,7 +1163,8 @@
             "kind": "pvRetorno",
             "fraccion": 0.5
           }
-        ]
+        ],
+        "soloModo": "clasico"
       },
       {
         "id": "bolsa_del_intendente",
@@ -701,13 +1195,13 @@
       {
         "id": "cuerno_de_guerra",
         "name": "Cuerno de guerra",
-        "description": "La unidad más valiosa gana 2 galones extra en lugar de 1.",
+        "description": "La unidad más valiosa gana 10 de experiencia extra en lugar de 5.",
         "clase": "reliquia",
-        "familia": "galones",
+        "familia": "experiencia",
         "efectos": [
           {
-            "kind": "galonesMasValiosa",
-            "cantidad": 2
+            "kind": "experienciaMasValiosa",
+            "cantidad": 10
           }
         ]
       },
@@ -758,13 +1252,13 @@
       {
         "id": "reloj_de_sol",
         "name": "Reloj de sol",
-        "description": "Las marchas duran 30 minutos menos.",
+        "description": "Las marchas cuestan 1 tramo menos (mínimo 1).",
         "clase": "reliquia",
         "familia": "reloj",
         "efectos": [
           {
             "kind": "marcha",
-            "minutos": -30,
+            "tramos": -1,
             "factor": 1
           }
         ]
@@ -784,15 +1278,43 @@
       {
         "id": "clepsidra",
         "name": "Clepsidra",
-        "description": "Cada UT de batalla vale la mitad de minutos: las batallas casi no gastan día.",
+        "description": "El primer tramo de cada batalla es gratis: una batalla corta no gasta ninguno.",
         "clase": "reliquia",
         "familia": "reloj",
         "efectos": [
           {
-            "kind": "minutosPorUT",
-            "factor": 0.5
+            "kind": "tramosBatalla",
+            "gratis": 1,
+            "extra": 0
           }
         ]
+      },
+      {
+        "id": "cuerno_de_llamada",
+        "name": "Cuerno de llamada",
+        "description": "+1 plaza de despliegue en las batallas contra jefes.",
+        "clase": "reliquia",
+        "familia": "plazas",
+        "efectos": [
+          {
+            "kind": "plazas",
+            "delta": 1,
+            "solo": "jefe"
+          }
+        ]
+      },
+      {
+        "id": "ultimo_aliento",
+        "name": "Último aliento",
+        "description": "En cada batalla ganada, la primera unidad que caería sobrevive con 1 PV.",
+        "clase": "reliquia",
+        "familia": "curacion",
+        "efectos": [
+          {
+            "kind": "ultimoAliento"
+          }
+        ],
+        "soloModo": "permanente"
       },
       {
         "id": "corona_del_eclipse",
@@ -824,13 +1346,13 @@
       {
         "id": "tambor_de_marcha_forzada",
         "name": "Tambor de marcha forzada",
-        "description": "Las marchas duran la mitad, pero cada marcha quita un 5 % de sus PV a toda la compañía (nunca por debajo de 1 PV).",
+        "description": "Las marchas cuestan la mitad de tramos (redondeando hacia arriba), pero cada marcha quita un 5 % de sus PV a toda la compañía (nunca por debajo de 1 PV).",
         "clase": "pacto",
         "familia": "reloj",
         "efectos": [
           {
             "kind": "marcha",
-            "minutos": 0,
+            "tramos": 0,
             "factor": 0.5
           },
           {
@@ -859,7 +1381,7 @@
       {
         "id": "reloj_del_coloso",
         "name": "Reloj del coloso",
-        "description": "+1 de ataque y +1 de defensa a todas tus unidades; cada UT de batalla vale el doble de minutos.",
+        "description": "+1 de ataque y +1 de defensa a todas tus unidades; en batalla cada tramo se gasta con 5 UT menos.",
         "clase": "pacto",
         "familia": "reloj",
         "efectos": [
@@ -880,8 +1402,25 @@
             }
           },
           {
-            "kind": "minutosPorUT",
-            "factor": 2
+            "kind": "utPorTramo",
+            "delta": -5
+          }
+        ]
+      },
+      {
+        "id": "leva_forzosa",
+        "name": "Leva forzosa",
+        "description": "+1 plaza de despliegue, pero la compañía gana un 30 % menos de provisiones por batalla.",
+        "clase": "pacto",
+        "familia": "plazas",
+        "efectos": [
+          {
+            "kind": "plazas",
+            "delta": 1
+          },
+          {
+            "kind": "provisionesBatallaFactor",
+            "factor": 0.7
           }
         ]
       },
@@ -918,13 +1457,13 @@
       {
         "id": "reloj_maldito",
         "name": "Reloj maldito",
-        "description": "Las marchas duran 30 minutos más.",
+        "description": "Las marchas cuestan 1 tramo más.",
         "clase": "maldicion",
         "familia": "reloj",
         "efectos": [
           {
             "kind": "marcha",
-            "minutos": 30,
+            "tramos": 1,
             "factor": 1
           }
         ]
@@ -932,13 +1471,14 @@
       {
         "id": "arena_espesa",
         "name": "Arena espesa",
-        "description": "Cada UT de batalla vale un 50 % más de minutos.",
+        "description": "Cada batalla gasta 1 tramo más.",
         "clase": "maldicion",
         "familia": "reloj",
         "efectos": [
           {
-            "kind": "minutosPorUT",
-            "factor": 1.5
+            "kind": "tramosBatalla",
+            "gratis": 0,
+            "extra": 1
           }
         ]
       },
@@ -984,6 +1524,20 @@
           {
             "kind": "pvRetorno",
             "fraccion": 0.1
+          }
+        ],
+        "soloModo": "clasico"
+      },
+      {
+        "id": "filas_rotas",
+        "name": "Filas rotas",
+        "description": "−1 plaza de despliegue mientras dure (mínimo 2).",
+        "clase": "maldicion",
+        "familia": "plazas",
+        "efectos": [
+          {
+            "kind": "plazas",
+            "delta": -1
           }
         ]
       }
@@ -1051,10 +1605,10 @@
       {
         "id": "desanimo",
         "name": "Desánimo",
-        "description": "No gana galones por ninguna vía (batalla, botín ni entrenamiento).",
+        "description": "No gana experiencia por ninguna vía (batalla, botín ni entrenamiento).",
         "duracion": 2,
         "efecto": {
-          "kind": "sinGalones"
+          "kind": "sinExperiencia"
         }
       }
     ]
@@ -1067,11 +1621,11 @@
       "opciones": [
         {
           "id": "rodeo",
-          "texto": "Dar un rodeo (+90 min)",
+          "texto": "Dar un rodeo (+2 tramos)",
           "efectos": [
             {
               "kind": "reloj",
-              "minutos": 90
+              "tramos": 2
             }
           ]
         },
@@ -1127,16 +1681,16 @@
         {
           "id": "pagar",
           "texto": "Pagarle 10 (quita una cicatriz a la unidad que elijas)",
+          "coste": {
+            "provisiones": 10
+          },
           "efectos": [
             {
               "kind": "cicatriz",
               "accion": "quitar",
               "a": "elegida"
             }
-          ],
-          "coste": {
-            "provisiones": 10
-          }
+          ]
         },
         {
           "id": "infusion",
@@ -1189,7 +1743,7 @@
       "opciones": [
         {
           "id": "compartir",
-          "texto": "Compartirla (cura un 20 %, +30 min)",
+          "texto": "Compartirla (cura un 20 %, +1 tramo)",
           "efectos": [
             {
               "kind": "curar",
@@ -1198,7 +1752,7 @@
             },
             {
               "kind": "reloj",
-              "minutos": 30
+              "tramos": 1
             }
           ]
         },
@@ -1225,11 +1779,11 @@
       "opciones": [
         {
           "id": "escoltar",
-          "texto": "Escoltarlo (+60 min, una reliquia al azar)",
+          "texto": "Escoltarlo (+2 tramos, una reliquia al azar)",
           "efectos": [
             {
               "kind": "reloj",
-              "minutos": 60
+              "tramos": 2
             },
             {
               "kind": "reliquia",
@@ -1256,11 +1810,14 @@
       "opciones": [
         {
           "id": "entrenar",
-          "texto": "Una unidad gana 2 galones y empieza la siguiente batalla con un 20 % menos de PV",
+          "texto": "Pagar 8 provisiones: una unidad gana 10 de experiencia y empieza la siguiente batalla con un 20 % menos de PV",
+          "coste": {
+            "provisiones": 8
+          },
           "efectos": [
             {
-              "kind": "galones",
-              "cantidad": 2,
+              "kind": "experiencia",
+              "cantidad": 10,
               "a": "elegida"
             },
             {
@@ -1311,6 +1868,9 @@
         {
           "id": "contratar",
           "texto": "Contratarlo por 20 (se une una unidad de rango 2)",
+          "coste": {
+            "provisiones": 20
+          },
           "efectos": [
             {
               "kind": "reclutar",
@@ -1319,18 +1879,18 @@
                 "rank": 2
               }
             }
-          ],
-          "coste": {
-            "provisiones": 20
-          }
+          ]
         },
         {
           "id": "escuchar",
-          "texto": "Escuchar sus historias (+1 galón a una unidad)",
+          "texto": "Escuchar sus historias por 4 provisiones (+5 de experiencia a una unidad)",
+          "coste": {
+            "provisiones": 4
+          },
           "efectos": [
             {
-              "kind": "galones",
-              "cantidad": 1,
+              "kind": "experiencia",
+              "cantidad": 5,
               "a": "elegida"
             }
           ]
@@ -1344,11 +1904,11 @@
       "opciones": [
         {
           "id": "refugiarse",
-          "texto": "Refugiarse (+60 min)",
+          "texto": "Refugiarse (+2 tramos)",
           "efectos": [
             {
               "kind": "reloj",
-              "minutos": 60
+              "tramos": 2
             }
           ]
         },
@@ -1371,11 +1931,11 @@
       "opciones": [
         {
           "id": "rezar",
-          "texto": "Rezar (+120 min, quita una maldición)",
+          "texto": "Rezar (+3 tramos, quita una maldición)",
           "efectos": [
             {
               "kind": "reloj",
-              "minutos": 120
+              "tramos": 3
             },
             {
               "kind": "maldicion",
@@ -1386,16 +1946,16 @@
         {
           "id": "limosna",
           "texto": "Dejar una limosna de 5 (quita una aflicción a una unidad)",
+          "coste": {
+            "provisiones": 5
+          },
           "efectos": [
             {
               "kind": "afliccion",
               "accion": "quitar",
               "a": "elegida"
             }
-          ],
-          "coste": {
-            "provisiones": 5
-          }
+          ]
         }
       ]
     },
@@ -1526,11 +2086,11 @@
           },
           {
             "id": "rodeo_lobos",
-            "texto": "Dar un rodeo (+90 min)",
+            "texto": "Dar un rodeo (+2 tramos)",
             "efectos": [
               {
                 "kind": "reloj",
-                "minutos": 90
+                "tramos": 2
               }
             ]
           }
@@ -1546,11 +2106,11 @@
         "opciones": [
           {
             "id": "esperar",
-            "texto": "Esperar a que levante (+120 min)",
+            "texto": "Esperar a que levante (+3 tramos)",
             "efectos": [
               {
                 "kind": "reloj",
-                "minutos": 120
+                "tramos": 3
               }
             ]
           },
@@ -1827,17 +2387,21 @@
       }
     ]
   },
+  "sprites": {
+    "unit.druid": "sprite.druid.1"
+  },
   "puntuacion": {
     "batalla": 100,
     "elite": 200,
     "jefe": 300,
     "diaPerfecto": 250,
-    "horaDeMargen": 15,
-    "horasDeMargenMax": 24,
+    "tramoDeMargen": 9,
+    "tramosDeMargenMax": 40,
     "unidadViva": 150,
     "cicatriz": -50,
     "maldicion": -75,
-    "muerte": -200
+    "muerte": -200,
+    "plazaSinComprar": 50
   },
   "nombres": [
     "Berta",
@@ -1869,12 +2433,12 @@
     {
       "nivel": 1,
       "name": "Ascensión 1",
-      "description": "El plazo se adelanta 6 horas.",
+      "description": "El plazo se adelanta 10 tramos.",
       "ajustes": [
         {
           "ruta": "reloj.plazo",
           "op": "sumar",
-          "valor": -360
+          "valor": -10
         }
       ]
     },
@@ -1884,7 +2448,22 @@
       "description": "Las élites son un 15 % más caras.",
       "ajustes": [
         {
-          "ruta": "rivales.multElite",
+          "ruta": "rivales.plantillas.4.mult",
+          "op": "multiplicar",
+          "valor": 1.15
+        },
+        {
+          "ruta": "rivales.plantillas.5.mult",
+          "op": "multiplicar",
+          "valor": 1.15
+        },
+        {
+          "ruta": "rivales.plantillas.6.mult",
+          "op": "multiplicar",
+          "valor": 1.15
+        },
+        {
+          "ruta": "rivales.plantillas.7.mult",
           "op": "multiplicar",
           "valor": 1.15
         }
@@ -1925,7 +2504,7 @@
       "description": "El jefe final cuesta un 20 % más.",
       "ajustes": [
         {
-          "ruta": "rivales.jefeFinal.mult",
+          "ruta": "rivales.plantillas.12.mult",
           "op": "multiplicar",
           "valor": 1.2
         }

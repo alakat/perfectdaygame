@@ -4,7 +4,14 @@
  */
 import { stableHash, type Catalog, type EnsenanzaLuzDef, type Luz } from "@perfectday/content";
 import { describe, expect, it } from "vitest";
-import { battleSetup, runCatalog, validateRunCatalog, type RunState, type SendaCtx } from "../src";
+import {
+  battleSetup,
+  rivalCatalog,
+  runCatalog,
+  validateRunCatalog,
+  type RunState,
+  type SendaCtx,
+} from "../src";
 import { lineal, newRun, toBattle, withConfig } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
@@ -68,9 +75,10 @@ function leido(cat: Catalog, d: EnsenanzaLuzDef) {
 const sinNoche = withConfig(base, (c) => (c.luz.alcanceNoche.delta = 0));
 
 describe("TC-543 enseñanzas de luz", () => {
-  it("TC-543 senda.json trae las 6 enseñanzas de luz con su base del catálogo", () => {
+  it("TC-543 senda.json trae enseñanzas de luz con ids distintos y su base del catálogo", () => {
     const ids = base.config.ensenanzas.deLuz.map((d) => d.id);
-    expect(ids).toHaveLength(6);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(new Set(ids).size).toBe(ids.length);
     for (const d of base.config.ensenanzas.deLuz) {
       const col = { arma: "weapons", hechizo: "spells", apoyo: "supports" } as const;
       expect(base.catalog[col[d.tipo]][d.baseId]).toBeDefined();
@@ -135,9 +143,10 @@ describe("TC-544 [alternativo] de noche se ve peor y recortes", () => {
     const { desde, delta } = base.config.luz.alcanceNoche;
     const largas = Object.values(base.catalog.weapons).filter((w) => w.reach.max >= desde);
     expect(largas.map((w) => w.id)).toContain("weapon.bow");
-    // Una batalla nocturna sin ninguna enseñanza también usa el derivado.
+    // Una batalla nocturna sin ninguna enseñanza también usa el derivado (sobre el catálogo con los rivales).
+    const conRivales = rivalCatalog(base);
     const noche = battleSetup(base, enBatalla(base, "noche"));
-    expect(noche.catalog).not.toBe(base.catalog);
+    expect(noche.catalog).not.toBe(conRivales);
     for (const w of Object.values(base.catalog.weapons)) {
       const n = noche.catalog.weapons[w.id];
       const max = w.reach.max >= desde ? Math.max(w.reach.min, w.reach.max + delta) : w.reach.max;
@@ -147,10 +156,10 @@ describe("TC-544 [alternativo] de noche se ve peor y recortes", () => {
     expect(noche.armies[1]?.units.every((u) => noche.catalog.units[u.unitId])).toBe(true);
     for (const luz of ["dia", "crepusculo"] as const) {
       const s = battleSetup(base, enBatalla(base, luz));
-      expect(s.catalog).toBe(base.catalog);
+      expect(s.catalog).toBe(conRivales);
     }
     // Los hechizos no cambian.
-    expect(noche.catalog.spells).toEqual(base.catalog.spells);
+    expect(noche.catalog.spells).toEqual(conRivales.spells);
     // También las armas de luz: el Arco del ocaso, de noche, pierde alcance sobre su base.
     const arco = base.config.ensenanzas.deLuz.find((d) => d.id === "luz.arco_del_ocaso");
     if (arco) {

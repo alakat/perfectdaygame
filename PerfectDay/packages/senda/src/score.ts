@@ -1,5 +1,7 @@
 /**
- * Puntuación, guardado y piezas de R3 de La Senda (ESP-009 §3.2, §3.3 regla 5, §4.6 «Puntuación»).
+ * Puntuación, guardado y piezas de R3 de La Senda (ESP-009 §3.2, §3.3 regla 5, §4.6 «Puntuación»). v2 (ESP-012
+ * §4.3): guardado versión 2, tramos de margen, plazas sin comprar y multiplicador del modo (DEC-065, DEC-069,
+ * DEC-080).
  */
 import { stableHash } from "@perfectday/content";
 import { z } from "zod";
@@ -17,7 +19,9 @@ export function runScore(
     readonly puntos: number;
   }[];
   readonly diasPerfectos: number;
-  readonly horasDeMargen: number;
+  readonly tramosDeMargen: number;
+  /** Multiplicador del modo: modos.muertePermanente.multPuntuacion con muerte permanente; 1 si no. */
+  readonly multiplicador: number;
   readonly sendaPerfecta: boolean;
 } {
   const config = effectiveConfig(ctx, run.ascension);
@@ -29,10 +33,10 @@ export function runScore(
     if (t === "batalla" || t === "elite" || t === "jefe") ganadas[t] += 1;
   }
   const plazo = deadline(ctx, run);
-  const horasDeMargen =
-    run.resultado === "victoria" && run.reloj < plazo
-      ? Math.min(pts.horasDeMargenMax, Math.floor((plazo - run.reloj) / 60))
-      : 0;
+  const victoria = run.resultado === "victoria";
+  const tramosDeMargen =
+    victoria && run.reloj < plazo ? Math.min(pts.tramosDeMargenMax, plazo - run.reloj) : 0;
+  const plazasSinComprar = victoria ? Math.max(0, config.compania.plazasMax - run.plazas) : 0;
   const cicatrices = run.compania.reduce((s, u) => s + u.cicatrices.length, 0);
   const maldiciones = run.reliquias.filter(
     (id) => config.reliquias.lista.find((r) => r.id === id)?.clase === "maldicion",
@@ -43,7 +47,8 @@ export function runScore(
       ["elite", ganadas.elite, pts.elite],
       ["jefe", ganadas.jefe, pts.jefe],
       ["diaPerfecto", run.diasPerfectos, pts.diaPerfecto],
-      ["horaDeMargen", horasDeMargen, pts.horaDeMargen],
+      ["tramoDeMargen", tramosDeMargen, pts.tramoDeMargen],
+      ["plazaSinComprar", plazasSinComprar, pts.plazaSinComprar],
       ["unidadViva", run.compania.length, pts.unidadViva],
       ["cicatriz", cicatrices, pts.cicatriz],
       ["maldicion", maldiciones, pts.maldicion],
@@ -57,11 +62,13 @@ export function runScore(
     cicatrices === 0 &&
     run.diasCerrados >= 1 &&
     run.diasPerfectos === run.diasCerrados;
+  const multiplicador = run.muertePermanente ? config.modos.muertePermanente.multPuntuacion : 1;
   return {
-    total: lineas.reduce((s, l) => s + l.puntos, 0),
+    total: Math.round(lineas.reduce((s, l) => s + l.puntos, 0) * multiplicador),
     lineas,
     diasPerfectos: run.diasPerfectos,
-    horasDeMargen,
+    tramosDeMargen,
+    multiplicador,
     sendaPerfecta,
   };
 }
@@ -88,7 +95,7 @@ const runUnit = z.strictObject({
   rank: z.number().int(),
   attrs,
   pv: num,
-  galones: num,
+  experiencia: num,
   cicatrices: z.array(z.strictObject({ id: z.string(), attr: z.string().nullable() })),
   aflicciones: z.array(z.strictObject({ id: z.string(), restantes: num })),
   ensenanzas: z.array(
@@ -101,11 +108,14 @@ const parada = z.strictObject({
   acto: z.number().int(),
   etapa: z.number().int(),
   tipo: z.enum(["batalla", "elite", "jefe", "encrucijada", "campamento", "mercado"]),
-  siguientes: z.array(z.strictObject({ a: z.string(), minutos: num })),
+  siguientes: z.array(z.strictObject({ a: z.string(), tramos: num })),
   entrada: num.nullable(),
 });
 const runStateSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(2),
+  muertePermanente: z.boolean(),
+  plazas: z.number().int().min(0),
+  ensenanzasVistas: z.array(z.string()),
   configHash: z.string(),
   seed: z.number().int().min(0),
   companyId: z.string(),
@@ -131,7 +141,7 @@ const runStateSchema = z.strictObject({
   descansoUsado: z.boolean(),
   marchaSiguiente: num,
   malosEncuentrosActo: num,
-  diaEnCurso: z.strictObject({ dia: num, batallas: num, caidas: num }),
+  diaEnCurso: z.strictObject({ dia: num, batallas: num, bajas: num }),
   diasCerrados: num,
   diasPerfectos: num,
   provisiones: num,
@@ -158,7 +168,8 @@ export function parseRun(
   if (raw === null || typeof raw !== "object" || Array.isArray(raw))
     return { ok: false, code: "FORMATO" };
   const v = (raw as { version?: unknown }).version;
-  if (typeof v === "number" && v !== 1) return { ok: false, code: "VERSION" };
+  // ESP-012 §4.4, regla 12: solo version 2; la migración de lo guardado es del cliente.
+  if (v !== 2) return { ok: false, code: "VERSION" };
   const r = runStateSchema.safeParse(raw);
   if (!r.success) return { ok: false, code: "FORMATO" };
   if (r.data.configHash !== stableHash(ctx.config)) return { ok: false, code: "CONFIG_DISTINTA" };
@@ -189,6 +200,10 @@ export function runUnlocks(ctx: SendaCtx, run: RunState): readonly string[] {
       if (h.ascension !== undefined && run.ascension < h.ascension) return false;
       if (h.companyId !== undefined && run.companyId !== h.companyId) return false;
       if (h.sinLuz !== undefined && batallas.some((e) => e.luz === h.sinLuz)) return false;
+      if (h.batallasConLuz !== undefined) {
+        const { luces, minimo } = h.batallasConLuz;
+        if (batallas.filter((e) => e.ganada && luces.includes(e.luz)).length < minimo) return false;
+      }
       return true;
     })
     .map((d) => d.id);
@@ -199,11 +214,16 @@ const miles = (n: number): string => {
   const abs = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   return n < 0 ? `-${abs}` : abs;
 };
-const dosCifras = (n: number): string => String(n).padStart(2, "0");
+const FRANJAS: Readonly<Record<string, string>> = {
+  alba: "alba",
+  dia: "día",
+  ocaso: "ocaso",
+  noche: "noche",
+};
 
 /**
- * Texto para compartir una senda terminada (ESP-009 §4.6): tres líneas separadas por `\n`, sin salto final.
- * Una senda en curso no se comparte: "".
+ * Texto para compartir una senda terminada (ESP-009 §4.6): tres líneas separadas por `\n`, sin salto final. La
+ * primera nombra el modo (DEC-080); el momento va en día, franja y tramo (DEC-065). En curso no se comparte: "".
  */
 export function shareText(ctx: SendaCtx, run: RunState): string {
   if (run.resultado === "en_curso") return "";
@@ -213,16 +233,18 @@ export function shareText(ctx: SendaCtx, run: RunState): string {
     (e): e is Extract<RunEvent, { tipo: "batallaResuelta" }> => e.tipo === "batallaResuelta",
   );
   const ganadas = batallas.filter((e) => e.ganada).length;
-  const { dia, hora, minuto } = clockParts(run.reloj);
-  const cuando = `el día ${dia} a las ${dosCifras(hora)}:${dosCifras(minuto)}`;
+  const { dia, franja, tramo } = clockParts(config, run.reloj);
+  const cuando = `el día ${dia} (${FRANJAS[franja] ?? franja}, tramo ${tramo})`;
+  const modo = run.muertePermanente ? "muerte permanente" : "sin muerte permanente";
   const cuenta = `${miles(ganadas)} batallas · ${miles(run.muertas.length)} muertes`;
   const l1 =
     run.dia !== null
-      ? `PerfectDay · La Senda · senda del día ${run.dia}`
-      : `PerfectDay · La Senda · semilla ${run.seed}`;
+      ? `PerfectDay · La Senda · ${modo} · senda del día ${run.dia}`
+      : `PerfectDay · La Senda · ${modo} · semilla ${run.seed}`;
+  const jefeFinal = config.rivales.plantillas.find((t) => t.tipo === "jefeFinal")?.name ?? "";
   const l2 =
     run.resultado === "victoria"
-      ? `${config.rivales.jefeFinal.name} vencida ${cuando} · ${cuenta}`
+      ? `${jefeFinal} vencida ${cuando} · ${cuenta}`
       : run.resultado === "derrota"
         ? `Derrota ante ${batallas.at(-1)?.rival ?? ""} ${cuando} · ${cuenta}`
         : `Senda abandonada ${cuando} · ${cuenta}`;

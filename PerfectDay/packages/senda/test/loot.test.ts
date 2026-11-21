@@ -2,16 +2,31 @@
 import { ATTRS } from "@perfectday/content";
 import { describe, expect, it } from "vitest";
 import { applyAction, legalActions, unitMaxPv, type RunAction, type RunState } from "../src";
-import { act, newRun, sinAscensos, toBattle, winFake, withConfig, lineal } from "./helpers";
+import {
+  act,
+  fakeOutcome,
+  newRun,
+  resolve,
+  sinAscensos,
+  toBattle,
+  winFake,
+  withConfig,
+  lineal,
+} from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
-// Botín de prueba: las tres entradas de R1 siempre ofrecidas (los números salen de la propia configuración).
+// Botín de prueba: las tres entradas de R1 siempre ofrecidas (los números salen de la propia configuración, salvo
+// la «Experiencia», que se fija en 1 punto). La batalla no da experiencia, para que no abra ascensos antes del botín.
 const ctx = withConfig(lineal(sendaCtx()), (c) => {
   c.botin.opciones = 3;
   c.botin.tabla = c.botin.tabla.filter((t: { id: string }) =>
-    ["galon", "vendas", "provisiones"].includes(t.id),
+    ["experiencia", "vendas", "provisiones"].includes(t.id),
   );
   for (const t of c.botin.tabla) t.peso = 1;
+  const exp = c.botin.tabla.find((t: { id: string }) => t.id === "experiencia");
+  exp.efectos = [{ kind: "experiencia", cantidad: 1, a: "elegida" }];
+  c.experiencia.porBatalla = 0;
+  c.experiencia.masValiosa = 0;
 });
 const tabla = (id: string) => ctx.config.botin.tabla.find((t) => t.id === id);
 const atBotin = (seed = 5): RunState => winFake(ctx, toBattle(ctx, newRun(ctx, seed, "guardia")));
@@ -46,12 +61,12 @@ describe("TC-446 botín y ascenso", () => {
     expect(sinAscensos(ctx, p).fase).toBe("mapa");
   });
 
-  it("TC-446 un galón que alcanza el umbral abre el ascenso con 2 atributos distintos por punto", () => {
-    const umbral = ctx.config.galones.umbrales["2"] ?? 0;
+  it("TC-446 un punto de experiencia que alcanza el umbral abre el ascenso con 2 atributos distintos por punto", () => {
+    const umbral = ctx.config.experiencia.umbrales["2"] ?? 0;
     const run = clone(atBotin());
-    run.compania[0].galones = umbral - 1;
+    run.compania[0].experiencia = umbral - 1;
     const antes = run.compania[0] as unknown as RunState["compania"][number];
-    let r = act(ctx, run, { type: "elegirBotin", opcionId: "galon", unidad: "u1" });
+    let r = act(ctx, run, { type: "elegirBotin", opcionId: "experiencia", unidad: "u1" });
     expect(r.fase).toBe("ascenso");
     const pts =
       (ctx.catalog.ranks.find((x) => x.rank === 2)?.attrPoints ?? 0) -
@@ -71,7 +86,7 @@ describe("TC-446 botín y ascenso", () => {
     }
     const u = r.compania.find((x) => x.key === "u1");
     expect(u?.rank).toBe(2);
-    // Otras unidades pueden ascender también con los galones de la batalla: no son de este caso.
+    // Otras unidades podrían ascender también: no son de este caso.
     expect(r.pendiente?.fase === "ascenso" ? r.pendiente.unidad : null).not.toBe("u1");
     expect(sinAscensos(ctx, r).fase).toBe("mapa");
     const total = ATTRS.reduce((s, a) => s + (u?.attrs[a] ?? 0) - antes.attrs[a], 0);
@@ -85,7 +100,7 @@ describe("TC-446 botín y ascenso", () => {
   it("TC-446 los atributos ofrecidos son los mismos con la misma semilla", () => {
     const go = () => {
       const run = clone(atBotin(12));
-      run.compania[1].galones = 999;
+      run.compania[1].experiencia = 999;
       return act(ctx, run, { type: "elegirBotin", opcionId: "provisiones" }).pendiente;
     };
     expect(go()).toEqual(go());
@@ -100,25 +115,48 @@ describe("TC-447 [alternativo] opciones, unidades y atributos no válidos", () =
     return codes[name];
   };
 
-  it("TC-447 [alternativo] OPCION_DESCONOCIDA y FALTA_UNIDAD en el botín", () => {
+  it("TC-447 [alternativo] OPCION_DESCONOCIDA, FALTA_UNIDAD y Experiencia solo para participantes en el botín", () => {
     const run = atBotin();
     expect(code("opcion", run, { type: "elegirBotin", opcionId: "tesoro" })).toBe(
       "OPCION_DESCONOCIDA",
     );
-    expect(code("faltaUnidad", run, { type: "elegirBotin", opcionId: "galon" })).toBe(
+    expect(code("faltaUnidad", run, { type: "elegirBotin", opcionId: "experiencia" })).toBe(
       "FALTA_UNIDAD",
     );
     expect(
-      code("unidadDesconocida", run, { type: "elegirBotin", opcionId: "galon", unidad: "u42" }),
+      code("unidadDesconocida", run, {
+        type: "elegirBotin",
+        opcionId: "experiencia",
+        unidad: "u42",
+      }),
     ).toBe("UNIDAD_DESCONOCIDA");
+    const participantes = run.pendiente?.fase === "botin" ? run.pendiente.participantes : [];
     expect(
-      legalActions(ctx, run).filter((a) => a.type === "elegirBotin" && a.opcionId === "galon"),
-    ).toHaveLength(run.compania.length);
+      legalActions(ctx, run)
+        .filter((a) => a.type === "elegirBotin" && a.opcionId === "experiencia")
+        .map((a) => (a.type === "elegirBotin" ? a.unidad : "")),
+    ).toEqual([...participantes]);
+    // Solo participa u1: la «Experiencia» no admite a las demás.
+    const b = toBattle(ctx, newRun(ctx, 5, "guardia"));
+    const solo = resolve(
+      ctx,
+      b,
+      fakeOutcome(ctx, b, { winner: "A", time: 50, participantes: ["u1"] }),
+    );
+    expect(solo.pendiente?.fase === "botin" && solo.pendiente.participantes).toEqual(["u1"]);
+    expect(
+      code("noParticipa", solo, { type: "elegirBotin", opcionId: "experiencia", unidad: "u2" }),
+    ).toBe("OBJETIVO_INVALIDO");
+    expect(
+      legalActions(ctx, solo).filter(
+        (a) => a.type === "elegirBotin" && a.opcionId === "experiencia",
+      ),
+    ).toEqual([{ type: "elegirBotin", opcionId: "experiencia", unidad: "u1" }]);
   });
 
   it("TC-447 [alternativo] ATRIBUTO_NO_OFRECIDO con otro atributo o con otra unidad", () => {
     const run = clone(atBotin());
-    run.compania[0].galones = 999;
+    run.compania[0].experiencia = 999;
     const r = act(ctx, run, { type: "elegirBotin", opcionId: "provisiones" });
     const p = r.pendiente;
     if (p?.fase !== "ascenso") throw new Error("sin ascenso");

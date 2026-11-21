@@ -17,5 +17,5 @@ relations:
 - **Historia de usuario:** [[HU-044]]
 - **Datos de prueba:** senda.json real de un acto; unidades llenadas con enseñanzas hasta `ensenanzas.accionesMax` acciones; encuentro de prueba con una enseñanza de arma y otro de hechizo; mercado con muchas ofertas de enseñanza.
 - **Pasos:** enseñar un arma a una unidad llena; ofrecer un hechizo con todas las unidades llenas; elegir la opción sin `unidad`; comprar un arma para una unidad llena.
-- **Resultado esperado:** `ACCIONES_MAXIMAS` al enseñar la quinta acción, y la unidad llena no aparece en `legalActions`; con todas llenas la opción no está disponible con ese motivo; sin unidad, `FALTA_UNIDAD`; en el mercado, `ACCIONES_MAXIMAS`.
+- **Resultado esperado:** `ACCIONES_MAXIMAS` al enseñar una acción más allá de `accionesMax`, y la unidad llena no aparece en `legalActions`; con todas llenas la opción no está disponible con ese motivo; sin unidad, `FALTA_UNIDAD`; en el mercado, `ACCIONES_MAXIMAS`.
 - **Evidencia:** `tests/evidence/<fecha>/TC-542/limites.json`.

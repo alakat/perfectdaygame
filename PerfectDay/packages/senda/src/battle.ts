@@ -1,7 +1,8 @@
 /**
  * Batallas de La Senda (ESP-009 §4.3 y §4.6): preparación con la compañía y la luz de `pendiente`, juego sin
  * interfaz (`playBattle`, el único bucle de batalla) y resolución. No toca el núcleo de reglas: todo entra por
- * `attrs` y por los PV iniciales. DEC-055, DEC-056, DEC-059.
+ * `attrs` y por los PV iniciales. DEC-056, DEC-059; v2: tramos de batalla (DEC-065), participación y experiencia
+ * (DEC-066), asaltos de una plantilla (DEC-068), plazas (DEC-069) y muerte permanente (DEC-080).
  */
 import type { Side } from "@perfectday/content";
 import { chooseIntent, profileById, type Evaluator } from "@perfectday/ai";
@@ -19,9 +20,9 @@ import {
   type UnitState,
 } from "@perfectday/rules-core";
 import { companyAttrs, rivalAttrs, unitMaxPv } from "./attrs";
-import { battleMinutes, effectiveConfig, relicEffects } from "./clock";
+import { battleStretches, effectiveConfig, relicEffects, relicFactor } from "./clock";
 import {
-  addGalones,
+  addExperiencia,
   addProvisiones,
   advanceClock,
   byKey,
@@ -36,7 +37,7 @@ import {
 } from "./core";
 import { curses, loseRelic, removeAffliction } from "./effects";
 import { lootOffer } from "./stops";
-import { battleUnitId, runCatalog, validateRunCatalog } from "./catalog";
+import { battleUnitId, runCatalog, validateOnce } from "./catalog";
 import { subSeed } from "./rng";
 import {
   fail,
@@ -61,10 +62,9 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   if (!map) throw new Error(`battleSetup: mapa desconocido ${p.mapId}`);
   const catalog = runCatalog(ctx, run, p.luz);
   // DEC-057: el catálogo derivado se valida antes de usarse; si no vale es un error de datos o de programación.
-  if (catalog !== ctx.catalog) {
-    const v = validateRunCatalog(catalog);
-    if (!v.ok) throw new Error(`battleSetup: catálogo derivado no válido: ${v.errors.join("; ")}`);
-  }
+  // El catálogo de rivales sin derivar se valida una vez por contexto (también en createRun).
+  const v = validateOnce(catalog);
+  if (!v.ok) throw new Error(`battleSetup: catálogo derivado no válido: ${v.errors.join("; ")}`);
   const scale = catalog.rules.damageScale;
   const pvIniciales: Record<string, number> = {};
   const unidades: Record<string, string> = {};
@@ -83,15 +83,15 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     if (!pos) throw new Error(`battleSetup: falta la casilla de ${key}`);
     return { unitId: battleUnitId(u), rank: u.rank, pos, attrs };
   });
-  const posB = autoDeploy(catalog, map, "B", p.rival.units.length);
+  const asaltoRival = p.rival.asaltos[p.asalto - 1]?.units ?? [];
+  const posB = autoDeploy(catalog, map, "B", asaltoRival.length);
   const mod = p.modificador ? config.modificadores.find((m) => m.id === p.modificador) : undefined;
-  const unitsB = p.rival.units.map((x, i) => {
-    const base = rollRankAttrs(
-      catalog,
-      x.unitId,
-      x.rank,
-      createRng(subSeed(run.seed, "atributos-rival", p.paradaId, i)),
-    ).attrs;
+  const unitsB = asaltoRival.map((x, i) => {
+    const semilla =
+      p.asalto === 1
+        ? subSeed(run.seed, "atributos-rival", p.paradaId, i)
+        : subSeed(run.seed, "atributos-rival", p.paradaId, i, p.asalto);
+    const base = rollRankAttrs(catalog, x.unitId, x.rank, createRng(semilla)).attrs;
     const attrs = rivalAttrs(ctx, run, x.unitId, base, p.luz, p.modificador).attrs;
     let pv = Math.round(attrs.VIT * scale);
     for (const e of mod?.efectos ?? []) {
@@ -107,10 +107,15 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   ];
   return {
     paradaId: p.paradaId,
+    asalto: p.asalto,
+    asaltos: p.asaltos,
+    plantillaId: p.rival.plantillaId,
+    pmIniciales: {},
     map,
     catalog,
     armies,
-    seed: subSeed(run.seed, "batalla", p.paradaId),
+    // DEC-058: la subsemilla de la batalla gana el número de asalto.
+    seed: subSeed(run.seed, "batalla", p.paradaId, p.asalto),
     rival: { name: p.rival.name, profileId: p.rival.profileId, presupuesto: p.rival.presupuesto },
     modificador: p.modificador,
     reloj: p.reloj,
@@ -257,7 +262,35 @@ export function mostValuable(
   return best?.id ?? null;
 }
 
-/** Resuelve la batalla de la fase "batalla" con el resultado de la partida (ESP-009 §4.6). */
+/**
+ * Claves de RunUnit que han participado en un asalto según sus eventos de dominio (ESP-012 §4.4, regla 4;
+ * DEC-066): origen de un ataque o contraataque, lanzadora de un hechizo, u objetivo de un ataque o hechizo del
+ * bando B. Moverse, esperar o tener un aura no cuenta. Ordenadas por key.
+ */
+export function participants(
+  setup: BattleSetup,
+  events: readonly DomainEvent[],
+): readonly string[] {
+  const keyOf = (id: string): string | undefined => setup.unidades[id];
+  const esB = (id: string): boolean => keyOf(id) === undefined;
+  const out = new Set<string>();
+  const add = (id: string) => {
+    const k = keyOf(id);
+    if (k !== undefined) out.add(k);
+  };
+  for (const e of events) {
+    if (e.type === "AttackResolved" || e.type === "CounterAttackResolved") {
+      add(e.attackerId);
+      if (esB(e.attackerId)) add(e.defenderId);
+    } else if (e.type === "SpellEffectResolved") {
+      add(e.casterId);
+      if (esB(e.casterId)) add(e.targetId);
+    }
+  }
+  return [...out].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
+/** Resuelve la batalla de la fase "batalla" con el resultado de la partida (ESP-009 §4.6, ESP-012 §4.4). */
 export function resolveBattle(
   ctx: SendaCtx,
   run: RunState,
@@ -283,9 +316,14 @@ export function resolveBattle(
         : state.winner === null
           ? "empate"
           : "derrota";
-  const ut = Math.round(state.time);
+  const ut = Math.round(state.time) + p.utPrevias;
   const mvpId = mostValuable(events, state, "A");
   const mvpKey = mvpId ? (setup.unidades[mvpId] ?? null) : null;
+  const participantes = [...new Set([...p.participantes, ...participants(setup, events)])].sort(
+    (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
+  );
+  // DEC-065: una sola conversión de UT a tramos por parada, al ganar (la derrota no avanza el reloj).
+  const tramos = ganada ? battleStretches(ctx, run, ut) : 0;
   const ev: RunEvent[] = [
     {
       tipo: "batallaResuelta",
@@ -297,25 +335,45 @@ export function resolveBattle(
       masValiosa: mvpKey,
       reloj: p.reloj,
       luz: p.luz,
+      tramos,
+      asaltos: p.asaltos,
+      plantillaId: p.rival.plantillaId,
+      unidadesRival: p.rival.asaltos.reduce((s, a) => s + a.units.length, 0),
+      participantes,
     },
   ];
   let r: RunState = run;
   if (!ganada) {
+    // Regla cerrada 11: una batalla no ganada termina la senda en los dos modos.
     ev.push({ tipo: "sendaTerminada", resultado: "derrota", paradaId: p.paradaId });
     return finish({ ...r, fase: "fin", resultado: "derrota", pendiente: null }, ev);
   }
 
   // 1. Día en curso: la batalla cuenta para el día en que empezó.
   r = { ...r, diaEnCurso: { ...r.diaEnCurso, batallas: r.diaEnCurso.batallas + 1 } };
-  // 2. Reloj (la única conversión de UT a minutos es battleMinutes, DEC-055). El cierre de día va en el paso 10.
-  r = advanceClock(ctx, r, battleMinutes(ctx, r, state.time), "batalla", ev, { sinCierre: true });
+  // 2. Reloj. El cierre de día va en el paso 10.
+  r = advanceClock(ctx, r, tramos, "batalla", ev, { sinCierre: true });
 
-  // 3 a 5. Heridas, caídas, cicatrices y muertes.
+  // 3 a 5. Heridas; caídas (modo clásico) o muertes (muerte permanente).
   const rep = reportOf(events);
   const relics = relicEffects(ctx, r);
   const retornos = relics.flatMap((e) => (e.kind === "pvRetorno" ? [e.fraccion] : []));
   const pvRetorno = retornos.length > 0 ? Math.min(...retornos) : config.caidas.pvRetorno;
-  const vivas = new Set<string>();
+  // Orden de las bajas: el de sus UnitDied; las que no tengan evento, por key.
+  const ordenMuerte = new Map<string, number>();
+  events.forEach((e, i) => {
+    if (e.type === "UnitDied" && !ordenMuerte.has(e.unitId)) ordenMuerte.set(e.unitId, i);
+  });
+  const caidasIds = Object.keys(setup.unidades)
+    .filter((mid) => state.units[mid] && !state.units[mid]?.alive)
+    .sort(
+      (a, b) =>
+        (ordenMuerte.get(a) ?? Infinity) - (ordenMuerte.get(b) ?? Infinity) ||
+        Number(a.slice(1)) - Number(b.slice(1)),
+    );
+  const salvada =
+    r.muertePermanente && relics.some((e) => e.kind === "ultimoAliento") ? caidasIds[0] : undefined;
+  const cobran = new Set<string>();
   for (const [mid, key] of Object.entries(setup.unidades)) {
     const mu = state.units[mid];
     const u = unitOf(r, key);
@@ -329,9 +387,9 @@ export function resolveBattle(
         masValiosa: x.historial.masValiosa + (mid === mvpId ? 1 : 0),
       },
     }));
-    if (mu.alive) {
-      vivas.add(key);
-      const pv = Math.min(unitMaxPv(ctx, r, key), mu.maxPv - mu.damage);
+    if (mu.alive || mid === salvada) {
+      cobran.add(key);
+      const pv = mu.alive ? Math.min(unitMaxPv(ctx, r, key), mu.maxPv - mu.damage) : 1;
       if (pv !== u.pv) {
         const nuevo = Math.max(1, pv);
         ev.push({
@@ -345,18 +403,41 @@ export function resolveBattle(
       }
       continue;
     }
+    r = { ...r, diaEnCurso: { ...r.diaEnCurso, bajas: r.diaEnCurso.bajas + 1 } };
+    if (r.muertePermanente) {
+      // ESP-012 §4.4, regla 7: muere con su estado en el momento de morir; la plaza se conserva.
+      const actual = unitOf(r, key) ?? u;
+      ev.push({
+        tipo: "unidadMuerta",
+        unidad: key,
+        nombre: actual.nombre,
+        paradaId: p.paradaId,
+        causa: "muertePermanente",
+      });
+      r = {
+        ...r,
+        compania: r.compania.filter((x) => x.key !== key),
+        muertas: [...r.muertas, { ...actual, pv: 0 }],
+      };
+      continue;
+    }
     const inicio = setup.pvIniciales[mid] ?? u.pv;
     const malherida = inicio < config.caidas.umbralMalherida * unitMaxPv(ctx, r, key);
     r = updateUnit(r, key, (x) => ({
       ...x,
       historial: { ...x.historial, caidas: x.historial.caidas + 1 },
     }));
-    r = { ...r, diaEnCurso: { ...r.diaEnCurso, caidas: r.diaEnCurso.caidas + 1 } };
     if (malherida) {
       const actual = unitOf(r, key) ?? u;
       if (actual.cicatrices.length >= config.caidas.maxCicatrices) {
         ev.push({ tipo: "unidadCaida", unidad: key, pv: 0, malherida });
-        ev.push({ tipo: "unidadMuerta", unidad: key, nombre: actual.nombre, paradaId: p.paradaId });
+        ev.push({
+          tipo: "unidadMuerta",
+          unidad: key,
+          nombre: actual.nombre,
+          paradaId: p.paradaId,
+          causa: "cicatrices",
+        });
         r = {
           ...r,
           compania: r.compania.filter((x) => x.key !== key),
@@ -366,7 +447,8 @@ export function resolveBattle(
       }
       r = addScar(ctx, r, key, p.paradaId, ev);
     }
-    vivas.add(key);
+    // P-11: en el modo clásico las caídas que participaron cobran experiencia.
+    cobran.add(key);
     const pv = Math.max(1, Math.round(pvRetorno * unitMaxPv(ctx, r, key)));
     const antes = unitOf(r, key)?.pv ?? 0;
     ev.push({ tipo: "unidadCaida", unidad: key, pv, malherida });
@@ -376,17 +458,18 @@ export function resolveBattle(
   }
   r = clampAll(ctx, r, ev);
 
-  // 6. Galones.
+  // 6. Experiencia (ESP-012 §4.4, regla 5): solo las participantes que siguen en la compañía.
   const masValiosa =
     relics.reduce<number | null>(
-      (acc, e) => (e.kind === "galonesMasValiosa" ? e.cantidad : acc),
+      (acc, e) => (e.kind === "experienciaMasValiosa" ? e.cantidad : acc),
       null,
-    ) ?? config.galones.masValiosa;
-  for (const key of [...vivas].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))) {
-    r = addGalones(ctx, r, key, config.galones.porBatalla, "batalla", ev);
-    if (key === mvpKey) r = addGalones(ctx, r, key, masValiosa, "masValiosa", ev);
-    if (p.tipo !== "batalla")
-      r = addGalones(ctx, r, key, config.galones.eliteOJefe, "eliteOJefe", ev);
+    ) ?? config.experiencia.masValiosa;
+  for (const key of participantes) {
+    if (!cobran.has(key)) continue;
+    r = addExperiencia(ctx, r, key, config.experiencia.porBatalla, "batalla", ev);
+    if (key === mvpKey) r = addExperiencia(ctx, r, key, masValiosa, "masValiosa", ev);
+    if (p.tipo === "elite") r = addExperiencia(ctx, r, key, config.experiencia.elite, "elite", ev);
+    if (p.tipo === "jefe") r = addExperiencia(ctx, r, key, config.experiencia.jefe, "jefe", ev);
   }
 
   // 7. Provisiones: tipo de parada + rapidez + reliquias.
@@ -399,7 +482,8 @@ export function resolveBattle(
     (s, x) => s + (x.kind === "provisionesPorBatalla" ? x.cantidad : 0),
     0,
   );
-  r = addProvisiones(r, e[p.tipo] + rapidez + extra, "batalla", ev);
+  const factor = relicFactor(ctx, r, "provisionesBatallaFactor");
+  r = addProvisiones(r, Math.round((e[p.tipo] + rapidez + extra) * factor), "batalla", ev);
 
   // 8. Curas tras la batalla.
   const curas = relics.flatMap((x) => (x.kind === "curaTrasBatalla" ? [x.fraccion] : []));
@@ -436,13 +520,18 @@ export function resolveBattle(
     ev.push({ tipo: "sendaTerminada", resultado: "victoria", paradaId: p.paradaId });
     return finish({ ...r, fase: "fin", resultado: "victoria", pendiente: null }, ev);
   }
-  const opciones = lootOffer(ctx, r, p.paradaId, p.tipo);
+  // El botín se ofrece con `participantes` ya en la fase: la opción «Experiencia» solo las admite a ellas.
+  const enBotin: RunState = {
+    ...r,
+    fase: "botin",
+    malosEncuentrosActo: p.tipo === "jefe" ? 0 : r.malosEncuentrosActo,
+    pendiente: { fase: "botin", paradaId: p.paradaId, origen: p.tipo, opciones: [], participantes },
+  };
+  const opciones = lootOffer(ctx, enBotin, p.paradaId, p.tipo);
   return finish(
     {
-      ...r,
-      fase: "botin",
-      malosEncuentrosActo: p.tipo === "jefe" ? 0 : r.malosEncuentrosActo,
-      pendiente: { fase: "botin", paradaId: p.paradaId, origen: p.tipo, opciones },
+      ...enBotin,
+      pendiente: { fase: "botin", paradaId: p.paradaId, origen: p.tipo, opciones, participantes },
     },
     ev,
   );

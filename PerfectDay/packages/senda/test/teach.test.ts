@@ -88,7 +88,12 @@ describe("TC-541 enseñanzas", () => {
       { tipo: "arma", id: arma },
       { tipo: "hechizo", id: hechizo },
     ]);
-    expect(r.eventos.filter((e) => e.tipo === "ensenanzaAprendida")).toHaveLength(2);
+    const aprendidas = r.eventos.filter((e) => e.tipo === "ensenanzaAprendida");
+    expect(aprendidas).toHaveLength(2);
+    // v2: cada enseñanza aprendida lleva su origen.
+    expect(
+      aprendidas.every((e) => e.tipo === "ensenanzaAprendida" && e.origen === "encuentro"),
+    ).toBe(true);
     // El id base de la unidad no cambia; la variante de la batalla lleva las acciones nuevas.
     expect(u2?.unitId).toBe(run.compania.find((u) => u.key === "u2")?.unitId);
     const cat = runCatalog(c, r.run, "dia");
@@ -174,8 +179,9 @@ describe("TC-541 enseñanzas", () => {
     log.mercado = ens.map((x) => ({ id: x.id, precio: x.coste.provisiones }));
   });
 
-  it("TC-541 el senda.json real tiene 12 encuentros y los 12 se resuelven por todas sus opciones", () => {
-    expect(cfg.encuentros).toHaveLength(12);
+  it("TC-541 cada encuentro del senda.json real (ids únicos) se resuelve por todas sus opciones", () => {
+    expect(cfg.encuentros.length).toBeGreaterThan(0);
+    expect(new Set(cfg.encuentros.map((d) => d.id)).size).toBe(cfg.encuentros.length);
     const afl = cfg.aflicciones.lista.find((x) => x.id !== cfg.reloj.vigilia.afliccion)?.id;
     const maldicion = cfg.reliquias.lista.find((r) => r.clase === "maldicion")?.id;
     const out: Record<string, string[]> = {};

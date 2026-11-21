@@ -12,6 +12,7 @@ import {
   parseRun,
   playBattle,
   resolveBattle,
+  rivalCatalog,
   runCatalog,
   serializeRun,
   validateRunCatalog,
@@ -84,10 +85,15 @@ describe("TC-550 catálogo derivado en el guardado", () => {
       hashes[luz] = a;
     }
     expect(new Set(Object.values(hashes)).size).toBe(LUCES.length);
-    // Sin enseñanzas, de día y en el crepúsculo no hay nada que dependa de la luz: el catálogo base.
+    // Sin enseñanzas, de día y en el crepúsculo no hay nada que dependa de la luz: el catálogo de rivales
+    // (catálogo base + rivales.catalogo), el mismo objeto.
     const sin = newRun(ctx, 8, "guardia");
-    expect(stableHash(runCatalog(ctx, sin, "dia"))).toBe(stableHash(ctx.catalog));
-    expect(stableHash(runCatalog(ctx, sin, "crepusculo"))).toBe(stableHash(ctx.catalog));
+    const rivales = rivalCatalog(ctx);
+    expect(runCatalog(ctx, sin, "dia")).toBe(rivales);
+    expect(runCatalog(ctx, sin, "crepusculo")).toBe(rivales);
+    for (const id of Object.keys(ctx.config.rivales.catalogo.units))
+      expect(rivales.units[id]).toBeDefined();
+    for (const id of Object.keys(ctx.catalog.units)) expect(rivales.units[id]).toBeDefined();
     evidence("TC-550", "hashes-por-luz.json", hashes);
   });
 });
@@ -107,7 +113,7 @@ function sendaAlAzar(
   for (let guard = 0; guard < 3000 && run.fase !== "fin"; guard++) {
     if (run.fase === "batalla") {
       const setup = battleSetup(c, run);
-      if (setup.catalog !== c.catalog) {
+      if (setup.catalog !== rivalCatalog(c)) {
         derivados++;
         const v = validateRunCatalog(setup.catalog);
         if (!v.ok) throw new Error(`catálogo derivado no válido: ${v.errors.join("; ")}`);

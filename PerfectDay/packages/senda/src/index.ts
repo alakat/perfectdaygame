@@ -1,6 +1,6 @@
 /**
  * La Senda (ESP-008, ESP-009 §3.2): lógica pura y determinista del modo roguelite. Recibe un estado y una acción y
- * devuelve el estado siguiente; no dibuja ni guarda nada. DEC-054.
+ * devuelve el estado siguiente; no dibuja ni guarda nada. DEC-054. Contrato v2: ESP-012 §4.3.
  */
 export type {
   ActoId,
@@ -9,10 +9,12 @@ export type {
   AfliccionDef,
   AjusteEnsenanza,
   AjusteLuz,
+  AsaltoDef,
   AscensionDef,
   BotinDef,
   ClaseReliquia,
   DesbloqueoDef,
+  DespliegueRival,
   Efecto,
   EfectoAfliccion,
   EfectoModificador,
@@ -24,6 +26,9 @@ export type {
   Luz,
   MalEncuentroDef,
   ModificadorDef,
+  ModoSenda,
+  NucleoRef,
+  PlantillaDef,
   ReliquiaDef,
   SendaConfig,
   TipoDescanso,
@@ -35,10 +40,14 @@ export { parseSendaConfig } from "@perfectday/content";
 export type {
   AjusteAtributo,
   ArticuloMercado,
+  AsaltoPendiente,
+  AvisoRival,
   BattleSetup,
   Camino,
+  EstadoAsalto,
   Fase,
   Llegada,
+  OfertaPlaza,
   OpcionDescanso,
   OpcionPendiente,
   Parada,
@@ -50,23 +59,43 @@ export type {
   RunState,
   RunUnit,
   SendaCtx,
+  UnidadRival,
 } from "./types";
 export { subSeed } from "./rng";
 export {
-  awakeMinutes,
-  battleMinutes,
+  awakeStretches,
+  battleStretches,
   clockParts,
   deadline,
-  deadlineSurcharge,
+  deadlineReinforcements,
   effectiveConfig,
   inVigil,
   lightAt,
-  minutesPerUt,
+  marchStretches,
+  nextSlotStart,
   slotAt,
+  utPerStretch,
 } from "./clock";
-export { unitAffinity, unitAttrs, unitMaxPv } from "./attrs";
-export { applyAction, arrivals, createRun, legalActions, restOptions } from "./run";
-export { applyInitialPv, battleSetup, mostValuable, playBattle, resolveBattle } from "./battle";
+export { attrBreakdown, unitAffinity, unitAttrs, unitMaxPv, type DesgloseAtributo } from "./attrs";
+export {
+  applyAction,
+  arrivals,
+  createRun,
+  legalActions,
+  previewAscension,
+  restOptions,
+} from "./run";
+export { deploySlots } from "./core";
+export { slotOffer } from "./market";
+export {
+  applyInitialPv,
+  battleSetup,
+  mostValuable,
+  participants,
+  playBattle,
+  resolveBattle,
+} from "./battle";
 export { parseRun, runScore, runUnlocks, serializeRun, shareText } from "./score";
-export { runCatalog, validateRunCatalog } from "./catalog";
+export { rivalCatalog, runCatalog, validateRunCatalog } from "./catalog";
+export { typicalRival, type RivalTipo } from "./rival";
 export * from "./bots";

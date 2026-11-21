@@ -54,7 +54,7 @@ function checkRules(c: SendaCtx, run: RunState) {
           expect(Math.abs((destinos[0] ?? 0) - (destinos[1] ?? 0))).toBe(1);
         for (const x of p.siguientes) {
           expect(run.paradas[x.a]?.etapa).toBe(e + 1);
-          expect(c.config.reloj.marchas).toContain(x.minutos);
+          expect(c.config.reloj.marchas).toContain(x.tramos);
         }
         if (e === 1) expect(c.config.reloj.marchas).toContain(p.entrada);
         else expect(p.entrada).toBeNull();
@@ -100,9 +100,15 @@ describe("TC-482 mapa de tres actos con marchas", () => {
   }, 120_000);
 
   it("TC-482 una senda al azar recorre los tres actos y su reloj pasa del día 1", () => {
-    const run = randomRun(ctx, 21, "guardia", undefined, true);
+    // Días cortos fijados en el test (2 tramos por franja, 8 por día): las marchas de los tres actos, de al menos
+    // marchaMin = 1 tramo cada una, pasan seguro del día 1 sea cual sea el valor del fichero.
+    const c = withConfig(ctx, (x) => {
+      x.reloj.tramosPorFranja = 2;
+      x.reloj.marchaMin = 1;
+    });
+    const run = randomRun(c, 21, "guardia", undefined, true);
     const actos = run.visitadas.map((id) => run.paradas[id]?.acto);
-    expect(new Set(actos).size).toBe(ctx.config.actos.length);
+    expect(new Set(actos).size).toBe(c.config.actos.length);
     // El primer paso a un acto nuevo entra por una parada de la etapa 1, tras el jefe del anterior.
     run.visitadas.forEach((id, i) => {
       const prev = run.paradas[run.visitadas[i - 1] ?? ""];
@@ -117,11 +123,14 @@ describe("TC-482 mapa de tres actos con marchas", () => {
       (e, i) => e.tipo === "botinElegido" && run.paradas[e.paradaId]?.tipo === "jefe" && i > 0,
     );
     expect(botinTrasJefe).toBe(true);
-    expect(clockParts(run.reloj).dia).toBeGreaterThan(1);
+    const marchas = run.cronica.filter((e) => e.tipo === "relojAvanzado" && e.causa === "marcha");
+    expect(run.reloj).toBeGreaterThanOrEqual(marchas.length * c.config.reloj.marchaMin);
+    expect(clockParts(c.config, run.reloj).dia).toBe(Math.floor(run.reloj / 8) + 1);
+    expect(clockParts(c.config, run.reloj).dia).toBeGreaterThan(1);
     evidence("TC-482", "recorrido-tres-actos.json", {
       visitadas: run.visitadas,
       reloj: run.reloj,
-      dia: clockParts(run.reloj),
+      dia: clockParts(c.config, run.reloj),
     });
   });
 });
