@@ -1,6 +1,6 @@
 /**
- * TC-498 y TC-499 (HU-043, feliz y error): élites y jefes por plantilla (`v1_elite_*`, `v1_jefe_*` por familia y
- * `v1_jefe_final`). TC-500 (HU-043, feliz): modificadores de batalla. TC-503 (HU-047, feliz): reliquias de luz.
+ * TC-498 y TC-499 (HU-043, feliz y error): élites y jefes por plantilla (`elite_*`, `jefe1_*` y `jefe2_*` por familia
+ * y `jefe_final`, ESP-010 §4.4). TC-500 (HU-043, feliz): modificadores de batalla. TC-503 (HU-047, feliz): reliquias de luz.
  * Números desde ctx.config.
  */
 import { unitCost } from "@perfectday/protocol";
@@ -18,17 +18,9 @@ import {
   type RunState,
   type SendaCtx,
 } from "../src";
-import { dayLength } from "../src/clock";
+import { clockParts, dayLength } from "../src/clock";
 import { rngFor } from "../src/rng";
-import {
-  act,
-  fakeOutcome,
-  newRun,
-  resolve,
-  resolverAscensos,
-  toBattle,
-  withConfig,
-} from "./helpers";
+import { act, fakeOutcome, ganarParada, newRun, resolve, toBattle, withConfig } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 const real = sendaCtx();
@@ -71,6 +63,16 @@ const propias = (p: Despliegue) => {
   const units = p.rival.asaltos[0]?.units ?? [];
   return units.slice(0, units.length - p.rival.refuerzosPlazo);
 };
+/** Unidades del primer asalto tras el núcleo: de la cantera o, para llegar al mínimo, la unidad del recargo. */
+const trasNucleo = (c: SendaCtx, p: Despliegue) => {
+  const t = plantillaDe(c, p);
+  const nucleo = t?.asaltos[0]?.nucleo ?? [];
+  const cantera = [...(t?.asaltos[0]?.cantera ?? []), c.config.reloj.recargo.unidad];
+  return { units: propias(p).slice(nucleo.length), cantera, nucleo };
+};
+/** Factor de escalado por día del rival de un despliegue (DEC-072). */
+const escalado = (c: SendaCtx, p: Despliegue) =>
+  1 + c.config.rivales.escaladoPorDia * (clockParts(c.config, p.reloj).dia - 1);
 const maxRank = Math.max(...real.catalog.ranks.map((r) => r.rank));
 /** Familias de jefe en orden de primera aparición, barajadas con la subsemilla «jefes» (Fisher-Yates). */
 function familias(c: SendaCtx, seed: number): string[] {
@@ -98,12 +100,19 @@ describe("TC-498 élites y jefes", () => {
       expect(elite?.tipo).toBe("elite");
       expect(p.rival.name).toBe(elite?.name);
       expect(p.rival.profileId).toBe(elite?.profileId);
-      for (const u of propias(p)) expect(elite?.asaltos[0]?.cantera).toContain(u.unitId);
+      const resto = trasNucleo(ctx, p);
+      expect(
+        propias(p)
+          .slice(0, resto.nucleo.length)
+          .map((u) => u.unitId),
+      ).toEqual(resto.nucleo.map((u) => u.unitId));
+      for (const u of resto.units) expect(resto.cantera).toContain(u.unitId);
       const n = 2; // parada global de la etapa 2 del acto 1
       expect(p.rival.presupuesto).toBe(
         Math.round(
           (cfg.rivales.presupuestoBase + cfg.rivales.presupuestoPorParada * (n - 1)) *
-            (elite?.mult ?? 0),
+            (elite?.mult ?? 0) *
+            escalado(ctx, p),
         ),
       );
       out.push(p.rival);
@@ -127,10 +136,12 @@ describe("TC-498 élites y jefes", () => {
           (cfg.actos[acto - 1]?.rangoMaxRival ?? 0) + cfg.rivales.jefes.rangoExtra,
           maxRank,
         );
-        for (const u of propias(p)) {
-          expect(jefe?.asaltos[0]?.cantera).toContain(u.unitId);
-          expect(u.rank).toBeLessThanOrEqual(tope);
+        for (const u of trasNucleo(ctx, p).units) {
+          expect(trasNucleo(ctx, p).cantera).toContain(u.unitId);
         }
+        for (const a of p.rival.asaltos)
+          for (const u of a.units) expect(u.rank).toBeLessThanOrEqual(tope);
+        expect(p.rival.asaltos).toHaveLength(2);
         nombres.push(jefe?.familia ?? "");
       }
       if (orden.length >= 2) expect(new Set(nombres).size).toBe(2);
@@ -152,16 +163,16 @@ describe("TC-498 élites y jefes", () => {
   it("TC-498 tras un jefe la compañía recupera recompensaJefe.cura", () => {
     const run0 = newRun(ctx, 3, "guardia", { plazas: 3 });
     const b = toBattle(ctx, enter(ctx, run0, jefeDe(run0, 1)));
-    const after = resolve(
+    // Primer asalto con las tres a 1 PV (se arrastran); el segundo, sin cambiar sus PV.
+    const after = ganarParada(
       ctx,
-      b,
-      fakeOutcome(ctx, b, { winner: "A", time: 50, pv: { u1: 1, u2: 1, u3: 1 } }),
+      resolve(ctx, b, fakeOutcome(ctx, b, { winner: "A", time: 50, pv: { u1: 1, u2: 1, u3: 1 } })),
     );
     for (const u of after.compania) {
       const max = unitMaxPv(ctx, after, u.key);
       expect(u.pv).toBe(Math.min(max, 1 + Math.round(cfg.recompensaJefe.cura * max)));
     }
-    expect(resolverAscensos(ctx, after).fase).toBe("botin");
+    expect(after.fase).toBe("botin");
   });
 });
 
@@ -297,21 +308,16 @@ describe("TC-500 modificadores de batalla", () => {
     }
   });
 
-  it("TC-500 refuerzo: el rival suma la unidad más barata del catálogo a ese rango", () => {
+  it("TC-500 refuerzo: el rival suma la unidad del recargo (morralla) a ese rango", () => {
     const m = mod("refuerzo", () => true);
     const e = m.efectos.find((x) => x.kind === "refuerzo");
     if (e?.kind !== "refuerzo") throw new Error("sin refuerzo");
     const sin = dep(inBattle(ctx, "", (r) => (r.modificadorSiguiente = null)));
     const con = dep(inBattle(ctx, m.id));
-    const barata = Object.keys(ctx.catalog.units).sort(
-      (a, b) =>
-        (unitCost(ctx.catalog, a, e.rank) ?? 0) - (unitCost(ctx.catalog, b, e.rank) ?? 0) ||
-        a.localeCompare(b),
-    )[0];
     expect(con.rival.asaltos[0]?.units).toEqual([
       ...(sin.rival.asaltos[0]?.units ?? []),
       ...Array.from({ length: e.unidades }, () => ({
-        unitId: barata,
+        unitId: cfg.reloj.recargo.unidad,
         rank: e.rank,
         sentencia: false,
       })),

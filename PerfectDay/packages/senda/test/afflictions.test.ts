@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyAction,
+  legalActions,
   battleSetup,
   runScore,
   unitAttrs,
@@ -14,7 +15,16 @@ import {
   type RunState,
   type SendaCtx,
 } from "../src";
-import { act, fakeOutcome, lineal, newRun, resolve, toBattle, withConfig } from "./helpers";
+import {
+  act,
+  fakeOutcome,
+  ganarParada,
+  lineal,
+  newRun,
+  resolve,
+  toBattle,
+  withConfig,
+} from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 const base = lineal(sendaCtx());
@@ -141,6 +151,19 @@ describe("TC-492 aflicciones", () => {
         unidad: run.pendiente.unidad,
         attr: run.pendiente.opciones[0] ?? "ATQ",
       });
+    // Regla 6 del generador (N2-11): la etapa 2 del mapa lineal es un campamento; se sigue sin descansar.
+    run = act(
+      c,
+      act(
+        c,
+        run,
+        legalActions(c, run).find((a) => a.type === "elegirParada") ?? { type: "abandonar" },
+      ),
+      {
+        type: "campamento",
+        accion: "seguir",
+      },
+    );
     run = win(c, toBattle(c, run, ["u1", "u2"]));
     expect(run.compania[2]?.aflicciones).toEqual([]);
     expect(run.cronica.some((e) => e.tipo === "afliccionPasada" && e.causa === "tiempo")).toBe(
@@ -250,7 +273,7 @@ describe("TC-494 maldiciones", () => {
       base,
       act(base, r as RunState, { type: "elegirParada", paradaId: jefe.id }),
     );
-    const after = win(base, run);
+    const after = ganarParada(base, run);
     const n = cfg.recompensaJefe.quitaMaldiciones;
     expect(after.reliquias).toEqual(curses.slice(0, 2).slice(n));
     expect(

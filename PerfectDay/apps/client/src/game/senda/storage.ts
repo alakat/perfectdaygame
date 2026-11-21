@@ -55,9 +55,13 @@ export function saveRun(storage: StorageLike | null, run: RunState): boolean {
 
 export const SENDA_BATALLA_KEY = "perfectday.senda.batalla.v2";
 
-/** Registro de la batalla en curso: la parada, la semilla de la partida y su registro de eventos. */
+/**
+ * Registro de la batalla en curso: la parada, el asalto (desde 1; BRIEF-C, regla cerrada 10), la semilla de la
+ * partida y su registro de eventos.
+ */
 export interface RegistroBatalla {
   readonly paradaId: string;
+  readonly asalto: number;
   readonly seed: number;
   readonly eventos: readonly DomainEvent[];
 }
@@ -72,12 +76,12 @@ const borrar = (storage: StorageLike | null, key: string): void => {
 };
 
 /**
- * Registro de la batalla `setup` si lo hay y es de esa parada y esa semilla; si es de otra o no se puede leer,
- * se descarta la clave y la batalla empieza de nuevo.
+ * Registro de la batalla `setup` si lo hay y es de esa parada, ese asalto y esa semilla; si es de otra parada o de
+ * otro asalto, o no se puede leer, se descarta la clave y el asalto empieza de nuevo (BRIEF-C, regla cerrada 10).
  */
 export function loadBattleLog(
   storage: StorageLike | null,
-  setup: Pick<BattleSetup, "paradaId" | "seed">,
+  setup: Pick<BattleSetup, "paradaId" | "seed" | "asalto">,
 ): readonly DomainEvent[] | null {
   let text: string | null;
   try {
@@ -91,6 +95,7 @@ export function loadBattleLog(
     if (
       v &&
       v.paradaId === setup.paradaId &&
+      v.asalto === setup.asalto &&
       v.seed === setup.seed &&
       Array.isArray(v.eventos) &&
       v.eventos.some((e: DomainEvent) => e.type === "MatchStarted")

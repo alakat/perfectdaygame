@@ -1,4 +1,8 @@
-/** Ficha de unidad (HU-035): la señalada (clic o hover en la pila) o, si no, la activa. */
+/**
+ * Ficha de unidad (HU-035). En la partida se abre en el popup de «Ficha completa» (DEC-077, U2-02);
+ * en el editor de unidades va incrustada (ESP-004 §5). `pinned`: la unidad no es la activa y la ficha
+ * ofrece volver a ella.
+ */
 import type { Catalog } from "@perfectday/content";
 import type { MatchState } from "@perfectday/rules-core";
 import { fmtNum, unitSheet } from "../game/unitSheet";

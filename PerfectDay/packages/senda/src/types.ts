@@ -158,6 +158,11 @@ export interface OfertaPlaza {
   readonly precio: number | null;
   readonly disponible: boolean;
   readonly motivo: string | null;
+  /**
+   * Ampliación de R2 (petición del carril C, C2-04): número y precio de cada plaza que queda por comprar, desde la
+   * siguiente hasta plazasMax, con el multiplicador ya aplicado. Vacío con el máximo.
+   */
+  readonly precios: readonly { readonly plaza: number; readonly precio: number }[];
 }
 /** Campos de una parada de combate que se arrastran entre asaltos (ESP-012 §4.2). */
 export interface EstadoAsalto {
@@ -170,6 +175,11 @@ export interface EstadoAsalto {
   readonly utPrevias: number;
   /** PV arrastrados de las rivales, por índice de unidad; null en el primer asalto. */
   readonly pvRival: Readonly<Record<string, number>> | null;
+  /**
+   * PM arrastrados de la compañía, por key (ampliación de R2, N2-06: BattleSetup.pmIniciales los aplica). Sin él o
+   * null, ninguno (primer asalto).
+   */
+  readonly pmCompania?: Readonly<Record<string, number>> | null;
 }
 export type Pendiente =
   | {

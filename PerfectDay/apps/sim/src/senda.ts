@@ -6,6 +6,7 @@
 // muestra la tabla final por consola. Los `--set` sobrescriben en memoria números de senda.json antes de validarlo.
 // En R1 y R2 juega las compañías iniciales en la ascensión 0. En R3, las seis compañías (con todos los desbloqueos) en
 // las ascensiones 0, 1, 3 y 5: `sendas` en la ascensión 0 y min(sendas, 200) en las demás (BRIEF-S §7, R3).
+// En R2 y R3, «cauto» juega además el duelo de luz en élites y jefes (DEC-071).
 // Reparte los grupos (política, compañía, ascensión y modo) entre hilos (`--hilos`, por defecto los núcleos menos
 // uno); el informe no depende del reparto: es idéntico byte a byte con cualquier número de hilos.
 // Es una herramienta: puede leer el reloj del sistema para fechar el informe (packages/senda no lo hace nunca).
@@ -22,14 +23,17 @@ import {
   construirInforme,
   createRun,
   dueloDeLuz,
+  hayDuelo,
   informeMarkdown,
   lucesDe,
+  lucesDelDuelo,
   parseSimArgs,
   resumirSenda,
   runSenda,
   tablaFinalMarkdown,
   type AjusteSim,
   type DueloResumido,
+  type Luz,
   type ResumenSenda,
   type RunState,
   type SendaCtx,
@@ -88,20 +92,22 @@ function entraEnDuelo(ctx: SendaCtx, t: Tarea, seed: number): boolean {
 }
 
 /**
- * Duelo de luz en la primera batalla de cada acto: rejuega la batalla con la luz propia y la contraria de la compañía
- * en ese momento (con sus enseñanzas de luz). Solo observa: la senda sigue con su luz real.
+ * Duelo de luz en élites y jefes (R2, BRIEF-S §5, S2-03; DEC-071): rejuega el primer asalto de día y de noche y, si la
+ * luz propia de la compañía en ese momento (con sus enseñanzas de luz) es el crepúsculo, también en el crepúsculo.
+ * Solo observa: la senda sigue con su luz real.
  */
 function observadorDeDuelo(ctx: SendaCtx, duelos: DueloResumido[]): (run: RunState) => void {
-  const actos = new Set<number>();
+  const ultimo = ctx.config.actos.length;
   return (run) => {
     const p = run.pendiente;
-    const acto = p?.fase === "batalla" ? run.paradas[p.paradaId]?.acto : undefined;
-    if (acto === undefined || actos.has(acto)) return;
-    actos.add(acto);
+    if (!hayDuelo(run) || p?.fase !== "batalla") return;
+    const acto = run.paradas[p.paradaId]?.acto ?? 1;
     const luces = lucesDe(ctx, run);
     if (!luces) return;
-    const [propia, contraria] = dueloDeLuz(ctx, run, [luces.propia, luces.contraria]);
-    if (propia && contraria) duelos.push({ acto, propia, contraria });
+    const porLuz: Partial<Record<Luz, boolean>> = {};
+    for (const d of dueloDeLuz(ctx, run, lucesDelDuelo(luces.propia))) porLuz[d.luz] = d.ganada;
+    const tipo = p.tipo === "jefe" && acto === ultimo ? "jefeFinal" : p.tipo;
+    duelos.push({ acto, tipo, propia: luces.propia, porLuz });
   };
 }
 

@@ -14,9 +14,11 @@ import {
   conPrimeraParada,
   continuar,
   deNoche,
+  elegirParada,
   enTramo,
   inyectar,
   leerGuardado,
+  marcharA,
   nueva,
   sendaCtx,
 } from "./senda-fixtures";
@@ -59,6 +61,9 @@ test.describe("La Senda v2: mapa y descansos en tramos", () => {
     expect(l.riesgo).toBe(0);
     await inyectar(page, run);
     await continuar(page);
+    await expect(page.getByTestId("reloj-tramos")).toHaveAttribute("data-llegada", "");
+    // R2 (C2-01): pulsar la parada la selecciona, enseña su llegada y la marca en la cabecera.
+    await elegirParada(page, l.paradaId);
     const detalle = page.getByTestId(`senda-llegada-${l.paradaId}`);
     await expect(detalle).toHaveAttribute("data-tramos", String(l.tramos));
     await expect(detalle).toContainText(`Marcha de ${formatTramos(l.tramos)}`);
@@ -67,8 +72,6 @@ test.describe("La Senda v2: mapa y descansos en tramos", () => {
       "data-tramos",
       /^\d+$/,
     );
-    await expect(page.getByTestId("reloj-tramos")).toHaveAttribute("data-llegada", "");
-    await page.getByTestId(`senda-parada-${l.paradaId}`).hover();
     await marcaLlegada(page, run, l.reloj);
     await evidencia(page, "llegada-en-la-cabecera");
 
@@ -91,7 +94,7 @@ test.describe("La Senda v2: mapa y descansos en tramos", () => {
     await page.getByTestId("senda-descansar-volver").click();
 
     // Marcha real: la luz de la batalla es la anunciada.
-    await page.getByTestId(`senda-parada-${l.paradaId}`).click();
+    await marcharA(page, l.paradaId);
     await expect(page.getByTestId("senda-despliegue")).toHaveAttribute("data-luz", l.luz);
     await expect(page.getByTestId("senda-batalla-luz")).toHaveAttribute(
       "data-reloj",
@@ -112,10 +115,11 @@ test.describe("La Senda v2: mapa y descansos en tramos", () => {
     expect(l.riesgo).toBeGreaterThan(0);
     await inyectar(page, { ...run, provisiones: 0 });
     await continuar(page);
+    await elegirParada(page, l.paradaId);
     await expect(page.getByTestId(`senda-llegada-riesgo-${l.paradaId}`)).toContainText(
       pct(l.riesgo),
     );
-    await page.getByTestId(`senda-parada-${l.paradaId}`).click();
+    await page.getByTestId("senda-marchar").click();
     const aviso = page.getByTestId("senda-marcha-noche");
     await expect(aviso).toContainText(`riesgo de mal encuentro ${pct(l.riesgo)}`);
     await evidencia(page, "aviso-de-marcha-nocturna");
@@ -135,7 +139,7 @@ test.describe("La Senda v2: mapa y descansos en tramos", () => {
     await evidencia(page, "descanso-sin-provisiones");
     await page.getByTestId("senda-descansar-volver").click();
 
-    await page.getByTestId(`senda-parada-${l.paradaId}`).click();
+    await marcharA(page, l.paradaId);
     await page.getByTestId("senda-marcha-noche-confirmar").click();
     await expect(page.getByTestId("senda-juego")).not.toHaveAttribute("data-fase", "mapa");
     expect((await leerGuardado(page)).reloj).toBeGreaterThan(run.reloj);

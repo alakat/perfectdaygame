@@ -39,6 +39,41 @@ export const lightTeachingId = (def: Pick<EnsenanzaLuzDef, "id" | "tipo">): stri
 /** Id de la variante de una unidad enseñada: "u3" → "unit.senda_u3". */
 export const variantId = (key: string): string => `unit.senda_${key}`;
 
+/** Id de la variante de una unidad rival que lleva «Sentencia»: "unit.rival_chaman" → "unit.senda_sentencia_rival_chaman". */
+export const sentenceVariantId = (unitId: string): string =>
+  `unit.senda_sentencia_${unitId.slice(unitId.indexOf(".") + 1)}`;
+
+/**
+ * Catálogo de una batalla con las variantes de «Sentencia» de esas unidades: copia de la unidad con el hechizo añadido
+ * a sus acciones, como las enseñanzas (ESP-012 §4.4, regla 11; DEC-057). Sin unidades, el mismo catálogo.
+ */
+export function withSentence(
+  catalog: Catalog,
+  spellId: string,
+  unitIds: readonly string[],
+): Catalog {
+  if (unitIds.length === 0 || !catalog.spells[spellId]) return catalog;
+  const ids = [...new Set(unitIds)].sort();
+  // Memorizado por catálogo y unidades: así se valida una sola vez (validateOnce).
+  const clave = `${spellId}|${ids.join(",")}`;
+  let porIds = conSentencia.get(catalog);
+  if (!porIds) conSentencia.set(catalog, (porIds = new Map()));
+  const hecho = porIds.get(clave);
+  if (hecho) return hecho;
+  const units: Record<string, Unit> = { ...catalog.units };
+  for (const id of ids) {
+    const def = catalog.units[id];
+    if (!def) continue;
+    const vid = sentenceVariantId(id);
+    units[vid] = { ...def, id: vid, actions: [...def.actions, spellId] };
+  }
+  const out = { ...catalog, units };
+  porIds.set(clave, out);
+  return out;
+}
+
+const conSentencia = new WeakMap<Catalog, Map<string, Catalog>>();
+
 /** Id con el que una enseñanza entra en el catálogo de la batalla (el del catálogo base o el de su versión de luz). */
 function catalogIdOf(ctx: SendaCtx, run: RunState, id: string): string {
   if (!id.startsWith(PREFIJO_LUZ)) return id;
@@ -103,17 +138,23 @@ function lightSupport(base: Support, def: EnsenanzaLuzDef, luz: Luz): Support {
 const rivales = new WeakMap<SendaCtx, Catalog>();
 
 /**
- * Catálogo base más el catálogo de rivales (`rivales.catalogo`, DEC-067), sin enseñanzas ni noche. Forma mínima de
- * R1 (N1-08): N2-03 le añade los sprites, las afinidades y la validación en createRun. Memorizado por `ctx`.
+ * Catálogo base más el catálogo de rivales (`rivales.catalogo`, DEC-067), sin enseñanzas ni noche (ESP-012 §4.3).
+ * Las unidades del catálogo base que no declaran `spriteId` reciben el de `config.sprites` (ESP-012 §4.5, punto 2;
+ * regla cerrada 25), y así lo heredan sus variantes `unit.senda_<clave>`. Lo valida createRun. Memorizado por `ctx`.
  */
 export function rivalCatalog(ctx: SendaCtx): Catalog {
   const hecho = rivales.get(ctx);
   if (hecho) return hecho;
   const base = ctx.catalog;
   const rv = ctx.config.rivales.catalogo;
+  const conSprite: Record<string, Unit> = { ...base.units };
+  for (const [id, spriteId] of Object.entries(ctx.config.sprites)) {
+    const u = conSprite[id];
+    if (u && u.spriteId === undefined) conSprite[id] = { ...u, spriteId };
+  }
   const out: Catalog = {
     ...base,
-    units: { ...base.units, ...rv.units },
+    units: { ...conSprite, ...rv.units },
     weapons: { ...base.weapons, ...rv.weapons },
     spells: { ...base.spells, ...rv.spells },
     supports: { ...base.supports, ...rv.supports },
@@ -146,7 +187,37 @@ export function runCatalog(ctx: SendaCtx, run: RunState, luz: Luz): Catalog {
     .filter((u) => u.ensenanzas.length > 0)
     .sort((a, b) => Number(a.key.slice(1)) - Number(b.key.slice(1)));
   const noche = luz === "noche";
-  if (taught.length === 0 && !noche) return base;
+  // Apoyos de luz del catálogo de rivales que con esta luz no actúan (N2-02).
+  const apagados = Object.entries(config.luz.apoyosDeLuz).filter(
+    ([id, a]) => !a.luces.includes(luz) && base.supports[id] && base.supports[a.inactivo],
+  );
+  if (taught.length === 0 && !noche && apagados.length === 0) return base;
+  if (taught.length === 0) {
+    // Sin enseñanzas el derivado solo depende de la luz: se memoriza por contexto, ascensión y luz.
+    const clave = `${run.ascension}|${luz}`;
+    let porLuz = sinEnsenanzas.get(ctx);
+    if (!porLuz) sinEnsenanzas.set(ctx, (porLuz = new Map()));
+    const hecho = porLuz.get(clave);
+    if (hecho) return hecho;
+    const out = derive(ctx, run, luz, base, [], apagados);
+    porLuz.set(clave, out);
+    return out;
+  }
+  return derive(ctx, run, luz, base, taught, apagados);
+}
+
+const sinEnsenanzas = new WeakMap<SendaCtx, Map<string, Catalog>>();
+
+function derive(
+  ctx: SendaCtx,
+  run: RunState,
+  luz: Luz,
+  base: Catalog,
+  taught: readonly RunUnit[],
+  apagados: readonly (readonly [string, { readonly inactivo: string }])[],
+): Catalog {
+  const config = effectiveConfig(ctx, run.ascension);
+  const noche = luz === "noche";
 
   const weapons: Record<string, Weapon> = { ...base.weapons };
   const spells: Record<string, Spell> = { ...base.spells };
@@ -187,16 +258,23 @@ export function runCatalog(ctx: SendaCtx, run: RunState, luz: Luz): Catalog {
     };
   }
 
-  // 3. «De noche se ve peor» (ESP-008 §7.4): solo armas, sin bajar de reach.min.
+  // 3. «De noche se ve peor» (ESP-008 §7.4): solo armas, sin bajar de reach.min; las `excluidas` no (N2-02).
   if (noche) {
-    const { desde, delta } = config.luz.alcanceNoche;
+    const { desde, delta, excluidas } = config.luz.alcanceNoche;
     for (const [id, w] of Object.entries(weapons)) {
-      if (w.reach.max < desde) continue;
+      if (w.reach.max < desde || excluidas.includes(id)) continue;
       weapons[id] = {
         ...w,
         reach: { ...w.reach, max: Math.max(w.reach.min, w.reach.max + delta) },
       };
     }
+  }
+
+  // 4. Apoyos de luz que no actúan con esta luz: su entrada inactiva con el mismo id (N2-02).
+  for (const [id, a] of apagados) {
+    const inactivo = base.supports[a.inactivo];
+    const activo = base.supports[id];
+    if (inactivo && activo) supports[id] = { ...inactivo, id, name: activo.name };
   }
 
   return { ...base, weapons, spells, supports, units };

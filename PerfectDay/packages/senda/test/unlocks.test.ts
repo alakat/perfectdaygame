@@ -28,18 +28,6 @@ function ganada(seed = 2, companyId = "guardia"): RunState {
   throw new Error("sin victoria");
 }
 
-/** Cambia la luz de todas las batallas de la crónica (estado a medida). */
-const conLuz = (run: RunState, luz: string, primera?: string): RunState => {
-  const r = clone(run);
-  let i = 0;
-  for (const e of r.cronica) {
-    if (e.tipo !== "batallaResuelta") continue;
-    e.luz = i === 0 && primera ? primera : luz;
-    i++;
-  }
-  return r as RunState;
-};
-
 const log: Record<string, unknown> = {};
 
 describe("TC-545 desbloqueos y compañías desbloqueables", () => {
@@ -81,11 +69,25 @@ describe("TC-545 desbloqueos y compañías desbloqueables", () => {
     log.companias = out;
   });
 
-  it("TC-545 runUnlocks: terminar La Marca, vencer, vencer sin luchar de día y estandarte", () => {
+  it("TC-545 runUnlocks: terminar La Marca, vencer, vencer con batallas de noche o crepúsculo y estandarte", () => {
     const victoria = ganada();
     const ids = runUnlocks(ctx, victoria);
-    const conDia = conLuz(victoria, "noche", "dia");
-    const sinDia = conLuz(victoria, "noche");
+    // Los Noctámbulos (N2-11): al menos `minimo` batallas ganadas con una de sus luces.
+    const hito = ctx.config.desbloqueos.find((d) => d.id === compania("noctambulos"))?.hito;
+    const conLuces = hito?.kind === "victoria" ? hito.batallasConLuz : undefined;
+    if (!conLuces) throw new Error("Los Noctámbulos sin batallasConLuz");
+    const conNumero = (n: number): RunState => {
+      const r = clone(victoria);
+      let i = 0;
+      for (const e of r.cronica) {
+        if (e.tipo !== "batallaResuelta") continue;
+        e.luz = i < n ? conLuces.luces[i % conLuces.luces.length] : "dia";
+        i++;
+      }
+      return r as RunState;
+    };
+    const conDia = conNumero(conLuces.minimo - 1);
+    const sinDia = conNumero(conLuces.minimo);
     expect(ids).toContain(compania("errantes"));
     expect(ids).toContain(compania("vieja_guardia"));
     expect(ids).toContain(ascension(1));

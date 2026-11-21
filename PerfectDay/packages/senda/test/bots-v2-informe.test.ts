@@ -38,7 +38,8 @@ import { evidence, sendaCtx } from "./support";
 
 const base = sendaCtx();
 /**
- * Un acto lineal (tres batallas, un campamento y el jefe final) con números de prueba: 10 de experiencia por batalla
+ * Un acto lineal (batalla, campamento, batalla, campamento y el jefe final: la regla del generador pone un mercado o un
+ * campamento antes de la cuarta etapa) con números de prueba: 10 de experiencia por batalla
  * a cada participante, sin extras, el rango 2 a 20 de experiencia y el 3 inalcanzable; 10 UT por tramo; plazas a 10,
  * 20 y 30; provisiones de sobra.
  */
@@ -68,16 +69,19 @@ interface Asalto {
 
 /**
  * Juega una senda con un guion de batallas fabricadas y decisiones fijas (primera parada; provisiones en el botín;
- * en el campamento, si `comprar`, una plaza y su recluta) y devuelve lo mismo que runSenda (con las desplegadas).
+ * en el campamento número `comprarEn`, si se da, una plaza y su recluta) y devuelve lo mismo que runSenda (con las
+ * desplegadas).
  */
 function jugar(
   run0: RunState,
   guion: readonly Asalto[],
-  comprar = false,
+  comprarEn: number | null = null,
 ): { res: ResultadoSenda; plazaEn: number | null } {
   let run = run0;
   let k = 0;
   let plazaEn: number | null = null;
+  let campamentos = 0;
+  let enCampamento: string | null = null;
   const batallas: BatallaJugada[] = [];
   const primera = (a: readonly RunAction[]) => a.find((x) => x.type !== "abandonar") as RunAction;
   for (let guard = 0; guard < 300 && run.fase !== "fin"; guard++) {
@@ -96,24 +100,39 @@ function jugar(
       });
       const r = resolveBattle(ctx, run, out);
       if (!r.ok) throw new Error(r.code);
-      batallas.push({
+      // Una entrada por parada, con todos sus asaltos (como runSenda).
+      const previa = batallas.at(-1);
+      const sigue = previa?.paradaId === setup.paradaId && setup.asalto > 1;
+      const desplegadas = [
+        ...new Set([
+          ...(sigue ? (previa?.desplegadas ?? []) : []),
+          ...Object.values(setup.unidades),
+        ]),
+      ].sort((x, y) => Number(x.slice(1)) - Number(y.slice(1)));
+      const jugada: BatallaJugada = {
         paradaId: setup.paradaId,
         ganada: (a.ganador ?? "A") === "A",
         atascada: false,
-        ut: a.ut,
-        caidas: a.caidas?.length ?? 0,
+        ut: (sigue ? (previa?.ut ?? 0) : 0) + a.ut,
+        caidas: (sigue ? (previa?.caidas ?? 0) : 0) + (a.caidas?.length ?? 0),
         luz: setup.luz,
-        asaltos: 1,
-        desplegadas: Object.values(setup.unidades).sort(
-          (x, y) => Number(x.slice(1)) - Number(y.slice(1)),
-        ),
-      });
+        asaltos: setup.asalto,
+        desplegadas,
+        metricas: [],
+        conSentencia: false,
+      };
+      if (sigue) batallas[batallas.length - 1] = jugada;
+      else batallas.push(jugada);
       run = r.run;
     } else if (run.fase === "botin") {
       const p = run.pendiente;
       const prov = p?.fase === "botin" ? p.opciones.find((o) => o.id === "provisiones") : undefined;
       run = act(ctx, run, prov ? { type: "elegirBotin", opcionId: prov.id } : primera(legales));
     } else if (run.fase === "campamento") {
+      const p = run.pendiente;
+      const id = p?.fase === "campamento" ? p.paradaId : null;
+      if (id !== enCampamento) [enCampamento, campamentos] = [id, campamentos + 1];
+      const comprar = campamentos === comprarEn;
       const plaza = legales.find((x) => x.type === "comprarPlaza");
       const recluta = legales.find((x) => x.type === "comprar");
       if (comprar && plaza && plazaEn === null) {
@@ -128,14 +147,15 @@ function jugar(
 }
 
 // A: muerte permanente, victoria. u3 desplegada sin participar en la 1.ª, muere en la 2.ª; plaza y recluta en el
-// campamento. B: muerte permanente, derrota en la 2.ª batalla. C: modo clásico, victoria con u1 caída en la 1.ª.
+// segundo campamento; el jefe final, en dos asaltos de 30 UT. B: muerte permanente, derrota en la 2.ª batalla (la 1.ª, de 9 UT, gasta el tramo mínimo).
+// C: modo clásico, victoria con u1 caída en la 1.ª.
 const A = jugar(
   newRun(ctx, 11, "guardia", { muertePermanente: true }),
-  [{ ut: 25, participantes: ["u1", "u2"] }, { ut: 40, caidas: ["u3"] }, { ut: 9 }, { ut: 60 }],
-  true,
+  [{ ut: 25, participantes: ["u1", "u2"] }, { ut: 40, caidas: ["u3"] }, { ut: 30 }, { ut: 30 }],
+  2,
 );
 const B = jugar(newRun(ctx, 12, "guardia", { muertePermanente: true }), [
-  { ut: 20 },
+  { ut: 9 },
   { ut: 30, ganador: "B" },
 ]);
 const C = jugar(newRun(ctx, 13, "guardia", { muertePermanente: false }), [
@@ -174,7 +194,7 @@ describe("TC-650 métricas por senda del informe v2", () => {
     expect(rA.plazas).toEqual([{ reloj: A.plazaEn, precio: 10, lugar: "campamento" }]);
     const b2 = rA.batallas[1]?.paradaId as string;
     expect(rA.muertesDetalle).toEqual([
-      { unidad: "u3", paradaId: b2, numeroParada: 2, causa: "muertePermanente" },
+      { unidad: "u3", paradaId: b2, numeroParada: 3, causa: "muertePermanente" },
     ]);
     // Titulares: las vivas que participaron en la última batalla (u1 y u2 de rango 2, y la recluta).
     const recluta = run.compania.find((u) => u.key === "u4");
@@ -188,8 +208,8 @@ describe("TC-650 métricas por senda del informe v2", () => {
     expect(Object.values(rA.gastos).reduce((s, n) => s + n, 0)).toBe(
       -cambios.filter((e) => e.cantidad < 0).reduce((s, e) => s + e.cantidad, 0),
     );
-    // B pierde en la parada 2: derrota sin ascensos; C (clásico) asciende a las tres en la 2.ª.
-    expect(rB).toMatchObject({ modo: "permanente", resultado: "derrota", numeroParada: 2 });
+    // B pierde en la parada 3 (la 2 es un campamento): derrota sin ascensos; C (clásico) asciende a las tres en la 2.ª.
+    expect(rB).toMatchObject({ modo: "permanente", resultado: "derrota", numeroParada: 3 });
     expect(rB.ascensos).toEqual([]);
     expect(rC.modo).toBe("clasico");
     expect(rC.ascensos.map((a) => [a.unidad, a.batalla])).toEqual([
@@ -213,7 +233,7 @@ describe("TC-650 métricas por senda del informe v2", () => {
       sobrantesPorGanada: rA.sobrantes,
     });
     const fila = (n: number) => inf.tablaFinal.find((f) => f.numero === n);
-    expect(fila(7)).toMatchObject({ valor: 2 });
+    expect(fila(7)).toMatchObject({ valor: 3 });
     expect(fila(8)).toMatchObject({ valor: 1, cumple: true });
     expect(fila(9)).toMatchObject({ valor: 0, cumple: false });
     expect(fila(20)).toMatchObject({ valor: 1 });
@@ -228,10 +248,10 @@ describe("TC-650 métricas por senda del informe v2", () => {
 describe("TC-651 métricas por batalla y participación", () => {
   it("TC-651 por batalla: tipo, UT, tramos, luz, participantes, desplegadas y bajas propias", () => {
     const run = A.res.run as RunState;
-    expect(rA.batallas.map((b) => b.tipo)).toEqual(["batalla", "batalla", "batalla", "jefeFinal"]);
-    expect(rA.batallas.map((b) => b.ut)).toEqual([25, 40, 9, 60]);
+    expect(rA.batallas.map((b) => b.tipo)).toEqual(["batalla", "batalla", "jefeFinal"]);
+    expect(rA.batallas.map((b) => b.ut)).toEqual([25, 40, 60]);
     // floor(UT / 10) con un mínimo de 1.
-    expect(rA.batallas.map((b) => b.tramos)).toEqual([2, 4, 1, 6]);
+    expect(rA.batallas.map((b) => b.tramos)).toEqual([2, 4, 6]);
     expect(rA.batallas.map((b) => b.luz)).toEqual(
       run.cronica.flatMap((e) =>
         e.tipo === "batallaResuelta" ? [lightAt(ctx.config, e.reloj)] : [],
@@ -240,22 +260,20 @@ describe("TC-651 métricas por batalla y participación", () => {
     expect(rA.batallas.map((b) => b.participantes)).toEqual([
       ["u1", "u2"],
       ["u1", "u2", "u3"],
-      ["u1", "u2"],
       ["u1", "u2", "u4"],
     ]);
     expect(rA.batallas.map((b) => b.desplegadas)).toEqual([
       ["u1", "u2", "u3"],
       ["u1", "u2", "u3"],
-      ["u1", "u2"],
       ["u1", "u2", "u4"],
     ]);
-    expect(rA.batallas.map((b) => b.bajas)).toEqual([0, 1, 0, 0]);
+    expect(rA.batallas.map((b) => b.bajas)).toEqual([0, 1, 0]);
     // La derrota no gasta tramos; en el modo clásico la caída es una baja propia.
     expect(rB.batallas.map((b) => [b.ganada, b.tramos])).toEqual([
-      [true, 2],
+      [true, 1],
       [false, 0],
     ]);
-    expect(rC.batallas.map((b) => b.bajas)).toEqual([1, 0, 0, 0]);
+    expect(rC.batallas.map((b) => b.bajas)).toEqual([1, 0, 0]);
     evidence("TC-651", "metricas-por-batalla.json", {
       A: rA.batallas,
       B: rB.batallas,
@@ -266,12 +284,12 @@ describe("TC-651 métricas por batalla y participación", () => {
   it("TC-651 indicadores por batalla: duración, tramos, bajas por batalla ganada y desplegadas que no participan", () => {
     const perm = construirInforme([rA, rB], { ronda: 1, fecha: "2026-11-21", config: ctx.config });
     const fila = (n: number) => perm.tablaFinal.find((f) => f.numero === n);
-    // UT 9, 20, 25, 30, 40 y 60; tramos de las ganadas 1, 2, 2, 4 y 6.
-    expect(fila(13)).toMatchObject({ valores: [27.5, 60], cumple: false });
-    expect(fila(14)).toMatchObject({ valores: [2, 6], cumple: false });
-    // Una baja en 5 batallas ganadas; 1 desplegada ociosa de 17.
-    expect(fila(18)).toMatchObject({ valor: 0.2, cumple: true });
-    expect(fila(25)).toMatchObject({ valor: 5.9, cumple: true });
+    // UT 9, 25, 30, 40 y 60; tramos de las ganadas 1, 2, 4 y 6.
+    expect(fila(13)).toMatchObject({ valores: [30, 60], cumple: false });
+    expect(fila(14)).toMatchObject({ valores: [3, 6], cumple: true });
+    // Una baja en 4 batallas ganadas; 1 desplegada ociosa de 15.
+    expect(fila(18)).toMatchObject({ valor: 0.25, cumple: true });
+    expect(fila(25)).toMatchObject({ valor: 6.7, cumple: true });
     // Solo hay jefe final: élites y jefes de acto «sin datos».
     expect(fila(6)).toMatchObject({
       valores: [null, null, 100],
@@ -284,8 +302,9 @@ describe("TC-651 métricas por batalla y participación", () => {
       config: ctx.config,
       modo: "clasico",
     });
+    // Una caída en 3 batallas ganadas.
     expect(clasico.tablaFinal[17]).toMatchObject({
-      valor: 0.25,
+      valor: 0.33,
       objetivo: "0,6–1,2",
       cumple: false,
     });

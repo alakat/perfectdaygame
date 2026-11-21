@@ -12,7 +12,9 @@
 import {
   runScore,
   runUnlocks,
+  type Efecto,
   type ModoSenda,
+  type OpcionPendiente,
   type RunState,
   type SendaCtx,
 } from "@perfectday/senda";
@@ -317,4 +319,63 @@ export function anotarEnCronica(
   const r = registrarSenda(ctx, cronica, run);
   if (!r.cambiada) return { nuevos: [], guardada: storage !== null };
   return { nuevos: r.nuevos, guardada: saveCronica(storage, r.cronica) };
+}
+
+// ── Reliquias descubiertas (BRIEF-C, regla cerrada 16; ESP-012 §12, regla 17) ─────────────────────────
+
+/** Ids de reliquia, pacto o maldición que nombra una lista de efectos (también dentro de un efecto al azar). */
+function idsDeEfectos(efectos: readonly Efecto[]): string[] {
+  return efectos.flatMap((e): string[] => {
+    if (e.kind === "reliquia" || e.kind === "pacto") return [e.id];
+    if (e.kind === "maldicion" && e.accion === "poner") return [e.id];
+    if (e.kind === "azar") return [...idsDeEfectos(e.si), ...idsDeEfectos(e.no)];
+    return [];
+  });
+}
+
+/**
+ * Reliquias, pactos y maldiciones que el jugador ve ahora: las que lleva la compañía y las que se le ofrecen en la
+ * fase pendiente (opciones de botín, recompensa, encuentro o mal encuentro y artículos del mercado).
+ */
+export function reliquiasVisibles(run: RunState): readonly string[] {
+  const p = run.pendiente;
+  const opciones: readonly OpcionPendiente[] =
+    p?.fase === "mercado"
+      ? p.articulos
+      : p?.fase === "botin" || p?.fase === "encrucijada" || p?.fase === "malEncuentro"
+        ? p.opciones
+        : [];
+  const ofrecidas = opciones.flatMap((o) => [
+    ...idsDeEfectos(o.efectos),
+    ...("reliquiaId" in o && typeof o.reliquiaId === "string" ? [o.reliquiaId] : []),
+  ]);
+  return [...new Set([...run.reliquias, ...ofrecidas])];
+}
+
+/** Añade a la crónica los ids vistos que aún no estaban. Función pura: `nuevos` vacío si no cambia nada. */
+export function anotarVistas(
+  cronica: Cronica,
+  ids: readonly string[],
+): { readonly cronica: Cronica; readonly nuevos: readonly string[] } {
+  const nuevos = [...new Set(ids)].filter((id) => !cronica.reliquiasVistas.includes(id));
+  if (nuevos.length === 0) return { cronica, nuevos };
+  return {
+    cronica: { ...cronica, reliquiasVistas: [...cronica.reliquiasVistas, ...nuevos] },
+    nuevos,
+  };
+}
+
+/**
+ * Lee la crónica, anota los ids vistos y la guarda solo si hay alguno nuevo. Se llama desde un manejador (tras cada
+ * acción aceptada). Una crónica dañada no se pisa. Devuelve los ids nuevos.
+ */
+export function guardarVistas(
+  storage: StorageLike | null,
+  ids: readonly string[],
+): readonly string[] {
+  const lectura = loadCronica(storage);
+  if (lectura.kind === "danada" || lectura.kind === "sinAlmacenamiento") return [];
+  const r = anotarVistas(lectura.cronica, ids);
+  if (r.nuevos.length > 0) saveCronica(storage, r.cronica);
+  return r.nuevos;
 }

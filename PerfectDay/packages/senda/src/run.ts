@@ -5,6 +5,7 @@
  * del ascenso para la interfaz (DEC-079).
  */
 import {
+  checkUnitBalance,
   stableHash,
   type Attr,
   type Attrs,
@@ -94,7 +95,6 @@ function catalogErrors(ctx: SendaCtx): string[] {
   c.companias.forEach((x) =>
     x.units.forEach((u) => (unit(u.unitId, `companias.${x.id}`), rank(u.rank, x.id))),
   );
-  Object.keys(c.luz.porUnidad).forEach((id) => unit(id, "luz.porUnidad"));
   Object.keys(c.luz.porClase).forEach((id) => {
     if (!cat.classes[id]) out.push(`luz.porClase: clase inexistente ${id}`);
   });
@@ -113,12 +113,21 @@ function catalogErrors(ctx: SendaCtx): string[] {
       x.cantera.forEach((u) => rivalUnit(u, `rivales.plantillas.${t.id}`));
     });
   });
+  // Las afinidades incluyen los arquetipos de rival (ESP-012 §4.1).
+  Object.keys(c.luz.porUnidad).forEach((id) => rivalUnit(id, "luz.porUnidad"));
   rivalUnit(c.reloj.recargo.unidad, "reloj.recargo.unidad");
   rivalUnit(c.rivales.rivalTipo, "rivales.rivalTipo");
   Object.keys(c.sprites).forEach((id) => unit(id, "sprites"));
   if (rcat !== cat) {
     const v = validateOnce(rcat);
     if (!v.ok) out.push(`rivales.catalogo: ${v.errors.join("; ")}`);
+    // Límites de balance y coste de point-buy de cada arquetipo (ESP-010 §4.2, DEC-038).
+    for (const id of Object.keys(c.rivales.catalogo.units)) {
+      const u = rcat.units[id];
+      if (!u) continue;
+      for (const e of checkUnitBalance(u, rcat, id))
+        out.push(`rivales.catalogo: ${e.path} ${e.message}`);
+    }
   }
   c.reliquias.lista.forEach((r) =>
     r.efectos.forEach((e) => {
@@ -778,6 +787,7 @@ function deploy(
       participantes: p.participantes,
       utPrevias: p.utPrevias,
       pvRival: p.pvRival,
+      ...(p.pmCompania ? { pmCompania: p.pmCompania } : {}),
     },
   };
   return finish(r, []);

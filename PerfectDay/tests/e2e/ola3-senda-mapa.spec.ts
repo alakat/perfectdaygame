@@ -18,9 +18,11 @@ import {
   CLAVE_SENDA,
   continuar,
   deNoche,
+  elegirParada,
   enVigilia,
   inyectar,
   leerGuardado,
+  marcharA,
   nueva,
   plazoVencido,
   reemplazar,
@@ -90,12 +92,13 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     // R2: el mapa enseña el acto en curso (el primero); las paradas de los otros actos no se pintan.
     const elegibles = new Set(llegadas.map((l) => l.paradaId));
     for (const [id, parada] of Object.entries(run.paradas)) {
-      const b = page.getByTestId(`senda-parada-${id}`);
+      const b = page.getByTestId(`senda-nodo-${id}`);
       if (parada.acto !== 1) await expect(b).toHaveCount(0);
-      else if (elegibles.has(id)) await expect(b).toBeEnabled();
-      else await expect(b).toBeDisabled();
+      else if (elegibles.has(id)) await expect(b).toHaveAttribute("data-estado", "elegible");
+      else await expect(b).not.toHaveAttribute("data-estado", "elegible");
     }
     for (const l of llegadas) {
+      await elegirParada(page, l.paradaId);
       const ll = page.getByTestId(`senda-llegada-${l.paradaId}`);
       await expect(ll).toHaveAttribute("data-tramos", String(l.tramos));
       await expect(ll).toHaveAttribute("data-reloj", String(l.reloj));
@@ -110,7 +113,7 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
 
     const destino = llegadas[0];
     if (!destino) throw new Error("sin llegadas");
-    await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    await marcharA(page, destino.paradaId);
     const desp = page.getByTestId("senda-despliegue");
     await expect(desp).toHaveAttribute("data-parada", destino.paradaId);
     await expect(desp).toHaveAttribute("data-luz", destino.luz);
@@ -150,7 +153,7 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
 
     const destino = arrivals(ctx, enMapa)[0];
     if (!destino) throw new Error("sin llegadas");
-    await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    await marcharA(page, destino.paradaId);
     await expect(page.getByTestId("senda-despliegue")).toBeVisible();
     await cabeceraEn(page, (await leerGuardado(page)).reloj);
     await evidencia(page, "cabecera-tras-la-marcha");
@@ -227,7 +230,7 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     // En la parada siguiente el descanso vuelve a estar disponible.
     const destino = arrivals(ctx, esperado)[0];
     if (!destino) throw new Error("sin llegadas");
-    await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    await marcharA(page, destino.paradaId);
     await expect(page.getByTestId("senda-despliegue")).toBeVisible();
     expect((await leerGuardado(page)).descansoUsado).toBe(false);
     await evidencia(page, "parada-siguiente");
@@ -276,7 +279,7 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     await evidencia(page, "plazo-vencido-en-la-cabecera");
     const destino = arrivals(ctx, tarde)[0];
     if (!destino) throw new Error("sin llegadas");
-    await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    await marcharA(page, destino.paradaId);
     await expect(page.getByTestId("senda-despliegue")).toBeVisible();
     const g = await leerGuardado(page);
     const traen = g.pendiente?.fase === "despliegue" ? g.pendiente.rival.refuerzosPlazo : 0;

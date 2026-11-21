@@ -105,11 +105,14 @@ test.describe("La Senda v2: plazas de despliegue", () => {
       "data-precio",
       String(oferta.precio),
     );
+    // C2-08: la plaza va a la cesta, que enseña provisiones − precio = resto; se paga desde la cesta.
     await page.getByTestId("senda-comprar-plaza").click();
-    const conf = page.getByTestId("plaza-confirmar-provisiones");
-    await expect(conf).toContainText(`${run.provisiones} → ${run.provisiones - oferta.precio}`);
+    await expect(page.getByTestId("senda-cesta-plaza")).toBeVisible();
+    await expect(page.getByTestId("senda-cesta-cuenta")).toContainText(
+      `${run.provisiones} − ${oferta.precio} = ${run.provisiones - oferta.precio}`,
+    );
     await evidencia(page, "confirmar-plaza");
-    await page.getByTestId("plaza-confirmar-comprar").click();
+    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId("senda-plazas")).toHaveAttribute(
       "data-plazas",
       String(run.plazas + 1),

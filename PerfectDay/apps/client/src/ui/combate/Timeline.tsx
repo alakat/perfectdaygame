@@ -4,6 +4,7 @@
  * con retrato y número de orden, grupos de misma UT lado a lado dentro de un corchete, bandas de los
  * ataques preparados y el fantasma de la línea de tiempo predictiva (DEC-048). Sustituye a la pila
  * vertical; conserva sus `data-testid` (`pila`, `pila-activa`, `pila-entrada`, `pila-fantasma`).
+ * DEC-077 (U2-01): la ficha de una unidad marcada en `avisos` lleva la insignia de aviso y su texto.
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Catalog, Side } from "@perfectday/content";
@@ -21,6 +22,7 @@ import { unitLabel } from "../../game/combatLog";
 import { Ayuda } from "../base/Ayuda";
 import { Icono } from "../base/Icono";
 import { Retrato } from "../base/Retrato";
+import { ICONO_AVISO, type AvisoUnidad } from "./avisos";
 
 interface Props {
   readonly state: MatchState;
@@ -31,6 +33,8 @@ interface Props {
   /** DEC-048: puesto previsto de la unidad activa tras la acción previsualizada. */
   readonly ghost?: FantasmaEntrada | null;
   readonly ghostLabel?: string | null;
+  /** DEC-077 (U2-01): unidades marcadas con su aviso (ya filtradas con `avisosVisibles`). */
+  readonly avisos?: readonly AvisoUnidad[];
 }
 
 /** Medidas en píxeles (la geometría en UT la resuelve el modelo). */
@@ -51,7 +55,15 @@ const TIPO_TEXTO = {
 
 const bandoDe = (lado: Side, arriba: Side) => (lado === arriba ? "compania" : "rival");
 
-export function Timeline({ state, catalog, ladoArriba, onHover, ghost, ghostLabel }: Props) {
+export function Timeline({
+  state,
+  catalog,
+  ladoArriba,
+  onHover,
+  ghost,
+  ghostLabel,
+  avisos,
+}: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(560);
   useLayoutEffect(() => {
@@ -83,6 +95,7 @@ export function Timeline({ state, catalog, ladoArriba, onHover, ghost, ghostLabe
     c === "arriba" ? CARRIL - FICHA - 4 : CARRIL + EJE + 4;
   const enGrupo = new Map<string, readonly string[]>();
   for (const g of m.grupos) for (const id of g.fichas) enGrupo.set(id, g.fichas);
+  const avisoDe = new Map((avisos ?? []).map((a) => [a.unitId, a.texto]));
   const porId = new Map([...m.fichas, ...m.masTarde].map((f) => [f.id, f]));
 
   return (
@@ -176,6 +189,7 @@ export function Timeline({ state, catalog, ladoArriba, onHover, ghost, ghostLabe
               arriba={ladoArriba}
               catalog={catalog}
               state={state}
+              aviso={avisoDe.get(f.unitId)}
               comparte={(enGrupo.get(f.id) ?? [])
                 .filter((id) => id !== f.id)
                 .map((id) => porId.get(id)?.etiqueta ?? id)}
@@ -218,6 +232,7 @@ export function Timeline({ state, catalog, ladoArriba, onHover, ghost, ghostLabe
                 arriba={ladoArriba}
                 catalog={catalog}
                 state={state}
+                aviso={avisoDe.get(f.unitId)}
                 comparte={[]}
                 mini
               />
@@ -258,6 +273,7 @@ function Ficha({
   catalog,
   state,
   comparte,
+  aviso,
   mini = false,
 }: {
   readonly f: FichaTL;
@@ -266,6 +282,7 @@ function Ficha({
   readonly catalog: Catalog;
   readonly state: MatchState;
   readonly comparte: readonly string[];
+  readonly aviso?: string | undefined;
   readonly mini?: boolean;
 }) {
   const def = catalog.units[f.catalogId] ?? { classId: "" };
@@ -273,7 +290,7 @@ function Ficha({
   const banda =
     f.tipo === "ataque-preparado" ? m.bandas.find((b) => b.id === `banda-${f.id}`) : undefined;
   const cuando = f.tipo === "activa" ? "ahora (+0)" : dentroDe(f.rel);
-  const accesible = `Orden ${f.orden}: ${f.etiqueta}, ${TIPO_TEXTO[f.tipo].toLowerCase()}, ${cuando}`;
+  const accesible = `Orden ${f.orden}: ${f.etiqueta}, ${TIPO_TEXTO[f.tipo].toLowerCase()}, ${cuando}${aviso ? `; aviso: ${aviso}` : ""}`;
   const size = mini ? 24 : FICHA - 4;
   return (
     <Ayuda
@@ -285,6 +302,7 @@ function Ficha({
             Orden {f.orden} · {TIPO_TEXTO[f.tipo]} · {cuando}
           </span>
           {f.tipo !== "activa" && f.tipo !== "activacion" && <span>{f.detalle}</span>}
+          {aviso && <span className="tl-ayuda-aviso">Aviso: {aviso}</span>}
           {comparte.length > 0 && <span>Mismo momento que {comparte.join(", ")}</span>}
           {banda && (
             <>
@@ -330,6 +348,16 @@ function Ficha({
         {(f.tipo === "tick" || f.tipo === "fin-estado") && (
           <span className="tl-insignia" aria-hidden="true">
             <Icono id="ui.recurso.afliccion" size={12} />
+          </span>
+        )}
+        {aviso && (
+          <span
+            className="tl-aviso"
+            data-testid="tl-aviso"
+            data-unidad={f.unitId}
+            aria-hidden="true"
+          >
+            <Icono id={ICONO_AVISO} size={12} />
           </span>
         )}
         {mini && <span className="tl-tarde-rel">+{f.rel}</span>}

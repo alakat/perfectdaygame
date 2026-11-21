@@ -23,6 +23,7 @@ declare global {
     };
     __pdFiguras?: () => Record<string, string>;
     __pdPreparando?: () => readonly string[];
+    __pdAvisos?: (avisos: Readonly<Record<string, string>> | null) => void;
   }
 }
 
@@ -562,17 +563,19 @@ test.describe("DEC-077 panel de unidad, barra de acciones, pronóstico y registr
     await expect(page.getByTestId("ayuda")).toContainText(AYUDA["ui.attr.fue"]?.texto ?? "-");
     await evidencia(page, "panel-con-tooltip-de-fuerza");
     await expect(panel.locator(".pu-arma").first()).toContainText("UT");
-    // «Ficha completa» sin `onUnitInfo`: abre la ficha de hoy fijada en esa unidad.
+    // «Ficha completa» sin `onUnitInfo`: abre la ficha de esa unidad en un popup (U2-02).
     await page.getByTestId("accion-ficha-completa").click();
-    await expect(page.getByTestId("ficha")).toHaveAttribute("data-unidad", activa);
-    await expect(page.getByTestId("ficha-cerrar")).toBeVisible();
+    await expect(page.getByRole("dialog").getByTestId("ficha")).toHaveAttribute(
+      "data-unidad",
+      activa,
+    );
     await evidencia(page, "ficha-completa");
     // Pulsar una unidad rival del tablero la enseña en el panel («Unidad señalada»).
     const pos = JSON.parse(
       await page.evaluate(() => JSON.stringify(Object.keys(window.__pdFiguras?.() ?? {}))),
     ) as string[];
     expect(pos).toContain("B1");
-    await page.getByTestId("ficha-cerrar").click();
+    await page.getByTestId("popup-cerrar").click();
     await clicCelda(page, [9, 9]);
     await expect(panel).toHaveAttribute("data-unidad", "B1");
     await expect(panel).toHaveAttribute("data-activa", "false");
@@ -692,5 +695,91 @@ test.describe("DEC-077 regresión de los demás modos con la pantalla nueva (U1-
     await clicCelda(page, [4, 3]);
     await expect(page.getByTestId("puzle-resultado")).toBeVisible(CARGA);
     await evidencia(page, "puzle-resuelto");
+  });
+});
+
+test.describe("DEC-077 avisos de combate y ficha en popup (U2-01, U2-02)", () => {
+  test("TC-765 una unidad marcada en `avisos` enseña su insignia con el texto en el tablero y en la línea de tiempo", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    const insignias = page.getByTestId("capa-aviso");
+    const enLinea = page.getByTestId("tl-aviso");
+    await expect(insignias).toHaveCount(0);
+    await expect(enLinea).toHaveCount(0);
+    await evidencia(page, "sin-avisos");
+    // El gancho de pruebas hace lo mismo que pasar `avisos` a MatchScreen.
+    await page.evaluate(() => window.__pdAvisos?.({ B1: "Lleva Sentencia", Z9: "No existe" }));
+    await expect(insignias).toHaveCount(1);
+    const enTablero = page.locator('[data-testid="capa-aviso"][data-unidad="B1"]');
+    await expect(enTablero).toBeVisible();
+    // La insignia está sobre la casilla de B1.
+    const pos = JSON.parse((await enTablero.getAttribute("data-pos")) ?? "[0,0]") as Cell;
+    const centro = await puntoDe(page, pos);
+    const b = await caja(enTablero);
+    const lado = (await caja(tablero(page).locator("canvas"))).width / 10;
+    expect(Math.abs(b.x + b.width / 2 - centro.x)).toBeLessThan(lado);
+    expect(Math.abs(b.y + b.height / 2 - centro.y)).toBeLessThan(lado);
+    await enTablero.hover();
+    await expect(page.getByTestId("ayuda")).toContainText("Lleva Sentencia");
+    await evidencia(page, "insignia-en-el-tablero");
+    // En la línea de tiempo, solo las fichas de B1 llevan la insignia y su tooltip dice el aviso.
+    await expect(enLinea.first()).toBeVisible();
+    for (const id of await enLinea.evaluateAll((els) =>
+      els.map((e) => e.getAttribute("data-unidad")),
+    ))
+      expect(id).toBe("B1");
+    const ficha = page.locator('[data-testid="pila-entrada"][data-unidad="B1"]').first();
+    await page.mouse.move(2, 2);
+    await ficha.hover();
+    await expect(page.getByTestId("ayuda")).toContainText("Lleva Sentencia");
+    await evidencia(page, "insignia-en-la-linea-de-tiempo");
+    await page.evaluate(() => window.__pdAvisos?.(null));
+    await expect(insignias).toHaveCount(0);
+    await expect(enLinea).toHaveCount(0);
+    await evidencia(page, "avisos-quitados");
+  });
+
+  test("TC-767 «Ficha completa» abre la ficha en un popup que se cierra con Escape y devuelve el foco", async ({
+    page,
+    evidencia,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/?modo=practica&semilla=7&${RAPIDO}`);
+    await listo(page);
+    // No hay ficha fija en la columna lateral.
+    await expect(page.getByTestId("ficha")).toHaveCount(0);
+    await evidencia(page, "sin-ficha-fija");
+    const activa = (await page.getByTestId("unidad-activa").getAttribute("data-unidad")) ?? "";
+    const boton = page.getByTestId("accion-ficha-completa");
+    await boton.click();
+    const popup = page.getByRole("dialog");
+    await expect(popup).toBeVisible();
+    await expect(popup).toHaveAttribute("aria-modal", "true");
+    await expect(popup.getByTestId("ficha")).toHaveAttribute("data-unidad", activa);
+    await expect(popup.getByTestId("ficha-atributos")).toBeVisible();
+    await expect(popup.getByTestId("ficha-pv")).toHaveText(/^PV \d+\/\d+$/);
+    await expect(popup.getByTestId("ficha-cerrar")).toHaveCount(0);
+    await evidencia(page, "ficha-en-popup");
+    await page.keyboard.press("Escape");
+    await expect(popup).toHaveCount(0);
+    await expect(boton).toBeFocused();
+    await evidencia(page, "cerrada-con-escape");
+    // Una rival: la ficha se abre fijada en ella y «ver la activa» cambia sin cerrar el diálogo.
+    await clicCelda(page, [9, 9]);
+    await expect(boton).toHaveAttribute("data-unidad", /^B\d$/);
+    await boton.click();
+    await expect(popup.getByTestId("ficha")).toHaveAttribute("data-unidad", /^B\d$/);
+    await expect(popup.getByTestId("ficha")).toContainText("bando B");
+    await evidencia(page, "ficha-rival");
+    await popup.getByTestId("ficha-cerrar").click();
+    await expect(popup.getByTestId("ficha")).toHaveAttribute("data-unidad", activa);
+    await popup.getByTestId("popup-cerrar").click();
+    await expect(popup).toHaveCount(0);
+    await expect(page.getByTestId("ficha")).toHaveCount(0);
+    await evidencia(page, "cerrada-con-el-aspa");
   });
 });

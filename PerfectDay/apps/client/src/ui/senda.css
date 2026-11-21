@@ -175,20 +175,6 @@
   stroke-width: 3;
 }
 
-.senda-paradas {
-  padding-left: 0;
-  list-style: none;
-}
-
-.senda-paradas li {
-  margin: 6px 0;
-}
-
-.senda-parada-elegible button {
-  border-color: var(--pd-mover);
-  font-weight: 600;
-}
-
 .senda-llegada {
   margin: 4px 0 0 8px;
 }
@@ -596,4 +582,858 @@
 
 .senda-nodo-icono {
   color: var(--pd-texto);
+}
+
+/* R2 (C2-01): mapa como grafo con iconos grandes, panel de detalle y tira de compañía (ESP-011 §5.5). */
+.senda-mapa-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+@media (width <= 1200px) {
+  .senda-mapa-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.senda-mapa-cuerpo .senda-mapa-svg {
+  max-height: 380px;
+}
+
+.senda-nodo {
+  cursor: pointer;
+}
+
+.senda-nodo:focus,
+.senda-nodo:focus-visible {
+  outline: none;
+}
+
+.senda-nodo:focus-visible circle:not(.senda-nodo-latido) {
+  stroke: var(--pd-foco);
+  stroke-width: 4;
+}
+
+.senda-nodo--elegida circle:not(.senda-nodo-latido) {
+  stroke: var(--pd-acento);
+  stroke-width: 4;
+}
+
+.senda-nodo-futura .senda-nodo-icono,
+.senda-nodo-visitada .senda-nodo-icono {
+  opacity: 0.55;
+}
+
+/* El latido solo cambia la opacidad y el grosor: la parada no cambia de tamaño (se puede pulsar mientras late). */
+.senda-nodo-latido {
+  fill: none;
+  stroke: var(--pd-mover);
+  stroke-width: 3;
+  pointer-events: none;
+  animation: senda-latido 1.4s ease-in-out infinite;
+}
+
+@keyframes senda-latido {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .senda-nodo-latido {
+    animation: none;
+  }
+}
+
+/* Con anim=0 (ESP-011 §7) tampoco late. */
+.senda--sin-animacion .senda-nodo-latido {
+  animation: none;
+}
+
+.senda-nodo-icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pd-texto);
+}
+
+.senda-pastilla rect {
+  fill: var(--pd-panel);
+  stroke: var(--pd-borde);
+  stroke-width: 1;
+}
+
+.senda-pastilla .senda-pastilla-marca {
+  fill: var(--pd-acento);
+  stroke: none;
+}
+
+.senda-estas-aqui-texto {
+  fill: var(--pd-acento);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.senda-mapa-detalle h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+
+.senda-mapa-detalle h4 {
+  margin: 10px 0 4px;
+}
+
+.senda-detalle-ajustes,
+.senda-asaltos,
+.senda-avisos-rival,
+.senda-retratos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-detalle-ajustes li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+}
+
+.senda-asalto {
+  margin: 4px 0;
+  border-left: 3px solid var(--pd-borde);
+  padding-left: 8px;
+}
+
+.senda-asalto--actual {
+  border-left-color: var(--pd-acento);
+}
+
+.senda-asalto-titulo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.senda-retratos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.senda-retratos li {
+  position: relative;
+}
+
+.senda-retrato-boton {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px;
+  background: none;
+  color: var(--pd-texto);
+  font-size: 12px;
+}
+
+button.senda-retrato-boton:hover,
+button.senda-retrato-boton:focus-visible {
+  border-color: var(--pd-acento);
+}
+
+.senda-insignia {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  border-radius: 6px;
+  padding: 0 4px;
+  background: var(--pd-rival);
+  color: var(--pd-fondo);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.senda-avisos-rival li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0;
+}
+
+.senda-tira {
+  margin-top: 12px;
+  border-top: 1px solid var(--pd-borde);
+  padding-top: 8px;
+}
+
+.senda-tira-tarjetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-tira-tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 180px;
+  border: 2px solid var(--pd-borde);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--pd-panel-alto);
+  color: var(--pd-texto);
+  text-align: left;
+}
+
+.senda-tira-tarjeta:hover,
+.senda-tira-tarjeta:focus-visible {
+  border-color: var(--pd-acento);
+}
+
+.senda-tira-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.senda-tira-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+
+/* R2 (C2-02): ficha de unidad en popup, en tres columnas (ESP-011 §5.2). */
+.senda-ficha {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(260px, 1.2fr) minmax(260px, 1.3fr);
+  gap: 16px;
+}
+
+@media (width <= 1000px) {
+  .senda-ficha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.senda-ficha h3 {
+  margin: 6px 0 2px;
+}
+
+.senda-ficha-col {
+  min-width: 0;
+}
+
+.senda-ficha-franjas,
+.senda-ficha-attrs,
+.senda-ficha-acciones,
+.senda-huecos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-ficha-franja {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+
+.senda-ficha-franja--actual {
+  border-color: currentcolor;
+}
+
+.senda-ficha-franja-texto {
+  color: var(--pd-texto);
+}
+
+.senda-ficha-attr {
+  display: grid;
+  grid-template-columns: 24px minmax(90px, 1fr) 28px minmax(0, 1.4fr) 36px;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 1px solid var(--pd-borde);
+  padding: 3px 0;
+}
+
+.senda-ficha-attr-base {
+  color: var(--pd-texto-2);
+  text-align: center;
+}
+
+.senda-ficha-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.senda-ficha-ajuste {
+  border-radius: 6px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.senda-ficha-ajuste--mejora {
+  background: color-mix(in srgb, var(--pd-mejora) 22%, transparent);
+  color: var(--pd-mejora);
+}
+
+.senda-ficha-ajuste--empeora {
+  background: color-mix(in srgb, var(--pd-empeora) 22%, transparent);
+  color: var(--pd-empeora);
+}
+
+.senda-ficha-attr-efectivo {
+  font-family: var(--pd-fuente-titulo);
+  font-size: 20px;
+  text-align: right;
+}
+
+.senda-ficha-attr-efectivo--mejora {
+  color: var(--pd-mejora);
+}
+
+.senda-ficha-attr-efectivo--empeora {
+  color: var(--pd-empeora);
+}
+
+.senda-ficha-accion {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+  border: 1px solid var(--pd-borde);
+  border-radius: 8px;
+  padding: 6px;
+  background: var(--pd-panel-alto);
+}
+
+.senda-ficha-accion-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.senda-hueco {
+  margin: 4px 0;
+  border: 1px dashed var(--pd-borde);
+  border-radius: 8px;
+  padding: 4px 6px;
+  color: var(--pd-texto-2);
+}
+
+.senda-hueco--lleno {
+  border-style: solid;
+  color: var(--pd-texto);
+}
+
+.senda-mini-rejilla {
+  display: inline-grid;
+  gap: 1px;
+  width: 54px;
+  height: 54px;
+}
+
+.senda-mini-celda {
+  background: var(--pd-panel);
+}
+
+.senda-mini-celda--alcance {
+  background: var(--pd-atacar);
+}
+
+.senda-mini-celda--centro {
+  background: var(--pd-aliado);
+}
+
+.senda-barra {
+  display: block;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: var(--pd-panel-alto);
+  overflow: hidden;
+}
+
+.senda-barra-relleno {
+  display: block;
+  height: 100%;
+  background: var(--pd-acento);
+}
+
+.senda-ficha-pie {
+  margin-top: 12px;
+}
+
+.senda-flecha-atras {
+  transform: scaleX(-1);
+}
+
+/* R2 (C2-03): inventario de reliquias, pactos y maldiciones en tres estantes y tres estados (ESP-011 §5.4). */
+.senda-inventario {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 16px;
+}
+
+@media (width <= 900px) {
+  .senda-inventario {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.senda-estante h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.senda-estante ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-estante-ficha {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 2px;
+  background: none;
+}
+
+.senda-estante-ficha--elegida,
+.senda-estante-ficha:focus-visible {
+  border-color: var(--pd-acento);
+}
+
+.senda-ficha-reliquia {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid currentcolor;
+  background: var(--pd-panel-alto);
+}
+
+.senda-ficha-reliquia--reliquia {
+  border-radius: 6px;
+  color: var(--pd-reliquia);
+}
+
+.senda-ficha-reliquia--pacto {
+  border-radius: 50%;
+  color: var(--pd-pacto);
+}
+
+.senda-ficha-reliquia--maldicion {
+  border-radius: 4px;
+  color: var(--pd-maldicion);
+  transform: rotate(45deg);
+}
+
+.senda-ficha-reliquia--maldicion > .pd-icono {
+  transform: rotate(-45deg);
+}
+
+.senda-ficha-reliquia--descubierta {
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+.senda-ficha-reliquia--oculta {
+  border-style: dotted;
+  color: var(--pd-texto-2);
+  opacity: 0.55;
+}
+
+.senda-ficha-reliquia-candado {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  color: var(--pd-texto);
+}
+
+.senda-inventario-detalle h3 {
+  margin: 8px 0 2px;
+}
+
+/* R2 (C2-04): pantalla previa con el rival por asaltos, plazas y «¿potenciar o añadir?» (ESP-011 §5.6). */
+.senda-previa {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+@media (width <= 1000px) {
+  .senda-previa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.senda-en-juego {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.senda-rival-lista li,
+.senda-despliegue-tarjeta label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.senda-despliegue-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-despliegue-tarjeta {
+  border: 2px solid var(--pd-borde);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--pd-panel-alto);
+}
+
+.senda-despliegue-tarjeta--batalla {
+  border-color: var(--pd-aliado);
+}
+
+.senda-despliegue-tarjeta--bloqueada {
+  opacity: 0.6;
+}
+
+.senda-plaza-precio {
+  font-size: 12px;
+  color: var(--pd-texto-2);
+}
+
+.senda-potenciar {
+  margin-top: 8px;
+  border-top: 1px solid var(--pd-borde);
+  padding-top: 6px;
+}
+
+.senda-potenciar h4 {
+  margin: 4px 0;
+}
+
+.senda-potenciar-lados {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px;
+}
+
+.senda-potenciar-lados ul {
+  margin: 2px 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+/* R2 (C2-06): ascenso en tres columnas con previsualización (ESP-011 §5.7). */
+.senda-ascenso-columnas {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.2fr) minmax(260px, 1.2fr);
+  gap: 12px;
+  align-items: start;
+}
+
+@media (width <= 1000px) {
+  .senda-ascenso-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.senda-ascenso-attrs,
+.senda-ascenso-lista {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-ascenso-attrs li {
+  border-radius: 6px;
+  padding: 1px 4px;
+}
+
+.senda-ascenso-attr--foco {
+  background: color-mix(in srgb, var(--pd-acento) 20%, transparent);
+}
+
+.senda-ascenso-opciones {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.senda-ascenso-opcion {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: center;
+  border: 2px solid var(--pd-borde);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--pd-panel-alto);
+  color: var(--pd-texto);
+  text-align: left;
+}
+
+.senda-ascenso-opcion .senda-nota {
+  grid-column: 2;
+}
+
+.senda-ascenso-opcion:hover,
+.senda-ascenso-opcion:focus-visible,
+.senda-ascenso-opcion--elegida {
+  border-color: var(--pd-acento);
+}
+
+.senda-mejora {
+  color: var(--pd-mejora);
+}
+
+/* ── Botín y Experiencia (C2-07; ESP-011 §5.8) ─────────────────────────────────────────────── */
+.senda-exp-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.senda-exp {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--pd-borde);
+  border-radius: 10px;
+  padding: 8px;
+  background: var(--pd-panel);
+}
+
+.senda-exp--asciende {
+  border: 2px solid var(--pd-acento);
+}
+
+.senda-exp-barra {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--pd-panel-alto);
+  overflow: hidden;
+}
+
+.senda-exp-tenia {
+  display: block;
+  height: 100%;
+  background: color-mix(in srgb, var(--pd-acento) 60%, transparent);
+}
+
+.senda-exp-ganada {
+  display: block;
+  height: 100%;
+  background: var(--pd-mejora);
+}
+
+.senda-cartas {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.senda-carta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--pd-borde);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--pd-panel);
+}
+
+.senda-carta--elegida {
+  border: 2px solid var(--pd-acento);
+  background: color-mix(in srgb, var(--pd-acento) 10%, var(--pd-panel));
+}
+
+.senda-carta-icono {
+  align-self: center;
+}
+
+.senda-carta button[aria-pressed="true"] {
+  border-color: var(--pd-acento);
+}
+
+.senda-que-pasaria {
+  border: 1px dashed var(--pd-acento);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+
+.senda-que-pasaria ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.senda-tras-informe {
+  margin: 8px 0;
+}
+
+.senda-tras-informe summary {
+  cursor: pointer;
+  color: var(--pd-texto-2);
+}
+
+/* ── Mercado, campamento y descanso (C2-08; ESP-011 §5.8) ───────────────────────────────────── */
+.senda-empeora {
+  color: var(--pd-empeora);
+}
+
+.senda-mercado-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1200px) {
+  .senda-mercado-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.senda-puesto h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.senda-articulo {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--pd-panel);
+}
+
+.senda-articulo h4 {
+  margin: 2px 0;
+}
+
+.senda-articulo--en-cesta {
+  border: 2px solid var(--pd-acento);
+}
+
+.senda-articulo-imagen {
+  flex: 0 0 auto;
+}
+
+.senda-cesta {
+  position: sticky;
+  top: 8px;
+  background: var(--pd-panel);
+}
+
+.senda-marcas {
+  display: inline-flex;
+  gap: 3px;
+  margin: 4px 0;
+}
+
+.senda-marca {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--pd-acento);
+}
+
+.senda-descanso--vence {
+  border-color: var(--pd-empeora);
+}
+
+.senda-campamento-seccion h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Inicio, fin y crónica (C2-11; ESP-011 §5.10) ──────────────────────────────────────────── */
+.senda-retratos {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.senda-retrato-compania {
+  position: relative;
+  display: inline-flex;
+}
+
+.senda-afinidad {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  background: var(--pd-panel-alto);
+  padding: 2px;
+  line-height: 0;
+}
+
+.senda-bloqueada .senda-retratos {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.senda-epitafio {
+  margin: 4px 0;
+}
+
+.senda-retrato-gris {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+  filter: grayscale(1);
 }

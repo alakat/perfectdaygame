@@ -2,12 +2,15 @@
  * Pantalla de partida: tablero Phaser + paneles React (acciones, línea de tiempo, registro, avisos, fin).
  * DEC-077: tres columnas (panel de unidad; línea de tiempo, tablero enmarcado y barra de acciones;
  * pronóstico, leyenda del tablero y registro), común a todos los modos.
+ * DEC-077 (U2-01): `avisos` pinta una insignia con su texto sobre cada unidad marcada, en el tablero y
+ * en su ficha de la línea de tiempo.
+ * DEC-077 (U2-02): «Ficha completa» abre la ficha de unidad en un popup (sin `onUnitInfo`); ya no hay
+ * ficha fija en la columna lateral.
  */
 import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -39,6 +42,7 @@ import { CostBar } from "./CostBar";
 import { ForecastPanel } from "./ForecastPanel";
 import { Notifications } from "./Notifications";
 import { UnitSheetPanel } from "./UnitSheetPanel";
+import { Popup } from "./base/Popup"; // DEC-077, DEC-078
 import { battleReport } from "../game/battleReport"; // DEC-044
 import { draftAllowed, readDraftPref, writeDraftPref } from "../game/draft"; // DEC-053
 import { DraftConnection } from "../net/DraftConnection"; // DEC-053
@@ -48,6 +52,14 @@ import { PanelUnidad } from "./combate/PanelUnidad"; // DEC-077
 import { LeyendaTablero } from "./combate/LeyendaTablero"; // DEC-077
 import { abrirFicha } from "./combate/ficha"; // DEC-077
 import { preparacionFantasma, type FantasmaEntrada } from "../game/timeline"; // DEC-077
+import { avisosVisibles } from "./combate/avisos"; // DEC-077
+
+declare global {
+  interface Window {
+    /** DEC-077 (U2-01): gancho de E2E; equivale a pasar `avisos` a la pantalla (null = los de las propiedades). */
+    __pdAvisos?: (avisos: Readonly<Record<string, string>> | null) => void;
+  }
+}
 
 /** Acción de la selección actual para la barra de coste (la selección «unidad» no tiene coste único). */
 function selectionAction(sel: Selection): CostAction | null {
@@ -81,8 +93,7 @@ interface Props {
   readonly frameColor?: string;
   /** Si se pasa, «Ficha completa» llama a esta función con el id de la unidad de la partida (DEC-077, U1-06). */
   readonly onUnitInfo?: (unitId: string) => void;
-  /** Id de unidad de la partida → texto de su insignia de aviso. Lo implementa U2-01. */
-  // DEC-077: contrato v2; las implementa el carril U
+  /** Id de unidad de la partida → texto de su insignia de aviso (DEC-077, U2-01). */
   readonly avisos?: Readonly<Record<string, string>>;
 }
 
@@ -100,6 +111,7 @@ export function MatchScreen({
   header,
   frameColor,
   onUnitInfo,
+  avisos,
 }: Props) {
   // DEC-053: movimiento en borrador. La vista entera (tablero, resaltados, zona de peligro, barra de
   // coste, pronóstico y pila) se alimenta de esta conexión, que da el estado proyectado.
@@ -228,17 +240,26 @@ export function MatchScreen({
         : null;
     return { ...ghostBase, preparacion };
   }, [ghostBase, fromCost, previewAction, selection, catalog, costView, forecast]);
+  // DEC-077 (U2-01): avisos de las propiedades (o del gancho de E2E), solo de unidades vivas.
+  const [avisosPrueba, setAvisosPrueba] = useState<Readonly<Record<string, string>> | null>(null);
+  useEffect(() => {
+    window.__pdAvisos = (a) => setAvisosPrueba(a);
+    return () => {
+      delete window.__pdAvisos;
+    };
+  }, []);
+  const avisosVis = useMemo(
+    () => avisosVisibles(state, avisosPrueba ?? avisos),
+    [state, avisosPrueba, avisos],
+  );
   const ladoArriba = controlled.length === 1 ? (controlled[0] ?? "A") : "A";
   // DEC-077 (U1-06): el panel de unidad enseña la señalada en el tablero o, si no, la activa.
   const panelUnit = inspected ?? activeId;
-  const fichaRef = useRef<HTMLDivElement>(null);
+  // DEC-077 (U2-02): unidad cuya ficha está abierta en el popup (null = cerrado).
+  const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
   const openSheet = useCallback(
     (unitId: string) => {
-      abrirFicha(state, unitId, onUnitInfo, (id) => {
-        setInspected(id);
-        const el = fichaRef.current;
-        el?.scrollIntoView?.({ block: "nearest" });
-      });
+      abrirFicha(state, unitId, onUnitInfo, setFichaAbierta);
     },
     [state, onUnitInfo],
   );
@@ -333,15 +354,6 @@ export function MatchScreen({
           ladoArriba={ladoArriba}
           onFicha={openSheet}
         />
-        <div className="combate-ficha" ref={fichaRef}>
-          <UnitSheetPanel
-            state={state}
-            catalog={catalog}
-            unitId={hoverUnit ?? inspected ?? activeId}
-            pinned={inspected !== null}
-            onClear={() => setInspected(null)}
-          />
-        </div>
       </aside>
       <div className="columna-tablero combate-centro">
         {header}
@@ -391,6 +403,7 @@ export function MatchScreen({
             onHover={setHoverUnit}
             ghost={ghost}
             ghostLabel={costView?.label ?? forecast?.actionName ?? null}
+            avisos={avisosVis}
           />
           <BoardView
             connection={conn}
@@ -403,6 +416,7 @@ export function MatchScreen({
             onCellHover={setHoverCell}
             onIdleChange={setBoardIdle}
             guideCells={guideCells}
+            avisos={avisosVis}
             {...(frameColor !== undefined ? { frameColor } : {})}
           />
         </div>
@@ -467,6 +481,26 @@ export function MatchScreen({
         <CombatLog lines={log} />
         {extraPanel}
       </aside>
+      <Popup
+        titulo="Ficha completa"
+        abierto={fichaAbierta !== null}
+        onCerrar={() => setFichaAbierta(null)}
+        ancho={460}
+      >
+        {fichaAbierta !== null && (
+          <UnitSheetPanel
+            state={state}
+            catalog={catalog}
+            unitId={fichaAbierta}
+            pinned={fichaAbierta !== activeId}
+            onClear={() => {
+              // «ver la activa»: la ficha pasa a la unidad activa sin cerrar el popup.
+              setInspected(null);
+              setFichaAbierta(activeId);
+            }}
+          />
+        )}
+      </Popup>
       {state.status === "ended" && boardIdle && (
         <EndScreen
           winner={state.winner}

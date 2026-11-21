@@ -208,3 +208,55 @@ export function describirEfectoReliquia(ctx: SendaCtx, e: EfectoReliquia): strin
       return "";
   }
 }
+
+/**
+ * Icono de la biblioteca (`ui.*`) de lo que da o quita un efecto (ESP-011 §4 y §5.11; BRIEF-C, C2-07 y C2-10). Una
+ * reliquia, pacto o maldición usa su propio icono si lo declara.
+ */
+export function iconoEfecto(config: SendaConfig, e: Efecto): string {
+  switch (e.kind) {
+    case "provisiones":
+      return "ui.recurso.prov";
+    case "reloj":
+    case "marchaSiguiente":
+      return "ui.tiempo.tramo";
+    case "curar":
+      return "ui.senda.curar";
+    case "herir":
+      return "ui.recurso.herida";
+    case "experiencia":
+      return "ui.recurso.exp";
+    case "cicatriz":
+      return "ui.recurso.cicatriz";
+    case "afliccion":
+      return "ui.recurso.afliccion";
+    case "reliquia":
+    case "pacto":
+      return reliquiaDef(config, e.id)?.iconId ?? `ui.senda.${e.kind}`;
+    case "maldicion":
+      return (
+        (e.accion === "poner" ? reliquiaDef(config, e.id)?.iconId : undefined) ??
+        "ui.senda.maldicion"
+      );
+    case "reclutar":
+      return "ui.senda.recluta";
+    case "modificadorSiguiente":
+      return "ui.combate.peligro";
+    case "descansoSinCura":
+      return "ui.tiempo.descanso";
+    case "azar":
+      return "ui.senda.cofre";
+    case "ensenanza":
+      return "ui.senda.ensenanza";
+  }
+}
+
+/** Icono principal de una opción: el de su primer efecto o, sin efectos, el de su coste. */
+export function iconoOpcion(
+  config: SendaConfig,
+  o: Pick<OpcionPendiente, "efectos" | "coste">,
+): string {
+  const e = o.efectos[0];
+  if (e) return iconoEfecto(config, e);
+  return o.coste.tramos > 0 ? "ui.tiempo.tramo" : "ui.recurso.prov";
+}

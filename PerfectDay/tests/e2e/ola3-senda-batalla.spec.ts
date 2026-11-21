@@ -13,6 +13,7 @@ import {
 } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
+  elegirBotin,
   aplicar,
   continuar,
   deNoche,
@@ -31,9 +32,20 @@ const CARGA = { timeout: 30_000 };
 /** Despliega, marca «IA juega por mí» y espera al fin de la partida. */
 async function jugarBatalla(page: Page): Promise<void> {
   await page.getByTestId("senda-desplegar").click();
-  await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", CARGA);
-  await page.getByTestId("ia-por-mi").check();
-  await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 150_000 });
+  const fin = page.getByTestId("fin-partida");
+  // R2: con los rivales v2 la IA puede ganar antes del primer turno propio (derrota segura): basta con que la
+  // partida empiece a jugarse o termine.
+  await expect(
+    page
+      .locator('[data-testid="turno"][data-mi-turno="true"], [data-testid="fin-partida"]')
+      .first(),
+  ).toBeVisible(CARGA);
+  if (!(await fin.isVisible()))
+    await page
+      .getByTestId("ia-por-mi")
+      .check()
+      .catch(() => undefined);
+  await expect(fin).toBeVisible({ timeout: 150_000 });
 }
 
 /** Batalla nocturna en despliegue, con la primera unidad malherida (1 PV). */
@@ -109,10 +121,12 @@ test.describe("La Senda: batallas, botín y fin", () => {
     await expect(reloj).toHaveAttribute("data-dia", String(dia));
     await expect(reloj).toHaveAttribute("data-franja", franjaDespues);
     await expect(reloj).toHaveAttribute("data-tramo", String(tramo));
+    // C2-07: el informe va en un desplegable, plegado junto al botín.
+    await page.getByTestId("senda-tras-informe").locator("summary").click();
     await expect(page.getByTestId("informe-batalla")).toBeVisible();
     await evidencia(page, "tras-la-batalla");
 
-    await page.getByTestId("senda-tras-continuar").click();
+    // C2-07: la Experiencia y el botín están en la misma pantalla.
     await expect(page.getByTestId("senda-botin")).toBeVisible();
     await evidencia(page, "botin");
   });
@@ -202,9 +216,7 @@ test.describe("La Senda: batallas, botín y fin", () => {
     const cabeceraAntes = await page.getByTestId("senda-cabecera").textContent();
     await evidencia(page, "botin");
 
-    await page.getByTestId(`senda-botin-${i}`).click();
-    if (opcion.pideUnidad)
-      await page.getByTestId(`senda-botin-unidad-${run.compania[0]?.key}`).click();
+    await elegirBotin(page, i, opcion.pideUnidad ? run.compania[0]?.key : undefined);
     const asc = page.getByTestId("senda-ascenso");
     await expect(asc).toBeVisible();
     expect(await page.getByTestId("senda-cabecera").textContent()).not.toBe(cabeceraAntes);
@@ -217,11 +229,13 @@ test.describe("La Senda: batallas, botín y fin", () => {
     const attrsAntes = trasBotin.compania.find((u) => u.key === u1)?.attrs;
     let puntos = 0;
     for (let k = 0; k < 40 && (await asc.count()) > 0; k++) {
-      const boton = asc.locator("button").first();
+      // R2 (C2-06): pulsar una opción la selecciona y «Confirmar» la aplica.
+      const boton = asc.locator("button[data-valor]").first();
       const valor = Number(await boton.getAttribute("data-valor"));
       const unidad = await asc.getAttribute("data-unidad");
       const punto = await asc.getAttribute("data-punto");
       await boton.click();
+      await page.getByTestId("senda-ascenso-confirmar").click();
       if (unidad === u1) puntos += 1;
       // Tras cada punto la pantalla cambia (siguiente punto o fin del ascenso).
       await expect

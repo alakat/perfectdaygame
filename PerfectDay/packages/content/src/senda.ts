@@ -77,7 +77,19 @@ export interface SendaConfig {
     readonly reglas: Readonly<Record<Afinidad, readonly AjusteLuz[]>>;
     readonly porUnidad: Readonly<Record<string, AfinidadDef>>;
     readonly porClase: Readonly<Record<string, AfinidadDef>>;
-    readonly alcanceNoche: { readonly desde: number; readonly delta: number };
+    /** «De noche se ve peor». `excluidas`: armas a las que no afecta (arco de sombras; ampliación de R2, N2-02). */
+    readonly alcanceNoche: {
+      readonly desde: number;
+      readonly delta: number;
+      readonly excluidas: readonly string[];
+    };
+    /**
+     * Apoyos de luz del catálogo de rivales (ampliación de R2, N2-02): con una luz de `luces` el apoyo actúa; con
+     * otra, `runCatalog` lo sustituye por su entrada `inactivo` (mismo id en la batalla).
+     */
+    readonly apoyosDeLuz: Readonly<
+      Record<string, { readonly luces: readonly Luz[]; readonly inactivo: string }>
+    >;
     /** Fracción extra de provisiones por batalla ganada de noche (R2, N2-09). */
     readonly botinNoche: number;
   };
@@ -164,6 +176,13 @@ export interface SendaConfig {
       readonly maxJefeFinal: number;
       readonly probElite: number;
       readonly probBatalla: number;
+      /**
+       * Dónde puede salir (ESP-010 §4.3, «Reglas de Sentencia»; ampliación de R2, N2-08): élites y jefes de acto
+       * desde `actoMinElite`; batallas solo desde `actoMinBatalla` y solo en las plantillas `plantillasBatalla`.
+       */
+      readonly actoMinElite: number;
+      readonly actoMinBatalla: number;
+      readonly plantillasBatalla: readonly string[];
     };
     /** Enseñanzas de rival (R3): piezas de `catalogo` que la compañía puede aprender. */
     readonly ensenables: readonly {
@@ -704,7 +723,8 @@ export const sendaConfigSchema = z.strictObject({
     }),
     porUnidad: z.record(id, afinidadDef),
     porClase: z.record(id, afinidadDef),
-    alcanceNoche: z.strictObject({ desde: int.min(0), delta: int }),
+    alcanceNoche: z.strictObject({ desde: int.min(0), delta: int, excluidas: z.array(id) }),
+    apoyosDeLuz: z.record(id, z.strictObject({ luces: z.array(luz).min(1), inactivo: id })),
     botinNoche: nonNeg,
   }),
   modos: z.strictObject({
@@ -787,6 +807,9 @@ export const sendaConfigSchema = z.strictObject({
       maxJefeFinal: int.min(0),
       probElite: fraccion,
       probBatalla: fraccion,
+      actoMinElite: int.min(1),
+      actoMinBatalla: int.min(1),
+      plantillasBatalla: z.array(id),
     }),
     ensenables: z.array(
       z.strictObject({ id, tipo: z.enum(["arma", "hechizo", "apoyo"]), recargo: int.min(0) }),
@@ -1302,6 +1325,14 @@ function v2Errors(c: SendaConfig): string[] {
     }
   }
 
+  // Apoyos de luz (N2-02): el apoyo y su entrada inactiva, en el catálogo de rivales.
+  for (const [sid, a] of Object.entries(c.luz.apoyosDeLuz)) {
+    if (rv.catalogo.supports[sid] === undefined)
+      err(["luz", "apoyosDeLuz", sid], "apoyo inexistente en rivales.catalogo");
+    if (rv.catalogo.supports[a.inactivo] === undefined)
+      err(["luz", "apoyosDeLuz", sid, "inactivo"], "apoyo inexistente en rivales.catalogo");
+  }
+
   // Plantillas (DEC-068).
   const heroe = cp.rangoHeroe;
   rv.plantillas.forEach((t, i) => {
@@ -1390,6 +1421,10 @@ function v2Errors(c: SendaConfig): string[] {
   ) {
     err(["rivales", "sentencia"], `sin ${st.spellId} en el catálogo de rivales todo vale 0`);
   }
+  st.plantillasBatalla.forEach((pid, i) => {
+    if (!rv.plantillas.some((t) => t.id === pid && t.tipo === "batalla"))
+      err(["rivales", "sentencia", "plantillasBatalla", i], `no es una plantilla batalla: ${pid}`);
+  });
 
   // La experiencia fuera de una batalla se compra (ESP-012 §4.4, regla 5; DEC-066).
   const conExperiencia = (xs: readonly Efecto[]): boolean =>

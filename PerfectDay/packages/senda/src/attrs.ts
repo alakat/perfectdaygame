@@ -9,20 +9,25 @@ import {
   type Attr,
   type Attrs,
   type EfectoAfliccion,
+  type EfectoModificador,
   type FiltroUnidad,
   type Luz,
 } from "@perfectday/content";
+import { rivalCatalog } from "./catalog";
 import { effectiveConfig, inVigil, relicEffects } from "./clock";
 import type { AjusteAtributo, RunState, RunUnit, SendaCtx } from "./types";
 
 const NEUTRA: AfinidadDef = { afinidad: "neutra", attr: null };
 
-/** Afinidad de luz de una unidad del catálogo: la de la unidad, la de su clase o neutra. */
+/**
+ * Afinidad de luz de una unidad del catálogo de rivales (base más arquetipos, N2-03): la de la unidad, la de su
+ * clase o neutra.
+ */
 export function unitAffinity(ctx: SendaCtx, unitId: string): AfinidadDef {
   const luz = ctx.config.luz;
   const own = luz.porUnidad[unitId];
   if (own) return own;
-  const classId = ctx.catalog.units[unitId]?.classId;
+  const classId = rivalCatalog(ctx).units[unitId]?.classId;
   return (classId !== undefined ? luz.porClase[classId] : undefined) ?? NEUTRA;
 }
 
@@ -166,9 +171,16 @@ export function rivalAttrs(
   base: Attrs,
   luz: Luz,
   modificador: string | null,
+  /** `ajustes` del asalto («atrincherados», ESP-012 §4.1): los de atributo del bando rival o de los dos. */
+  ajustesAsalto: readonly EfectoModificador[] = [],
 ): { readonly attrs: Attrs; readonly batalla: readonly AjusteAtributo[] } {
   const config = effectiveConfig(ctx, run.ascension);
   const batalla: AjusteAtributo[] = [...affinityAdjust(ctx, unitId, luz)];
+  for (const e of ajustesAsalto) {
+    if (e.kind === "atributo" && e.bando !== "compania") {
+      batalla.push({ attr: e.attr, delta: e.delta, causa: "modificador", origen: null });
+    }
+  }
   for (const e of relicEffects(ctx, run)) {
     if (e.kind === "atributo" && e.bando === "rival" && (e.luz === undefined || e.luz === luz)) {
       batalla.push({ attr: e.attr, delta: e.delta, causa: "reliquia", origen: null });

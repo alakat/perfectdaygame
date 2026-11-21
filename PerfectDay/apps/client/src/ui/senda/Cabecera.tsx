@@ -23,6 +23,7 @@ import { Icono } from "../base/Icono";
 import { BotonLeyenda, Leyenda, useLeyenda } from "../base/Leyenda";
 import { IconoLuz, RelojTramos, SelloModo } from "./comun";
 import { ReliquiasCabecera } from "./Compania";
+import { PopupReliquia } from "./Reliquias";
 
 /** Tramos sin acampar a partir de los que la vela de la vigilia avisa (aviso de interfaz, no regla). */
 export const AVISO_VIGILIA = 5;
@@ -37,9 +38,19 @@ interface Props {
   readonly onFicha?: (key: string) => void;
   /** Reloj de llegada que se está previsualizando (marcha o descanso), tal como lo da el núcleo. */
   readonly llegada?: number | undefined;
+  /** Abre el inventario de reliquias, pactos y maldiciones (C2-03). */
+  readonly onInventario?: () => void;
 }
 
-export function Cabecera({ ctx, run, sinGuardado, onAbandonar, onFicha, llegada }: Props) {
+export function Cabecera({
+  ctx,
+  run,
+  sinGuardado,
+  onAbandonar,
+  onFicha,
+  llegada,
+  onInventario,
+}: Props) {
   const config = effectiveConfig(ctx, run.ascension);
   const { dia, tramo } = clockParts(config, run.reloj);
   const franja = slotAt(config, run.reloj);
@@ -53,6 +64,8 @@ export function Cabecera({ ctx, run, sinGuardado, onAbandonar, onFicha, llegada 
   const leyenda = useLeyenda();
   const afl = config.aflicciones.lista.find((a) => a.id === config.reloj.vigilia.afliccion);
   const [copiada, setCopiada] = useState<boolean | null>(null);
+  // C2-09: la reliquia pulsada en la cabecera abre su detalle.
+  const [detalle, setDetalle] = useState<string | null>(null);
 
   const copiar = () => {
     try {
@@ -216,8 +229,16 @@ export function Cabecera({ ctx, run, sinGuardado, onAbandonar, onFicha, llegada 
           </li>
         ))}
       </ul>
-      <ReliquiasCabecera ctx={ctx} run={run} />
+      <ReliquiasCabecera ctx={ctx} run={run} onDetalle={setDetalle} />
+      {detalle && (
+        <PopupReliquia ctx={ctx} run={run} id={detalle} onCerrar={() => setDetalle(null)} />
+      )}
       <div className="senda-cabecera-acciones">
+        {onInventario && (
+          <button type="button" data-testid="senda-abrir-inventario" onClick={onInventario}>
+            <Icono id="ui.senda.reliquia" size={18} /> Inventario de reliquias
+          </button>
+        )}
         <BotonLeyenda onAbrir={leyenda.abrir} />
         <Leyenda abierta={leyenda.abierta} onCerrar={leyenda.cerrar} />
         {sinGuardado && (

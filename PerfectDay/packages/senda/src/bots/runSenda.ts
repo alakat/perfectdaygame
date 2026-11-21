@@ -4,6 +4,8 @@
  */
 import type { Luz } from "@perfectday/content";
 import { battleSetup, playBattle, resolveBattle } from "../battle";
+import { effectiveConfig } from "../clock";
+import { costesDeAsalto, metricasDeCombate, type MetricasAsalto } from "./informe";
 import { applyAction, createRun, legalActions } from "../run";
 import type { RunAction, RunState, SendaCtx } from "../types";
 import type { Politica } from "./politicas";
@@ -26,6 +28,10 @@ export interface BatallaJugada {
   readonly asaltos: number;
   /** Claves de RunUnit desplegadas en algún asalto, en orden de key (para la participación, ESP-010 §8.3). */
   readonly desplegadas: readonly string[];
+  /** Métricas de combate de cada asalto, en orden (R2, S2-02). */
+  readonly metricas: readonly MetricasAsalto[];
+  /** Algún asalto llevaba una portadora de «Sentencia» (R2). */
+  readonly conSentencia: boolean;
 }
 
 export interface ResultadoSenda {
@@ -67,7 +73,14 @@ export function runSenda(
   const acciones: RunAction[] = [];
   const corte = (error: string): ResultadoSenda => ({ run, batallas, acciones, error });
   // Lo acumulado en la parada de combate en curso, asalto a asalto (BRIEF-S §2, regla cerrada 5).
-  let enParada = { asaltos: 0, caidas: 0, desplegadas: new Set<string>() };
+  const sentenciaId = effectiveConfig(ctx, run.ascension).rivales.sentencia.spellId;
+  const nuevaParada = () => ({
+    asaltos: 0,
+    caidas: 0,
+    desplegadas: new Set<string>(),
+    metricas: [] as MetricasAsalto[],
+  });
+  let enParada = nuevaParada();
   while (run.fase !== "fin") {
     if (run.fase === "batalla") {
       input.onBatalla?.(run);
@@ -79,6 +92,13 @@ export function runSenda(
       );
       const r = resolveBattle(ctx, run, partida);
       if (!r.ok) return corte(r.code);
+      enParada.metricas.push({
+        ...costesDeAsalto(ctx, run),
+        ...metricasDeCombate(partida.events, new Set(Object.keys(setup.unidades)), sentenciaId),
+      });
+      const pb = run.pendiente;
+      const conSentencia =
+        pb?.fase === "batalla" && pb.rival.asaltos.some((a) => a.units.some((u) => u.sentencia));
       const ev = r.eventos.find((e) => e.tipo === "batallaResuelta");
       enParada.asaltos += 1;
       enParada.caidas += Object.entries(setup.unidades).filter(
@@ -99,8 +119,10 @@ export function runSenda(
           desplegadas: [...enParada.desplegadas].sort(
             (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
           ),
+          metricas: enParada.metricas,
+          conSentencia,
         });
-        enParada = { asaltos: 0, caidas: 0, desplegadas: new Set<string>() };
+        enParada = nuevaParada();
       }
       run = r.run;
       continue;

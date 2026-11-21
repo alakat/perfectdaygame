@@ -6,12 +6,123 @@
  * (descansos), DEC-074 (indicadores v2), DEC-080 (muerte permanente).
  */
 import type { Luz, SendaConfig } from "@perfectday/content";
+import { armyCost } from "@perfectday/protocol";
+import type { DomainEvent } from "@perfectday/rules-core";
+import { rivalCatalog } from "../catalog";
 import { dayLength, deadline, effectiveConfig } from "../clock";
-import { runScore } from "../score";
+import { runScore, runUnlocks } from "../score";
 import type { RunEvent, RunState, SendaCtx } from "../types";
 import { DUELO_DIFERENCIA_MIN } from "./duelo";
 import { LUCES } from "./politicas";
 import type { ResultadoSenda } from "./runSenda";
+
+// ── Métricas de combate (R2, S2-02; ESP-010 §8.3) ──────────────────────────────────────────────
+
+/** Métricas de un asalto jugado, de su planteamiento y de sus eventos de dominio. */
+export interface MetricasAsalto {
+  /** Unidades desplegadas por cada bando y su coste en puntos (`armyCost` sobre `rivalCatalog`). */
+  readonly propias: number;
+  readonly rivales: number;
+  readonly costePropio: number;
+  readonly costeRival: number;
+  /** Unidades eliminadas de los dos bandos (eventos UnitDied). */
+  readonly bajas: number;
+  /** Golpes con daño (ataques, contraataques y hechizos) que recibieron las unidades eliminadas, sumados. */
+  readonly golpesBajas: number;
+  /** Bajas que solo habían recibido un golpe. */
+  readonly bajasUnGolpe: number;
+  /** Bando de la primera unidad eliminada (A, la compañía; B, el rival); null sin bajas. */
+  readonly primeraBaja: "A" | "B" | null;
+  /** La primera baja fue una unidad propia eliminada por «Sentencia». */
+  readonly primeraBajaSentencia: boolean;
+  /** Unidades propias eliminadas por «Sentencia». */
+  readonly muertesSentencia: number;
+}
+
+/**
+ * Métricas de combate de un asalto a partir de sus eventos de dominio. `propios` son los ids de partida de la
+ * compañía (las claves de `BattleSetup.unidades`). Un golpe es un ataque, un contraataque o un hechizo con daño (o con
+ * efecto de muerte); los ticks de un estado no son golpes. Una baja es de «Sentencia» si lo último que la alcanzó fue
+ * ese hechizo con efecto de muerte.
+ */
+export function metricasDeCombate(
+  events: readonly DomainEvent[],
+  propios: ReadonlySet<string>,
+  sentenciaId: string,
+): Pick<
+  MetricasAsalto,
+  | "bajas"
+  | "golpesBajas"
+  | "bajasUnGolpe"
+  | "primeraBaja"
+  | "primeraBajaSentencia"
+  | "muertesSentencia"
+> {
+  const golpes = new Map<string, number>();
+  const porSentencia = new Set<string>();
+  const golpe = (id: string) => golpes.set(id, (golpes.get(id) ?? 0) + 1);
+  let bajas = 0;
+  let golpesBajas = 0;
+  let bajasUnGolpe = 0;
+  let primeraBaja: "A" | "B" | null = null;
+  let primeraBajaSentencia = false;
+  let muertesSentencia = 0;
+  for (const e of events) {
+    if (e.type === "AttackResolved" || e.type === "CounterAttackResolved") {
+      if (e.damage > 0) {
+        golpe(e.defenderId);
+        porSentencia.delete(e.defenderId);
+      }
+    } else if (e.type === "SpellEffectResolved") {
+      const muerte = e.effect === "death" && !e.failure;
+      if (e.damageDelta > 0 || muerte) {
+        golpe(e.targetId);
+        if (muerte && e.spellId === sentenciaId) porSentencia.add(e.targetId);
+        else porSentencia.delete(e.targetId);
+      }
+    } else if (e.type === "UnitDied") {
+      const g = golpes.get(e.unitId) ?? 0;
+      const propia = propios.has(e.unitId);
+      const sentencia = propia && porSentencia.has(e.unitId);
+      bajas += 1;
+      golpesBajas += g;
+      if (g === 1) bajasUnGolpe += 1;
+      if (sentencia) muertesSentencia += 1;
+      if (primeraBaja === null) {
+        primeraBaja = propia ? "A" : "B";
+        primeraBajaSentencia = sentencia;
+      }
+    }
+  }
+  return { bajas, golpesBajas, bajasUnGolpe, primeraBaja, primeraBajaSentencia, muertesSentencia };
+}
+
+/**
+ * Unidades y coste en puntos de cada bando del asalto en curso (fase "batalla"): las desplegadas de la compañía y
+ * las rivales del asalto, con `armyCost` sobre `rivalCatalog` (la variante de «Sentencia» cuesta como su arquetipo).
+ */
+export function costesDeAsalto(
+  ctx: SendaCtx,
+  run: RunState,
+): Pick<MetricasAsalto, "propias" | "rivales" | "costePropio" | "costeRival"> {
+  const p = run.pendiente;
+  if (p?.fase !== "batalla") return { propias: 0, rivales: 0, costePropio: 0, costeRival: 0 };
+  const catalog = rivalCatalog(ctx);
+  const propias = p.desplegadas.flatMap((k) => {
+    const u = run.compania.find((x) => x.key === k);
+    return u ? [{ unitId: u.unitId, rank: u.rank }] : [];
+  });
+  const rivales = (p.rival.asaltos[p.asalto - 1]?.units ?? []).map((u) => ({
+    unitId: u.unitId,
+    rank: u.rank,
+  }));
+  return {
+    propias: propias.length,
+    rivales: rivales.length,
+    costePropio: armyCost(catalog, { units: propias } as never),
+    costeRival: armyCost(catalog, { units: rivales } as never),
+  };
+}
 
 /** Tipo de una parada de combate para el informe: el jefe del último acto es el jefe final. */
 export type TipoBatalla = "batalla" | "elite" | "jefe" | "jefeFinal";
@@ -38,6 +149,10 @@ export interface BatallaResumida {
   readonly desplegadas: readonly string[];
   /** Bajas propias: muertes con muerte permanente, caídas en el modo clásico. */
   readonly bajas: number;
+  /** Métricas de combate de cada asalto (R2, de runSenda; [] si no se conocen). */
+  readonly metricas: readonly MetricasAsalto[];
+  /** Algún asalto llevaba una portadora de «Sentencia» (R2; false si no se conoce). */
+  readonly conSentencia: boolean;
 }
 
 /** Un ascenso: la unidad, el rango y cuántas batallas se habían ganado (la «batalla del ascenso») y en qué acto. */
@@ -124,6 +239,8 @@ export interface ResumenSenda {
   readonly rangosTitulares: readonly number[];
   /** Alguna unidad viva al terminar es héroe (rango de `compania.rangoHeroe` o más). */
   readonly conHeroe: boolean;
+  /** Desbloqueos que consigue la senda (`runUnlocks`; R2, para el hito de Los Noctámbulos). */
+  readonly desbloqueos: readonly string[];
 }
 
 export interface Elecciones {
@@ -134,10 +251,98 @@ export interface Elecciones {
   readonly campamento: Readonly<Record<string, number>>;
 }
 
+/** Una batalla rejugada en el duelo de luz (R2: élites y jefes, primer asalto; DEC-071). */
 export interface DueloResumido {
   readonly acto: number;
-  readonly propia: { readonly luz: Luz; readonly ganada: boolean };
-  readonly contraria: { readonly luz: Luz; readonly ganada: boolean };
+  readonly tipo: TipoBatalla;
+  /** Luz propia de la compañía al jugarla (`lucesDe`). */
+  readonly propia: Luz;
+  /** ¿Se gana con cada luz jugada? (día y noche; también el crepúsculo si la luz propia es el crepúsculo). */
+  readonly porLuz: Readonly<Partial<Record<Luz, boolean>>>;
+}
+
+/** Métricas del duelo de luz de un conjunto de batallas rejugadas (ESP-010 §8.1, indicador 32). */
+export interface MetricasDuelo {
+  /** Duelos de compañías con luz propia día o noche: % ganadas con la propia y con la contraria (la otra). */
+  readonly batallas: number;
+  readonly pctPropia: number | null;
+  readonly pctContraria: number | null;
+  /** Ventaja de luz en puntos: pctPropia − pctContraria; null sin duelos. */
+  readonly ventaja: number | null;
+  /** Derrotas con la contraria entre derrotas con la propia; null sin derrotas con la propia. */
+  readonly cocienteDerrotas: number | null;
+  /** Compañías crepusculares: % ganadas en el crepúsculo frente a la media de día y noche. */
+  readonly crepusculares: {
+    readonly batallas: number;
+    readonly pctCrepusculo: number | null;
+    readonly pctDiaNoche: number | null;
+    readonly ventaja: number | null;
+    readonly cocienteDerrotas: number | null;
+  };
+}
+
+/** Métricas del duelo de luz (día frente a noche y crepúsculo frente a su media). */
+export function metricasDuelo(duelos: readonly DueloResumido[]): MetricasDuelo {
+  const otra = (l: Luz): Luz => (l === "dia" ? "noche" : "dia");
+  const dn = duelos.filter(
+    (d) =>
+      d.propia !== "crepusculo" &&
+      d.porLuz[d.propia] !== undefined &&
+      d.porLuz[otra(d.propia)] !== undefined,
+  );
+  const gana = (xs: readonly DueloResumido[], luz: (d: DueloResumido) => Luz) =>
+    xs.filter((d) => d.porLuz[luz(d)] === true).length;
+  const pierde = (xs: readonly DueloResumido[], luz: (d: DueloResumido) => Luz) =>
+    xs.filter((d) => d.porLuz[luz(d)] === false).length;
+  const cociente = (a: number, b: number) => (b > 0 ? redondear(a / b, 2) : null);
+  const pctPropia = porcentaje(
+    gana(dn, (d) => d.propia),
+    dn.length,
+  );
+  const pctContraria = porcentaje(
+    gana(dn, (d) => otra(d.propia)),
+    dn.length,
+  );
+  const cr = duelos.filter(
+    (d) =>
+      d.propia === "crepusculo" &&
+      (["dia", "noche", "crepusculo"] as const).every((l) => d.porLuz[l] !== undefined),
+  );
+  const pctCrep = porcentaje(
+    gana(cr, () => "crepusculo"),
+    cr.length,
+  );
+  const pctDia = porcentaje(
+    gana(cr, () => "dia"),
+    cr.length,
+  );
+  const pctNoche = porcentaje(
+    gana(cr, () => "noche"),
+    cr.length,
+  );
+  const pctDiaNoche =
+    pctDia === null || pctNoche === null ? null : redondear((pctDia + pctNoche) / 2);
+  return {
+    batallas: dn.length,
+    pctPropia,
+    pctContraria,
+    ventaja:
+      pctPropia === null || pctContraria === null ? null : redondear(pctPropia - pctContraria),
+    cocienteDerrotas: cociente(
+      pierde(dn, (d) => otra(d.propia)),
+      pierde(dn, (d) => d.propia),
+    ),
+    crepusculares: {
+      batallas: cr.length,
+      pctCrepusculo: pctCrep,
+      pctDiaNoche,
+      ventaja: pctCrep === null || pctDiaNoche === null ? null : redondear(pctCrep - pctDiaNoche),
+      cocienteDerrotas: cociente(
+        (pierde(cr, () => "dia") + pierde(cr, () => "noche")) / 2,
+        pierde(cr, () => "crepusculo"),
+      ),
+    },
+  };
 }
 
 const contar = (m: Record<string, number>, k: string): void => {
@@ -260,6 +465,8 @@ export function resumirSenda(
           participantes: e.participantes,
           desplegadas: jugada?.paradaId === e.paradaId ? jugada.desplegadas : [],
           bajas: 0,
+          metricas: jugada?.paradaId === e.paradaId ? jugada.metricas : [],
+          conSentencia: jugada?.paradaId === e.paradaId ? jugada.conSentencia : false,
         };
         batallas.push(b);
         ultima = b;
@@ -388,6 +595,7 @@ export function resumirSenda(
     sobrantes: run?.provisiones ?? 0,
     rangosTitulares,
     conHeroe: vivas.some((u) => u.rank >= config.compania.rangoHeroe),
+    desbloqueos: run ? runUnlocks(ctx, run) : [],
   };
 }
 
@@ -491,14 +699,8 @@ export interface GrupoInforme {
   /** 9. Opciones de botín elegidas y, desde R2, el resto de elecciones. */
   readonly botin: Readonly<Record<string, number>>;
   readonly elecciones: Elecciones;
-  /** 10 (R2). Duelo de luz: batallas rejugadas y % ganadas con la luz propia y con la contraria. */
-  readonly duelo: {
-    readonly batallas: number;
-    readonly pctPropia: number | null;
-    readonly pctContraria: number | null;
-    /** Ventaja de luz en puntos: pctPropia − pctContraria; null sin duelos. */
-    readonly ventaja: number | null;
-  };
+  /** 10 (R2). Duelo de luz en élites y jefes: día frente a noche y, en las crepusculares, crepúsculo frente a la media. */
+  readonly duelo: MetricasDuelo;
   /** R3. Enseñanzas aprendidas por senda (todas y las de luz) y reparto por id. */
   readonly ensenanzasPorSenda: number | null;
   readonly ensenanzasDeLuzPorSenda: number | null;
@@ -601,9 +803,6 @@ function grupo(
     sumarMapa(ensenanzas, r.ensenanzas);
     if (r.error !== null) contar(errores, r.error);
   }
-  const duelos = rs.flatMap((r) => r.duelos);
-  const pctPropia = porcentaje(duelos.filter((d) => d.propia.ganada).length, duelos.length);
-  const pctContraria = porcentaje(duelos.filter((d) => d.contraria.ganada).length, duelos.length);
   const atascadas = batallas.filter((b) => b.atascada).length;
   const gasto = suma(rs.map((r) => r.gastoDescansos));
   const antes = ganadas.filter((r) => r.relojFinal <= r.plazo).length;
@@ -662,13 +861,7 @@ function grupo(
     ut,
     botin,
     elecciones,
-    duelo: {
-      batallas: duelos.length,
-      pctPropia,
-      pctContraria,
-      ventaja:
-        pctPropia === null || pctContraria === null ? null : redondear(pctPropia - pctContraria),
-    },
+    duelo: metricasDuelo(rs.flatMap((r) => r.duelos)),
     ensenanzasPorSenda: porSenda(totalEnsenanzas, n),
     ensenanzasDeLuzPorSenda: porSenda(deLuz, n),
     ensenanzas,
@@ -796,6 +989,10 @@ export function repartoBotin(
 const MEDIDOS_R1: ReadonlySet<number> = new Set([
   1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31,
 ]);
+/** En R2 se miden todos salvo el 33 (efecto de cada ascensión), que mide R3 (S3-02). */
+const NO_MEDIDOS_R2: ReadonlySet<number> = new Set([33]);
+const medido = (ronda: 1 | 2 | 3, n: number): boolean =>
+  ronda === 1 ? MEDIDOS_R1.has(n) : ronda === 2 ? !NO_MEDIDOS_R2.has(n) : true;
 
 /** Objetivos de ESP-010 §8.1: texto y rangos por modo (null = sin objetivo en ese modo). */
 interface DefIndicador {
@@ -817,26 +1014,31 @@ const r = (min?: number, max?: number, maxExclusivo?: boolean): Objetivo => ({
 });
 const obj = (texto: string, ...rangos: (Objetivo | null)[]) => ({ texto, rangos });
 
-/** Los 34 indicadores de ESP-010 §8.1, en su orden (DEC-074). Los de «cauto» salvo que el nombre diga otra cosa. */
+/**
+ * Los 34 indicadores de ESP-010 §8.1, en su orden (DEC-074). Los de «cauto» salvo que el nombre diga otra cosa. Los
+ * objetivos del modo de muerte permanente de los indicadores 1, 2, 3, 22, 23, 24 y 30 son los rebajados de DEC-082; el
+ * modo clásico conserva los de ESP-010 §8.1.
+ */
 export const INDICADORES: readonly DefIndicador[] = [
   {
     numero: 1,
     nombre: "Sendas ganadas por «cauto» (media de las compañías)",
-    permanente: obj("15–30 %", r(15, 30)),
+    permanente: obj("7,5–15 %", r(7.5, 15)),
     clasico: obj("20–35 %", r(20, 35)),
     unidad: " %",
   },
   {
     numero: 2,
     nombre: "Sendas ganadas por «codicioso» (media de las compañías)",
-    permanente: obj("15–35 %", r(15, 35)),
+    permanente: obj("7,5–17,5 %", r(7.5, 17.5)),
     clasico: obj("20–40 %", r(20, 40)),
     unidad: " %",
   },
   {
     numero: 3,
     nombre: "Sendas ganadas por «aleatorio» (media de las compañías)",
-    permanente: obj("Menos del 2 %", r(undefined, 2, true)),
+    permanente: obj("Menos del 1 %", r(undefined, 1, true)),
+    clasico: obj("Menos del 2 %", r(undefined, 2, true)),
     unidad: " %",
   },
   {
@@ -954,14 +1156,22 @@ export const INDICADORES: readonly DefIndicador[] = [
   {
     numero: 22,
     nombre: "Ascensos en el primer acto (sendas que lo pasan)",
-    permanente: obj("2–4", r(2, 4)),
+    permanente: obj("1,4–2,8", r(1.4, 2.8)),
+    clasico: obj("2–4", r(2, 4)),
     unidad: "",
   },
-  { numero: 23, nombre: "Ascensos por senda ganada", permanente: obj("6–9", r(6, 9)), unidad: "" },
+  {
+    numero: 23,
+    nombre: "Ascensos por senda ganada",
+    permanente: obj("4,2–6,3", r(4.2, 6.3)),
+    clasico: obj("6–9", r(6, 9)),
+    unidad: "",
+  },
   {
     numero: 24,
     nombre: "Rango medio final de las unidades titulares; sendas ganadas con héroe",
-    permanente: obj("2,8–3,5; 10–30 %", r(2.8, 3.5), r(10, 30)),
+    permanente: obj("1,96–2,45; 7–21 %", r(1.96, 2.45), r(7, 21)),
+    clasico: obj("2,8–3,5; 10–30 %", r(2.8, 3.5), r(10, 30)),
     unidad: "",
     unidades: ["", " %"],
     sep: "; ",
@@ -1000,7 +1210,8 @@ export const INDICADORES: readonly DefIndicador[] = [
   {
     numero: 30,
     nombre: "Días que dura una senda ganada; ganadas antes del plazo",
-    permanente: obj("2,5–3,5 días; 50–70 %", r(2.5, 3.5), r(50, 70)),
+    permanente: obj("2,5–3,5 días; 50–80 %", r(2.5, 3.5), r(50, 80)),
+    clasico: obj("2,5–3,5 días; 50–70 %", r(2.5, 3.5), r(50, 70)),
     unidad: "",
     unidades: [" días", " %"],
     sep: "; ",
@@ -1114,6 +1325,8 @@ function indicadores(
   const ut = batallas.map((b) => b.ut);
   const tramos = batallas.filter((b) => b.ganada).map((b) => b.tramos);
   const prog = progresion(rc);
+  const duelo = metricasDuelo(rc.flatMap((x) => x.duelos));
+  const rng = resumenes.filter((x) => x.politica === "nocturno" && x.resultado === "victoria");
   const plazasMax = config.compania.plazasMax - config.compania.plazasIniciales;
   const porLuz = (l: Luz) =>
     porcentaje(batallas.filter((b) => b.luz === l).length, batallas.length);
@@ -1148,11 +1361,70 @@ function indicadores(
       porcentaje(rcg.filter((x) => x.relojFinal <= x.plazo).length, rcg.length),
     ],
     31: [porLuz("crepusculo"), porLuz("dia"), porLuz("noche")],
+    ...indicadoresDeCombate(batallas, config),
+    27: [
+      mediaGanadas("ancho") === null || mediaGanadas("alto") === null
+        ? null
+        : redondear(Math.abs((mediaGanadas("ancho") ?? 0) - (mediaGanadas("alto") ?? 0))),
+    ],
+    32: [duelo.ventaja, duelo.crepusculares.ventaja],
+    34: [porcentaje(rng.filter((x) => hitoNoctambulos(config, x)).length, rng.length)],
   };
   return INDICADORES.map((def) => {
     const vs = valores[def.numero];
-    return MEDIDOS_R1.has(def.numero) && vs ? filaDe(def, modo, vs) : noMedido(def, modo, ronda);
+    return medido(ronda, def.numero) && vs ? filaDe(def, modo, vs) : noMedido(def, modo, ronda);
   });
+}
+
+/** Ids de los desbloqueos del hito de Los Noctámbulos (los que piden batallas ganadas con ciertas luces). */
+const idsNoctambulos = (config: SendaConfig): readonly string[] =>
+  config.desbloqueos
+    .filter((d) => d.hito.kind === "victoria" && d.hito.batallasConLuz !== undefined)
+    .map((d) => d.id);
+
+/** ¿Consiguió la senda el hito de Los Noctámbulos? (`runUnlocks`, anotado en el resumen). */
+const hitoNoctambulos = (config: SendaConfig, r: ResumenSenda): boolean =>
+  idsNoctambulos(config).some((id) => r.desbloqueos.includes(id));
+
+/**
+ * Indicadores de combate (10, 11, 12, 15, 16 y 17) de las batallas con métricas por asalto (de runSenda). 10: media de
+ * unidades rivales por asalto, por acto; 11: % de batallas con algún asalto con más rivales que desplegadas; 12: media
+ * por batalla del coste rival entre el desplegado (suma de sus asaltos); 15: golpes recibidos por baja; 16: % de bajas
+ * de un solo golpe; 17: % de batallas con alguna baja que gana el bando que causa la primera.
+ */
+function indicadoresDeCombate(
+  batallas: readonly BatallaResumida[],
+  config: SendaConfig,
+): Readonly<Record<number, readonly (number | null)[]>> {
+  const con = batallas.filter((b) => b.metricas.length > 0);
+  const asaltos = con.flatMap((b) => b.metricas.map((m) => ({ b, m })));
+  const porActo = (acto: number) => {
+    const xs = asaltos.filter((x) => x.b.acto === acto).map((x) => x.m.rivales);
+    return xs.length > 0 ? redondear(suma(xs) / xs.length, 2) : null;
+  };
+  const ratios = con.flatMap((b) => {
+    const propio = suma(b.metricas.map((m) => m.costePropio));
+    return propio > 0 ? [suma(b.metricas.map((m) => m.costeRival)) / propio] : [];
+  });
+  const bajas = suma(asaltos.map((x) => x.m.bajas));
+  const conPrimera = con.flatMap((b) => {
+    const m = b.metricas.find((x) => x.primeraBaja !== null);
+    return m ? [{ b, primera: m.primeraBaja }] : [];
+  });
+  const ganaQuienEmpieza = conPrimera.filter((x) => (x.primera === "B") === x.b.ganada).length;
+  return {
+    10: config.actos.map((_, i) => porActo(i + 1)),
+    11: [
+      porcentaje(
+        con.filter((b) => b.metricas.some((m) => m.rivales > m.propias)).length,
+        con.length,
+      ),
+    ],
+    12: [ratios.length > 0 ? redondear(suma(ratios) / ratios.length, 2) : null],
+    15: [bajas > 0 ? redondear(suma(asaltos.map((x) => x.m.golpesBajas)) / bajas, 2) : null],
+    16: [porcentaje(suma(asaltos.map((x) => x.m.bajasUnGolpe)), bajas)],
+    17: [porcentaje(ganaQuienEmpieza, conPrimera.length)],
+  };
 }
 
 /** Datos vigilados: duración de una senda ganada (lo más cercano que da el simulador), atascadas y los de v1. */
@@ -1237,6 +1509,7 @@ function vigilados(
       "0,5–1,2",
       r(0.5, 1.2),
     ),
+    ...vigiladosR2(ronda, rc, config, dato),
     {
       nombre: "Opción de botín más y menos elegida por «codicioso»",
       objetivo: "Ninguna por encima del 45 % ni por debajo del 8 %",
@@ -1250,6 +1523,99 @@ function vigilados(
         mas !== undefined && menos !== undefined && (mas.pct ?? 0) <= 45 && (menos.pct ?? 0) >= 8,
     },
   ];
+}
+
+/**
+ * Datos vigilados de R2 (ESP-010 §8.1, tras la tabla, y §4.3): reparto de plantillas de encuentro (ninguna por encima
+ * del 30 % ni por debajo del 3 % de las batallas de su acto y tipo, contando las válidas que no salen) y los tres topes
+ * de «Sentencia». Con «cauto». En R1, ninguno.
+ */
+function vigiladosR2(
+  ronda: 1 | 2 | 3,
+  rc: readonly ResumenSenda[],
+  config: SendaConfig,
+  dato: (
+    nombre: string,
+    valor: number | null,
+    unidad?: string,
+    objetivo?: string | null,
+    rango?: Objetivo | null,
+    texto?: string | null,
+  ) => DatoVigilado,
+): DatoVigilado[] {
+  if (ronda < 2) return [];
+  const batallas = rc.flatMap((x) => x.batallas);
+  const reparto = repartoPlantillas(batallas, config);
+  const max = reparto.reduce<(typeof reparto)[number] | undefined>(
+    (m, x) => (m === undefined || x.pct > m.pct ? x : m),
+    undefined,
+  );
+  const min = reparto.reduce<(typeof reparto)[number] | undefined>(
+    (m, x) => (m === undefined || x.pct < m.pct ? x : m),
+    undefined,
+  );
+  const etiqueta = (x: (typeof reparto)[number]) =>
+    `${x.plantillaId} (acto ${x.acto}) ${v(x.pct, " %")}`;
+  const derrotas = batallas.filter((b) => !b.ganada);
+  const muertes = suma(rc.map((x) => x.muertesDetalle.length));
+  const porSentencia = suma(batallas.flatMap((b) => b.metricas.map((m) => m.muertesSentencia)));
+  const primeraSentencia = derrotas.filter(
+    (b) => b.metricas.find((m) => m.primeraBaja !== null)?.primeraBajaSentencia === true,
+  ).length;
+  return [
+    {
+      nombre: "Reparto de plantillas de encuentro por acto y tipo (máx.; mín.)",
+      objetivo: "Ninguna por encima del 30 % ni por debajo del 3 %",
+      valor: max?.pct ?? null,
+      unidad: " %",
+      texto: max && min ? `máx. ${etiqueta(max)} · mín. ${etiqueta(min)}` : null,
+      cumple: max !== undefined && min !== undefined && max.pct <= 30 && min.pct >= 3,
+    },
+    dato(
+      "Batallas con alguna portadora de «Sentencia»",
+      porcentaje(batallas.filter((b) => b.conSentencia).length, batallas.length),
+      " %",
+      "15 % como máximo",
+      r(undefined, 15),
+    ),
+    dato(
+      "Muertes por «Sentencia» (% de las muertes)",
+      porcentaje(porSentencia, muertes),
+      " %",
+      "10 % como máximo",
+      r(undefined, 10),
+    ),
+    dato(
+      "Batallas perdidas en las que «Sentencia» causó la primera baja (% de las derrotas)",
+      porcentaje(primeraSentencia, derrotas.length),
+      " %",
+      "5 % como máximo",
+      r(undefined, 5),
+    ),
+  ];
+}
+
+/**
+ * Reparto de plantillas: % de las batallas normales y de élite de cada acto que salen de cada plantilla válida para ese
+ * acto y tipo (peso mayor que 0), incluidas las que no salen (0 %). Solo actos y tipos con batallas.
+ */
+export function repartoPlantillas(
+  batallas: readonly BatallaResumida[],
+  config: SendaConfig,
+): readonly { readonly acto: number; readonly plantillaId: string; readonly pct: number }[] {
+  const out: { acto: number; plantillaId: string; pct: number }[] = [];
+  for (const tipo of ["batalla", "elite"] as const) {
+    for (let acto = 1; acto <= config.actos.length; acto++) {
+      const bs = batallas.filter((b) => b.tipo === tipo && b.acto === acto);
+      if (bs.length === 0) continue;
+      for (const t of config.rivales.plantillas) {
+        if (t.tipo !== tipo || t.peso <= 0 || !t.actos.includes(acto)) continue;
+        const n = bs.filter((b) => b.plantillaId === t.id).length;
+        out.push({ acto, plantillaId: t.id, pct: porcentaje(n, bs.length) ?? 0 });
+      }
+    }
+  }
+  return out;
 }
 
 /** Modo de las sendas de un informe (DEC-080): cada informe es de un solo modo. */
@@ -1584,24 +1950,40 @@ export function informeMarkdown(informe: InformeSenda): string {
     ...(r2
       ? [
           "### Duelo de luz",
-          `Compañías con \`lucesDe().diferencia\` de ${DUELO_DIFERENCIA_MIN} o más, jugadas por «cauto»: la primera batalla de cada acto se rejuega con la luz propia y con la contraria (mismo rival y misma semilla).`,
+          `Compañías con \`lucesDe().diferencia\` de ${DUELO_DIFERENCIA_MIN} o más, jugadas por «cauto»: el primer asalto de cada élite y de cada jefe se rejuega de día y de noche (mismo rival y misma semilla) y, si la luz propia es el crepúsculo, también en el crepúsculo. Ventaja en puntos de victorias y cociente de derrotas (contraria entre propia; en las crepusculares, media de día y noche entre crepúsculo).`,
           tabla(
             [
               ...cab,
-              "Batallas rejugadas",
+              "Batallas rejugadas (día/noche)",
               "Ganadas con la luz propia",
               "Ganadas con la contraria",
               "Ventaja (puntos)",
+              "Cociente de derrotas",
+              "Batallas rejugadas (crepusculares)",
+              "Ganadas en el crepúsculo",
+              "Ganadas de día y de noche (media)",
+              "Ventaja crepuscular (puntos)",
+              "Cociente de derrotas (crepusculares)",
             ],
             g
-              .filter((x) => x.duelo.batallas > 0)
-              .map((x) => [
-                ...id(x),
-                String(x.duelo.batallas),
-                v(x.duelo.pctPropia, " %"),
-                v(x.duelo.pctContraria, " %"),
-                v(x.duelo.ventaja),
-              ]),
+              .filter((x) => x.duelo.batallas + x.duelo.crepusculares.batallas > 0)
+              .map((x) => {
+                const d = x.duelo;
+                const c = d.crepusculares;
+                return [
+                  ...id(x),
+                  String(d.batallas),
+                  v(d.pctPropia, " %"),
+                  v(d.pctContraria, " %"),
+                  v(d.ventaja),
+                  v(d.cocienteDerrotas),
+                  String(c.batallas),
+                  v(c.pctCrepusculo, " %"),
+                  v(c.pctDiaNoche, " %"),
+                  v(c.ventaja),
+                  v(c.cocienteDerrotas),
+                ];
+              }),
           ),
         ]
       : []),

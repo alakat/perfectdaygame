@@ -7,7 +7,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import type { DomainEvent, MatchState } from "@perfectday/rules-core";
 import type { RunAction, RunState, SendaCtx } from "@perfectday/senda";
 import type { StorageLike } from "../dailyChallenge";
-import { anotarEnCronica } from "./cronica";
+import { anotarEnCronica, guardarVistas, reliquiasVisibles } from "./cronica";
 import { aplicar, resolver, type Paso } from "./session";
 import { saveRun } from "./storage";
 
@@ -47,6 +47,8 @@ export function useSenda(ctx: SendaCtx, storage: StorageLike | null): SendaSesio
       if (r.fase === "fin" && actual.current?.fase !== "fin")
         setCierre(anotarEnCronica(ctx, storage, r));
       else if (r.fase !== "fin") setCierre(null);
+      // Reliquias descubiertas: las que se ven ahora quedan anotadas en la crónica (BRIEF-C, regla cerrada 16).
+      guardarVistas(storage, reliquiasVisibles(r));
       actual.current = r;
       setRun(r);
       setSinGuardado(!guardado);

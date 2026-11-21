@@ -1,8 +1,9 @@
 /**
  * Monta el tablero Phaser dentro de React y le pasa eventos, resaltados y hover.
  * DEC-077: el tablero va dentro de su marco (borde oscuro, filete `frameColor` y esquinas doradas).
+ * DEC-077 (U2-01): capa de avisos: insignia con su texto (`Ayuda`) sobre cada unidad marcada.
  */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Cell } from "@perfectday/rules-core";
 import { Board } from "../board/Board";
 import { makeProjection, type ProjectionKind } from "../board/projection";
@@ -13,6 +14,9 @@ import type { Feedback } from "../game/feedback";
 import type { Highlights } from "../game/selection";
 import type { ThreatZone } from "../game/threat";
 import type { GameConnection } from "../net/GameConnection";
+import { Ayuda } from "./base/Ayuda";
+import { Icono } from "./base/Icono";
+import { ICONO_AVISO, type AvisoUnidad } from "./combate/avisos";
 
 declare global {
   interface Window {
@@ -52,16 +56,24 @@ interface Props {
   readonly guideCells?: readonly Cell[];
   /** DEC-077: color del filete del marco; por defecto, el acento. */
   readonly frameColor?: string;
+  /** DEC-077 (U2-01): unidades marcadas con su aviso (ya filtradas con `avisosVisibles`). */
+  readonly avisos?: readonly AvisoUnidad[];
 }
 
 const NO_CELLS: readonly Cell[] = [];
+const SIN_AVISOS: readonly AvisoUnidad[] = [];
+
+/** Caja del lienzo dentro del marco (px); null = aún sin medir (se usa la del CSS). */
+type CajaLienzo = { left: number; top: number; width: number; height: number } | null;
 
 export function BoardView(props: Props) {
   const { connection, highlights, hoverUnit, threat, animSpeed, vista } = props;
   const guideCells = props.guideCells ?? NO_CELLS;
+  const avisos = props.avisos ?? SIN_AVISOS;
   const host = useRef<HTMLDivElement>(null);
   const board = useRef<Board | null>(null);
   const [idle, setIdle] = useState(true);
+  const [lienzo, setLienzo] = useState<CajaLienzo>(null);
   const handlers = useRef(props);
   handlers.current = props;
 
@@ -132,6 +144,47 @@ export function BoardView(props: Props) {
     [guideCells, connection, animSpeed, vista],
   );
 
+  // DEC-077 (U2-01): la capa de avisos se coloca exactamente sobre el lienzo (que Phaser crea y la CSS
+  // escala); dentro, cada insignia va en porcentaje de su casilla, así no depende de la escala.
+  const hayAvisos = avisos.length > 0;
+  useLayoutEffect(() => {
+    const el = host.current;
+    if (!hayAvisos || !el) return;
+    const medir = () => {
+      const c = el.querySelector("canvas");
+      if (!c || c.offsetWidth === 0) return;
+      setLienzo((prev) => {
+        const next = {
+          left: c.offsetLeft,
+          top: c.offsetTop,
+          width: c.offsetWidth,
+          height: c.offsetHeight,
+        };
+        return prev &&
+          prev.left === next.left &&
+          prev.top === next.top &&
+          prev.width === next.width &&
+          prev.height === next.height
+          ? prev
+          : next;
+      });
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    if (typeof ResizeObserver === "undefined")
+      return () => window.removeEventListener("resize", medir);
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", medir);
+    };
+  }, [hayAvisos, connection, vista]);
+  const proj = useMemo(() => {
+    const st = connection.getState();
+    return makeProjection(vista, { cols: st.map.width, rows: st.map.height });
+  }, [connection, vista]);
+
   const filete = props.frameColor;
   return (
     <div
@@ -160,6 +213,45 @@ export function BoardView(props: Props) {
         data-peligro-ahora-celdas={JSON.stringify(threat ? threat.now : [])}
         ref={host}
       />
+      {hayAvisos && idle && (
+        <div
+          className="capa-avisos"
+          style={
+            lienzo
+              ? { left: lienzo.left, top: lienzo.top, width: lienzo.width, height: lienzo.height }
+              : undefined
+          }
+        >
+          {avisos.map((a) => {
+            const w = proj.cellToWorld(a.pos);
+            const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
+            return (
+              <span
+                key={a.unitId}
+                className="capa-aviso-pos"
+                style={{
+                  left: pct(w.x + proj.unit * 0.3, proj.width),
+                  top: pct(w.y - proj.unit * 0.42, proj.height),
+                }}
+              >
+                <Ayuda titulo={a.texto}>
+                  <span
+                    className="capa-aviso"
+                    data-testid="capa-aviso"
+                    data-unidad={a.unitId}
+                    data-pos={JSON.stringify(a.pos)}
+                    onClick={() =>
+                      handlers.current.onCellClick(a.pos, board.current?.idle ?? true, "mouse")
+                    }
+                  >
+                    <Icono id={ICONO_AVISO} size={14} />
+                  </span>
+                </Ayuda>
+              </span>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

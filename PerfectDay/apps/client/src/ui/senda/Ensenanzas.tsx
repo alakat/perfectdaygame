@@ -67,6 +67,7 @@ export function ElegirAprendiz({
   tipo,
   validas,
   testid,
+  elegida,
   onElegir,
 }: {
   ctx: SendaCtx;
@@ -76,6 +77,8 @@ export function ElegirAprendiz({
   validas: readonly string[];
   /** Prefijo: cada botón es `${testid}-${key}`. */
   testid: string;
+  /** Unidad ya elegida (se marca como pulsada); sin ella, cada botón elige directamente. */
+  elegida?: string | null;
   onElegir: (key: string) => void;
 }) {
   const max = config.ensenanzas.accionesMax;
@@ -91,6 +94,7 @@ export function ElegirAprendiz({
               data-testid={`${testid}-${u.key}`}
               data-acciones={n}
               disabled={!ok}
+              {...(elegida !== undefined ? { "aria-pressed": elegida === u.key } : {})}
               onClick={() => onElegir(u.key)}
             >
               {u.nombre} ({tipo === "apoyo" ? "apoyo" : `${n}/${max} acciones`})

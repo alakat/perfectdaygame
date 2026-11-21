@@ -20,7 +20,7 @@ import {
   type SendaCtx,
 } from "../src";
 import { mulberry32 } from "../src/rng";
-import { newRun, toBattle } from "./helpers";
+import { newRun, toBattle, withConfig } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
@@ -87,10 +87,12 @@ describe("TC-550 catálogo derivado en el guardado", () => {
     expect(new Set(Object.values(hashes)).size).toBe(LUCES.length);
     // Sin enseñanzas, de día y en el crepúsculo no hay nada que dependa de la luz: el catálogo de rivales
     // (catálogo base + rivales.catalogo), el mismo objeto.
-    const sin = newRun(ctx, 8, "guardia");
-    const rivales = rivalCatalog(ctx);
-    expect(runCatalog(ctx, sin, "dia")).toBe(rivales);
-    expect(runCatalog(ctx, sin, "crepusculo")).toBe(rivales);
+    // (Sin los apoyos de luz del catálogo de rivales, que sí dependen de la luz: TC-677.)
+    const sinLuz = withConfig(ctx, (c) => (c.luz.apoyosDeLuz = {}));
+    const sin = newRun(sinLuz, 8, "guardia");
+    const rivales = rivalCatalog(sinLuz);
+    expect(runCatalog(sinLuz, sin, "dia")).toBe(rivales);
+    expect(runCatalog(sinLuz, sin, "crepusculo")).toBe(rivales);
     for (const id of Object.keys(ctx.config.rivales.catalogo.units))
       expect(rivales.units[id]).toBeDefined();
     for (const id of Object.keys(ctx.catalog.units)) expect(rivales.units[id]).toBeDefined();

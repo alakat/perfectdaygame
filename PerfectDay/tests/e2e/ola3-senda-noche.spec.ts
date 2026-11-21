@@ -5,18 +5,20 @@
 import { arrivals, restOptions, runScore } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
-  aplicar,
   afliccionDePrueba,
+  aplicar,
   conAfliccion,
   conPrimeraParada,
   continuar,
   deNoche,
+  elegirParada,
   enMalEncuentro,
   enParada,
   herida,
   inyectar,
   leerGuardado,
   marchar,
+  marcharA,
   nueva,
   plazoVencido,
   reemplazar,
@@ -36,17 +38,19 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
     const llegadas = arrivals(ctx, noche);
     await inyectar(page, noche);
     await continuar(page);
-    for (const l of llegadas.filter((x) => x.riesgo > 0))
+    for (const l of llegadas.filter((x) => x.riesgo > 0)) {
+      await elegirParada(page, l.paradaId);
       await expect(page.getByTestId(`senda-llegada-riesgo-${l.paradaId}`)).toContainText(
         `${Math.round(l.riesgo * 100)} %`,
       );
+    }
     expect(llegadas.some((l) => l.riesgo > 0)).toBe(true);
     await evidencia(page, "riesgo-de-la-marcha-nocturna");
 
     // v2: pulsar una parada con riesgo pide confirmar la marcha nocturna; «Esperar» no marcha.
     const arriesgada = llegadas.find((x) => x.riesgo > 0);
     if (!arriesgada) throw new Error("sin marcha con riesgo");
-    await page.getByTestId(`senda-parada-${arriesgada.paradaId}`).click();
+    await marcharA(page, arriesgada.paradaId);
     const dialogo = page.getByTestId("senda-marcha-noche");
     await expect(dialogo).toHaveAttribute("data-parada", arriesgada.paradaId);
     await expect(dialogo).toContainText(`${Math.round(arriesgada.riesgo * 100)} %`);
@@ -190,6 +194,7 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
 
     await page.getByTestId("senda-comprar-quitarAfliccion").click();
     await page.getByTestId(`senda-comprar-quitarAfliccion-u1-${afl.id}`).click();
+    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId("senda-provisiones")).toHaveAttribute(
       "data-valor",
       String(total - precio("quitarAfliccion")),
@@ -201,6 +206,7 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
 
     await page.getByTestId("senda-comprar-quitarMaldicion").click();
     await page.getByTestId(`senda-comprar-quitarMaldicion-${maldicion.id}`).click();
+    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-reliquia-${maldicion.id}`)).toHaveCount(0);
     await expect(page.getByTestId("senda-provisiones")).toHaveAttribute(
       "data-valor",
@@ -297,7 +303,7 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
     await inyectar(page, run);
     await continuar(page);
     await evidencia(page, "antes-del-alba");
-    await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    await marcharA(page, destino.paradaId);
     // La marcha empieza de noche: si tiene riesgo, se confirma.
     if (destino.riesgo > 0) await page.getByTestId("senda-marcha-noche-confirmar").click();
     const aviso = page.getByTestId("senda-dia-cerrado");

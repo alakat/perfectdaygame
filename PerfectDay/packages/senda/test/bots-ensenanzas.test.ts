@@ -21,7 +21,8 @@ import {
   type RunUnit,
 } from "../src";
 import { enterStop } from "../src/stops";
-import { newRun, toBattle, winFake } from "./helpers";
+import { REGLAS_LUZ_DE_PRUEBA } from "./bots-datos";
+import { newRun, toBattle, winFake, withConfig } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
@@ -177,10 +178,14 @@ describe("TC-572 los jugadores automáticos usan las enseñanzas", () => {
     });
     expect(ensenanzaLuz(ctx, BASE, "weapon.bow")).toEqual({ dia: 0, crepusculo: 0, noche: 0 });
     const sin = guardia({});
+    // Reglas de afinidad de prueba (±1), no las de senda.json (ESP-012 §8.1).
+    const c = withConfig(ctx, (x) => {
+      x.luz.reglas = REGLAS_LUZ_DE_PRUEBA;
+    });
     const valores = (r: RunState) => ({
-      dia: valorDeLuz(ctx, r, "dia"),
-      crepusculo: valorDeLuz(ctx, r, "crepusculo"),
-      noche: valorDeLuz(ctx, r, "noche"),
+      dia: valorDeLuz(c, r, "dia"),
+      crepusculo: valorDeLuz(c, r, "crepusculo"),
+      noche: valorDeLuz(c, r, "noche"),
     });
     // La Guardia: tres diurnas (+3 de día, −3 de noche). Daga de sombra y Luz de luna: +2 de noche, −2 de día.
     const con = guardia(
@@ -195,7 +200,7 @@ describe("TC-572 los jugadores automáticos usan las enseñanzas", () => {
     );
     expect(valores(sin)).toEqual({ dia: 3, crepusculo: 0, noche: -3 });
     expect(valores(con)).toEqual({ dia: 1, crepusculo: 1, noche: -1 });
-    expect(lucesDe(ctx, con)).toEqual({ propia: "dia", contraria: "noche", diferencia: 2 });
+    expect(lucesDe(c, con)).toEqual({ propia: "dia", contraria: "noche", diferencia: 2 });
     registro.valorDeLuz = { sin: valores(sin), con: valores(con) };
     evidence("TC-572", "ensenanzas.json", registro);
   });
