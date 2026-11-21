@@ -14,62 +14,15 @@ import {
   type RunState,
 } from "../src";
 import { newRun } from "./helpers";
+import { batalla, fabricaResumen } from "./bots-datos";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
 const plazo = ctx.config.reloj.plazo;
-const inicio = ctx.config.reloj.inicio;
+// Tramos de un día (cuatro franjas), leídos de la configuración.
+const D = 4 * ctx.config.reloj.tramosPorFranja;
 
-const batalla = (
-  luz: BatallaResumida["luz"],
-  o: Partial<BatallaResumida> = {},
-): BatallaResumida => ({
-  paradaId: "a1e1p0",
-  acto: 1,
-  ut: 40,
-  luz,
-  ganada: true,
-  atascada: false,
-  conRecargo: false,
-  ...o,
-});
-
-/** Resumen de senda fabricado: una victoria antes del plazo, de un día, sin descansos. */
-function resumen(o: Partial<ResumenSenda>): ResumenSenda {
-  return {
-    politica: "cauto",
-    companyId: "guardia",
-    seed: 1,
-    ascension: 0,
-    resultado: "victoria",
-    error: null,
-    paradaPerdida: null,
-    numeroParada: null,
-    relojInicio: inicio,
-    relojFinal: inicio + 720,
-    plazo,
-    batallas: [batalla("dia")],
-    altos: { raso: 0, campamento: 0 },
-    acampadas: { raso: 0, campamento: 0 },
-    gastoDescansos: 0,
-    ingreso: 40,
-    minutosVigilia: 0,
-    caidas: 0,
-    cicatrices: 0,
-    muertes: 0,
-    malosEncuentros: { marcha: 0, acampada: 0 },
-    diasPerfectos: 0,
-    diasCerrados: 0,
-    botin: {},
-    aflicciones: 0,
-    maldicionesAlFinal: 0,
-    sendaPerfecta: false,
-    elecciones: { mercado: {}, encuentros: {}, malosEncuentros: {}, pactos: {}, campamento: {} },
-    duelos: [],
-    ensenanzas: {},
-    ...o,
-  };
-}
+const resumen = fabricaResumen(ctx);
 
 const derrota = (o: Partial<ResumenSenda>): ResumenSenda =>
   resumen({
@@ -84,21 +37,21 @@ describe("TC-476 informe de balance", () => {
   it("TC-476 resumirSenda saca de la crónica descansos, gasto, ingreso, vigilia, caídas y batallas", () => {
     const base = newRun(ctx, 1, "guardia");
     // Senda de tres actos: el plazo es el de la configuración (reloj.plazo), sin fijar su valor.
-    const despierta = inicio + ctx.config.reloj.vigilia.horas * 60; // empieza la vigilia
-    const finAcampada = plazo - 600; // fin de la última acampada, 10 h antes del plazo
-    const batallaEn = plazo + 60; // pasado el plazo: lleva recargo
+    const despierta = ctx.config.reloj.vigilia.tramos; // empieza la vigilia
+    const finAcampada = plazo - 15; // fin de la última acampada, 15 tramos antes del plazo
+    const batallaEn = plazo + 2; // pasado el plazo: lleva refuerzos
     const cronica: RunEvent[] = [
       ...base.cronica,
       {
         tipo: "relojAvanzado",
-        minutos: despierta + 100 - inicio,
-        reloj: despierta + 100,
+        tramos: despierta + 3,
+        reloj: despierta + 3,
         causa: "marcha",
       },
-      { tipo: "diaCerrado", dia: 1, batallas: 0, caidas: 0, perfecto: false },
+      { tipo: "diaCerrado", dia: 1, batallas: 0, bajas: 0, perfecto: false },
       {
         tipo: "relojAvanzado",
-        minutos: finAcampada - despierta - 100,
+        tramos: finAcampada - despierta - 3,
         reloj: finAcampada,
         causa: "descanso",
       },
@@ -111,8 +64,8 @@ describe("TC-476 informe de balance", () => {
         comoAlto: false,
         coste: 6,
       },
-      { tipo: "diaCerrado", dia: 2, batallas: 0, caidas: 0, perfecto: false },
-      { tipo: "relojAvanzado", minutos: 120, reloj: finAcampada + 120, causa: "descanso" },
+      { tipo: "diaCerrado", dia: 2, batallas: 0, bajas: 0, perfecto: false },
+      { tipo: "relojAvanzado", tramos: 3, reloj: finAcampada + 3, causa: "descanso" },
       {
         tipo: "descansoHecho",
         descanso: "alto",
@@ -123,13 +76,10 @@ describe("TC-476 informe de balance", () => {
       },
       {
         tipo: "relojAvanzado",
-        minutos: batallaEn - finAcampada - 120,
+        tramos: batallaEn - finAcampada - 3,
         reloj: batallaEn,
         causa: "marcha",
       },
-      { tipo: "provisionesCambiadas", cantidad: 14, provisiones: 15, causa: "batalla" },
-      { tipo: "unidadCaida", unidad: "u1", pv: 50, malherida: false },
-      { tipo: "botinElegido", paradaId: "a1e1p0", opcionId: "vendas" },
       {
         tipo: "batallaResuelta",
         paradaId: "a1e1p0",
@@ -140,13 +90,22 @@ describe("TC-476 informe de balance", () => {
         masValiosa: null,
         reloj: batallaEn,
         luz: "dia",
+        tramos: 3,
+        asaltos: 1,
+        plantillaId: "v1_batalla_1",
+        unidadesRival: 3,
+        participantes: ["u1", "u2"],
       },
-      { tipo: "diaCerrado", dia: 3, batallas: 1, caidas: 1, perfecto: false },
+      // Lo que emite la resolución de la batalla, tras su batallaResuelta.
+      { tipo: "provisionesCambiadas", cantidad: 14, provisiones: 15, causa: "batalla" },
+      { tipo: "unidadCaida", unidad: "u1", pv: 50, malherida: false },
+      { tipo: "botinElegido", paradaId: "a1e1p0", opcionId: "vendas" },
+      { tipo: "diaCerrado", dia: 3, batallas: 1, bajas: 1, perfecto: false },
     ];
     const run = {
       ...base,
       cronica,
-      reloj: batallaEn + 40,
+      reloj: batallaEn + 3,
       diasCerrados: 3,
       diasPerfectos: 0,
       fase: "fin" as const,
@@ -157,8 +116,8 @@ describe("TC-476 informe de balance", () => {
       { politica: "cauto", companyId: "guardia", seed: 1 },
       { run, batallas: [], acciones: [], error: null },
     );
-    // Vigilia: 100 min desde las 24 h tras la acampada inicial; la acampada no cuenta; tras ella no se llega a 24 h.
-    expect(r.minutosVigilia).toBe(100);
+    // Vigilia: 3 tramos desde los vigilia.tramos tras el inicio; la acampada no cuenta; tras ella no se llega.
+    expect(r.tramosVigilia).toBe(3);
     expect(r.acampadas).toEqual({ raso: 1, campamento: 0 });
     expect(r.altos).toEqual({ raso: 1, campamento: 0 });
     expect(r.gastoDescansos).toBe(9);
@@ -166,39 +125,49 @@ describe("TC-476 informe de balance", () => {
     expect(r.caidas).toBe(1);
     expect(r.botin).toEqual({ vendas: 1 });
     expect(r.diasCerrados).toBe(3);
+    const parada = run.paradas.a1e1p0;
     expect(r.batallas).toEqual([
       {
         paradaId: "a1e1p0",
-        acto: 1,
+        acto: parada?.acto,
+        tipo: "batalla",
         ut: 33,
+        tramos: 3,
         luz: "dia",
         ganada: true,
         atascada: false,
         conRecargo: true,
+        asaltos: 1,
+        unidadesRival: 3,
+        plantillaId: "v1_batalla_1",
+        participantes: ["u1", "u2"],
+        desplegadas: [],
+        bajas: 1,
       },
     ]);
-    expect(r.relojFinal).toBe(batallaEn + 40);
+    expect(r.gastos).toEqual({ descanso: 6 });
+    expect(r.relojFinal).toBe(batallaEn + 3);
   });
 
-  it("TC-476 con resultados de prueba el informe trae los apartados 1 a 6, 8, 10 y 11 y la tabla final de R1", () => {
+  it("TC-476 con resultados de prueba el informe trae los apartados 1 a 13 y la tabla de los 34 indicadores", () => {
     const resumenes: ResumenSenda[] = [
       // cauto · guardia: 3 de 4 (75 %); 2 victorias antes del plazo y 1 después.
       resumen({ seed: 1 }),
       resumen({ seed: 2, relojFinal: plazo }),
       resumen({
         seed: 3,
-        relojFinal: plazo + 120,
+        relojFinal: plazo + 3,
         batallas: [batalla("noche", { conRecargo: true }), batalla("crepusculo")],
         acampadas: { raso: 1, campamento: 0 },
         gastoDescansos: 6,
-        minutosVigilia: 90,
+        tramosVigilia: 3,
       }),
       derrota({ seed: 4, caidas: 2, cicatrices: 1 }),
       // cauto · circulo: 1 de 2 (50 %).
       resumen({
         seed: 1,
         companyId: "circulo",
-        relojFinal: plazo + 60,
+        relojFinal: plazo + 2,
         batallas: [batalla("noche")],
       }),
       derrota({
@@ -225,38 +194,52 @@ describe("TC-476 informe de balance", () => {
     expect(guardia?.pctGanadas).toBe(75);
     expect(guardia?.histogramaPerdida).toEqual({ a1e3p0: 1 });
     expect(guardia?.medianaParadaPerdida).toBe(3);
-    // Medianas de 0,5 días, (plazo − inicio) / 1440 y algo más: la del medio.
-    expect(guardia?.diasMediana).toBe(Math.round(((plazo - inicio) / 1440) * 100) / 100);
+    // Medianas de 0,5 días, plazo / D y algo más: la del medio.
+    expect(guardia?.diasMediana).toBe(Math.round((plazo / D) * 100) / 100);
     expect(guardia?.pctAntesDelPlazo).toBe(66.7);
-    expect(guardia?.horasMargenMediana).toBe(0);
+    expect(guardia?.tramosMargenMediana).toBe(0);
     expect(guardia?.batallasConRecargo).toBe(1);
     expect(guardia?.batallasPorLuz).toEqual({ dia: 4, crepusculo: 1, noche: 2 });
     expect(guardia?.porLuzMayoritaria.dia).toEqual({ sendas: 3, ganadas: 2 });
     expect(guardia?.acampadasRaso).toBe(0.25);
     expect(guardia?.pctGastoDescansos).toBe(3.8);
-    expect(guardia?.horasVigilia).toBe(0.38);
+    expect(guardia?.tramosVigilia).toBe(0.75);
     expect(guardia?.caidas).toBe(0.5);
     expect(guardia?.ut["1"]).toEqual({ n: 7, p10: 40, mediana: 40, p90: 40 });
     expect(g[1]?.atascadas).toBe(1);
 
-    // Tabla final: cauto 62,5 % (cumple), aleatorio 50 % (no), antes del plazo 2 de 4 (cumple),
-    // noche o crepúsculo 5 de 9 batallas de cauto (no), atascadas 1 de 13 (no).
-    expect(informe.tablaFinal.map((f) => [f.valor, f.cumple])).toEqual([
-      [62.5, true],
-      [50, false],
-      [50, true],
-      [55.6, false],
-      [7.7, false],
-    ]);
+    // Tabla final (los 34 de ESP-010 §8.1, objetivo de muerte permanente): cauto 62,5 % y aleatorio 50 % (no
+    // cumplen); batallas normales 7 de 9; días 2,59 de media y 2 de 4 antes del plazo (cumple); luz 1/4/4 de 9.
+    const fila = (n: number) => informe.tablaFinal.find((f) => f.numero === n);
+    expect(informe.tablaFinal.map((f) => f.numero)).toEqual(
+      Array.from({ length: 34 }, (_, i) => i + 1),
+    );
+    expect(fila(1)).toMatchObject({ valor: 62.5, cumple: false, medido: true });
+    expect(fila(3)).toMatchObject({ valor: 50, cumple: false });
+    expect(fila(4)).toMatchObject({ valor: 25, cumple: false });
+    expect(fila(5)).toMatchObject({ valor: 77.8, cumple: false });
+    expect(fila(7)).toMatchObject({ valor: 3, cumple: false });
+    expect(fila(13)).toMatchObject({ valores: [40, 40], cumple: true });
+    expect(fila(14)).toMatchObject({ valores: [4, 4], cumple: true });
+    expect(fila(25)).toMatchObject({ valor: 0, cumple: true });
+    expect(fila(29)).toMatchObject({ valor: 2.5, cumple: false });
+    expect(fila(30)).toMatchObject({ valores: [2.59, 50], cumple: true });
+    expect(fila(31)).toMatchObject({ valores: [11.1, 44.4, 44.4], cumple: false });
+    expect(fila(10)).toMatchObject({ medido: false, cumple: null, texto: "no medido en R1" });
+    const atascadas = informe.vigilados.find((d) => d.nombre.startsWith("Batallas atascadas"));
+    expect(atascadas).toMatchObject({ valor: 7.7, cumple: false });
     const md = informeMarkdown(informe);
-    for (const n of [1, 2, 3, 4, 5, 6, 8, 10, 11]) expect(md).toContain(`## ${n}. `);
-    for (const n of [7, 9]) expect(md).not.toContain(`## ${n}. `);
-    expect(md).not.toMatch(/duelo/i);
+    for (let n = 1; n <= 13; n++) expect(md).toContain(`## ${n}. `);
+    expect(md).not.toContain("## 14. ");
+    expect(md).not.toContain("### Duelo de luz");
     expect(md).toContain(
-      "| Sendas ganadas por «cauto» (media de las compañías) | 50–70 % | 62,5 % | cumple |",
+      "| 1 | Sendas ganadas por «cauto» (media de las compañías) | 15–30 % | 62,5 % | no cumple |",
     );
     expect(md).toContain(
-      "| Sendas ganadas por «aleatorio» (media de las compañías) | Menos del 25 % | 50 % | no cumple |",
+      "| 30 | Días que dura una senda ganada; ganadas antes del plazo | 2,5–3,5 días; 50–70 % | 2,59 días; 50 % | cumple |",
+    );
+    expect(md).toContain(
+      "| 10 | Unidades rivales por batalla, actos 1 / 2 / 3 | 3–4 / 4–5 / 5–6 | no medido en R1 | no medido |",
     );
     evidence("TC-476", "informe.json", informe);
     evidence("TC-476", "informe.md", md);
@@ -268,13 +251,16 @@ describe("TC-476 informe de balance", () => {
       fecha: "2026-11-20",
       config: ctx.config,
     });
-    const [cautoFila, aleatorioFila, plazoFila, luzFila, atascadasFila] = informe.tablaFinal;
-    expect(cautoFila).toMatchObject({ valor: null, cumple: false });
-    expect(aleatorioFila).toMatchObject({ valor: 100, cumple: false });
-    expect(plazoFila).toMatchObject({ valor: null, cumple: false });
-    expect(luzFila).toMatchObject({ valor: null, cumple: false });
-    expect(atascadasFila).toMatchObject({ valor: null, cumple: false });
-    expect(informeMarkdown(informe)).toContain("| — | no cumple |");
+    const fila = (n: number) => informe.tablaFinal.find((f) => f.numero === n);
+    for (const n of [1, 30, 31]) {
+      expect(fila(n), String(n)).toMatchObject({ valor: null, texto: "sin datos", cumple: false });
+    }
+    expect(fila(3)).toMatchObject({ valor: 100, cumple: false });
+    const atascadas = informe.vigilados.find((d) => d.nombre.startsWith("Batallas atascadas"));
+    expect(atascadas).toMatchObject({ valor: null, cumple: false });
+    const md = informeMarkdown(informe);
+    expect(md).toContain("| sin datos | no cumple |");
+    expect(md).not.toMatch(/NaN|Infinity/);
   });
 
   it("TC-476 tres sendas reales se resumen sin errores y su informe es coherente con runSenda", () => {
@@ -286,7 +272,14 @@ describe("TC-476 informe de balance", () => {
       });
       const r = resumirSenda(ctx, { politica: "cauto", companyId: "cazadores", seed }, res);
       expect(r.batallas.map((b) => b.luz)).toEqual(res.batallas.map((b) => b.luz));
+      // Las desplegadas salen de runSenda y las participantes son siempre desplegadas.
+      expect(r.batallas.map((b) => b.desplegadas)).toEqual(res.batallas.map((b) => b.desplegadas));
+      for (const b of r.batallas) {
+        expect(b.desplegadas.length).toBeGreaterThan(0);
+        expect(b.participantes.every((k) => b.desplegadas.includes(k))).toBe(true);
+      }
       expect(r.relojFinal).toBe(res.run?.reloj);
+      expect(r.modo).toBe("permanente");
       return r;
     });
     const informe = construirInforme(resumenes, {
@@ -301,13 +294,28 @@ describe("TC-476 informe de balance", () => {
 
 describe("TC-477 argumentos del simulador", () => {
   it("TC-477 [alternativo] valores por defecto, argumentos válidos y cada argumento no válido con su mensaje", () => {
+    const porDefecto = { modo: "ambos", sets: [], hilos: null };
     expect(parseSimArgs([])).toEqual({
       ok: true,
-      args: { sendas: 1000, semillaInicial: 1, politica: "todas", ronda: 1, fecha: null },
+      args: {
+        sendas: 1000,
+        semillaInicial: 1,
+        politica: "todas",
+        ronda: 1,
+        fecha: null,
+        ...porDefecto,
+      },
     });
     expect(parseSimArgs(["200", "5", "cauto", "1", "2026-11-20"])).toEqual({
       ok: true,
-      args: { sendas: 200, semillaInicial: 5, politica: "cauto", ronda: 1, fecha: "2026-11-20" },
+      args: {
+        sendas: 200,
+        semillaInicial: 5,
+        politica: "cauto",
+        ronda: 1,
+        fecha: "2026-11-20",
+        ...porDefecto,
+      },
     });
     const malos: Record<string, readonly string[]> = {
       sendas: ["0"],
@@ -351,7 +359,7 @@ function sendaCon(
     cronica: [...base.cronica, ...cronica],
     fase: "fin",
     resultado: o.resultado ?? "victoria",
-    reloj: o.reloj ?? inicio + 1440,
+    reloj: o.reloj ?? D,
     diasCerrados: o.diasCerrados ?? 0,
     diasPerfectos: o.diasPerfectos ?? 0,
     reliquias: o.reliquias ?? [],
@@ -378,14 +386,19 @@ const resuelta = (luz: BatallaResumida["luz"], reloj: number, paradaId = "a1e1p0
   masValiosa: null,
   reloj,
   luz,
+  tramos: 5,
+  asaltos: 1,
+  plantillaId: "v1_batalla_1",
+  unidadesRival: 3,
+  participantes: ["u1", "u2", "u3"],
 });
 
 describe("TC-534 informe completo de la senda completa", () => {
   it("TC-534 el apartado 9 cuenta las elecciones a partir de run.cronica", () => {
     const run = sendaCon(
       [
-        { tipo: "botinElegido", paradaId: "a1e1p0", opcionId: "galon" },
-        { tipo: "botinElegido", paradaId: "a1e2p0", opcionId: "galon" },
+        { tipo: "botinElegido", paradaId: "a1e1p0", opcionId: "experiencia" },
+        { tipo: "botinElegido", paradaId: "a1e2p0", opcionId: "experiencia" },
         { tipo: "botinElegido", paradaId: "a1e3p0", opcionId: "vendas" },
         { tipo: "compra", paradaId: "a1e2p1", articuloId: "recluta.0", precio: 12 },
         { tipo: "compra", paradaId: "a1e2p1", articuloId: "recluta.2", precio: 9 },
@@ -401,7 +414,7 @@ describe("TC-534 informe completo de la senda completa", () => {
       { reliquias: ["farol", "corona_del_eclipse", "bolsa_agujereada"] },
     );
     const r = resumirFabricada(run, "codicioso");
-    expect(r.botin).toEqual({ galon: 2, vendas: 1 });
+    expect(r.botin).toEqual({ experiencia: 2, vendas: 1 });
     expect(r.elecciones).toEqual({
       mercado: { recluta: 2, "reliquia.farol": 1, quitarAfliccion: 1 },
       encuentros: { "cofre/abrir": 1 },
@@ -416,43 +429,46 @@ describe("TC-534 informe completo de la senda completa", () => {
       config: ctx.config,
     });
     const md = informeMarkdown(informe);
-    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) expect(md).toContain(`## ${n}. `);
+    for (let n = 1; n <= 13; n++) expect(md).toContain(`## ${n}. `);
     expect(md).toContain("cofre/abrir: 1");
     expect(md).toContain("lobos/rodeo: 2");
     expect(md).toContain("corona_del_eclipse: 1");
     expect(md).toContain("### Duelo de luz");
-    // Botín de codicioso: galón 2 de 3 (66,7 %), vendas 1 (33,3 %), provisiones 0 (0 %).
-    const botin = informe.tablaFinal.find((f) => f.indicador.startsWith("Opción de botín"));
+    // Botín de codicioso: experiencia 2 de 3 (66,7 %), vendas 1 (33,3 %), provisiones 0 (0 %).
+    const botin = informe.vigilados.find((d) => d.nombre.startsWith("Opción de botín"));
     expect(botin).toMatchObject({ valor: 66.7, cumple: false });
-    expect(botin?.texto).toBe("máx. galon 66,7 % · mín. provisiones 0 %");
+    expect(botin?.texto).toBe("máx. experiencia 66,7 % · mín. provisiones 0 %");
     evidence("TC-534", "informe-r2.md", md);
   });
 
-  it("TC-534 la tabla final lleva los 13 indicadores de ESP-008 §14 que mide el simulador y las atascadas", () => {
-    const informe = construirInforme([resumen({}), derrota({ numeroParada: 7 })], {
-      ronda: 2,
-      fecha: "2026-11-20",
-      config: ctx.config,
+  it("TC-534 la tabla final lleva los 34 indicadores de ESP-010 §8.1 con el objetivo de cada modo", () => {
+    const rs = [resumen({}), derrota({ numeroParada: 7 })];
+    const permanente = construirInforme(rs, { ronda: 2, fecha: "2026-11-20", config: ctx.config });
+    const clasico = construirInforme(
+      rs.map((x) => ({ ...x, modo: "clasico" as const })),
+      { ronda: 2, fecha: "2026-11-20", config: ctx.config, modo: "clasico" },
+    );
+    for (const inf of [permanente, clasico]) {
+      expect(inf.tablaFinal.map((f) => f.numero)).toEqual(
+        Array.from({ length: 34 }, (_, i) => i + 1),
+      );
+    }
+    // Solo cambian los objetivos que ESP-010 §8.1 da distintos para el modo clásico.
+    const distintos = permanente.tablaFinal
+      .filter((f, i) => f.objetivo !== clasico.tablaFinal[i]?.objetivo)
+      .map((f) => f.numero);
+    expect(distintos).toEqual([1, 2, 8, 9, 18, 19, 20]);
+    expect(permanente.tablaFinal[18]).toMatchObject({
+      objetivo: "No aplica (solo por encuentros)",
+      cumple: null,
     });
-    expect(informe.tablaFinal.map((f) => f.objetivo)).toEqual([
-      "25–40 %",
-      "Menos del 5 %",
-      "En el segundo acto (paradas 6–10)",
-      "50–70 %",
-      "2,5–3,5 días",
-      "25–45 %",
-      "8–15 puntos",
-      "0,8–1,5",
-      "10–20 %",
-      "1–3",
-      "10 puntos como máximo",
-      "0,5–1,5",
-      "Ninguna por encima del 45 % ni por debajo del 8 %",
-      "Menos del 1 %",
-    ]);
-    const parada = informe.tablaFinal[2];
-    expect(parada).toMatchObject({ valor: 7, cumple: true });
-    evidence("TC-534", "tabla-final.json", informe.tablaFinal);
+    expect(clasico.tablaFinal[18]).toMatchObject({ objetivo: "1–3", cumple: false });
+    // La parada mediana de la derrota es la 7: por debajo de 8–13.
+    expect(permanente.tablaFinal[6]).toMatchObject({ valor: 7, cumple: false });
+    evidence("TC-534", "tabla-final.json", {
+      permanente: permanente.tablaFinal,
+      clasico: clasico.tablaFinal,
+    });
   });
 });
 
@@ -462,20 +478,16 @@ describe("TC-535 informe sin datos", () => {
       [derrota({ seed: 1 }), derrota({ seed: 2, companyId: "circulo" })],
       { ronda: 2, fecha: "2026-11-20", config: ctx.config },
     );
-    const por = (inicioTexto: string) =>
-      informe.tablaFinal.find((f) => f.indicador.startsWith(inicioTexto));
-    for (const t of [
-      "Sendas ganadas por «aleatorio»",
-      "Sendas ganadas que terminan antes",
-      "Días que dura",
-      "Ventaja de luchar",
-      "Días perfectos",
-      "Muertes definitivas",
-      "Opción de botín",
-    ]) {
-      expect(por(t), t).toMatchObject({ valor: null, cumple: false });
+    const fila = (n: number) => informe.tablaFinal.find((f) => f.numero === n);
+    // Sin sendas ganadas, los indicadores «por senda ganada» y los de otras políticas salen «sin datos», no 0.
+    for (const n of [2, 3, 8, 9, 20, 23, 24, 26, 28, 30]) {
+      expect(fila(n), String(n)).toMatchObject({ valor: null, texto: "sin datos", cumple: false });
     }
-    expect(por("Sendas ganadas por «cauto»")).toMatchObject({ valor: 0, cumple: false });
+    // El 19 no tiene objetivo con muerte permanente: sin datos y sin «cumple».
+    expect(fila(19)).toMatchObject({ valor: null, texto: "sin datos", cumple: null });
+    expect(fila(1)).toMatchObject({ valor: 0, cumple: false });
+    const botin = informe.vigilados.find((d) => d.nombre.startsWith("Opción de botín"));
+    expect(botin).toMatchObject({ valor: null, cumple: false });
     expect(informe.grupos.every((g) => g.duelo.ventaja === null)).toBe(true);
     const md = informeMarkdown(informe);
     expect(md).not.toMatch(/NaN|Infinity/);
@@ -514,16 +526,16 @@ describe("TC-537 métricas del reloj y de las penalizaciones", () => {
         { tipo: "provisionesCambiadas", cantidad: 14, provisiones: 30, causa: "batalla" },
         { tipo: "provisionesCambiadas", cantidad: 16, provisiones: 46, causa: "batalla" },
         { tipo: "provisionesCambiadas", cantidad: -6, provisiones: 40, causa: "descanso" },
-        resuelta("dia", 600),
-        resuelta("noche", 1300, "a1e2p0"),
-        resuelta("crepusculo", 1100, "a2e1p0"),
-        { tipo: "diaCerrado", dia: 1, batallas: 2, caidas: 0, perfecto: true },
+        resuelta("dia", 15),
+        resuelta("noche", 35, "a1e2p0"),
+        resuelta("crepusculo", 25, "a2e1p0"),
+        { tipo: "diaCerrado", dia: 1, batallas: 2, bajas: 0, perfecto: true },
       ],
-      { reloj: inicio + 2 * 1440, diasCerrados: 2, diasPerfectos: 1 },
+      { reloj: 2 * D, diasCerrados: 2, diasPerfectos: 1 },
     );
-    const unDia = sendaCon([resuelta("dia", 700)], { reloj: inicio + 1440 });
+    const unDia = sendaCon([resuelta("dia", 17)], { reloj: D });
     const rs = [resumirFabricada(dosDias, "cauto", 1), resumirFabricada(unDia, "cauto", 2)];
-    expect(rs[0]?.relojFinal).toBe(inicio + 2 * 1440);
+    expect(rs[0]?.relojFinal).toBe(2 * D);
     expect(rs[0]?.malosEncuentros).toEqual({ marcha: 1, acampada: 1 });
     expect(rs[0]?.aflicciones).toBe(1);
     expect(rs[0]?.gastoDescansos).toBe(6);
@@ -540,12 +552,14 @@ describe("TC-537 métricas del reloj y de las penalizaciones", () => {
     expect(g?.malosEncuentros).toEqual({ marcha: 0.5, acampada: 0.5 });
     expect(g?.diasPerfectosPorGanada).toBe(0.5);
     expect(g?.afliccionesPorSenda).toBe(0.5);
-    const fila = (t: string) => informe.tablaFinal.find((f) => f.indicador.startsWith(t));
-    expect(fila("Días que dura")).toMatchObject({ valor: 1.5, cumple: false });
-    expect(fila("Batallas que empiezan de noche")).toMatchObject({ valor: 50, cumple: false });
-    expect(fila("Provisiones gastadas")).toMatchObject({ valor: 20, cumple: true });
-    expect(fila("Malos encuentros")).toMatchObject({ valor: 1, cumple: true });
-    expect(fila("Días perfectos")).toMatchObject({ valor: 0.5, cumple: false });
+    const fila = (n: number) => informe.tablaFinal.find((f) => f.numero === n);
+    const vigilado = (t: string) => informe.vigilados.find((d) => d.nombre.startsWith(t));
+    // 30: 1,5 días de media y las dos antes del plazo; 31: crepúsculo, día y noche de 4 batallas.
+    expect(fila(30)).toMatchObject({ valores: [1.5, 100], cumple: false });
+    expect(fila(31)).toMatchObject({ valores: [25, 50, 25], cumple: false });
+    expect(fila(29)).toMatchObject({ valor: 20, cumple: true });
+    expect(vigilado("Malos encuentros")).toMatchObject({ valor: 1, cumple: true });
+    expect(vigilado("Días perfectos")).toMatchObject({ valor: 0.5, cumple: true });
     evidence("TC-537", "metricas.json", {
       resumenes: rs,
       grupo: g,

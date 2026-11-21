@@ -10,6 +10,7 @@ import {
   unitAttrs,
   type AfliccionDef,
   type Efecto,
+  type Parada,
   type RunState,
   type SendaCtx,
 } from "../src";
@@ -69,8 +70,12 @@ const win = (
 const log: Record<string, unknown> = {};
 
 describe("TC-492 aflicciones", () => {
-  it("TC-492 el senda.json real trae las 6 aflicciones", () => {
-    expect(sendaCtx().config.aflicciones.lista).toHaveLength(6);
+  it("TC-492 el senda.json real trae aflicciones con ids únicos, duración positiva y la de la vigilia", () => {
+    const lista = sendaCtx().config.aflicciones.lista;
+    expect(lista.length).toBeGreaterThan(0);
+    expect(new Set(lista.map((a) => a.id)).size).toBe(lista.length);
+    expect(lista.every((a) => a.duracion > 0)).toBe(true);
+    expect(lista.some((a) => a.id === vig)).toBe(true);
   });
 
   it("TC-492 atributo: entra en unitAttrs; con luz, solo en las batallas de esa luz", () => {
@@ -100,17 +105,17 @@ describe("TC-492 aflicciones", () => {
     log.fiebre = { antes: pv, inicial: setup.pvIniciales[id], despues: after.compania[0]?.pv };
   });
 
-  it("TC-492 sinGalones (Desánimo): bloquea los galones de batalla y de botín", () => {
-    const c = afflictions([A("desanimo", { kind: "sinGalones" })]);
+  it("TC-492 sinExperiencia (Desánimo): bloquea la experiencia de batalla y de botín", () => {
+    const c = afflictions([A("desanimo", { kind: "sinExperiencia" })]);
     const run = toBattle(c, withAffl(newRun(c, 4), "u1", ["desanimo"]));
     const after = win(c, run);
-    expect(after.compania[0]?.galones).toBe(0);
-    expect(after.compania[1]?.galones).toBeGreaterThan(0);
+    expect(after.compania[0]?.experiencia).toBe(0);
+    expect(after.compania[1]?.experiencia).toBeGreaterThan(0);
     const botin = after.pendiente?.fase === "botin" ? after.pendiente.opciones : [];
-    const galon = botin.find((o) => o.efectos.some((e) => e.kind === "galones"));
-    if (galon) {
+    const exp = botin.find((o) => o.efectos.some((e) => e.kind === "experiencia"));
+    if (exp) {
       expect(
-        applyAction(c, after, { type: "elegirBotin", opcionId: galon.id, unidad: "u1" }),
+        applyAction(c, after, { type: "elegirBotin", opcionId: exp.id, unidad: "u1" }),
       ).toMatchObject({
         ok: false,
         code: "OBJETIVO_INVALIDO",
@@ -185,7 +190,7 @@ describe("TC-493 [alternativo] límites de las aflicciones", () => {
     const ids = Array.from({ length: max }, (_, i) => `a${i}`);
     const c = afflictions(ids.map((id) => A(id, { kind: "atributo", attr: "MOV", delta: -1 })));
     const r0 = clone(newRun(c, 4));
-    r0.reloj = r0.ultimaAcampada + cfg.reloj.vigilia.horas * 60 + 1;
+    r0.reloj = r0.ultimaAcampada + cfg.reloj.vigilia.tramos + 1;
     const lleno = withAffl(r0 as RunState, "u1", ids);
     const vdef = cfg.aflicciones.lista.find((a) => a.id === vig);
     if (vdef?.efecto.kind !== "atributo") throw new Error("vigilia sin atributo");
@@ -232,11 +237,18 @@ describe("TC-494 maldiciones", () => {
 
   it("TC-494 vencer a un jefe quita recompensaJefe.quitaMaldiciones; runScore resta por cada maldición", () => {
     const r = clone(newRun(base, 4));
-    r.visitadas = ["a1e1p0", "a1e2p0", "a1e3p0", "a1e4p0"];
+    // Mapa lineal: una parada por etapa; se visitan todas las del acto 1 anteriores a su jefe.
+    const paradas = Object.values(r.paradas as Record<string, Parada>).filter((p) => p.acto === 1);
+    const jefe = paradas.find((p) => p.tipo === "jefe");
+    if (!jefe) throw new Error("acto 1 sin jefe");
+    r.visitadas = paradas
+      .filter((p) => p.etapa < jefe.etapa)
+      .sort((a, b) => a.etapa - b.etapa)
+      .map((p) => p.id);
     r.reliquias = curses.slice(0, 2);
     const run = toBattle(
       base,
-      act(base, r as RunState, { type: "elegirParada", paradaId: "a1e5p0" }),
+      act(base, r as RunState, { type: "elegirParada", paradaId: jefe.id }),
     );
     const after = win(base, run);
     const n = cfg.recompensaJefe.quitaMaldiciones;

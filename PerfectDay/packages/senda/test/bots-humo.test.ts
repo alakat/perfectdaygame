@@ -21,7 +21,7 @@ describe("TC-538 humo de la configuración calibrada de la senda completa", () =
         const s = runSenda(ctx, { seed, companyId, politica: POLITICAS.cauto as Politica });
         expect(s.error).toBeNull();
         expect(s.run?.fase).toBe("fin");
-        expect(s.run?.reloj ?? 0).toBeGreaterThan(ctx.config.reloj.inicio);
+        expect(s.run?.reloj ?? 0).toBeGreaterThan(0);
         batallas += s.batallas.length;
         atascadas += s.batallas.filter((b) => b.atascada).length;
         if (s.run?.resultado === "victoria") ganadas += 1;
@@ -31,7 +31,7 @@ describe("TC-538 humo de la configuración calibrada de la senda completa", () =
     }
     expect(atascadas / batallas).toBeLessThan(0.01);
     evidence("TC-538", "humo.json", {
-      minutosPorUT: ctx.config.reloj.minutosPorUT,
+      utPorTramo: ctx.config.reloj.utPorTramo,
       plazo: ctx.config.reloj.plazo,
       actos: ctx.config.actos.length,
       batallas,

@@ -14,7 +14,7 @@ relations:
 - **Tipo:** camino de error
 - **Nivel:** unitario (vitest)
 - **Historia de usuario:** [[HU-044]]
-- **Datos de prueba:** la misma configuración de prueba de TC-446.
-- **Pasos:** elegir opciones inexistentes, sin unidad o con una unidad desconocida; asignar atributos no ofrecidos o a otra unidad.
-- **Resultado esperado:** OPCION_DESCONOCIDA, FALTA_UNIDAD, UNIDAD_DESCONOCIDA, ATRIBUTO_NO_OFRECIDO y FASE_INCORRECTA.
+- **Datos de prueba:** la misma configuración de prueba de TC-446; una batalla en la que solo participa u1.
+- **Pasos:** elegir opciones inexistentes, sin unidad o con una unidad desconocida; elegir Experiencia para una unidad que no participó; asignar atributos no ofrecidos o a otra unidad.
+- **Resultado esperado:** OPCION_DESCONOCIDA, FALTA_UNIDAD, UNIDAD_DESCONOCIDA, ATRIBUTO_NO_OFRECIDO y FASE_INCORRECTA; la Experiencia solo se ofrece (legalActions) y se admite para las unidades de `pendiente.participantes` (otra: OBJETIVO_INVALIDO).
 - **Evidencia:** `tests/evidence/<fecha>/TC-447/codigos.json`.

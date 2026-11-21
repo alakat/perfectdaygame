@@ -201,7 +201,10 @@ test.describe("HU-032 pila de activación visible", () => {
     test.setTimeout(120_000);
     await page.goto("/?modo=hotseat&semilla=7&anim=0&ia=0");
     await esperarMiTurno(page);
-    const entradas = page.getByTestId("pila-entrada");
+    // DEC-077: la línea de tiempo pinta toda la pila; los próximos sucesos son sus cinco primeras entradas.
+    const entradas = page.locator(
+      '[data-testid="pila-entrada"]:is([data-indice="0"], [data-indice="1"], [data-indice="2"], [data-indice="3"], [data-indice="4"])',
+    );
     await expect(entradas).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await expect(entradas.nth(i).locator(".pila-icono")).not.toBeEmpty();

@@ -14,7 +14,7 @@ import type {
   SendaCtx,
   TipoEnsenanza,
 } from "@perfectday/senda";
-import { LUZ_ICONO, LUZ_TEXTO, pct } from "./format";
+import { LUZ_TEXTO, pct } from "./format";
 
 export const LUCES: readonly Luz[] = ["dia", "crepusculo", "noche"];
 
@@ -68,8 +68,8 @@ function ajusteTexto(a: AjusteEnsenanza): string {
 }
 
 /**
- * Efecto de una enseñanza de luz con cada luz, tal como lo escribe la configuración: «☀ día: fuerza +2»,
- * «☾ noche: como Espada». Una luz sin entrada usa los números de la base.
+ * Efecto de una enseñanza de luz con cada luz, tal como lo escribe la configuración: «día: fuerza +2»,
+ * «noche: como Espada» (la interfaz pone delante el icono de la luz). Una luz sin entrada usa los números de la base.
  */
 export function efectoPorLuz(
   ctx: SendaCtx,
@@ -83,7 +83,7 @@ export function efectoPorLuz(
     return {
       luz,
       cambia: t !== "",
-      texto: `${LUZ_ICONO[luz]} ${LUZ_TEXTO[luz]}: ${t !== "" ? t : `como ${base}`}`,
+      texto: `${LUZ_TEXTO[luz]}: ${t !== "" ? t : `como ${base}`}`,
     };
   });
 }

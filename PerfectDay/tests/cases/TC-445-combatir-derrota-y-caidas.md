@@ -14,7 +14,7 @@ relations:
 - **Tipo:** camino de error
 - **Nivel:** unitario (vitest)
 - **Historia de usuario:** [[HU-043]]
-- **Datos de prueba:** senda.json real y una copia con una sola cicatriz de VIT; compañías a medida (malherida, atributos a 1, con maxCicatrices cicatrices, atributos por encima de attrMax).
+- **Datos de prueba:** senda.json real (las caídas, cicatrices y pvRetorno, en el modo clásico: `muertePermanente: false`) y una copia con una sola cicatriz de VIT; compañías a medida (malherida, atributos a 1, con maxCicatrices cicatrices, atributos por encima de attrMax).
 - **Pasos:** resolver batallas perdidas, empatadas y atascadas; caídas en forma y malheridas; una batalla de otra semilla; jugar batallas con atributos extremos.
 - **Resultado esperado:** los tres finales no ganados terminan con derrota; cicatriz con suelo 1 o sin efecto; muerte con la tercera; recorte de PV; BATALLA_AJENA; ninguna excepción con atributos extremos.
 - **Evidencia:** `tests/evidence/<fecha>/TC-445/casos.json`.

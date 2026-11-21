@@ -34,7 +34,7 @@ describe("TC-576 humo de la configuración definitiva con las seis compañías",
           });
           expect(s.error).toBeNull();
           expect(s.run?.fase).toBe("fin");
-          expect(s.run?.reloj ?? 0).toBeGreaterThan(ctx.config.reloj.inicio);
+          expect(s.run?.reloj ?? 0).toBeGreaterThan(0);
           batallas += s.batallas.length;
           atascadas += s.batallas.filter((b) => b.atascada).length;
           if (s.run?.resultado === "victoria") ganadas += 1;
@@ -46,7 +46,7 @@ describe("TC-576 humo de la configuración definitiva con las seis compañías",
     }
     expect(atascadas / batallas).toBeLessThan(0.01);
     evidence("TC-576", "humo.json", {
-      minutosPorUT: ctx.config.reloj.minutosPorUT,
+      utPorTramo: ctx.config.reloj.utPorTramo,
       plazo: ctx.config.reloj.plazo,
       batallas,
       atascadas,

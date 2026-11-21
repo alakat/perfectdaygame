@@ -18,7 +18,11 @@ import { evidence, sendaCtx } from "./support";
 const ctx = lineal(sendaCtx());
 
 function despliegue(): { run: RunState; zonaA: [number, number][]; zonaB: [number, number][] } {
-  const run = act(ctx, newRun(ctx, 14, "guardia"), { type: "elegirParada", paradaId: "a1e1p0" });
+  // Tres plazas fijadas en el test: el despliegue de tres unidades no depende de compania.plazasIniciales.
+  const run = act(ctx, newRun(ctx, 14, "guardia", { plazas: 3 }), {
+    type: "elegirParada",
+    paradaId: "a1e1p0",
+  });
   const p = run.pendiente;
   if (p?.fase !== "despliegue") throw new Error("sin despliegue");
   const map = ctx.maps.find((m) => m.id === p.mapId);
@@ -100,7 +104,7 @@ describe("TC-505 [alternativo] guardado de otra configuración", () => {
   it("TC-505 [alternativo] un RunState de la configuración de R1 (un acto, plazo del alba del día 2) da CONFIG_DISTINTA", () => {
     const r1 = withConfig(sendaCtx(), (c) => {
       c.actos = [c.actos[0]];
-      c.reloj.plazo = c.reloj.inicio + 1440;
+      c.reloj.plazo = 4 * c.reloj.tramosPorFranja; // alba del día 2
       c.generador = {
         paradasPorEtapa: [1, 1],
         pesos: { batalla: 1, elite: 0, encrucijada: 0, campamento: 0, mercado: 0 },
@@ -110,7 +114,9 @@ describe("TC-505 [alternativo] guardado de otra configuración", () => {
       c.encuentros = [];
       c.malosEncuentros.lista = [];
       c.modificadores = [];
-      c.rivales.elites = [];
+      c.rivales.plantillas = c.rivales.plantillas.filter(
+        (t: { tipo: string }) => t.tipo !== "elite",
+      );
     });
     const guardado = serializeRun(newRun(r1, 3));
     let res: ReturnType<typeof parseRun> | undefined;

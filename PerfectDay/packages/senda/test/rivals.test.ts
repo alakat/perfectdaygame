@@ -1,12 +1,14 @@
 /**
- * TC-498 y TC-499 (HU-043, feliz y error): élites y jefes. TC-500 (HU-043, feliz): modificadores de batalla.
- * TC-503 (HU-047, feliz): peso nocturno de los rivales y reliquias de luz. Números desde ctx.config.
+ * TC-498 y TC-499 (HU-043, feliz y error): élites y jefes por plantilla (`v1_elite_*`, `v1_jefe_*` por familia y
+ * `v1_jefe_final`). TC-500 (HU-043, feliz): modificadores de batalla. TC-503 (HU-047, feliz): reliquias de luz.
+ * Números desde ctx.config.
  */
 import { unitCost } from "@perfectday/protocol";
 import { describe, expect, it } from "vitest";
 import {
   battleSetup,
   lightAt,
+  rivalCatalog,
   unitAffinity,
   unitAttrs,
   unitMaxPv,
@@ -16,7 +18,17 @@ import {
   type RunState,
   type SendaCtx,
 } from "../src";
-import { act, fakeOutcome, newRun, resolve, toBattle, withConfig } from "./helpers";
+import { dayLength } from "../src/clock";
+import { rngFor } from "../src/rng";
+import {
+  act,
+  fakeOutcome,
+  newRun,
+  resolve,
+  resolverAscensos,
+  toBattle,
+  withConfig,
+} from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 const real = sendaCtx();
@@ -52,24 +64,46 @@ const jefeDe = (run: RunState, acto: number) =>
   Object.values(run.paradas).find((p) => p.acto === acto && p.tipo === "jefe")?.id ?? "";
 const anyStop = (run: RunState, acto: number, etapa: number) =>
   Object.values(run.paradas).find((p) => p.acto === acto && p.etapa === etapa)?.id ?? "";
+const plantillaDe = (c: SendaCtx, p: Despliegue) =>
+  c.config.rivales.plantillas.find((t) => t.id === p.rival.plantillaId);
+/** Unidades del primer asalto sin los refuerzos del plazo (que van al final). */
+const propias = (p: Despliegue) => {
+  const units = p.rival.asaltos[0]?.units ?? [];
+  return units.slice(0, units.length - p.rival.refuerzosPlazo);
+};
+const maxRank = Math.max(...real.catalog.ranks.map((r) => r.rank));
+/** Familias de jefe en orden de primera aparición, barajadas con la subsemilla «jefes» (Fisher-Yates). */
+function familias(c: SendaCtx, seed: number): string[] {
+  const out: string[] = [];
+  for (const t of c.config.rivales.plantillas)
+    if (t.tipo === "jefe" && t.familia !== undefined && !out.includes(t.familia))
+      out.push(t.familia);
+  const rand = rngFor(seed, "jefes");
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j] as string, out[i] as string];
+  }
+  return out;
+}
 
 describe("TC-498 élites y jefes", () => {
-  it("TC-498 el ejército de una élite solo usa su cantera, con su nombre, perfil y presupuesto", () => {
+  it("TC-498 el ejército de una élite sale de una plantilla de élite: su cantera, su nombre, su perfil y su presupuesto", () => {
     const out: unknown[] = [];
     for (let seed = 1; seed <= 12; seed++) {
       const run0 = newRun(ctx, seed);
       const id = anyStop(run0, 1, 2);
       const run = enter(ctx, run0, id, (r) => (r.paradas[id].tipo = "elite"));
       const p = dep(run);
-      const elite = cfg.rivales.elites.find((e) => e.name === p.rival.name);
-      expect(elite).toBeDefined();
+      const elite = plantillaDe(ctx, p);
+      expect(elite?.tipo).toBe("elite");
+      expect(p.rival.name).toBe(elite?.name);
       expect(p.rival.profileId).toBe(elite?.profileId);
-      for (const u of p.rival.units) expect(elite?.units).toContain(u.unitId);
+      for (const u of propias(p)) expect(elite?.asaltos[0]?.cantera).toContain(u.unitId);
       const n = 2; // parada global de la etapa 2 del acto 1
       expect(p.rival.presupuesto).toBe(
         Math.round(
           (cfg.rivales.presupuestoBase + cfg.rivales.presupuestoPorParada * (n - 1)) *
-            cfg.rivales.multElite,
+            (elite?.mult ?? 0),
         ),
       );
       out.push(p.rival);
@@ -77,35 +111,46 @@ describe("TC-498 élites y jefes", () => {
     evidence("TC-498", "elites.json", out);
   });
 
-  it("TC-498 los jefes de La Marca y El Paso son élites distintas con rango ampliado; La Estratega cierra la senda", () => {
+  it("TC-498 los jefes de La Marca y El Paso salen de familias distintas (barajadas con «jefes») con rango ampliado; el jefe final cierra la senda", () => {
     const out: unknown[] = [];
     for (let seed = 1; seed <= 12; seed++) {
       const run0 = newRun(ctx, seed);
+      const orden = familias(ctx, seed);
       const nombres: string[] = [];
       for (const acto of [1, 2]) {
         const p = dep(enter(ctx, run0, jefeDe(run0, acto)));
-        const elite = cfg.rivales.elites.find((e) => e.name === p.rival.name);
-        expect(elite).toBeDefined();
-        const tope = (cfg.actos[acto - 1]?.rangoMaxRival ?? 0) + cfg.rivales.jefes.rangoExtra;
-        for (const u of p.rival.units) {
-          expect(elite?.units).toContain(u.unitId);
+        const jefe = plantillaDe(ctx, p);
+        expect(jefe?.tipo).toBe("jefe");
+        expect(jefe?.familia).toBe(orden[(acto - 1) % orden.length]);
+        expect(p.rival.name).toBe(jefe?.name);
+        const tope = Math.min(
+          (cfg.actos[acto - 1]?.rangoMaxRival ?? 0) + cfg.rivales.jefes.rangoExtra,
+          maxRank,
+        );
+        for (const u of propias(p)) {
+          expect(jefe?.asaltos[0]?.cantera).toContain(u.unitId);
           expect(u.rank).toBeLessThanOrEqual(tope);
         }
-        nombres.push(p.rival.name);
+        nombres.push(jefe?.familia ?? "");
       }
-      expect(new Set(nombres).size).toBe(2);
+      if (orden.length >= 2) expect(new Set(nombres).size).toBe(2);
       const fin = dep(enter(ctx, run0, jefeDe(run0, cfg.actos.length)));
-      expect(fin.rival.name).toBe(cfg.rivales.jefeFinal.name);
-      expect(fin.rival.units.slice(0, cfg.rivales.jefeFinal.units.length)).toEqual(
-        cfg.rivales.jefeFinal.units,
-      );
-      out.push({ seed, jefes: nombres, final: fin.rival });
+      const final = plantillaDe(ctx, fin);
+      expect(final?.tipo).toBe("jefeFinal");
+      expect(fin.rival.name).toBe(final?.name);
+      const nucleo = final?.asaltos[0]?.nucleo ?? [];
+      expect(
+        propias(fin)
+          .slice(0, nucleo.length)
+          .map((u) => u.unitId),
+      ).toEqual(nucleo.map((u) => u.unitId));
+      out.push({ seed, familias: nombres, final: fin.rival });
     }
     evidence("TC-498", "jefes.json", out);
   });
 
   it("TC-498 tras un jefe la compañía recupera recompensaJefe.cura", () => {
-    const run0 = newRun(ctx, 3);
+    const run0 = newRun(ctx, 3, "guardia", { plazas: 3 });
     const b = toBattle(ctx, enter(ctx, run0, jefeDe(run0, 1)));
     const after = resolve(
       ctx,
@@ -116,17 +161,25 @@ describe("TC-498 élites y jefes", () => {
       const max = unitMaxPv(ctx, after, u.key);
       expect(u.pv).toBe(Math.min(max, 1 + Math.round(cfg.recompensaJefe.cura * max)));
     }
-    expect(after.fase).toBe("botin");
+    expect(resolverAscensos(ctx, after).fase).toBe("botin");
   });
 });
 
 describe("TC-499 [alternativo] élites y jefes en los bordes", () => {
-  it("TC-499 [alternativo] sin élites, el jefe de acto usa todo el catálogo con perfilBatalla y nombreBatalla", () => {
-    const c = withConfig(ctx, (x) => (x.rivales.elites = []));
+  it("TC-499 [alternativo] sin plantillas de jefe, el jefe de acto se sortea entre las demás plantillas sin lanzar", () => {
+    const c = withConfig(ctx, (x) => {
+      x.rivales.plantillas = x.rivales.plantillas.filter(
+        (t: { tipo: string }) => t.tipo !== "jefe",
+      );
+    });
     const run0 = newRun(c, 3);
     const p = dep(enter(c, run0, jefeDe(run0, 1)));
-    expect(p.rival.name).toBe(cfg.rivales.nombreBatalla);
-    expect(p.rival.profileId).toBe(cfg.rivales.perfilBatalla);
+    const t = plantillaDe(c, p);
+    expect(t).toBeDefined();
+    expect(p.rival.name).toBe(t?.name);
+    expect(p.rival.profileId).toBe(t?.profileId);
+    expect(propias(p).length).toBeGreaterThan(0);
+    evidence("TC-499", "jefe-sin-plantillas.json", p.rival);
   });
 
   it("TC-499 [alternativo] el núcleo del jefe final entra entero aunque supere el presupuesto", () => {
@@ -136,14 +189,21 @@ describe("TC-499 [alternativo] élites y jefes en los bordes", () => {
     });
     const run0 = newRun(c, 3);
     const p = dep(enter(c, run0, jefeDe(run0, cfg.actos.length)));
-    expect(p.rival.units.slice(0, cfg.rivales.jefeFinal.units.length)).toEqual(
-      cfg.rivales.jefeFinal.units,
-    );
+    const final = plantillaDe(c, p);
+    expect(final?.tipo).toBe("jefeFinal");
+    const tope = Math.min(cfg.actos[cfg.actos.length - 1]?.rangoMaxRival ?? 1, maxRank);
+    const nucleo = (final?.asaltos[0]?.nucleo ?? []).map((u) => ({
+      unitId: u.unitId,
+      rank: u.rank === 0 ? tope : u.rank,
+    }));
+    expect(nucleo.length).toBeGreaterThan(0);
+    expect(
+      propias(p)
+        .slice(0, nucleo.length)
+        .map((u) => ({ unitId: u.unitId, rank: u.rank })),
+    ).toEqual(nucleo);
     expect(p.rival.presupuesto).toBeLessThan(
-      cfg.rivales.jefeFinal.units.reduce(
-        (s, u) => s + (unitCost(c.catalog, u.unitId, u.rank) ?? 0),
-        0,
-      ),
+      nucleo.reduce((s, u) => s + (unitCost(rivalCatalog(c), u.unitId, u.rank) ?? 0), 0),
     );
     evidence("TC-499", "nucleo-jefe-final.json", p.rival);
   });
@@ -167,8 +227,11 @@ describe("TC-500 modificadores de batalla", () => {
     });
   };
 
-  it("TC-500 el senda.json real trae los 5 modificadores", () => {
-    expect(cfg.modificadores).toHaveLength(5);
+  it("TC-500 el senda.json real trae modificadores con ids distintos y de los tres tipos que se prueban", () => {
+    const ids = cfg.modificadores.map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const kind of ["atributo", "pvInicial", "refuerzo"])
+      expect(cfg.modificadores.some((m) => m.efectos.some((e) => e.kind === kind))).toBe(true);
   });
 
   it("TC-500 atributo: se suma a la afinidad de luz del bando indicado", () => {
@@ -245,10 +308,15 @@ describe("TC-500 modificadores de batalla", () => {
         (unitCost(ctx.catalog, a, e.rank) ?? 0) - (unitCost(ctx.catalog, b, e.rank) ?? 0) ||
         a.localeCompare(b),
     )[0];
-    expect(con.rival.units).toEqual([
-      ...sin.rival.units,
-      ...Array.from({ length: e.unidades }, () => ({ unitId: barata, rank: e.rank })),
+    expect(con.rival.asaltos[0]?.units).toEqual([
+      ...(sin.rival.asaltos[0]?.units ?? []),
+      ...Array.from({ length: e.unidades }, () => ({
+        unitId: barata,
+        rank: e.rank,
+        sentencia: false,
+      })),
     ]);
+    expect(con.rival.avisos).toContain("refuerzos");
   });
 
   it("TC-500 con probModificador 1 las batallas llevan un modificador sorteado y los jefes no", () => {
@@ -264,34 +332,14 @@ describe("TC-500 modificadores de batalla", () => {
   });
 });
 
-describe("TC-503 peso nocturno de los rivales y reliquias de luz", () => {
-  const at = (c: SendaCtx, reloj: number) => {
-    const run0 = newRun(c, 8);
-    const id = anyStop(run0, 1, 1);
-    return enter(c, run0, id, (r) => {
-      r.reloj = reloj - (r.paradas[id].entrada as number);
-      r.ultimaAcampada = r.reloj;
-    });
+describe("TC-503 reliquias de luz", () => {
+  /** Reloj a mitad de la franja con esa luz del día 2, leído de la configuración (tramos por franja y su orden). */
+  const franja = (luz: Luz) => {
+    const idx = cfg.reloj.franjas.findIndex((f) => f.luz === luz);
+    return (
+      dayLength(cfg) + idx * cfg.reloj.tramosPorFranja + Math.floor(cfg.reloj.tramosPorFranja / 2)
+    );
   };
-  const franja = (luz: Luz) =>
-    (cfg.reloj.franjas.find((f) => f.luz === luz)?.desde ?? 0) + 60 + 1440;
-
-  it("TC-503 con peso muy alto, el rival de una batalla nocturna solo lleva unidades nocturnas; de día no cambia", () => {
-    const alto = withConfig(ctx, (x) => {
-      x.luz.pesoNocturnoRival = 1e9;
-      x.rivales.presupuestoBase = 200; // que el candidato no caiga en el rival mínimo de las más baratas
-    });
-    const noche = dep(at(alto, franja("noche")));
-    expect(noche.luz).toBe("noche");
-    for (const u of noche.rival.units)
-      expect(unitAffinity(alto, u.unitId).afinidad).toBe("nocturna");
-    const uno = withConfig(ctx, (x) => {
-      x.luz.pesoNocturnoRival = 1;
-      x.rivales.presupuestoBase = 200;
-    });
-    expect(dep(at(alto, franja("dia"))).rival).toEqual(dep(at(uno, franja("dia"))).rival);
-    evidence("TC-503", "peso-nocturno.json", { noche: noche.rival });
-  });
 
   it("TC-503 «Farol» anula el ajuste negativo de una diurna de noche y no el positivo de día", () => {
     const farol = cfg.reliquias.lista.find((r) =>
@@ -324,11 +372,13 @@ describe("TC-503 peso nocturno de los rivales y reliquias de luz", () => {
     const n = conLuna(franja("noche"));
     const d = conLuna(franja("dia"));
     expect(lightAt(cfg, n.reloj)).toBe("noche");
+    expect(lightAt(cfg, d.reloj)).toBe("dia");
     expect(
       n.ajustesRival.every((xs) =>
         xs.some((a) => a.causa === "reliquia" && a.attr === "ATQ" && a.delta > 0),
       ),
     ).toBe(true);
     expect(d.ajustesRival.every((xs) => xs.every((a) => a.causa !== "reliquia"))).toBe(true);
+    evidence("TC-503", "luna-de-sangre.json", { noche: n.ajustesRival, dia: d.ajustesRival });
   });
 });

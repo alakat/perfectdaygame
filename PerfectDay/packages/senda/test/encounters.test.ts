@@ -66,7 +66,8 @@ const log: Record<string, unknown> = {};
 describe("TC-488 encuentros y efectos", () => {
   it("TC-488 cada encuentro del senda.json real se resuelve por todas sus opciones disponibles", () => {
     const real = cfg.encuentros;
-    expect(real.length).toBeGreaterThanOrEqual(11);
+    expect(real.length).toBeGreaterThan(0);
+    expect(new Set(real.map((d) => d.id)).size).toBe(real.length);
     const out: Record<string, string[]> = {};
     for (const def of real) {
       const c = withConfig(base, (x) => (x.encuentros = [def]));
@@ -91,15 +92,15 @@ describe("TC-488 encuentros y efectos", () => {
     const c = withEncounter(
       [
         { kind: "provisiones", cantidad: 7 },
-        { kind: "reloj", minutos: 45 },
+        { kind: "reloj", tramos: 2 },
       ],
       3,
     );
     const run = at(c);
-    expect(opcion(run, "o")?.coste).toEqual({ provisiones: 3, minutos: 45 });
+    expect(opcion(run, "o")?.coste).toEqual({ provisiones: 3, tramos: 2 });
     const next = choose(c, run);
     expect(next.provisiones - run.provisiones).toBe(7 - 3);
-    expect(next.reloj - run.reloj).toBe(45);
+    expect(next.reloj - run.reloj).toBe(2);
   });
 
   it("TC-488 curar y herir a todas, a la elegida y al azar; herir nunca deja menos de 1 PV", () => {
@@ -108,10 +109,9 @@ describe("TC-488 encuentros y efectos", () => {
       const run = at(c);
       const next = choose(c, run, a === "elegida" ? "u2" : undefined);
       const heridas = next.compania.filter((u) => u.pv === 1).map((u) => u.key);
-      expect(heridas).toEqual(
-        a === "todas" ? ["u1", "u2", "u3"] : a === "elegida" ? ["u2"] : heridas,
-      );
-      expect(heridas).toHaveLength(a === "todas" ? 3 : 1);
+      const todas = next.compania.map((u) => u.key);
+      expect(heridas).toEqual(a === "todas" ? todas : a === "elegida" ? ["u2"] : heridas);
+      expect(heridas).toHaveLength(a === "todas" ? todas.length : 1);
       const cc = withEncounter([{ kind: "curar", fraccion: 1, a }]);
       const cur = choose(
         cc,
@@ -119,23 +119,23 @@ describe("TC-488 encuentros y efectos", () => {
         a === "elegida" ? "u2" : undefined,
       );
       const curadas = cur.compania.filter((u) => u.pv === unitMaxPv(cc, cur, u.key)).length;
-      expect(curadas).toBe(a === "todas" ? 3 : 1);
+      expect(curadas).toBe(a === "todas" ? cur.compania.length : 1);
     }
   });
 
-  it("TC-488 galones a todas y a la elegida; todas las elegidas de una opción son la misma unidad", () => {
+  it("TC-488 experiencia a todas y a la elegida; todas las elegidas de una opción son la misma unidad", () => {
     const c = withEncounter([
-      { kind: "galones", cantidad: 2, a: "elegida" },
+      { kind: "experiencia", cantidad: 2, a: "elegida" },
       { kind: "herir", fraccion: 0.2, a: "elegida" },
     ]);
     const run = at(c);
     expect(opcion(run, "o")?.pideUnidad).toBe(true);
     const next = choose(c, run, "u3");
-    expect(next.compania.find((u) => u.key === "u3")?.galones).toBe(2);
+    expect(next.compania.find((u) => u.key === "u3")?.experiencia).toBe(2);
     const herida = next.compania.filter((u) => u.pv < unitMaxPv(c, next, u.key)).map((u) => u.key);
     expect(herida).toEqual(["u3"]);
-    const t = withEncounter([{ kind: "galones", cantidad: 1, a: "todas" }]);
-    expect(choose(t, at(t)).compania.every((u) => u.galones === 1)).toBe(true);
+    const t = withEncounter([{ kind: "experiencia", cantidad: 1, a: "todas" }]);
+    expect(choose(t, at(t)).compania.every((u) => u.experiencia === 1)).toBe(true);
   });
 
   it("TC-488 cicatriz: poner al azar y quitar la más antigua de la elegida devolviendo su punto", () => {
@@ -197,9 +197,10 @@ describe("TC-488 encuentros y efectos", () => {
     const c = withEncounter([
       { kind: "reclutar", unidad: { unitId: "azar", rank: 2 }, cicatrices: 1 },
     ]);
-    const next = choose(c, at(c));
+    const antes0 = at(c);
+    const next = choose(c, antes0);
     const nueva = next.compania.at(-1);
-    expect(next.compania).toHaveLength(4);
+    expect(next.compania).toHaveLength(antes0.compania.length + 1);
     expect(nueva?.rank).toBe(2);
     expect(nueva?.cicatrices).toHaveLength(1);
     expect(nueva?.pv).toBe(unitMaxPv(c, next, nueva?.key ?? ""));
@@ -211,10 +212,11 @@ describe("TC-488 encuentros y efectos", () => {
     let run = choose(x, at(x));
     expect(run.modificadorSiguiente).toBe(mod);
     expect(run.marchaSiguiente).toBe(0.5);
-    const base3 = run.paradas.a1e2p0?.siguientes[0]?.minutos ?? 0;
+    const base3 = run.paradas.a1e2p0?.siguientes[0]?.tramos ?? 0;
     const antes = run.reloj;
     run = act(x, run, { type: "elegirParada", paradaId: "a1e3p0" });
-    expect(run.reloj - antes).toBe(Math.max(cfg.reloj.marchaMin, Math.round(base3 * 0.5)));
+    // Sin reliquias de marcha: max(marchaMin, ceil(base × marchaSiguiente)).
+    expect(run.reloj - antes).toBe(Math.max(cfg.reloj.marchaMin, Math.ceil(base3 * 0.5)));
     expect(run.marchaSiguiente).toBe(1);
     expect(run.pendiente?.fase === "despliegue" && run.pendiente.modificador).toBe(mod);
     expect(run.modificadorSiguiente).toBeNull();
@@ -243,7 +245,7 @@ describe("TC-488 encuentros y efectos", () => {
 describe("TC-489 [alternativo] opciones no disponibles, seguir y sorteos visibles y ocultos", () => {
   it("TC-489 [alternativo] una opción de solo quitar sin nada que quitar no está disponible (OBJETIVO_INVALIDO)", () => {
     const c = withEncounter([
-      { kind: "reloj", minutos: 30 },
+      { kind: "reloj", tramos: 1 },
       { kind: "maldicion", accion: "quitar" },
     ]);
     const run = at(c);
@@ -316,7 +318,7 @@ describe("TC-489 [alternativo] opciones no disponibles, seguir y sorteos visible
     expect(choose(c, run).reliquias[0]).toBe(directo?.kind === "reliquia" ? directo.id : "");
   });
 
-  it("TC-489 [alternativo] «poner» que no cabe no hace nada; galones a una elegida con Desánimo, OBJETIVO_INVALIDO", () => {
+  it("TC-489 [alternativo] «poner» que no cabe no hace nada; experiencia a una elegida con Desánimo, OBJETIVO_INVALIDO", () => {
     const max = cfg.aflicciones.maxPorUnidad;
     const otras = cfg.aflicciones.lista
       .map((a) => a.id)
@@ -329,10 +331,10 @@ describe("TC-489 [alternativo] opciones no disponibles, seguir y sorteos visible
       (r) => (r.compania[0].aflicciones = otras.slice(0, max).map((id) => ({ id, restantes: 2 }))),
     );
     expect(choose(c, llena, "u1").compania[0]?.aflicciones).toHaveLength(max);
-    const sinGal = cfg.aflicciones.lista.find((a) => a.efecto.kind === "sinGalones")?.id;
-    if (sinGal) {
-      const g = withEncounter([{ kind: "galones", cantidad: 1, a: "elegida" }]);
-      const run = at(g, (r) => (r.compania[0].aflicciones = [{ id: sinGal, restantes: 2 }]));
+    const sinExp = cfg.aflicciones.lista.find((a) => a.efecto.kind === "sinExperiencia")?.id;
+    if (sinExp) {
+      const g = withEncounter([{ kind: "experiencia", cantidad: 1, a: "elegida" }]);
+      const run = at(g, (r) => (r.compania[0].aflicciones = [{ id: sinExp, restantes: 2 }]));
       expect(
         applyAction(g, run, { type: "elegirOpcion", opcionId: "o", unidad: "u1" }),
       ).toMatchObject({

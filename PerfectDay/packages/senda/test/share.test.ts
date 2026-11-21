@@ -10,7 +10,7 @@ const ctx = sendaCtx();
 describe("TC-548 senda del día", () => {
   it("TC-548 dos sendas con el mismo día y semillas distintas son la misma", () => {
     const a = createRun(ctx, { seed: 1, companyId: "guardia", dia: "2026-11-19" });
-    const b = createRun(ctx, { seed: 987654, companyId: "guardia", dia: "2026-11-19" });
+    const b = createRun(ctx, { seed: 200, companyId: "guardia", dia: "2026-11-19" });
     if (!a.ok || !b.ok) throw new Error("createRun");
     expect(stableHash(a.run)).toBe(stableHash(b.run));
     expect(a.run.seed).toBe(20261119);
@@ -37,13 +37,18 @@ describe("TC-548 senda del día", () => {
   });
 });
 
-/** Puntuación de prueba: solo puntúa el jefe (1 234 por jefe), para comprobar el separador de miles. */
+/**
+ * Puntuación de prueba: solo puntúa el jefe (1 234 por jefe), para comprobar el separador de miles; multiplicador
+ * del modo 1 y franjas de 10 tramos (día de 40 tramos).
+ */
 const c: SendaCtx = withConfig(ctx, (x) => {
   for (const k of Object.keys(x.puntuacion)) x.puntuacion[k] = 0;
   x.puntuacion.jefe = 1234;
-  x.puntuacion.horasDeMargenMax = 0;
+  x.modos.muertePermanente.multPuntuacion = 1;
+  x.reloj.tramosPorFranja = 10;
 });
-const jefeFinal = c.config.rivales.jefeFinal.name;
+const jefeFinal =
+  c.config.rivales.plantillas.find((t) => t.tipo === "jefeFinal")?.name ?? "sin jefe final";
 
 /** Senda terminada a medida: batallas ganadas (las de jefe primero), reloj, muertes y días. */
 function terminada(o: {
@@ -56,12 +61,13 @@ function terminada(o: {
   diasPerfectos: number;
   dia?: string;
   rivalDerrota?: string;
+  muertePermanente?: boolean;
 }): RunState {
   const base =
     o.dia === undefined
-      ? newRun(c, 77, "guardia")
+      ? newRun(c, 77, "guardia", { muertePermanente: o.muertePermanente ?? true })
       : (() => {
-          const r = createRun(c, { seed: 0, companyId: "guardia", dia: o.dia });
+          const r = createRun(c, { seed: 1, companyId: "guardia", dia: o.dia });
           if (!r.ok) throw new Error(r.code);
           return r.run;
         })();
@@ -77,8 +83,13 @@ function terminada(o: {
     ut: 40,
     rival,
     masValiosa: null,
-    reloj: 600,
+    reloj: 15,
     luz: "dia",
+    tramos: ganada ? 1 : 0,
+    asaltos: 1,
+    plantillaId: "prueba",
+    unidadesRival: 3,
+    participantes: [],
   });
   r.cronica = [
     ...jefes.slice(0, o.jefes).map((id) => ev(id, true, "Jefe")),
@@ -94,9 +105,9 @@ function terminada(o: {
   return r as RunState;
 }
 
-/** Día 4 a las 19:40 y día 2 a las 07:05 del reloj de la senda. */
-const D4_1940 = 3 * 1440 + 19 * 60 + 40;
-const D2_0705 = 1 * 1440 + 7 * 60 + 5;
+/** Día 4, ocaso, tramo 7 y día 2, franja de día, tramo 3 (día de 40 tramos: alba, día, ocaso, noche). */
+const D4_OCASO_7 = 3 * 40 + 2 * 10 + 6;
+const D2_DIA_3 = 1 * 40 + 1 * 10 + 2;
 
 describe("TC-549 texto para compartir", () => {
   const out: Record<string, string> = {};
@@ -106,7 +117,7 @@ describe("TC-549 texto para compartir", () => {
       resultado: "victoria",
       jefes: 3,
       batallas: 9,
-      reloj: D4_1940,
+      reloj: D4_OCASO_7,
       muertas: 1,
       diasCerrados: 3,
       diasPerfectos: 2,
@@ -114,8 +125,8 @@ describe("TC-549 texto para compartir", () => {
     const t = shareText(c, run);
     expect(t).toBe(
       [
-        "PerfectDay · La Senda · semilla 77",
-        `${jefeFinal} vencida el día 4 a las 19:40 · 9 batallas · 1 muertes`,
+        "PerfectDay · La Senda · muerte permanente · semilla 77",
+        `${jefeFinal} vencida el día 4 (ocaso, tramo 7) · 9 batallas · 1 muertes`,
         "2 días perfectos · 3 702 puntos",
       ].join("\n"),
     );
@@ -127,15 +138,15 @@ describe("TC-549 texto para compartir", () => {
       resultado: "victoria",
       jefes: 3,
       batallas: 10,
-      reloj: D2_0705,
+      reloj: D2_DIA_3,
       diasCerrados: 1,
       diasPerfectos: 1,
     });
     const t = shareText(c, run);
     expect(t).toBe(
       [
-        "PerfectDay · La Senda · semilla 77",
-        `${jefeFinal} vencida el día 2 a las 07:05 · 10 batallas · 0 muertes`,
+        "PerfectDay · La Senda · muerte permanente · semilla 77",
+        `${jefeFinal} vencida el día 2 (día, tramo 3) · 10 batallas · 0 muertes`,
         "Senda perfecta · 1 día perfecto · 3 702 puntos",
       ].join("\n"),
     );
@@ -148,7 +159,7 @@ describe("TC-549 texto para compartir", () => {
       resultado: "victoria",
       jefes: 3,
       batallas: 8,
-      reloj: D4_1940,
+      reloj: D4_OCASO_7,
       diasCerrados: 3,
       diasPerfectos: 1,
     });
@@ -162,7 +173,7 @@ describe("TC-549 texto para compartir", () => {
       resultado: "derrota",
       jefes: 1,
       batallas: 4,
-      reloj: D2_0705,
+      reloj: D2_DIA_3,
       muertas: 2,
       diasCerrados: 1,
       diasPerfectos: 0,
@@ -170,8 +181,8 @@ describe("TC-549 texto para compartir", () => {
     });
     expect(shareText(c, derrota)).toBe(
       [
-        "PerfectDay · La Senda · semilla 77",
-        "Derrota ante La Furia el día 2 a las 07:05 · 4 batallas · 2 muertes",
+        "PerfectDay · La Senda · muerte permanente · semilla 77",
+        "Derrota ante La Furia el día 2 (día, tramo 3) · 4 batallas · 2 muertes",
         "0 días perfectos · 1 234 puntos",
       ].join("\n"),
     );
@@ -179,14 +190,15 @@ describe("TC-549 texto para compartir", () => {
       resultado: "abandono",
       jefes: 0,
       batallas: 2,
-      reloj: D2_0705,
+      reloj: D2_DIA_3,
       diasCerrados: 1,
       diasPerfectos: 1,
+      muertePermanente: false,
     });
     expect(shareText(c, abandono)).toBe(
       [
-        "PerfectDay · La Senda · semilla 77",
-        "Senda abandonada el día 2 a las 07:05 · 2 batallas · 0 muertes",
+        "PerfectDay · La Senda · sin muerte permanente · semilla 77",
+        "Senda abandonada el día 2 (día, tramo 3) · 2 batallas · 0 muertes",
         "1 día perfecto · 0 puntos",
       ].join("\n"),
     );
@@ -199,13 +211,15 @@ describe("TC-549 texto para compartir", () => {
       resultado: "victoria",
       jefes: 3,
       batallas: 9,
-      reloj: D4_1940,
+      reloj: D4_OCASO_7,
       diasCerrados: 3,
       diasPerfectos: 0,
       dia: "2026-11-19",
     });
     const t = shareText(c, run);
-    expect(t.split("\n")[0]).toBe("PerfectDay · La Senda · senda del día 2026-11-19");
+    expect(t.split("\n")[0]).toBe(
+      "PerfectDay · La Senda · muerte permanente · senda del día 2026-11-19",
+    );
     expect(t.split("\n")[2]).toBe("0 días perfectos · 3 702 puntos");
     expect(shareText(c, newRun(c, 77))).toBe("");
     out.sendaDelDia = t;

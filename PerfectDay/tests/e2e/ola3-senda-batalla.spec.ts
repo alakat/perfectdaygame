@@ -1,11 +1,14 @@
 // Ola 3, carril C (R1): antes, durante y después de una batalla de La Senda, botín, ascenso y fin (DEC-054,
-// DEC-055, DEC-059; HU-043, HU-044, HU-047). Victoria y derrota se fuerzan con guardados inyectados.
+// DEC-065, DEC-059; HU-043, HU-044, HU-047). Victoria y derrota se fuerzan con guardados inyectados. v2
+// (ESP-012): tramos de la batalla con battleStretches, medidor del tramo, Experiencia y plazas de despliegue.
 import type { Page } from "@playwright/test";
 import {
   applyAction,
-  battleMinutes,
+  battleStretches,
   clockParts,
   runScore,
+  slotAt,
+  utPerStretch,
   type RunState,
 } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
@@ -47,7 +50,7 @@ function batallaNocturna(): RunState {
 }
 
 test.describe("La Senda: batallas, botín y fin", () => {
-  test("TC-462 victoria segura con «IA juega por mí»: tablero teñido, «Continuar» y tras la batalla con el tiempo de battleMinutes", async ({
+  test("TC-462 victoria segura con «IA juega por mí»: medidor del tramo, «Continuar» y tras la batalla con los tramos de battleStretches", async ({
     page,
     evidencia,
   }) => {
@@ -67,7 +70,17 @@ test.describe("La Senda: batallas, botín y fin", () => {
     await expect(page.getByTestId("partida")).toHaveAttribute("data-modo", "senda", CARGA);
     const cab = page.getByTestId("senda-batalla-cabecera");
     await expect(cab).toHaveAttribute("data-reloj", String(p.reloj));
-    await expect(cab).toContainText("1 UT =");
+    // v2: cabecera con el reloj de tramos compacto, el rival y el medidor del tramo; sin equivalencia en minutos.
+    await expect(cab).not.toContainText("1 UT =");
+    await expect(cab.getByTestId("reloj-tramos")).toHaveAttribute("data-reloj", String(p.reloj));
+    await expect(cab.getByTestId("senda-batalla-rival")).toContainText(p.rival.name);
+    const medidor = cab.getByTestId("medidor-tramo");
+    await expect(medidor).toHaveAttribute("data-ut-por-tramo", String(utPerStretch(ctx, run)));
+    const franja = slotAt(ctx.config, p.reloj);
+    await expect(page.getByTestId("senda-batalla").locator(".marco-tablero")).toHaveAttribute(
+      "data-filete",
+      `var(--pd-${franja})`,
+    );
     await expect(page.getByTestId("zona-peligro")).toBeVisible();
     await expect(page.getByTestId("pref-borrador")).toBeVisible();
     await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", CARGA);
@@ -87,15 +100,15 @@ test.describe("La Senda: batallas, botín y fin", () => {
     await expect(tras).toHaveAttribute("data-ganada", "true");
     const tiempo = page.getByTestId("senda-tras-tiempo");
     const ut = Number(await tiempo.getAttribute("data-ut"));
-    const minutos = battleMinutes(ctx, run, ut);
-    await expect(tiempo).toHaveAttribute("data-minutos", String(minutos));
+    const tramos = battleStretches(ctx, run, ut);
+    await expect(tiempo).toHaveAttribute("data-tramos", String(tramos));
     await expect(tiempo).toHaveAttribute("data-reloj-antes", String(p.reloj));
-    await expect(tiempo).toHaveAttribute("data-reloj-despues", String(p.reloj + minutos));
-    const { dia, hora, minuto } = clockParts(p.reloj + minutos);
+    await expect(tiempo).toHaveAttribute("data-reloj-despues", String(p.reloj + tramos));
+    const { dia, franja: franjaDespues, tramo } = clockParts(ctx.config, p.reloj + tramos);
     const reloj = page.getByTestId("senda-reloj");
     await expect(reloj).toHaveAttribute("data-dia", String(dia));
-    await expect(reloj).toHaveAttribute("data-hora", String(hora));
-    await expect(reloj).toHaveAttribute("data-minuto", String(minuto));
+    await expect(reloj).toHaveAttribute("data-franja", franjaDespues);
+    await expect(reloj).toHaveAttribute("data-tramo", String(tramo));
     await expect(page.getByTestId("informe-batalla")).toBeVisible();
     await evidencia(page, "tras-la-batalla");
 
@@ -135,8 +148,17 @@ test.describe("La Senda: batallas, botín y fin", () => {
       "data-total",
       String(score.total),
     );
-    const { dia } = clockParts(final.reloj);
-    await expect(page.getByTestId("senda-fin-reloj")).toContainText(`día ${dia}`);
+    const { dia } = clockParts(ctx.config, final.reloj);
+    await expect(page.getByTestId("senda-fin-reloj")).toContainText(`Terminó el día ${dia}`);
+    await expect(page.getByTestId("senda-fin-reloj")).toContainText(
+      `tramos de margen que puntúan: ${score.tramosDeMargen}`,
+    );
+    // Muerte permanente (el modo por defecto): el total ya va multiplicado y se enseña el multiplicador.
+    if (score.multiplicador !== 1)
+      await expect(page.getByTestId("senda-puntos-multiplicador")).toHaveAttribute(
+        "data-multiplicador",
+        String(score.multiplicador),
+      );
     await expect(page.getByTestId("senda-abandonar")).toHaveCount(0);
     await evidencia(page, "fin-con-puntuacion");
 
@@ -151,7 +173,7 @@ test.describe("La Senda: batallas, botín y fin", () => {
     evidencia,
   }) => {
     const ctx = sendaCtx();
-    const umbral = ctx.config.galones.umbrales["2"];
+    const umbral = ctx.config.experiencia.umbrales["2"];
     if (umbral === undefined) throw new Error("sin umbral de rango 2");
     const run = enBotin(umbral);
     const p = run.pendiente;
@@ -168,8 +190,8 @@ test.describe("La Senda: batallas, botín y fin", () => {
       return (
         r.ok &&
         (r.run.provisiones !== run.provisiones ||
-          JSON.stringify(r.run.compania.map((x) => [x.pv, x.galones])) !==
-            JSON.stringify(run.compania.map((x) => [x.pv, x.galones])))
+          JSON.stringify(r.run.compania.map((x) => [x.pv, x.experiencia])) !==
+            JSON.stringify(run.compania.map((x) => [x.pv, x.experiencia])))
       );
     });
     const opcion = p.opciones[i];
@@ -292,13 +314,18 @@ test.describe("La Senda: batallas, botín y fin", () => {
       await expect(page.getByTestId(`senda-luz-desfavorable-${u.key}`)).toHaveCount(0);
     await evidencia(page, "aviso-de-luz-desfavorable");
 
-    // Se despliega solo la unidad con la luz en contra.
-    for (const u of run.compania) {
-      const c = page.getByTestId(`senda-desplegar-${u.key}`);
-      if (u.key === contra.key) await expect(c).toBeChecked();
-      else await c.uncheck();
-    }
-    await expect(page.getByTestId(`senda-desplegar-${contra.key}`)).toBeEnabled();
+    // Se despliega solo la unidad con la luz en contra (v2: hay menos plazas que unidades, así que primero se
+    // sacan las demás y después se marca ella si no estaba en la propuesta).
+    for (const u of run.compania)
+      if (u.key !== contra.key) await page.getByTestId(`senda-desplegar-${u.key}`).uncheck();
+    const c = page.getByTestId(`senda-desplegar-${contra.key}`);
+    await expect(c).toBeEnabled();
+    await c.check();
+    await expect(c).toBeChecked();
+    await expect(page.getByTestId("senda-despliegue-contador")).toHaveAttribute(
+      "data-elegidas",
+      "1",
+    );
     await evidencia(page, "solo-la-unidad-desfavorecida");
     await page.getByTestId("senda-desplegar").click();
     await expect(page.getByTestId("senda-batalla")).toBeVisible();

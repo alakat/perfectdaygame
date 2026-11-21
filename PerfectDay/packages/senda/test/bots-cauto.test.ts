@@ -1,4 +1,7 @@
-/** TC-478 y TC-479 (felices): comportamiento del jugador automático «cauto» con estados a medida. REQ-075, ESP-009 §6. */
+/**
+ * TC-478 y TC-479 (felices): comportamiento del jugador automático «cauto» con estados a medida. REQ-075, ESP-009 §6;
+ * v2 (tramos, experiencia y despliegue por plazas): ESP-010 §5.6, BRIEF-S §3.
+ */
 import { describe, expect, it } from "vitest";
 import {
   cauto,
@@ -33,7 +36,7 @@ describe("TC-478 cauto en el botín y en el despliegue", () => {
   const alBotin = (): RunState => {
     const r = winFake(ctx, toBattle(ctx, newRun(ctx, 1, "guardia")));
     expect(r.fase).toBe("botin");
-    // Sin la enseñanza (R3), que cauto acepta antes que el galón: aquí se prueban vendas y galón.
+    // Sin la enseñanza (R3), que cauto acepta antes que la experiencia: aquí se prueban vendas y experiencia.
     const p = r.pendiente;
     if (p?.fase !== "botin") return r;
     const opciones = p.opciones.filter((o) => !o.efectos.some((e) => e.kind === "ensenanza"));
@@ -52,25 +55,38 @@ describe("TC-478 cauto en el botín y en el despliegue", () => {
     evidence("TC-478", "botin-vendas.json", { pendiente: run.pendiente, eleccion: a });
   });
 
-  it("TC-478 por encima del 60 % elige galón para la unidad a la que le faltan menos galones", () => {
+  it("TC-478 por encima del 60 % elige experiencia para la unidad a la que le falta menos para ascender", () => {
     const base = alBotin();
     const run: RunState = {
       ...conPv(ctx, base, todas(0.9)),
       compania: conPv(ctx, base, todas(0.9)).compania.map((u) => ({
         ...u,
-        galones: u.key === "u3" ? 1 : 0,
+        rank: 1,
+        experiencia: u.key === "u3" ? 1 : 0,
       })),
     };
     const a = elige(ctx, run);
-    expect(a).toEqual({ type: "elegirBotin", opcionId: opcionCon(run, "galones"), unidad: "u3" });
-    evidence("TC-478", "botin-galon.json", {
-      galones: run.compania.map((u) => [u.key, u.galones]),
+    expect(a).toEqual({
+      type: "elegirBotin",
+      opcionId: opcionCon(run, "experiencia"),
+      unidad: "u3",
+    });
+    evidence("TC-478", "botin-experiencia.json", {
+      experiencia: run.compania.map((u) => [u.key, u.experiencia]),
       eleccion: a,
     });
   });
 
-  it("TC-478 no despliega a una malherida si hay 2 sanas; con menos de 2 sanas completa hasta 3", () => {
-    const inicio = newRun(ctx, 2, "guardia");
+  it("TC-478 no despliega a una malherida si hay sanas para llenar las plazas; si no, la malherida ocupa la plaza vacía", () => {
+    // La Guardia con una cuarta unidad (copia de u3) y las 3 plazas iniciales.
+    const base = newRun(ctx, 2, "guardia", { muertePermanente: false });
+    const u3 = base.compania[2];
+    if (!u3) throw new Error("sin u3");
+    const inicio: RunState = {
+      ...base,
+      compania: [...base.compania, { ...u3, key: "u4", nombre: "Cuarta" }],
+      unidadesCreadas: 4,
+    };
     const llegar = (r: RunState) => {
       const p = legalActions(ctx, r).find((x) => x.type === "elegirParada");
       if (!p) throw new Error("sin parada");
@@ -80,18 +96,20 @@ describe("TC-478 cauto en el botín y en el despliegue", () => {
     const mal = ctx.config.caidas.umbralMalherida / 2;
     const una = llegar(conPv(ctx, inicio, { u1: mal }));
     expect(una.pendiente?.fase === "despliegue" && una.pendiente.malheridas).toEqual(["u1"]);
+    expect(una.pendiente?.fase === "despliegue" && una.pendiente.maximo).toBe(3);
     const a = elige(ctx, una);
-    expect(a).toEqual({ type: "desplegar", unidades: ["u2", "u3"] });
-    const dos = llegar(conPv(ctx, inicio, { u1: mal, u2: mal }));
+    expect(a).toEqual({ type: "desplegar", unidades: ["u2", "u3", "u4"] });
+    // Con dos malheridas solo quedan dos sanas: la malherida más sana ocupa la tercera plaza.
+    const dos = llegar(conPv(ctx, inicio, { u1: mal, u2: mal / 2 }));
     const b = elige(ctx, dos);
-    expect(b).toEqual({ type: "desplegar", unidades: ["u1", "u2", "u3"] });
+    expect(b).toEqual({ type: "desplegar", unidades: ["u1", "u3", "u4"] });
     expect(legalActions(ctx, dos)).toContainEqual(b);
     evidence("TC-478", "despliegue.json", { unaMalherida: a, dosMalheridas: b });
   });
 });
 
 describe("TC-479 cauto con el reloj de la senda", () => {
-  /** Senda en el mapa, antes de la primera marcha, con el reloj, la última acampada, los PV y las provisiones dados. */
+  /** Senda en el mapa, antes de la primera marcha, con el reloj (en tramos), la última acampada, los PV y las provisiones dados. */
   const estado = (
     companyId: string,
     o: { reloj: number; ultimaAcampada?: number; pv?: number; provisiones?: number },
@@ -100,7 +118,7 @@ describe("TC-479 cauto con el reloj de la senda", () => {
     return {
       ...conPv(ctx, r, todas(o.pv ?? 1)),
       reloj: o.reloj,
-      ultimaAcampada: o.ultimaAcampada ?? ctx.config.reloj.inicio,
+      ultimaAcampada: o.ultimaAcampada ?? 0,
       provisiones: o.provisiones ?? r.provisiones,
     };
   };
@@ -111,11 +129,16 @@ describe("TC-479 cauto con el reloj de la senda", () => {
     return a;
   };
   const plazo = ctx.config.reloj.plazo;
-  const inicio = ctx.config.reloj.inicio;
+  // Tramos de una franja y del día, leídos de la configuración (alba, día, ocaso, noche).
+  const T = ctx.config.reloj.tramosPorFranja;
+  const mediodia = T + Math.floor(T / 2);
+  // Al empezar el día y la noche, la acampada hasta el ocaso y hasta el alba dura una franja entera: no vale como alto.
+  const dia = T;
+  const noche = 3 * T;
 
   it("TC-479 con vigilia o por debajo del 50 % hace el descanso largo: acamparAlba La Guardia y acamparOcaso El Círculo", () => {
-    // Más de vigilia.horas despierta desde la acampada inicial, con el plazo de la senda completa aún lejos.
-    const vigilia = inicio + ctx.config.reloj.vigilia.horas * 60 + 100;
+    // Más de vigilia.tramos despierta desde la acampada inicial, con el plazo de la senda completa aún lejos.
+    const vigilia = ctx.config.reloj.vigilia.tramos + dia;
     expect(vigilia).toBeLessThan(plazo);
     expect(caso("vigilia-guardia", estado("guardia", { reloj: vigilia }))).toEqual({
       type: "descansar",
@@ -125,41 +148,41 @@ describe("TC-479 cauto con el reloj de la senda", () => {
       type: "descansar",
       descanso: "acamparOcaso",
     });
-    expect(caso("pv40-guardia", estado("guardia", { reloj: 600, pv: 0.4 }))).toEqual({
+    expect(caso("pv40-guardia", estado("guardia", { reloj: dia, pv: 0.4 }))).toEqual({
       type: "descansar",
       descanso: "acamparAlba",
     });
-    expect(caso("pv40-circulo", estado("circulo", { reloj: 600, pv: 0.4 }))).toEqual({
+    expect(caso("pv40-circulo", estado("circulo", { reloj: dia, pv: 0.4 }))).toEqual({
       type: "descansar",
       descanso: "acamparOcaso",
     });
   });
 
   it("TC-479 de noche La Guardia acampa y El Círculo marcha", () => {
-    expect(caso("noche-guardia", estado("guardia", { reloj: 1320 }))).toEqual({
+    expect(caso("noche-guardia", estado("guardia", { reloj: noche }))).toEqual({
       type: "descansar",
       descanso: "acamparAlba",
     });
-    expect(caso("noche-circulo", estado("circulo", { reloj: 1320 })).type).toBe("elegirParada");
+    expect(caso("noche-circulo", estado("circulo", { reloj: noche })).type).toBe("elegirParada");
   });
 
   it("TC-479 sin provisiones no hace un alto; con provisiones, por debajo del 70 %, sí", () => {
-    expect(caso("pv60-sin", estado("guardia", { reloj: 600, pv: 0.6, provisiones: 0 })).type).toBe(
-      "elegirParada",
-    );
-    expect(caso("pv60-con", estado("guardia", { reloj: 600, pv: 0.6 }))).toEqual({
+    expect(
+      caso("pv60-sin", estado("guardia", { reloj: mediodia, pv: 0.6, provisiones: 0 })).type,
+    ).toBe("elegirParada");
+    expect(caso("pv60-con", estado("guardia", { reloj: mediodia, pv: 0.6 }))).toEqual({
       type: "descansar",
       descanso: "alto",
     });
   });
 
   it("TC-479 con el plazo sin vencer y un descanso largo que lo superaría, hace un alto", () => {
-    // El Círculo dos horas antes del plazo con el 40 %: acampar hasta el ocaso siguiente pasa del plazo.
-    const antes = plazo - 120;
+    // El Círculo un tramo antes del plazo con el 40 %: acampar hasta el ocaso siguiente pasa del plazo.
+    const antes = plazo - 1;
     expect(
       caso(
         "plazo-circulo",
-        estado("circulo", { reloj: antes, ultimaAcampada: antes - 600, pv: 0.4 }),
+        estado("circulo", { reloj: antes, ultimaAcampada: antes - T, pv: 0.4 }),
       ),
     ).toEqual({
       type: "descansar",
@@ -168,7 +191,7 @@ describe("TC-479 cauto con el reloj de la senda", () => {
     expect(
       caso(
         "plazo-circulo-sin",
-        estado("circulo", { reloj: antes, ultimaAcampada: antes - 600, pv: 0.4, provisiones: 0 }),
+        estado("circulo", { reloj: antes, ultimaAcampada: antes - T, pv: 0.4, provisiones: 0 }),
       ).type,
     ).toBe("elegirParada");
     evidence("TC-479", "decisiones.json", registro);

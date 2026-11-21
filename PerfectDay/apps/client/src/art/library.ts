@@ -4,8 +4,11 @@
  * estable `sprite.<clase>.<n>` / `icon.<clase>.<n>` (3 variantes por clase). La vista la pinta con
  * SVG (editor) o con Graphics de Phaser (tablero). Cuando llegue el pixel art, esta biblioteca cambia
  * de implementación (las mismas ids apuntarán a imágenes) sin tocar los datos de las unidades.
+ * La Senda v2 añade los iconos de interfaz `ui.*` y la primitiva `path` (DEC-076, en `ui.ts`) y el
+ * sprite por unidad con respaldo por clase (`spriteFor`, `SPRITE_POR_UNIDAD`; ESP-012 §4.5, punto 2).
  */
 import type { Unit } from "@perfectday/content";
+import { UI_ENTRIES } from "./ui";
 
 /** Primitiva de dibujo; coordenadas en [-1, 1] (x a la derecha, y hacia abajo), colores 0xRRGGBB. */
 export type DrawOp =
@@ -37,9 +40,20 @@ export type DrawOp =
       readonly y2: number;
       readonly width: number;
       readonly color: number;
+    }
+  | {
+      /**
+       * Trazado SVG con coordenadas en [-1, 1] (DEC-076). Solo comandos absolutos M, L, H, V, Z, C y Q:
+       * en Phaser se aproxima a polígonos (`flattenPath`).
+       */
+      readonly op: "path";
+      readonly d: string;
+      readonly fill: number;
+      readonly opacity?: number;
     };
 
-export type ArtKind = "sprite" | "icon";
+/** `ui`: icono de interfaz `ui.<grupo>.<nombre>`, de un solo color (DEC-076). */
+export type ArtKind = "sprite" | "icon" | "ui";
 
 export interface ArtEntry {
   readonly id: string;
@@ -86,6 +100,18 @@ const PALETTES: readonly Palette[] = [
   { name: "bosque", cloth: 0x3f7d3a, trim: 0xe7d9a8, metal: 0x9fa7b0, wood: 0x5a3a1c },
   { name: "noble", cloth: 0x5b3d8f, trim: 0xf2c94c, metal: 0xe6e6e6, wood: 0x7a4b26 },
 ];
+
+/** Paleta de la figura genérica. */
+const NEUTRA: Palette = {
+  name: "neutra",
+  cloth: 0x6c7080,
+  trim: 0xb4b09f,
+  metal: 0xc8ccd2,
+  wood: 0x6b4423,
+};
+
+/** Id de la figura neutra (respaldo final de `spriteFor`). */
+export const SPRITE_GENERICO = "sprite.generica";
 
 const SKIN = 0xf1c9a0;
 const DARK = 0x2b2b2b;
@@ -208,6 +234,18 @@ function figure(cls: string, p: Palette, v: number): DrawOp[] {
         ...(v === 3 ? [poly(p.cloth, [-0.5, -0.05], [0.5, -0.05], [0.7, 0.8], [-0.7, 0.8])] : []),
       ];
     }
+    case "druid": {
+      // Druida (ESP-012 §4.5): unidad de la clase del sanador con figura propia por unidad.
+      const leaf = v === 2 ? 0x8fbf3a : v === 3 ? 0x2b8a3e : 0x5c940d;
+      return [
+        poly(leaf, [-0.5, 0.78], [0.5, 0.78], [0.3, -0.05], [-0.3, -0.05]),
+        ...body(p, v),
+        poly(leaf, [-0.28, -0.5], [-0.12, -0.68], [0, -0.52], [0.12, -0.68], [0.28, -0.5]),
+        line(-0.55, 0.85, -0.55, -0.5, 0.06, p.wood),
+        circle(-0.55, -0.58, 0.12, leaf),
+        circle(-0.47, -0.66, 0.07, leaf),
+      ];
+    }
     default:
       return [...body(p, v), circle(0.5, 0.2, 0.12, p.trim)];
   }
@@ -247,6 +285,19 @@ function icon(cls: string, p: Palette, v: number): DrawOp[] {
         ];
       case "healer":
         return [rect(-0.12, -0.5, 0.24, 1.0, 0xffffff), rect(-0.5, -0.12, 1.0, 0.24, 0xffffff)];
+      case "druid":
+        return [
+          poly(
+            0x8fbf3a,
+            [0, -0.7],
+            [0.4, -0.15],
+            [0.25, 0.4],
+            [0, 0.6],
+            [-0.25, 0.4],
+            [-0.4, -0.15],
+          ),
+          line(0, -0.5, 0, 0.75, 0.06, p.wood),
+        ];
       case "mage":
         return [
           poly(p.trim, [-0.45, 0.45], [0.45, 0.45], [0, -0.7]),
@@ -291,6 +342,39 @@ function build(): Map<string, ArtEntry> {
       m.set(ic.id, ic);
     }
   }
+  // Druida: figura por unidad (`classKey: "druid"`, fuera de ART_CLASSES): la biblioteca por clase
+  // del sanador no cambia (BRIEF-V2-A, regla cerrada 10).
+  for (let v = 1; v <= ART_VARIANTS; v++) {
+    const p = PALETTES[v - 1] ?? PALETTES[0];
+    if (!p) continue;
+    const label = `Druida ${v} (${p.name})`;
+    m.set(`sprite.druid.${v}`, {
+      id: `sprite.druid.${v}`,
+      kind: "sprite",
+      classKey: "druid",
+      variant: v,
+      name: label,
+      ops: figure("druid", p, v),
+    });
+    m.set(`icon.druid.${v}`, {
+      id: `icon.druid.${v}`,
+      kind: "icon",
+      classKey: "druid",
+      variant: v,
+      name: label,
+      ops: icon("druid", p, v),
+    });
+  }
+  // Figura neutra para una unidad sin sprite propio ni figura de clase.
+  m.set(SPRITE_GENERICO, {
+    id: SPRITE_GENERICO,
+    kind: "sprite",
+    classKey: "",
+    variant: 1,
+    name: "Figura genérica",
+    ops: figure("", NEUTRA, 1),
+  });
+  for (const e of UI_ENTRIES) m.set(e.id, e);
   return m;
 }
 
@@ -319,4 +403,24 @@ export function defaultArtId(kind: ArtKind, classId: string): string | undefined
 /** Sprite de una unidad si lo declara y existe; si no, el tablero dibuja la ficha por defecto. */
 export function artFor(unit: Pick<Unit, "spriteId">): ArtEntry | undefined {
   return unit.spriteId ? artById(unit.spriteId) : undefined;
+}
+
+/** Sprite por unidad del catálogo (ESP-012 §4.5, punto 2): la única tabla de sprite por unidad. */
+export const SPRITE_POR_UNIDAD: Readonly<Record<string, string>> = {
+  "unit.druid": "sprite.druid.1",
+};
+
+/**
+ * Sprite con el que se pinta una unidad; nunca vacío. Orden: el `spriteId` declarado (`artFor`), el de
+ * `SPRITE_POR_UNIDAD[unitId]`, la variante 1 de su clase y, si no, la figura genérica.
+ */
+export function spriteFor(unit: Pick<Unit, "classId" | "spriteId">, unitId?: string): ArtEntry {
+  const porUnidad = unitId ? SPRITE_POR_UNIDAD[unitId] : undefined;
+  const deClase = defaultArtId("sprite", unit.classId);
+  return (
+    artFor(unit) ??
+    (porUnidad ? artById(porUnidad) : undefined) ??
+    (deClase ? artById(deClase) : undefined) ??
+    (LIBRARY.get(SPRITE_GENERICO) as ArtEntry)
+  );
 }

@@ -1,6 +1,6 @@
 /**
  * Generador del mapa de la senda (ESP-008 §5.1 y §5.2, ESP-009 §4.6 «Mapa de la senda»): actos de `etapas` etapas
- * con 2 o 3 paradas, caminos solo entre paradas contiguas y la duración de cada marcha. Las cinco reglas del
+ * con 2 o 3 paradas, caminos solo entre paradas contiguas y los tramos de cada marcha (DEC-065). Las cinco reglas del
  * generador mandan sobre los pesos: si el sorteo no las cumple, el generador las impone. DEC-058.
  */
 import type { SendaConfig, TipoParada } from "@perfectday/content";
@@ -79,7 +79,7 @@ function imposeRules(tipos: TipoEtapa[][], edges: number[][][], rand: () => numb
   return t;
 }
 
-/** Paradas de todos los actos con sus caminos y la duración base de cada marcha. */
+/** Paradas de todos los actos con sus caminos y los tramos base de cada marcha (sorteados de reloj.marchas). */
 export function buildStops(config: SendaConfig, seed: number): Record<string, Parada> {
   const marcha = (origen: string, destino: string) =>
     pick(config.reloj.marchas, rngFor(seed, "marcha", origen, destino));
@@ -111,7 +111,7 @@ export function buildStops(config: SendaConfig, seed: number): Record<string, Pa
           acto: a,
           etapa: e0 + 1,
           tipo,
-          siguientes: destinos.map((d) => ({ a: d, minutos: marcha(pid, d) })),
+          siguientes: destinos.map((d) => ({ a: d, tramos: marcha(pid, d) })),
           entrada: e0 === 0 ? marcha(`a${a}`, pid) : null,
         };
       });

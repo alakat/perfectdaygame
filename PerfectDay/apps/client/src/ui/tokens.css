@@ -1,0 +1,75 @@
+/*
+ * La Senda v2: paleta y tipografías (DEC-075; ESP-011 §3.1 y §3.2). Solo define variables `--pd-*` y
+ * las fuentes empaquetadas en `public/fonts/` (SIL OFL 1.1, ver `OFL.txt`); no cambia ningún selector
+ * existente. Las pantallas nuevas (carriles U y C) y los componentes base las usan tal cual.
+ */
+
+@font-face {
+  font-family: "Pixelify Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/PixelifySans-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Pixelify Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/PixelifySans-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/AtkinsonHyperlegible-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/AtkinsonHyperlegible-Bold.woff2") format("woff2");
+}
+
+:root {
+  /* Superficies */
+  --pd-fondo: #12141c;
+  --pd-panel: #1c2030;
+  --pd-panel-alto: #262b3d;
+  --pd-borde: #3b4260;
+  /* Texto */
+  --pd-texto: #efe9d9;
+  --pd-texto-2: #b4b09f;
+  /* Acento: títulos, selección, provisiones, Experiencia */
+  --pd-acento: #e8c547;
+  /* Bandos */
+  --pd-aliado: #5b9bf0;
+  --pd-rival: #ee7a6e;
+  /* Capas del tablero */
+  --pd-mover: #3fb0ff;
+  --pd-atacar: #ff9a3d;
+  --pd-objetivo: #ff4d4d;
+  --pd-peligro: #e04aa8;
+  /* Cambios: siempre con signo */
+  --pd-mejora: #6fd486;
+  --pd-empeora: #ee7a6e;
+  /* Franjas */
+  --pd-alba: #f2a65a;
+  --pd-dia: #f6d55c;
+  --pd-ocaso: #e9825a;
+  --pd-noche: #8794e8;
+  /* Reliquias, pactos y maldiciones */
+  --pd-reliquia: #e8c547;
+  --pd-pacto: #b78cf2;
+  --pd-maldicion: #ee7a6e;
+  /* Tipografías */
+  --pd-fuente-titulo: "Pixelify Sans", system-ui, sans-serif;
+  --pd-fuente-texto: "Atkinson Hyperlegible", system-ui, sans-serif;
+  /* Foco visible (ESP-011 §7): borde dorado de 3 px */
+  --pd-foco: 3px solid #e8c547;
+}

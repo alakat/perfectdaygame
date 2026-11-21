@@ -1,11 +1,14 @@
 // Ola 3, carril C (R1): mapa del acto, cabecera con el reloj de la senda, descansos, avisos del reloj y
-// abandono (DEC-054, DEC-055, DEC-060; HU-042, HU-045, HU-046). Lo esperado se lee del núcleo.
+// abandono (DEC-054, DEC-065, DEC-060; HU-042, HU-045, HU-046). Lo esperado se lee del núcleo. v2 (ESP-012):
+// reloj en franjas y tramos (sin arco de 24 horas) y refuerzos del plazo en unidades.
 import {
   arrivals,
-  awakeMinutes,
+  awakeStretches,
   clockParts,
   deadline,
+  deadlineReinforcements,
   restOptions,
+  type Franja,
   type RunState,
 } from "../../packages/senda/src/index";
 import type { Page } from "@playwright/test";
@@ -29,16 +32,37 @@ import {
 
 const CARGA = { timeout: 30_000 };
 
-/** La cabecera muestra el día y la hora de `reloj` según clockParts. */
+const FRANJA: Readonly<Record<Franja, string>> = {
+  alba: "Alba",
+  dia: "Día",
+  ocaso: "Ocaso",
+  noche: "Noche",
+};
+
+/** La cabecera muestra el día, la franja y el tramo de `reloj` según clockParts, y el reloj de tramos los marca. */
 async function cabeceraEn(page: Page, reloj: number): Promise<void> {
-  const { dia, hora, minuto } = clockParts(reloj);
+  const config = sendaCtx().config;
+  const { dia, franja, tramo, tramosFranja } = clockParts(config, reloj);
   const r = page.getByTestId("senda-reloj");
+  await expect(r).toHaveAttribute("data-reloj", String(reloj));
   await expect(r).toHaveAttribute("data-dia", String(dia));
-  await expect(r).toHaveAttribute("data-hora", String(hora));
-  await expect(r).toHaveAttribute("data-minuto", String(minuto));
-  await expect(r).toHaveText(
-    `Día ${dia} · ${String(hora).padStart(2, "0")}:${String(minuto).padStart(2, "0")}`,
+  await expect(r).toHaveAttribute("data-franja", franja);
+  await expect(r).toHaveAttribute("data-tramo", String(tramo));
+  await expect(r).toHaveText(`Día ${dia} · ${FRANJA[franja]} · tramo ${tramo}`);
+  const tramos = page.getByTestId("senda-cabecera").getByTestId("reloj-tramos");
+  await expect(tramos.getByTestId(`reloj-franja-${franja}`)).toHaveAttribute(
+    "data-estado",
+    "actual",
   );
+  await expect(tramos.locator('[data-testid^="reloj-tramo-"]')).toHaveCount(tramosFranja);
+  await expect(tramos.getByTestId(`reloj-tramo-${tramo}`)).toHaveAttribute("data-estado", "actual");
+  if (tramo > 1)
+    await expect(tramos.getByTestId("reloj-tramo-1")).toHaveAttribute("data-estado", "gastado");
+  if (tramo < tramosFranja)
+    await expect(tramos.getByTestId(`reloj-tramo-${tramosFranja}`)).toHaveAttribute(
+      "data-estado",
+      "queda",
+    );
 }
 
 /** Una compañía con heridas para que los descansos curen algo. */
@@ -73,7 +97,7 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     }
     for (const l of llegadas) {
       const ll = page.getByTestId(`senda-llegada-${l.paradaId}`);
-      await expect(ll).toHaveAttribute("data-minutos", String(l.minutos));
+      await expect(ll).toHaveAttribute("data-tramos", String(l.tramos));
       await expect(ll).toHaveAttribute("data-reloj", String(l.reloj));
       await expect(ll).toHaveAttribute("data-franja", l.franja);
       await expect(ll).toHaveAttribute("data-luz", l.luz);
@@ -96,13 +120,13 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     if (p?.fase !== "despliegue") throw new Error(`fase ${guardado.fase}`);
     await expect(page.getByTestId("senda-rival")).toContainText(p.rival.name);
     await expect(page.getByTestId("senda-rival-unidades").locator("li")).toHaveCount(
-      p.rival.units.length,
+      p.rival.asaltos[p.asalto - 1]?.units.length ?? -1,
     );
     expect(await sinDesplazamientoHorizontal(page)).toBe(true);
     await evidencia(page, "antes-de-la-batalla-en-390");
   });
 
-  test("TC-465 la cabecera da el día y la hora de clockParts tras una marcha y tras una batalla, y la luna de noche", async ({
+  test("TC-465 la cabecera da el día, la franja y el tramo de clockParts tras una marcha y tras una batalla, y la franja de noche", async ({
     page,
     evidencia,
   }) => {
@@ -115,12 +139,12 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     await continuar(page);
     await cabeceraEn(page, enMapa.reloj);
     await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
-      "data-minutos",
+      "data-tramos",
       String(deadline(ctx, enMapa) - enMapa.reloj),
     );
     await expect(page.getByTestId("senda-despierto")).toHaveAttribute(
-      "data-minutos",
-      String(awakeMinutes(enMapa)),
+      "data-tramos",
+      String(awakeStretches(enMapa)),
     );
     await evidencia(page, "cabecera-al-empezar");
 
@@ -145,16 +169,19 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     await cabeceraEn(page, tras.reloj);
     await evidencia(page, "cabecera-tras-la-batalla");
 
-    // De noche: luna sobre el arco y franja «noche».
+    // De noche: la franja «noche» es la actual y las otras tres ya han pasado.
     const noche = deNoche();
     await reemplazar(page, noche);
     await continuar(page);
     await cabeceraEn(page, noche.reloj);
-    await expect(page.getByTestId("senda-arco")).toHaveAttribute("data-astro", "luna");
+    for (const f of ["alba", "dia", "ocaso"] as const)
+      await expect(
+        page.getByTestId("senda-cabecera").getByTestId(`reloj-franja-${f}`),
+      ).toHaveAttribute("data-estado", "pasada");
     await expect(page.getByTestId("senda-franja")).toHaveAttribute("data-franja", "noche");
     await expect(page.getByTestId("senda-franja")).toContainText("noche");
     await expect(page.getByTestId("senda-mapa")).toHaveAttribute("data-franja", "noche");
-    await evidencia(page, "cabecera-de-noche-con-luna");
+    await evidencia(page, "cabecera-de-noche");
   });
 
   test("TC-466 acampar hasta el alba deja el reloj, los PV y las provisiones que anunciaba y gasta el descanso del tramo", async ({
@@ -234,23 +261,30 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
       );
     await evidencia(page, "alto-sin-curar");
 
-    // Plazo vencido: la cabecera lo dice y la pantalla previa avisa del recargo del plazo.
+    // Plazo vencido: la cabecera lo dice con los refuerzos del núcleo y la pantalla previa avisa de ellos.
     const tarde = plazoVencido();
+    const refuerzos = deadlineReinforcements(ctx, tarde);
+    expect(refuerzos).toBeGreaterThan(0);
     await reemplazar(page, tarde);
     await continuar(page);
     const plazo = page.getByTestId("senda-plazo");
     await expect(plazo).toHaveAttribute("data-vencido", "true");
-    await expect(plazo).toContainText("Plazo vencido");
-    await expect(plazo).toContainText("recargo del plazo");
+    await expect(plazo).toHaveAttribute("data-refuerzos", String(refuerzos));
+    await expect(plazo).toContainText(
+      `Plazo vencido: los rivales traen ${refuerzos} ${refuerzos === 1 ? "refuerzo" : "refuerzos"}`,
+    );
     await evidencia(page, "plazo-vencido-en-la-cabecera");
     const destino = arrivals(ctx, tarde)[0];
     if (!destino) throw new Error("sin llegadas");
     await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    await expect(page.getByTestId("senda-despliegue")).toBeVisible();
     const g = await leerGuardado(page);
-    const recargo = g.pendiente?.fase === "despliegue" ? g.pendiente.rival.recargoPlazo : 0;
-    expect(recargo).toBeGreaterThan(0);
-    await expect(page.getByTestId("senda-aviso-recargo")).toContainText(
-      `${Math.round(recargo * 100)} %`,
+    const traen = g.pendiente?.fase === "despliegue" ? g.pendiente.rival.refuerzosPlazo : 0;
+    expect(traen).toBeGreaterThan(0);
+    const aviso = page.getByTestId("senda-aviso-recargo");
+    await expect(aviso).toHaveAttribute("data-refuerzos", String(traen));
+    await expect(aviso).toContainText(
+      `el rival trae ${traen} ${traen === 1 ? "refuerzo" : "refuerzos"}`,
     );
     await evidencia(page, "aviso-de-recargo-antes-de-la-batalla");
 

@@ -22,8 +22,14 @@ import { clone, evidence, sendaCtx } from "./support";
 
 const real = sendaCtx();
 const lista = real.config.malosEncuentros.lista;
-/** Una hora después del comienzo de la franja de noche del día 2. */
-const NOCHE = (real.config.reloj.franjas.find((f) => f.id === "noche")?.desde ?? 0) + 60 + 1440;
+/** Primer reloj (tramos desde el alba del día 1) de una franja del día indicado, más `mas` tramos. */
+const inicioFranja = (c: SendaCtx, id: string, dia = 1, mas = 0): number => {
+  const T = c.config.reloj.tramosPorFranja;
+  const idx = c.config.reloj.franjas.findIndex((f) => f.id === id);
+  return (dia - 1) * 4 * T + Math.max(0, idx) * T + mas;
+};
+/** Un tramo después del comienzo de la franja de noche del día 2. */
+const NOCHE = inicioFranja(real, "noche", 2, 1);
 
 function ctxWith(prob: number, defs: readonly MalEncuentroDef[] = lista): SendaCtx {
   return withConfig(lineal(real), (c) => {
@@ -53,16 +59,17 @@ const firstOption = (c: SendaCtx, r: RunState): RunAction => {
   if (!a) throw new Error("sin opción");
   return a;
 };
-const minutosOpcion = (r: RunState, a: RunAction) => {
+const tramosOpcion = (r: RunState, a: RunAction) => {
   const p = r.pendiente;
   const o =
     p?.fase === "malEncuentro" && a.type === "elegirOpcion"
       ? p.opciones.find((x) => x.id === a.opcionId)
       : undefined;
-  return o?.coste.minutos ?? 0;
+  return o?.coste.tramos ?? 0;
 };
+/** Un tramo después del comienzo de la primera franja con luz de día del día 1. */
 const dia = (c: SendaCtx) =>
-  (c.config.reloj.franjas.find((f) => f.luz === "dia")?.desde ?? 600) + 60;
+  inicioFranja(c, c.config.reloj.franjas.find((f) => f.luz === "dia")?.id ?? "dia", 1, 1);
 
 describe("TC-496 malos encuentros", () => {
   it("TC-496 de día no sale nunca; de noche con probabilidad 1 sale y tras elegir se llega con el reloj de la marcha más el de la opción", () => {
@@ -83,7 +90,7 @@ describe("TC-496 malos encuentros", () => {
     const a = firstOption(c, mal);
     const next = act(c, mal, a);
     expect(next.fase).toBe("despliegue");
-    expect(next.reloj - run.reloj).toBe((ll?.minutos ?? 0) + minutosOpcion(mal, a));
+    expect(next.reloj - run.reloj).toBe((ll?.tramos ?? 0) + tramosOpcion(mal, a));
     evidence("TC-496", "marcha-nocturna.json", { pendiente: p, eventos: next.cronica.slice(-6) });
   });
 
@@ -113,8 +120,9 @@ describe("TC-496 malos encuentros", () => {
     expect(act(c, at(c, dia(c)), { type: "descansar", descanso: "acamparAlba" }).fase).toBe("mapa");
   });
 
-  it("TC-496 cada mal encuentro del senda.json real se resuelve por sus dos opciones", () => {
-    expect(lista).toHaveLength(7);
+  it("TC-496 cada mal encuentro del senda.json real se resuelve por todas sus opciones", () => {
+    expect(lista.length).toBeGreaterThan(0);
+    expect(new Set(lista.map((d) => d.id)).size).toBe(lista.length);
     const out: Record<string, string[]> = {};
     for (const def of lista) {
       const c = ctxWith(1, [def]);
@@ -123,7 +131,7 @@ describe("TC-496 malos encuentros", () => {
         : act(c, at(c, dia(c)), { type: "descansar", descanso: "acamparAlba" });
       expect(mal.fase).toBe("malEncuentro");
       const ops = mal.pendiente?.fase === "malEncuentro" ? mal.pendiente.opciones : [];
-      expect(ops).toHaveLength(2);
+      expect(ops).toHaveLength(def.opciones.length);
       for (const o of ops) {
         const res = applyAction(c, mal, { type: "elegirOpcion", opcionId: o.id });
         expect(res.ok).toBe(true);
@@ -145,12 +153,15 @@ describe("TC-497 [alternativo] límites de los malos encuentros", () => {
     // Tras vencer al jefe de un acto no final, el contador vuelve a 0.
     const dos = withConfig(c, (x) => (x.actos = real.config.actos.slice(0, 2)));
     const r = clone(newRun(dos, 12));
-    r.visitadas = Object.keys(r.paradas).filter((id) => id.startsWith("a1e4"));
-    r.visitadas = [r.visitadas[0]];
-    r.malosEncuentrosActo = max;
     const jefe = (Object.values(r.paradas) as Parada[]).find(
       (p) => p.acto === 1 && p.tipo === "jefe",
     ) as Parada;
+    // Una parada de la etapa anterior al jefe.
+    r.visitadas = (Object.values(r.paradas) as Parada[])
+      .filter((p) => p.acto === 1 && p.etapa === jefe.etapa - 1)
+      .map((p) => p.id)
+      .slice(0, 1);
+    r.malosEncuentrosActo = max;
     const b = toBattle(dos, act(dos, r as RunState, { type: "elegirParada", paradaId: jefe.id }));
     const after = resolve(dos, b, fakeOutcome(dos, b, { winner: "A", time: 50 }));
     expect(after.malosEncuentrosActo).toBe(0);
@@ -164,8 +175,17 @@ describe("TC-497 [alternativo] límites de los malos encuentros", () => {
     const run = at(c, dia(c), (r) => (r.reliquias = [brasero?.id]));
     expect(restOptions(c, run).every((o) => o.riesgo === 0)).toBe(true);
     expect(act(c, run, { type: "descansar", descanso: "acamparAlba" }).fase).toBe("mapa");
-    const camp = at(c, dia(c), (r) => (r.visitadas = ["a1e1p0", "a1e2p0", "a1e3p0"]));
-    const enCamp = act(c, camp, { type: "elegirParada", paradaId: "a1e4p0" });
+    // Mapa lineal: el campamento de la última etapa, tras visitar las anteriores.
+    const p1 = Object.values(at(c, 0).paradas).filter((p) => p.acto === 1);
+    const campId = p1.find((p) => p.tipo === "campamento");
+    if (!campId) throw new Error("acto 1 sin campamento");
+    const camp = at(c, dia(c), (r) => {
+      r.visitadas = p1
+        .filter((p) => p.etapa < campId.etapa)
+        .sort((a, b) => a.etapa - b.etapa)
+        .map((p) => p.id);
+    });
+    const enCamp = act(c, camp, { type: "elegirParada", paradaId: campId.id });
     expect(
       enCamp.pendiente?.fase === "campamento" &&
         enCamp.pendiente.descansos.every((d) => d.riesgo === 0),

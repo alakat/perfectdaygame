@@ -1,12 +1,13 @@
 /**
- * Contrato de estado de La Senda (ESP-009 §3.2). Los nombres y las formas son los del contrato: añadir, no
- * cambiar. DEC-054, DEC-055, DEC-059.
+ * Contrato de estado de La Senda (ESP-009 §3.2; v2: ESP-012 §4.2). Los nombres y las formas son los del contrato:
+ * añadir, no cambiar. DEC-054, DEC-059, DEC-065, DEC-066, DEC-068, DEC-069, DEC-080.
  */
 import type {
   Attr,
   Attrs,
   Catalog,
   ClaseReliquia,
+  DespliegueRival,
   Efecto,
   Franja,
   GameMap,
@@ -43,7 +44,7 @@ export interface RunUnit {
   readonly rank: number;
   readonly attrs: Attrs;
   readonly pv: number;
-  readonly galones: number;
+  readonly experiencia: number;
   readonly cicatrices: readonly { readonly id: string; readonly attr: Attr | null }[];
   readonly aflicciones: readonly { readonly id: string; readonly restantes: number }[];
   readonly ensenanzas: readonly { readonly tipo: TipoEnsenanza; readonly id: string }[];
@@ -57,7 +58,7 @@ export interface RunUnit {
 
 export interface Camino {
   readonly a: string;
-  readonly minutos: number;
+  readonly tramos: number;
 }
 export interface Parada {
   readonly id: string;
@@ -71,22 +72,40 @@ export interface Parada {
 export interface AjusteAtributo {
   readonly attr: Attr;
   readonly delta: number;
-  readonly causa: "afinidad" | "reliquia" | "afliccion" | "vigilia" | "modificador";
+  readonly causa:
+    "afinidad" | "reliquia" | "afliccion" | "vigilia" | "modificador" | "cicatriz" | "rango";
+  /** Id de la reliquia, aflicción, modificador o cicatriz; null en afinidad, vigilia y rango. */
+  readonly origen: string | null;
 }
 
+export interface UnidadRival {
+  readonly unitId: string;
+  readonly rank: number;
+  readonly sentencia: boolean;
+}
+export interface AsaltoPendiente {
+  readonly nombre: string;
+  readonly despliegue: DespliegueRival;
+  readonly units: readonly UnidadRival[];
+}
+export type AvisoRival = "sentencia" | "fueraDeZona" | "refuerzos" | "superioridad";
 export interface RivalPendiente {
   readonly name: string;
   readonly profileId: string;
+  readonly plantillaId: string;
+  /** Ya con multiplicador de plantilla y escalado por día. */
   readonly presupuesto: number;
-  readonly recargoPlazo: number;
-  readonly units: readonly { readonly unitId: string; readonly rank: number }[];
+  /** Unidades de refuerzo por el plazo, ya incluidas en el primer asalto. */
+  readonly refuerzosPlazo: number;
+  readonly asaltos: readonly AsaltoPendiente[];
+  readonly avisos: readonly AvisoRival[];
 }
 export interface OpcionPendiente {
   readonly id: string;
   readonly texto: string;
   /** Ampliación de R2: descripción larga (la de BotinDef, ReliquiaDef…); "" si no hay. */
   readonly descripcion: string;
-  readonly coste: { readonly provisiones: number; readonly minutos: number };
+  readonly coste: { readonly provisiones: number; readonly tramos: number };
   readonly efectos: readonly Efecto[];
   readonly pideUnidad: boolean;
   readonly disponible: boolean;
@@ -103,15 +122,17 @@ export interface OpcionDescanso extends OpcionPendiente {
 }
 export interface Llegada {
   readonly paradaId: string;
-  readonly minutos: number;
+  readonly tramos: number;
   readonly reloj: number;
   readonly franja: Franja;
   readonly luz: Luz;
   readonly riesgo: number;
-  readonly recargoPlazo: number;
+  readonly refuerzosPlazo: number;
   /** Ampliación de R2: ajustes de atributos previstos al llegar (luz, reliquias y aflicciones con luz, vigilia),
    *  por RunUnit.key; sin el modificador de la batalla, que se fija al entrar. */
   readonly ajustes: Readonly<Record<string, readonly AjusteAtributo[]>>;
+  /** Rival que habría al llegar a una parada de combate; null en las demás paradas. */
+  readonly rival: RivalPendiente | null;
 }
 export interface ArticuloMercado extends OpcionPendiente {
   readonly tipo:
@@ -121,13 +142,34 @@ export interface ArticuloMercado extends OpcionPendiente {
     | "curar"
     | "quitarAfliccion"
     | "quitarMaldicion"
-    | "quitarCicatriz";
+    | "quitarCicatriz"
+    | "plaza";
   readonly vendido: boolean;
   /** Ampliación de R2: la unidad que se recluta (tipo "recluta") y la reliquia que se vende (tipo "reliquia"). */
   readonly unidad: { readonly unitId: string; readonly rank: number } | null;
   readonly reliquiaId: string | null;
   /** Ampliación de R3: la enseñanza que se vende (tipo "ensenanza"); null en los demás. */
   readonly ensenanza: { readonly tipo: TipoEnsenanza; readonly id: string } | null;
+}
+/** Oferta de la siguiente plaza de despliegue (DEC-069). */
+export interface OfertaPlaza {
+  /** Número de la plaza que se compraría; null con el máximo. */
+  readonly siguiente: number | null;
+  readonly precio: number | null;
+  readonly disponible: boolean;
+  readonly motivo: string | null;
+}
+/** Campos de una parada de combate que se arrastran entre asaltos (ESP-012 §4.2). */
+export interface EstadoAsalto {
+  /** Asalto en curso, desde 1. */
+  readonly asalto: number;
+  readonly asaltos: number;
+  /** Unidades que cayeron en esta parada. */
+  readonly bloqueadas: readonly string[];
+  readonly participantes: readonly string[];
+  readonly utPrevias: number;
+  /** PV arrastrados de las rivales, por índice de unidad; null en el primer asalto. */
+  readonly pvRival: Readonly<Record<string, number>> | null;
 }
 export type Pendiente =
   | {
@@ -139,16 +181,16 @@ export type Pendiente =
       readonly descanso: TipoDescanso | null;
       readonly unidadAzar: string | null;
       readonly opciones: readonly OpcionPendiente[];
-      /** Ampliación de R2: lo que queda en curso (minutos de la marcha o del descanso, y su pago y cura). */
+      /** Lo que queda en curso (tramos de la marcha o del descanso, y su pago y cura). */
       readonly enCurso: {
-        readonly minutos: number;
+        readonly tramos: number;
         readonly pagado: boolean;
         readonly cura: number;
         readonly coste: number;
         readonly comoAlto: boolean;
       };
     }
-  | {
+  | ({
       readonly fase: "despliegue";
       readonly paradaId: string;
       readonly tipo: "batalla" | "elite" | "jefe";
@@ -158,11 +200,15 @@ export type Pendiente =
       readonly reloj: number;
       readonly luz: Luz;
       readonly ajustes: Readonly<Record<string, readonly AjusteAtributo[]>>;
+      /** Ajustes de las rivales del asalto en curso, por índice de unidad. */
       readonly ajustesRival: readonly (readonly AjusteAtributo[])[];
+      /** Plazas efectivas en esta batalla (deploySlots). */
+      readonly plazas: number;
+      /** min(plazas, unidades no bloqueadas). */
       readonly maximo: number;
       readonly malheridas: readonly string[];
-    }
-  | {
+    } & EstadoAsalto)
+  | ({
       readonly fase: "batalla";
       readonly paradaId: string;
       readonly tipo: "batalla" | "elite" | "jefe";
@@ -173,12 +219,14 @@ export type Pendiente =
       readonly luz: Luz;
       readonly desplegadas: readonly string[];
       readonly casillas: readonly Cell[];
-    }
+    } & EstadoAsalto)
   | {
       readonly fase: "botin";
       readonly paradaId: string;
       readonly origen: "batalla" | "elite" | "jefe";
       readonly opciones: readonly OpcionPendiente[];
+      /** Unidades que participaron en la batalla recién ganada: las únicas que admite «Experiencia». */
+      readonly participantes: readonly string[];
     }
   | {
       readonly fase: "ascenso";
@@ -193,6 +241,10 @@ export type Pendiente =
       readonly paradaId: string;
       readonly descansos: readonly OpcionDescanso[];
       readonly entrenar: OpcionPendiente;
+      /** Oferta de plaza; null con el máximo. */
+      readonly plaza: OpcionPendiente | null;
+      /** Recluta del campamento con muerte permanente; null si no hay. */
+      readonly recluta: ArticuloMercado | null;
     }
   | {
       readonly fase: "mercado";
@@ -214,11 +266,12 @@ export type RunEvent =
       readonly companyId: string;
       readonly ascension: number;
       readonly dia: string | null;
+      readonly muertePermanente: boolean;
     }
   | { readonly tipo: "paradaVisitada"; readonly paradaId: string; readonly tipoParada: TipoParada }
   | {
       readonly tipo: "relojAvanzado";
-      readonly minutos: number;
+      readonly tramos: number;
       readonly reloj: number;
       readonly causa: "marcha" | "batalla" | "descanso" | "entrenar" | "encuentro" | "malEncuentro";
     }
@@ -237,7 +290,7 @@ export type RunEvent =
       readonly tipo: "diaCerrado";
       readonly dia: number;
       readonly batallas: number;
-      readonly caidas: number;
+      readonly bajas: number;
       readonly perfecto: boolean;
     }
   | {
@@ -255,6 +308,24 @@ export type RunEvent =
       readonly masValiosa: string | null;
       readonly reloj: number;
       readonly luz: Luz;
+      /** Tramos gastados (0 si no se ganó). */
+      readonly tramos: number;
+      readonly asaltos: number;
+      readonly plantillaId: string;
+      readonly unidadesRival: number;
+      readonly participantes: readonly string[];
+    }
+  | {
+      readonly tipo: "asaltoResuelto";
+      readonly paradaId: string;
+      readonly asalto: number;
+      readonly ut: number;
+    }
+  | {
+      readonly tipo: "plazaComprada";
+      readonly plazas: number;
+      readonly precio: number;
+      readonly lugar: "mercado" | "campamento";
     }
   | {
       readonly tipo: "provisionesCambiadas";
@@ -269,7 +340,8 @@ export type RunEvent =
         | "reliquia"
         | "descanso"
         | "entrenar"
-        | "diaPerfecto";
+        | "diaPerfecto"
+        | "plaza";
     }
   | {
       readonly tipo: "pvCambiados";
@@ -308,13 +380,14 @@ export type RunEvent =
       readonly unidad: string;
       readonly nombre: string;
       readonly paradaId: string;
+      readonly causa: "muertePermanente" | "cicatrices";
     }
   | {
-      readonly tipo: "galonesGanados";
+      readonly tipo: "experienciaGanada";
       readonly unidad: string;
       readonly cantidad: number;
       readonly causa:
-        "batalla" | "masValiosa" | "eliteOJefe" | "botin" | "campamento" | "encuentro";
+        "batalla" | "masValiosa" | "elite" | "jefe" | "botin" | "campamento" | "encuentro";
     }
   | { readonly tipo: "ascenso"; readonly unidad: string; readonly rango: number }
   | { readonly tipo: "atributoSubido"; readonly unidad: string; readonly attr: Attr }
@@ -358,6 +431,7 @@ export type RunEvent =
       readonly unidad: string;
       readonly tipoEnsenanza: TipoEnsenanza;
       readonly id: string;
+      readonly origen: "botin" | "trofeo" | "mercado" | "encuentro";
     }
   | {
       readonly tipo: "sendaTerminada";
@@ -366,7 +440,13 @@ export type RunEvent =
     };
 
 export interface RunState {
-  readonly version: 1;
+  readonly version: 2;
+  /** Modo de la senda: se elige en createRun y no cambia (DEC-080). */
+  readonly muertePermanente: boolean;
+  /** Plazas compradas más las iniciales, sin efectos de reliquias (DEC-069). */
+  readonly plazas: number;
+  /** Ids de `rivales.ensenables` vistos en rivales vencidos (R3). */
+  readonly ensenanzasVistas: readonly string[];
   readonly configHash: string;
   readonly seed: number;
   readonly companyId: string;
@@ -381,7 +461,7 @@ export interface RunState {
   readonly descansoUsado: boolean;
   readonly marchaSiguiente: number;
   readonly malosEncuentrosActo: number;
-  readonly diaEnCurso: { readonly dia: number; readonly batallas: number; readonly caidas: number };
+  readonly diaEnCurso: { readonly dia: number; readonly batallas: number; readonly bajas: number };
   readonly diasCerrados: number;
   readonly diasPerfectos: number;
   readonly provisiones: number;
@@ -404,6 +484,7 @@ export type RunAction =
   | { type: "comprar"; articuloId: string; unidad?: string; objetivo?: string }
   | { type: "salirDelMercado" }
   | { type: "elegirOpcion"; opcionId: string; unidad?: string }
+  | { type: "comprarPlaza" }
   | { type: "abandonar" };
 
 export type RunResult =
@@ -412,6 +493,11 @@ export type RunResult =
 
 export interface BattleSetup {
   readonly paradaId: string;
+  readonly asalto: number;
+  readonly asaltos: number;
+  readonly plantillaId: string;
+  /** PM iniciales arrastrados entre asaltos (vacío en el primero). */
+  readonly pmIniciales: Readonly<Record<string, number>>;
   readonly map: GameMap;
   readonly catalog: Catalog;
   readonly armies: readonly ArmyInput[];

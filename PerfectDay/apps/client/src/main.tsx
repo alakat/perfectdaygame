@@ -11,6 +11,9 @@ import "./ui/ola2-pronostico.css";
 import "./ui/ola2-aprender.css";
 import "./ui/ola2-puzles.css"; // DEC-050
 import "./ui/senda.css"; // DEC-054
+import "./ui/tokens.css"; // DEC-075
+import "./ui/base/base.css"; // DEC-075, DEC-078
+import "./ui/combate/combate.css"; // DEC-077 (carril U)
 
 const root = document.getElementById("root");
 if (!root) throw new Error("falta #root");

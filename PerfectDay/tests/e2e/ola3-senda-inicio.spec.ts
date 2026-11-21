@@ -1,6 +1,6 @@
 // Ola 3, carril C (R1): inicio de La Senda, semilla, elección de compañía y guardado (DEC-054, HU-041, HU-046).
-// Sin números de balance: lo esperado se lee del núcleo con senda-fixtures.ts.
-import { clockParts, serializeRun } from "../../packages/senda/src/index";
+// Sin números de balance: lo esperado se lee del núcleo con senda-fixtures.ts. v2 (ESP-012): reloj en tramos.
+import { clockParts, serializeRun, type Franja } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
   CLAVE_SENDA,
@@ -9,14 +9,21 @@ import {
   nueva,
   RAPIDO,
   reemplazar,
+  relojDe,
   SEMILLA,
   sendaCtx,
 } from "./senda-fixtures";
 
-const dos = (n: number) => String(n).padStart(2, "0");
+const FRANJA: Readonly<Record<Franja, string>> = {
+  alba: "Alba",
+  dia: "Día",
+  ocaso: "Ocaso",
+  noche: "Noche",
+};
+/** «Día 1 · Alba · tramo 1», con las partes del reloj que da el núcleo. */
 const textoReloj = (reloj: number) => {
-  const { dia, hora, minuto } = clockParts(reloj);
-  return `Día ${dia} · ${dos(hora)}:${dos(minuto)}`;
+  const { dia, franja, tramo } = clockParts(sendaCtx().config, reloj);
+  return `Día ${dia} · ${FRANJA[franja]} · tramo ${tramo}`;
 };
 
 test.describe("La Senda: inicio y guardado", () => {
@@ -56,14 +63,19 @@ test.describe("La Senda: inicio y guardado", () => {
     await page.getByTestId(`senda-compania-${elegida.id}`).click();
     await expect(page.getByTestId("senda-mapa")).toBeVisible();
     const reloj = page.getByTestId("senda-reloj");
-    await expect(reloj).toHaveText(textoReloj(ctx.config.reloj.inicio));
+    // La senda empieza en el primer tramo del alba del día 1.
+    const inicio = relojDe("alba", 1, 1);
+    await expect(reloj).toHaveText(textoReloj(inicio));
     await expect(reloj).toHaveAttribute("data-dia", "1");
+    await expect(reloj).toHaveAttribute("data-tramo", "1");
+    await expect(page.getByTestId("sello-modo")).toHaveAttribute("data-modo", "permanente");
     await expect(page.getByTestId("senda-semilla-actual")).toHaveText(String(SEMILLA));
     await expect(page.getByTestId("senda-sin-guardado")).toHaveCount(0);
     const guardado = await leerGuardado(page);
     expect(guardado.seed).toBe(SEMILLA);
     expect(guardado.companyId).toBe(elegida.id);
-    expect(guardado.reloj).toBe(ctx.config.reloj.inicio);
+    expect(guardado.reloj).toBe(inicio);
+    expect(guardado.muertePermanente).toBe(true);
     await page.getByTestId("senda-copiar-semilla").click();
     await expect(page.getByTestId("senda-semilla-copiada")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(String(SEMILLA));
@@ -143,7 +155,7 @@ test.describe("La Senda: inicio y guardado", () => {
     await evidencia(page, "confirmado-senda-nueva");
   });
 
-  test("TC-470 recargar en el mapa y «Continuar» devuelve la misma compañía, día, hora y provisiones", async ({
+  test("TC-470 recargar en el mapa y «Continuar» devuelve la misma compañía, día, tramo y provisiones", async ({
     page,
     evidencia,
   }) => {
@@ -185,7 +197,7 @@ test.describe("La Senda: inicio y guardado", () => {
     const buena = nueva(SEMILLA);
     const casos = [
       { code: "FORMATO", texto: "{esto no es una senda" },
-      { code: "VERSION", texto: JSON.stringify({ ...buena, version: 2 }) },
+      { code: "VERSION", texto: JSON.stringify({ ...buena, version: 3 }) },
       { code: "CONFIG_DISTINTA", texto: JSON.stringify({ ...buena, configHash: "sha256:otra" }) },
     ] as const;
     await inyectar(page, casos[0].texto);
@@ -210,7 +222,7 @@ test.describe("La Senda: inicio y guardado", () => {
     const id = ctx.config.companias[0]?.id ?? "";
     await page.getByTestId(`senda-compania-${id}`).click();
     await expect(page.getByTestId("senda-mapa")).toBeVisible();
-    expect((await leerGuardado(page)).version).toBe(1);
+    expect((await leerGuardado(page)).version).toBe(2);
     await evidencia(page, "otra-senda-empezada");
   });
 });

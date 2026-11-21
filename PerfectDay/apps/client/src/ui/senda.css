@@ -1,4 +1,5 @@
-/* La Senda (DEC-054): pantallas propias, cabecera con el reloj de la senda y tinte del tablero según la luz (DEC-059). */
+/* La Senda (DEC-054): pantallas propias, cabecera con el reloj de la senda por franjas y tramos y tinte del tablero
+   según la luz (DEC-059, DEC-065). v2: solo variables --pd-* (BRIEF-C, regla cerrada 14). */
 .senda,
 .senda-inicio,
 .senda-companias {
@@ -15,44 +16,16 @@
   flex-wrap: wrap;
   gap: 8px 16px;
   align-items: flex-start;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--pd-borde);
   border-radius: 10px;
   padding: 8px 12px;
-  background: var(--panel);
+  background: var(--pd-panel);
 }
 
 .senda-cabecera-reloj {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.senda-arco {
-  width: 96px;
-  height: 52px;
-  flex: none;
-}
-
-.senda-arco-camino {
-  fill: none;
-  stroke: var(--tenue);
-  stroke-width: 2;
-  stroke-dasharray: 4 3;
-}
-
-.senda-arco-horizonte {
-  stroke: var(--borde);
-  stroke-width: 2;
-}
-
-.senda-astro-sol {
-  fill: #fbbf24;
-  stroke: #f59e0b;
-}
-
-.senda-astro-luna {
-  fill: #e2e8f0;
-  stroke: #94a3b8;
 }
 
 .senda-cabecera-datos,
@@ -66,7 +39,7 @@
 }
 
 .senda-compania-resumen li {
-  border: 1px solid var(--borde);
+  border: 1px solid var(--pd-borde);
   border-radius: 6px;
   padding: 2px 6px;
 }
@@ -81,16 +54,16 @@
 
 .senda-aviso,
 .senda-etiqueta-aviso {
-  color: #fcd34d;
+  color: var(--pd-acento);
   font-weight: 600;
 }
 
 .senda-nota {
-  color: var(--tenue);
+  color: var(--pd-texto-2);
 }
 
 .senda-tarjeta {
-  border: 1px solid var(--borde);
+  border: 1px solid var(--pd-borde);
   border-radius: 10px;
   padding: 8px 12px;
   margin: 8px 0;
@@ -111,8 +84,8 @@
 }
 
 .senda-principal {
-  background: #2f6fdb;
-  border-color: #3d8bff;
+  background: var(--pd-aliado);
+  border-color: var(--pd-mover);
   font-weight: 600;
 }
 
@@ -127,34 +100,34 @@
 }
 
 .senda-dialogo {
-  border: 2px solid var(--activa);
+  border: 2px solid var(--pd-acento);
   border-radius: 10px;
   padding: 8px 12px;
   margin: 8px 0;
-  background: var(--panel);
+  background: var(--pd-panel);
 }
 
 /* Mapa: el fondo cambia con la franja; la franja también va escrita en la cabecera. */
 .senda-mapa {
   border-radius: 10px;
   padding: 8px 12px;
-  background: #1c2a3d;
+  background: var(--pd-panel);
 }
 
 .senda-mapa[data-franja="alba"] {
-  background: #3b2f45;
+  background: color-mix(in srgb, var(--pd-alba) 18%, var(--pd-panel));
 }
 
 .senda-mapa[data-franja="dia"] {
-  background: #23415f;
+  background: color-mix(in srgb, var(--pd-dia) 14%, var(--pd-panel));
 }
 
 .senda-mapa[data-franja="ocaso"] {
-  background: #4a2f2a;
+  background: color-mix(in srgb, var(--pd-ocaso) 18%, var(--pd-panel));
 }
 
 .senda-mapa[data-franja="noche"] {
-  background: #0d1320;
+  background: var(--pd-fondo);
 }
 
 .senda-mapa-svg {
@@ -164,14 +137,14 @@
 }
 
 .senda-camino {
-  stroke: var(--tenue);
+  stroke: var(--pd-texto-2);
   stroke-width: 3;
 }
 
 .senda-camino-texto,
 .senda-nodo-texto,
 .senda-nodo-icono {
-  fill: var(--texto);
+  fill: var(--pd-texto);
   font-size: 11px;
   text-anchor: middle;
 }
@@ -182,23 +155,23 @@
 
 .senda-nodo circle,
 .senda-nodo-inicio {
-  fill: #334155;
-  stroke: var(--tenue);
+  fill: var(--pd-panel-alto);
+  stroke: var(--pd-texto-2);
   stroke-width: 2;
 }
 
 .senda-nodo-visitada circle {
-  fill: #1e293b;
+  fill: var(--pd-panel);
 }
 
 .senda-nodo-actual circle {
-  stroke: var(--activa);
+  stroke: var(--pd-acento);
   stroke-width: 3;
 }
 
 .senda-nodo-elegible circle {
-  fill: #2f6fdb;
-  stroke: #93c5fd;
+  fill: var(--pd-aliado);
+  stroke: var(--pd-mover);
   stroke-width: 3;
 }
 
@@ -212,7 +185,7 @@
 }
 
 .senda-parada-elegible button {
-  border-color: #93c5fd;
+  border-color: var(--pd-mover);
   font-weight: 600;
 }
 
@@ -221,21 +194,21 @@
 }
 
 .senda-ajuste-negativo {
-  color: #fca5a5;
+  color: var(--pd-empeora);
   font-weight: 600;
 }
 
 .senda-ajuste-positivo {
-  color: #86efac;
+  color: var(--pd-mejora);
 }
 
 .senda-luz-desfavorable {
-  border-left: 4px solid #fca5a5;
+  border-left: 4px solid var(--pd-empeora);
   padding-left: 6px;
 }
 
 .senda-batalla-cabecera {
-  border: 1px solid var(--borde);
+  border: 1px solid var(--pd-borde);
   border-radius: 8px;
   padding: 4px 8px;
   margin-bottom: 6px;
@@ -264,11 +237,11 @@
 }
 
 .senda-batalla[data-luz="noche"] .columna-tablero::after {
-  box-shadow: inset 0 0 0 3px rgb(30 58 138 / 60%);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pd-noche) 60%, transparent);
 }
 
 .senda-batalla[data-luz="crepusculo"] .columna-tablero::after {
-  box-shadow: inset 0 0 0 3px rgb(234 88 12 / 45%);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pd-ocaso) 45%, transparent);
 }
 
 .senda-puntos {
@@ -278,7 +251,7 @@
 
 .senda-puntos th,
 .senda-puntos td {
-  border-bottom: 1px solid var(--borde);
+  border-bottom: 1px solid var(--pd-borde);
   padding: 2px 8px;
   text-align: left;
 }
@@ -289,12 +262,12 @@
 
 /* R2: mapa ramificado, reliquias por clase, ficha de unidad y paradas sin combate (DEC-060, DEC-061). */
 .senda-camino-abierto {
-  stroke: #93c5fd;
+  stroke: var(--pd-mover);
   stroke-width: 4;
 }
 
 .senda-nodo-llegada {
-  fill: #bfdbfe;
+  fill: var(--pd-texto);
   font-size: 10px;
   font-weight: 600;
   text-anchor: middle;
@@ -317,19 +290,19 @@
 }
 
 .senda-reliquias-pacto strong {
-  color: #c4b5fd;
+  color: var(--pd-pacto);
 }
 
 .senda-reliquias-maldicion strong {
-  color: #fca5a5;
+  color: var(--pd-empeora);
 }
 
 .senda-tarjeta-pacto {
-  border-color: #a78bfa;
+  border-color: var(--pd-pacto);
 }
 
 .senda-clase {
-  color: var(--tenue);
+  color: var(--pd-texto-2);
   font-weight: 400;
 }
 
@@ -379,25 +352,25 @@
 }
 
 .senda-casilla rect {
-  fill: #334155;
-  stroke: #1e293b;
+  fill: var(--pd-panel-alto);
+  stroke: var(--pd-panel);
 }
 
 .senda-casilla-muro rect {
-  fill: #0f172a;
+  fill: var(--pd-fondo);
 }
 
 .senda-casilla-rival rect {
-  fill: #4c1d1d;
+  fill: color-mix(in srgb, var(--pd-rival) 30%, var(--pd-fondo));
 }
 
 .senda-casilla-zona rect {
-  fill: #1d4ed8;
+  fill: color-mix(in srgb, var(--pd-aliado) 60%, var(--pd-fondo));
   cursor: pointer;
 }
 
 .senda-casilla text {
-  fill: #fff;
+  fill: var(--pd-texto);
   font-size: 11px;
   font-weight: 700;
   text-anchor: middle;
@@ -405,7 +378,7 @@
 }
 
 .senda-casilla-zona:hover rect {
-  fill: #2563eb;
+  fill: var(--pd-aliado);
 }
 
 .senda-nodo-elegible {
@@ -414,8 +387,8 @@
 
 .senda-nodo-elegible:hover circle,
 .senda-nodo-elegible:focus-visible circle {
-  fill: #3b82f6;
-  stroke: #fff;
+  fill: var(--pd-aliado);
+  stroke: var(--pd-texto);
 }
 
 /* R3: compartir, compañías bloqueadas, enseñanzas y crónica. */
@@ -443,4 +416,184 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+}
+
+/* v2: reloj por franjas y tramos (ESP-011 §5.3). Gastado apagado, actual con borde claro, los que quedan en el
+   color de la franja; la llegada previsualizada, con borde dorado discontinuo. */
+.senda-reloj-tramos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.senda-reloj-franjas,
+.senda-reloj-tramos-lista {
+  display: flex;
+  gap: 3px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.senda-reloj-franja {
+  display: inline-flex;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+}
+
+.senda-reloj-franja--pasada {
+  opacity: 0.35;
+}
+
+.senda-reloj-franja--futura {
+  opacity: 0.7;
+}
+
+.senda-reloj-franja--actual {
+  border-color: var(--pd-texto);
+  background: var(--pd-panel-alto);
+}
+
+.senda-reloj-franja--llegada {
+  border: 2px dashed var(--pd-acento);
+  opacity: 1;
+}
+
+.senda-reloj-tramo {
+  width: 10px;
+  height: 16px;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background: currentcolor;
+}
+
+.senda-reloj-tramos--compacto .senda-reloj-tramo {
+  width: 7px;
+  height: 12px;
+}
+
+.senda-reloj-tramo--gastado {
+  background: var(--pd-borde);
+  opacity: 0.6;
+}
+
+.senda-reloj-tramo--actual {
+  border-color: var(--pd-texto);
+}
+
+.senda-reloj-tramo--llegada {
+  border: 2px dashed var(--pd-acento);
+}
+
+.senda-reloj-etiqueta,
+.senda-reloj-acabarias {
+  font-size: 0.9em;
+}
+
+.senda-reloj-acabarias {
+  color: var(--pd-acento);
+}
+
+.senda-plazo--vencido {
+  color: var(--pd-empeora);
+}
+
+.senda-cabecera-datos li,
+.senda-sello-modo,
+.senda-medidor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.senda-sello-modo {
+  border: 1px solid var(--pd-borde);
+  border-radius: 999px;
+  padding: 0 8px;
+  color: var(--pd-texto);
+}
+
+.senda-sello-modo--clasico {
+  color: var(--pd-texto-2);
+  opacity: 0.85;
+}
+
+/* Plazas de despliegue (ESP-011 §5.6). */
+.senda-plazas-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+}
+
+.senda-plaza {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 32px;
+  border: 2px solid var(--pd-borde);
+  border-radius: 6px;
+}
+
+.senda-plaza--ocupada {
+  border-color: var(--pd-aliado);
+  background: color-mix(in srgb, var(--pd-aliado) 25%, transparent);
+}
+
+.senda-plaza--vacia {
+  border-style: dashed;
+  border-color: var(--pd-aliado);
+}
+
+.senda-plaza--siguiente {
+  border-color: var(--pd-acento);
+}
+
+.senda-plaza--bloqueada {
+  opacity: 0.45;
+}
+
+.senda-plaza-candado {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+}
+
+/* Medidor del tramo en la cabecera de la batalla (BRIEF-C, C1-08). */
+.senda-batalla-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.senda-medidor-barra {
+  display: inline-block;
+  width: 80px;
+  height: 8px;
+  border: 1px solid var(--pd-borde);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--pd-panel);
+}
+
+.senda-medidor-relleno {
+  display: block;
+  height: 100%;
+  background: var(--pd-acento);
+}
+
+.senda-muerta,
+.senda-apagada {
+  color: var(--pd-texto-2);
+}
+
+.senda-nodo-icono {
+  color: var(--pd-texto);
 }

@@ -1,6 +1,7 @@
 // Ola 3, carril C (R2, parte 2): marcha nocturna y malos encuentros, acampar al raso, quitar aflicciones y
-// maldiciones en el mercado, pantalla previa de élite y de jefe, y día perfecto (DEC-054, DEC-055, DEC-059,
-// DEC-060, DEC-061; HU-046, HU-047, HU-048). Lo esperado se lee del núcleo y de la configuración.
+// maldiciones en el mercado, pantalla previa de élite y de jefe, y día perfecto (DEC-054, DEC-065, DEC-059,
+// DEC-060, DEC-061; HU-046, HU-047, HU-048). Lo esperado se lee del núcleo y de la configuración. v2 (ESP-012):
+// reloj en tramos, refuerzos del plazo en unidades y confirmación de la marcha nocturna.
 import { arrivals, restOptions, runScore } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
@@ -13,13 +14,13 @@ import {
   enMalEncuentro,
   enParada,
   herida,
-  inicioFranja,
   inyectar,
   leerGuardado,
   marchar,
   nueva,
   plazoVencido,
   reemplazar,
+  relojDe,
   sendaCtx,
   sinMalosEncuentros,
 } from "./senda-fixtures";
@@ -41,6 +42,19 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
       );
     expect(llegadas.some((l) => l.riesgo > 0)).toBe(true);
     await evidencia(page, "riesgo-de-la-marcha-nocturna");
+
+    // v2: pulsar una parada con riesgo pide confirmar la marcha nocturna; «Esperar» no marcha.
+    const arriesgada = llegadas.find((x) => x.riesgo > 0);
+    if (!arriesgada) throw new Error("sin marcha con riesgo");
+    await page.getByTestId(`senda-parada-${arriesgada.paradaId}`).click();
+    const dialogo = page.getByTestId("senda-marcha-noche");
+    await expect(dialogo).toHaveAttribute("data-parada", arriesgada.paradaId);
+    await expect(dialogo).toContainText(`${Math.round(arriesgada.riesgo * 100)} %`);
+    await evidencia(page, "confirmar-la-marcha-nocturna");
+    await page.getByTestId("senda-marcha-noche-cancelar").click();
+    await expect(dialogo).toHaveCount(0);
+    await expect(page.getByTestId("senda-mapa")).toBeVisible();
+    expect((await leerGuardado(page)).reloj).toBe(noche.reloj);
 
     const run = enMalEncuentro("marcha");
     const p = run.pendiente;
@@ -196,7 +210,7 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
     await evidencia(page, "maldicion-quitada");
   });
 
-  test("TC-527 pantalla previa de élite y de jefe: rival, perfil, modificador, luz y ajustes, y recargo del plazo", async ({
+  test("TC-527 pantalla previa de élite y de jefe: rival, perfil, modificador, luz y ajustes, y refuerzos del plazo", async ({
     page,
     evidencia,
   }) => {
@@ -231,7 +245,12 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
       if (p.modificador)
         await expect(page.getByTestId("senda-modificador")).toContainText(mod.name);
       await expect(page.getByTestId("senda-batalla-luz")).toHaveAttribute("data-luz", p.luz);
-      for (let i = 0; i < p.rival.units.length; i++)
+      const unidadesRival = p.rival.asaltos[p.asalto - 1]?.units ?? [];
+      await expect(page.getByTestId("senda-rival-numero")).toHaveAttribute(
+        "data-unidades",
+        String(unidadesRival.length),
+      );
+      for (let i = 0; i < unidadesRival.length; i++)
         await expect(page.getByTestId(`senda-ajustes-rival-${i}`)).toHaveAttribute(
           "data-ajustes",
           String(p.ajustesRival[i]?.length ?? 0),
@@ -241,9 +260,14 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
           "data-ajustes",
           String(p.ajustes[u.key]?.length ?? 0),
         );
-      expect(p.rival.recargoPlazo).toBeGreaterThan(0);
+      const refuerzos = p.rival.refuerzosPlazo;
+      expect(refuerzos).toBeGreaterThan(0);
+      await expect(page.getByTestId("senda-aviso-recargo")).toHaveAttribute(
+        "data-refuerzos",
+        String(refuerzos),
+      );
       await expect(page.getByTestId("senda-aviso-recargo")).toContainText(
-        `${Math.round(p.rival.recargoPlazo * 100)} %`,
+        `el rival trae ${refuerzos} ${refuerzos === 1 ? "refuerzo" : "refuerzos"}`,
       );
       await evidencia(page, `antes-de-${tipo}`);
     }
@@ -255,24 +279,27 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
   }) => {
     const ctx = sendaCtx();
     const cfg = ctx.config.reloj;
-    // Media hora antes del alba del día 2, con el día 1 en condiciones de ser perfecto y sin malos encuentros.
-    const reloj = 1440 + inicioFranja("alba") - 30;
+    // Un tramo antes del alba del día 2, con el día 1 en condiciones de ser perfecto y sin malos encuentros.
+    const alba2 = relojDe("alba", 1, 2);
+    const reloj = alba2 - 1;
     const base = nueva();
     const run = sinMalosEncuentros({
       ...base,
       reloj,
       ultimaAcampada: reloj,
-      diaEnCurso: { dia: 1, batallas: cfg.diaPerfecto.batallas, caidas: 0 },
+      diaEnCurso: { dia: 1, batallas: cfg.diaPerfecto.batallas, bajas: 0 },
     });
     const destino = arrivals(ctx, run)[0];
     if (!destino) throw new Error("sin llegadas");
-    expect(destino.reloj).toBeGreaterThanOrEqual(1440 + cfg.inicio);
+    expect(destino.reloj).toBeGreaterThanOrEqual(alba2);
     const esperado = aplicar(run, { type: "elegirParada", paradaId: destino.paradaId });
     expect(esperado.diasPerfectos).toBe(1);
     await inyectar(page, run);
     await continuar(page);
     await evidencia(page, "antes-del-alba");
     await page.getByTestId(`senda-parada-${destino.paradaId}`).click();
+    // La marcha empieza de noche: si tiene riesgo, se confirma.
+    if (destino.riesgo > 0) await page.getByTestId("senda-marcha-noche-confirmar").click();
     const aviso = page.getByTestId("senda-dia-cerrado");
     await expect(aviso).toHaveAttribute("data-perfecto", "true");
     await expect(aviso).toHaveAttribute("data-provisiones", String(cfg.diaPerfecto.provisiones));

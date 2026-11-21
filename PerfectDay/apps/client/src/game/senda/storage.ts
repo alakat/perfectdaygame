@@ -1,6 +1,9 @@
 /**
  * Guardado de La Senda en localStorage (ESP-009 §4.5): una clave con `serializeRun(run)` tras cada acción
  * aceptada. Toda lectura y escritura va en try/catch: sin almacenamiento la senda se juega igual.
+ *
+ * v2 (BRIEF-C, regla cerrada 6; ESP-012 §12, regla 15): claves `…run.v2` y `…batalla.v2`. Una senda guardada por
+ * la versión 1 no se convierte ni se archiva: al abrir La Senda se borra sin leerla y se avisa una vez.
  */
 import type { DomainEvent } from "@perfectday/rules-core";
 import {
@@ -12,7 +15,10 @@ import {
 } from "@perfectday/senda";
 import type { StorageLike } from "../dailyChallenge";
 
-export const SENDA_RUN_KEY = "perfectday.senda.run.v1";
+export const SENDA_RUN_KEY = "perfectday.senda.run.v2";
+/** Claves de la versión 1: solo se borran. */
+export const SENDA_RUN_KEY_V1 = "perfectday.senda.run.v1";
+export const SENDA_BATALLA_KEY_V1 = "perfectday.senda.batalla.v1";
 
 export type CodigoGuardado = "FORMATO" | "VERSION" | "CONFIG_DISTINTA";
 
@@ -47,7 +53,7 @@ export function saveRun(storage: StorageLike | null, run: RunState): boolean {
 
 // ── Batalla retomable (R2, ESP-009 §4.5) ─────────────────────────────────────────────────────────
 
-export const SENDA_BATALLA_KEY = "perfectday.senda.batalla.v1";
+export const SENDA_BATALLA_KEY = "perfectday.senda.batalla.v2";
 
 /** Registro de la batalla en curso: la parada, la semilla de la partida y su registro de eventos. */
 export interface RegistroBatalla {
@@ -116,4 +122,35 @@ export function saveBattleLog(storage: StorageLike | null, reg: RegistroBatalla)
 /** Borra el registro de la batalla (al resolverla o al abandonar). */
 export function clearBattleLog(storage: StorageLike | null): void {
   borrar(storage, SENDA_BATALLA_KEY);
+}
+
+// ── Sendas de la versión 1 (BRIEF-C, regla cerrada 6) ────────────────────────────────────────────
+
+/** Almacenamientos en los que se acaba de descartar una senda v1 y aún no se ha enseñado el aviso. */
+const descartes = new WeakMap<object, true>();
+
+/**
+ * Si hay una senda o una batalla guardadas por la versión 1, las borra sin interpretarlas (solo se comprueba que
+ * la clave existe) y devuelve true; la crónica no se toca. Devuelve true también en una segunda llamada hasta que
+ * se llame a `avisoDescarteVisto` (React monta dos veces en desarrollo), y false sin almacenamiento.
+ */
+export function descartarSendaV1(storage: StorageLike | null): boolean {
+  if (!storage) return false;
+  let habia = false;
+  for (const key of [SENDA_RUN_KEY_V1, SENDA_BATALLA_KEY_V1]) {
+    try {
+      if (storage.getItem(key) === null) continue;
+    } catch {
+      continue;
+    }
+    habia = true;
+    borrar(storage, key);
+  }
+  if (habia) descartes.set(storage, true);
+  return descartes.has(storage);
+}
+
+/** El aviso del descarte ya se ha enseñado: no se vuelve a enseñar. */
+export function avisoDescarteVisto(storage: StorageLike | null): void {
+  if (storage) descartes.delete(storage);
 }

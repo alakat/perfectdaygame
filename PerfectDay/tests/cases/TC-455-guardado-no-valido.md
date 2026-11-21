@@ -14,7 +14,7 @@ relations:
 - **Tipo:** camino de error
 - **Nivel:** unitario (vitest)
 - **Historia de usuario:** [[HU-046]]
-- **Datos de prueba:** texto no JSON, JSON truncado, objeto sin campos, versión 2 y una configuración con un número cambiado.
+- **Datos de prueba:** texto no JSON, JSON truncado, objeto sin campos (solo `version: 2`), un guardado de la versión 1 y una configuración con un número cambiado.
 - **Pasos:** llamar a parseRun con cada uno.
 - **Resultado esperado:** FORMATO, VERSION y CONFIG_DISTINTA sin lanzar; el guardado bueno se lee.
 - **Evidencia:** `tests/evidence/<fecha>/TC-455/codigos.json`.

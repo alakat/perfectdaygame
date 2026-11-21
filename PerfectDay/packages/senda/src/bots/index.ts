@@ -1,7 +1,13 @@
 // Jugadores automáticos de La Senda, runSenda e informe de balance (ESP-009 §6, carril S).
 export {
   CAUTO,
+  cautoCompraPlaza,
   codicioso,
+  costeAcampada,
+  despliegueCauto,
+  faltanUnidades,
+  plazasDe,
+  valorDeLuzUnidad,
   efectosPlanos,
   ensenanzaLuz,
   LUCES,
@@ -20,8 +26,16 @@ export {
 } from "./politicas";
 export { DUELO_DIFERENCIA_MIN, dueloDeLuz, type ResultadoDuelo } from "./duelo";
 export { MAX_ACCIONES, runSenda, type BatallaJugada, type ResultadoSenda } from "./runSenda";
-export { parseSimArgs, type SimArgs, type SimArgsResult } from "./args";
 export {
+  aplicarSets,
+  parseSimArgs,
+  type AjusteSim,
+  type ModoSim,
+  type SimArgs,
+  type SimArgsResult,
+} from "./args";
+export {
+  INDICADORES,
   construirInforme,
   ganadaSinDia,
   informeMarkdown,
@@ -31,11 +45,15 @@ export {
   repartoBotin,
   resumirSenda,
   tablaFinalMarkdown,
+  type AscensoResumido,
   type BatallaResumida,
+  type DatoVigilado,
   type DueloResumido,
   type Elecciones,
   type FilaIndicador,
   type GrupoInforme,
   type InformeSenda,
+  type ModoInforme,
   type ResumenSenda,
+  type TipoBatalla,
 } from "./informe";

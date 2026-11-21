@@ -1,11 +1,12 @@
 /**
  * Piezas comunes de la máquina de estados de La Senda (ESP-009 §3.4, §4.6): avance del reloj, PV, entrada en
- * paradas, botín, efectos y ascensos. Funciones puras: reciben el estado y devuelven el siguiente. DEC-054.
+ * paradas, botín, efectos y ascensos. Funciones puras: reciben el estado y devuelven el siguiente. DEC-054, DEC-065,
+ * DEC-066.
  */
-import { ATTRS, type Attr } from "@perfectday/content";
+import { ATTRS, type Attr, type PlantillaDef } from "@perfectday/content";
 import { pickWeightedAttr } from "@perfectday/rules-core";
 import { afflictionEffects, unitMaxPv } from "./attrs";
-import { deadline, effectiveConfig, inVigil } from "./clock";
+import { dayLength, deadline, effectiveConfig, inVigil, relicEffects } from "./clock";
 import { rngFor } from "./rng";
 import type { Parada, RunEvent, RunState, RunUnit, SendaCtx } from "./types";
 
@@ -21,20 +22,20 @@ export const updateUnit = (run: RunState, key: string, f: (u: RunUnit) => RunUni
   compania: run.compania.map((u) => (u.key === key ? f(u) : u)),
 });
 
-/** Avanza el reloj de la senda (nunca hacia atrás) con sus eventos: relojAvanzado, plazoVencido y vigilia. */
+/** Avanza el reloj de la senda `tramos` tramos enteros (nunca hacia atrás): relojAvanzado, plazoVencido y vigilia. */
 export function advanceClock(
   ctx: SendaCtx,
   run: RunState,
-  minutos: number,
+  tramos: number,
   causa: Extract<RunEvent, { tipo: "relojAvanzado" }>["causa"],
   ev: RunEvent[],
   opts: { readonly sinVigilia?: boolean; readonly sinCierre?: boolean } = {},
 ): RunState {
-  const m = Math.max(0, Math.round(minutos));
+  const m = Math.max(0, Math.trunc(tramos));
   if (m === 0) return run;
   const antes = run.reloj;
   const next: RunState = { ...run, reloj: antes + m };
-  ev.push({ tipo: "relojAvanzado", minutos: m, reloj: next.reloj, causa });
+  ev.push({ tipo: "relojAvanzado", tramos: m, reloj: next.reloj, causa });
   const plazo = deadline(ctx, run);
   if (antes <= plazo && next.reloj > plazo) ev.push({ tipo: "plazoVencido", reloj: next.reloj });
   if (!opts.sinVigilia && !inVigil(ctx, run, antes) && inVigil(ctx, next)) {
@@ -47,22 +48,21 @@ export function advanceClock(
 export function closeDay(ctx: SendaCtx, run: RunState, ev: RunEvent[], dar: boolean): RunState {
   const dp = effectiveConfig(ctx, run.ascension).reloj.diaPerfecto;
   const d = run.diaEnCurso;
-  const perfecto = d.batallas >= dp.batallas && d.caidas === 0;
-  ev.push({ tipo: "diaCerrado", dia: d.dia, batallas: d.batallas, caidas: d.caidas, perfecto });
+  const perfecto = d.batallas >= dp.batallas && d.bajas <= dp.maxBajas;
+  ev.push({ tipo: "diaCerrado", dia: d.dia, batallas: d.batallas, bajas: d.bajas, perfecto });
   let r: RunState = {
     ...run,
     diasCerrados: run.diasCerrados + 1,
     diasPerfectos: run.diasPerfectos + (perfecto ? 1 : 0),
-    diaEnCurso: { dia: d.dia + 1, batallas: 0, caidas: 0 },
+    diaEnCurso: { dia: d.dia + 1, batallas: 0, bajas: 0 },
   };
   if (perfecto && dar) r = addProvisiones(r, dp.provisiones, "diaPerfecto", ev);
   return r;
 }
 
-/** Cierra cada día (de alba a alba) que el reloj haya dejado atrás. 1440: minutos de un día. */
+/** Cierra cada día (de alba a alba: cada D tramos) que el reloj haya dejado atrás. */
 export function closeDays(ctx: SendaCtx, run: RunState, ev: RunEvent[]): RunState {
-  const inicio = effectiveConfig(ctx, run.ascension).reloj.inicio;
-  const dia = Math.floor((run.reloj - inicio) / 1440) + 1;
+  const dia = Math.floor(run.reloj / dayLength(effectiveConfig(ctx, run.ascension))) + 1;
   let r = run;
   for (let guard = 0; r.diaEnCurso.dia < dia && guard < 1000; guard++)
     r = closeDay(ctx, r, ev, true);
@@ -143,23 +143,24 @@ export function healFraction(
   return setPv(ctx, run, key, u.pv + Math.round(fraccion * unitMaxPv(ctx, run, key)), causa, ev);
 }
 
-/** ¿La unidad tiene bloqueados los galones (aflicción sinGalones, también la de la vigilia)? */
-export function sinGalones(ctx: SendaCtx, run: RunState, u: RunUnit): boolean {
-  return afflictionEffects(ctx, run, u, run.reloj).some((a) => a.efecto.kind === "sinGalones");
+/** ¿La unidad tiene bloqueada la experiencia (aflicción sinExperiencia, también la de la vigilia)? DEC-066. */
+export function sinExperiencia(ctx: SendaCtx, run: RunState, u: RunUnit): boolean {
+  return afflictionEffects(ctx, run, u, run.reloj).some((a) => a.efecto.kind === "sinExperiencia");
 }
 
-export function addGalones(
+/** Suma experiencia acumulada (no se reinicia al ascender) con su evento. */
+export function addExperiencia(
   ctx: SendaCtx,
   run: RunState,
   key: string,
   cantidad: number,
-  causa: Extract<RunEvent, { tipo: "galonesGanados" }>["causa"],
+  causa: Extract<RunEvent, { tipo: "experienciaGanada" }>["causa"],
   ev: RunEvent[],
 ): RunState {
   const u = unitOf(run, key);
-  if (!u || cantidad <= 0 || sinGalones(ctx, run, u)) return run;
-  ev.push({ tipo: "galonesGanados", unidad: key, cantidad, causa });
-  return updateUnit(run, key, (x) => ({ ...x, galones: x.galones + cantidad }));
+  if (!u || cantidad <= 0 || sinExperiencia(ctx, run, u)) return run;
+  ev.push({ tipo: "experienciaGanada", unidad: key, cantidad, causa });
+  return updateUnit(run, key, (x) => ({ ...x, experiencia: x.experiencia + cantidad }));
 }
 
 export function addProvisiones(
@@ -173,6 +174,22 @@ export function addProvisiones(
   if (delta === 0) return run;
   ev.push({ tipo: "provisionesCambiadas", cantidad: delta, provisiones, causa });
   return { ...run, provisiones };
+}
+
+// ── Plazas de despliegue (DEC-069) ──────────────────────────────────────────────────────────────
+
+/**
+ * Plazas efectivas en una batalla: run.plazas más los efectos `plazas` de las reliquias (los de `solo: "jefe"`,
+ * solo en jefes; "jefeFinal" cuenta como "jefe"), entre plazasMin y plazasMax (ESP-012 §4.4, regla 6).
+ */
+export function deploySlots(ctx: SendaCtx, run: RunState, tipo: PlantillaDef["tipo"]): number {
+  const c = effectiveConfig(ctx, run.ascension).compania;
+  const jefe = tipo === "jefe" || tipo === "jefeFinal";
+  let n = run.plazas;
+  for (const e of relicEffects(ctx, run)) {
+    if (e.kind === "plazas" && (e.solo === undefined || jefe)) n += e.delta;
+  }
+  return Math.max(c.plazasMin, Math.min(c.plazasMax, n));
 }
 
 // ── Paradas ─────────────────────────────────────────────────────────────────────────────────────
@@ -192,7 +209,7 @@ export function eligibleStops(run: RunState): { readonly parada: Parada; readonl
   if (last.tipo === "jefe") return entradaDe(last.acto + 1);
   return last.siguientes.flatMap((c) => {
     const parada = run.paradas[c.a];
-    return parada ? [{ parada, base: c.minutos }] : [];
+    return parada ? [{ parada, base: c.tramos }] : [];
   });
 }
 
@@ -227,8 +244,8 @@ export function nextAscension(
   const heroes = run.compania.filter((u) => u.rank >= config.compania.rangoHeroe).length;
   for (const u of [...run.compania].sort(byKey)) {
     const next = u.rank + 1;
-    const umbral = config.galones.umbrales[String(next)];
-    if (umbral === undefined || u.galones < umbral) continue;
+    const umbral = config.experiencia.umbrales[String(next)];
+    if (umbral === undefined || u.experiencia < umbral) continue;
     if (!ctx.catalog.ranks.some((x) => x.rank === next)) continue;
     if (next >= config.compania.rangoHeroe && u.rank < config.compania.rangoHeroe) {
       if (heroes >= config.compania.maxHeroes) continue;

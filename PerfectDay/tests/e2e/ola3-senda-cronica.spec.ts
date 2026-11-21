@@ -63,7 +63,8 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
     const fin = aplicar(run, { type: "abandonar" });
     const ganados = runUnlocks(ctx, fin);
     expect(ganados.length).toBeGreaterThan(0);
-    await inyectar(page, run);
+    // Sin crónica previa: los desbloqueos de esta senda son nuevos (v2: inyectar pone la completa por defecto).
+    await inyectar(page, run, { cronica: null });
     await continuar(page);
     await abandonar(page);
     for (const id of ganados)
@@ -182,8 +183,14 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
     const ctx = sendaCtx();
     const desb = [desbloqueoDeAscension(1)];
     const companyId = libre()?.id ?? "";
-    const r0 = createRun(ctx, { seed: 88, companyId });
-    const r1 = createRun(ctx, { seed: 88, companyId, ascension: 1, desbloqueos: desb });
+    const r0 = createRun(ctx, { seed: 88, companyId, muertePermanente: true });
+    const r1 = createRun(ctx, {
+      seed: 88,
+      companyId,
+      ascension: 1,
+      desbloqueos: desb,
+      muertePermanente: true,
+    });
     if (!r0.ok || !r1.ok) throw new Error("createRun");
     expect(deadline(ctx, r1.run)).toBeLessThan(deadline(ctx, r0.run));
     await inyectarCronica(page, cronicaCon(desb));
@@ -196,7 +203,7 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
     await page.getByTestId(`senda-compania-${companyId}`).click();
     await expect(page.getByTestId("senda-ascension-actual")).toHaveAttribute("data-nivel", "1");
     await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
-      "data-minutos",
+      "data-tramos",
       String(deadline(ctx, r1.run) - r1.run.reloj),
     );
     expect((await leerGuardado(page)).ascension).toBe(1);

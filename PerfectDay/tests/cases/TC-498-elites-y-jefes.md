@@ -16,5 +16,5 @@ relations:
 - **Historia de usuario:** [[HU-043]]
 - **Datos de prueba:** senda.json real sin malos encuentros ni modificadores sorteados; semillas 1 a 12.
 - **Pasos:** entrar en una élite, en los jefes de La Marca y El Paso y en el jefe final; vencer a un jefe.
-- **Resultado esperado:** la élite usa solo su cantera, su perfil y su presupuesto; los jefes de acto son élites distintas con rango ampliado; La Estratega lleva su núcleo; tras un jefe la compañía recupera recompensaJefe.cura.
+- **Resultado esperado:** la élite sale de una plantilla de élite y usa solo su cantera, su nombre, su perfil y su presupuesto (con el `mult` de la plantilla); el jefe de cada acto sale de una plantilla de jefe de la familia que toca según el orden barajado con la subsemilla «jefes», y los de La Marca y El Paso son de familias distintas, con rango ampliado; el jefe final sale de su plantilla y lleva su núcleo; tras un jefe la compañía recupera recompensaJefe.cura.
 - **Evidencia:** `tests/evidence/<fecha>/TC-498/elites.json`, `tests/evidence/<fecha>/TC-498/jefes.json`.
