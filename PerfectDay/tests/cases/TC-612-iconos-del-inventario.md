@@ -17,5 +17,5 @@ relations:
 - **Historia de usuario o requisito:** [[HU-063]], [[REQ-090]] (carril A, ESP-012 §7.1, tarea A1-03)
 - **Datos de prueba:** lista escrita en el test con los 59 ids de ESP-011 §4 y los seis controles `ui.accion.*`.
 - **Pasos:** buscar cada id en la biblioteca; comparar con las entradas `ui` existentes; comparar sus recetas.
-- **Resultado esperado:** cada id existe con `kind: "ui"`, `classKey: ""`, `variant: 0` y al menos una primitiva; no hay ids repetidos ni entradas `ui` fuera de la lista; ningún icono repite la receta de otro.
+- **Resultado esperado:** cada id existe con `kind: "ui"`, `classKey: ""`, `variant: 0` y al menos una primitiva; no hay ids repetidos ni entradas `ui` fuera de la lista (salvo los glifos `ui.reliquia.*` de reliquias, pactos y maldiciones, que comprueba [[TC-819]] contra `senda.json`); ningún icono repite la receta de otro.
 - **Evidencia:** `tests/evidence/<fecha>/TC-612/`: `iconos.html` (hoja con todos los iconos), `ids.json`, y `01-leyenda.png` y `02-leyenda-sprites.png` (capturas de la leyenda tomadas por el E2E de TC-617).
