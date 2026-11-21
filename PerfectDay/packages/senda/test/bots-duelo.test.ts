@@ -79,7 +79,7 @@ describe("TC-536 duelo de luz", () => {
     });
   });
 
-  it("TC-536 onBatalla se llama una vez por batalla y el duelo no altera el resultado de runSenda", () => {
+  it("TC-536 onBatalla se llama una vez por asalto y el duelo no altera el resultado de runSenda", () => {
     const resumen: Record<string, unknown>[] = [];
     for (const seed of [1, 2, 3]) {
       const sin = runSenda(base, { seed, companyId: "circulo", politica: cauto });
@@ -95,7 +95,8 @@ describe("TC-536 duelo de luz", () => {
         },
       });
       expect(stableHash(con)).toBe(stableHash(sin));
-      expect(llamadas).toBe(con.batallas.length);
+      // Una llamada por asalto (R2: una parada puede tener varios asaltos).
+      expect(llamadas).toBe(con.batallas.reduce((n, b) => n + b.asaltos, 0));
       resumen.push({ seed, batallas: con.batallas.length, llamadas });
     }
     evidence("TC-536", "onBatalla.json", resumen);

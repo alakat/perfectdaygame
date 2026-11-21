@@ -33,7 +33,13 @@ export {
   valorDeLuz,
   type Politica,
 } from "./politicas";
-export { DUELO_DIFERENCIA_MIN, dueloDeLuz, type ResultadoDuelo } from "./duelo";
+export {
+  DUELO_DIFERENCIA_MIN,
+  dueloDeLuz,
+  hayDuelo,
+  lucesDelDuelo,
+  type ResultadoDuelo,
+} from "./duelo";
 export { MAX_ACCIONES, runSenda, type BatallaJugada, type ResultadoSenda } from "./runSenda";
 export {
   aplicarSets,
@@ -51,6 +57,7 @@ export {
   metricasDeCombate,
   informeMarkdown,
   mediana,
+  metricasDuelo,
   percentil,
   porcentaje,
   repartoBotin,
@@ -64,6 +71,7 @@ export {
   type FilaIndicador,
   type GrupoInforme,
   type InformeSenda,
+  type MetricasDuelo,
   type MetricasAsalto,
   type ModoInforme,
   type ResumenSenda,

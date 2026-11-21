@@ -251,10 +251,98 @@ export interface Elecciones {
   readonly campamento: Readonly<Record<string, number>>;
 }
 
+/** Una batalla rejugada en el duelo de luz (R2: élites y jefes, primer asalto; DEC-071). */
 export interface DueloResumido {
   readonly acto: number;
-  readonly propia: { readonly luz: Luz; readonly ganada: boolean };
-  readonly contraria: { readonly luz: Luz; readonly ganada: boolean };
+  readonly tipo: TipoBatalla;
+  /** Luz propia de la compañía al jugarla (`lucesDe`). */
+  readonly propia: Luz;
+  /** ¿Se gana con cada luz jugada? (día y noche; también el crepúsculo si la luz propia es el crepúsculo). */
+  readonly porLuz: Readonly<Partial<Record<Luz, boolean>>>;
+}
+
+/** Métricas del duelo de luz de un conjunto de batallas rejugadas (ESP-010 §8.1, indicador 32). */
+export interface MetricasDuelo {
+  /** Duelos de compañías con luz propia día o noche: % ganadas con la propia y con la contraria (la otra). */
+  readonly batallas: number;
+  readonly pctPropia: number | null;
+  readonly pctContraria: number | null;
+  /** Ventaja de luz en puntos: pctPropia − pctContraria; null sin duelos. */
+  readonly ventaja: number | null;
+  /** Derrotas con la contraria entre derrotas con la propia; null sin derrotas con la propia. */
+  readonly cocienteDerrotas: number | null;
+  /** Compañías crepusculares: % ganadas en el crepúsculo frente a la media de día y noche. */
+  readonly crepusculares: {
+    readonly batallas: number;
+    readonly pctCrepusculo: number | null;
+    readonly pctDiaNoche: number | null;
+    readonly ventaja: number | null;
+    readonly cocienteDerrotas: number | null;
+  };
+}
+
+/** Métricas del duelo de luz (día frente a noche y crepúsculo frente a su media). */
+export function metricasDuelo(duelos: readonly DueloResumido[]): MetricasDuelo {
+  const otra = (l: Luz): Luz => (l === "dia" ? "noche" : "dia");
+  const dn = duelos.filter(
+    (d) =>
+      d.propia !== "crepusculo" &&
+      d.porLuz[d.propia] !== undefined &&
+      d.porLuz[otra(d.propia)] !== undefined,
+  );
+  const gana = (xs: readonly DueloResumido[], luz: (d: DueloResumido) => Luz) =>
+    xs.filter((d) => d.porLuz[luz(d)] === true).length;
+  const pierde = (xs: readonly DueloResumido[], luz: (d: DueloResumido) => Luz) =>
+    xs.filter((d) => d.porLuz[luz(d)] === false).length;
+  const cociente = (a: number, b: number) => (b > 0 ? redondear(a / b, 2) : null);
+  const pctPropia = porcentaje(
+    gana(dn, (d) => d.propia),
+    dn.length,
+  );
+  const pctContraria = porcentaje(
+    gana(dn, (d) => otra(d.propia)),
+    dn.length,
+  );
+  const cr = duelos.filter(
+    (d) =>
+      d.propia === "crepusculo" &&
+      (["dia", "noche", "crepusculo"] as const).every((l) => d.porLuz[l] !== undefined),
+  );
+  const pctCrep = porcentaje(
+    gana(cr, () => "crepusculo"),
+    cr.length,
+  );
+  const pctDia = porcentaje(
+    gana(cr, () => "dia"),
+    cr.length,
+  );
+  const pctNoche = porcentaje(
+    gana(cr, () => "noche"),
+    cr.length,
+  );
+  const pctDiaNoche =
+    pctDia === null || pctNoche === null ? null : redondear((pctDia + pctNoche) / 2);
+  return {
+    batallas: dn.length,
+    pctPropia,
+    pctContraria,
+    ventaja:
+      pctPropia === null || pctContraria === null ? null : redondear(pctPropia - pctContraria),
+    cocienteDerrotas: cociente(
+      pierde(dn, (d) => otra(d.propia)),
+      pierde(dn, (d) => d.propia),
+    ),
+    crepusculares: {
+      batallas: cr.length,
+      pctCrepusculo: pctCrep,
+      pctDiaNoche,
+      ventaja: pctCrep === null || pctDiaNoche === null ? null : redondear(pctCrep - pctDiaNoche),
+      cocienteDerrotas: cociente(
+        (pierde(cr, () => "dia") + pierde(cr, () => "noche")) / 2,
+        pierde(cr, () => "crepusculo"),
+      ),
+    },
+  };
 }
 
 const contar = (m: Record<string, number>, k: string): void => {
@@ -611,14 +699,8 @@ export interface GrupoInforme {
   /** 9. Opciones de botín elegidas y, desde R2, el resto de elecciones. */
   readonly botin: Readonly<Record<string, number>>;
   readonly elecciones: Elecciones;
-  /** 10 (R2). Duelo de luz: batallas rejugadas y % ganadas con la luz propia y con la contraria. */
-  readonly duelo: {
-    readonly batallas: number;
-    readonly pctPropia: number | null;
-    readonly pctContraria: number | null;
-    /** Ventaja de luz en puntos: pctPropia − pctContraria; null sin duelos. */
-    readonly ventaja: number | null;
-  };
+  /** 10 (R2). Duelo de luz en élites y jefes: día frente a noche y, en las crepusculares, crepúsculo frente a la media. */
+  readonly duelo: MetricasDuelo;
   /** R3. Enseñanzas aprendidas por senda (todas y las de luz) y reparto por id. */
   readonly ensenanzasPorSenda: number | null;
   readonly ensenanzasDeLuzPorSenda: number | null;
@@ -721,9 +803,6 @@ function grupo(
     sumarMapa(ensenanzas, r.ensenanzas);
     if (r.error !== null) contar(errores, r.error);
   }
-  const duelos = rs.flatMap((r) => r.duelos);
-  const pctPropia = porcentaje(duelos.filter((d) => d.propia.ganada).length, duelos.length);
-  const pctContraria = porcentaje(duelos.filter((d) => d.contraria.ganada).length, duelos.length);
   const atascadas = batallas.filter((b) => b.atascada).length;
   const gasto = suma(rs.map((r) => r.gastoDescansos));
   const antes = ganadas.filter((r) => r.relojFinal <= r.plazo).length;
@@ -782,13 +861,7 @@ function grupo(
     ut,
     botin,
     elecciones,
-    duelo: {
-      batallas: duelos.length,
-      pctPropia,
-      pctContraria,
-      ventaja:
-        pctPropia === null || pctContraria === null ? null : redondear(pctPropia - pctContraria),
-    },
+    duelo: metricasDuelo(rs.flatMap((r) => r.duelos)),
     ensenanzasPorSenda: porSenda(totalEnsenanzas, n),
     ensenanzasDeLuzPorSenda: porSenda(deLuz, n),
     ensenanzas,
@@ -1704,24 +1777,40 @@ export function informeMarkdown(informe: InformeSenda): string {
     ...(r2
       ? [
           "### Duelo de luz",
-          `Compañías con \`lucesDe().diferencia\` de ${DUELO_DIFERENCIA_MIN} o más, jugadas por «cauto»: la primera batalla de cada acto se rejuega con la luz propia y con la contraria (mismo rival y misma semilla).`,
+          `Compañías con \`lucesDe().diferencia\` de ${DUELO_DIFERENCIA_MIN} o más, jugadas por «cauto»: el primer asalto de cada élite y de cada jefe se rejuega de día y de noche (mismo rival y misma semilla) y, si la luz propia es el crepúsculo, también en el crepúsculo. Ventaja en puntos de victorias y cociente de derrotas (contraria entre propia; en las crepusculares, media de día y noche entre crepúsculo).`,
           tabla(
             [
               ...cab,
-              "Batallas rejugadas",
+              "Batallas rejugadas (día/noche)",
               "Ganadas con la luz propia",
               "Ganadas con la contraria",
               "Ventaja (puntos)",
+              "Cociente de derrotas",
+              "Batallas rejugadas (crepusculares)",
+              "Ganadas en el crepúsculo",
+              "Ganadas de día y de noche (media)",
+              "Ventaja crepuscular (puntos)",
+              "Cociente de derrotas (crepusculares)",
             ],
             g
-              .filter((x) => x.duelo.batallas > 0)
-              .map((x) => [
-                ...id(x),
-                String(x.duelo.batallas),
-                v(x.duelo.pctPropia, " %"),
-                v(x.duelo.pctContraria, " %"),
-                v(x.duelo.ventaja),
-              ]),
+              .filter((x) => x.duelo.batallas + x.duelo.crepusculares.batallas > 0)
+              .map((x) => {
+                const d = x.duelo;
+                const c = d.crepusculares;
+                return [
+                  ...id(x),
+                  String(d.batallas),
+                  v(d.pctPropia, " %"),
+                  v(d.pctContraria, " %"),
+                  v(d.ventaja),
+                  v(d.cocienteDerrotas),
+                  String(c.batallas),
+                  v(c.pctCrepusculo, " %"),
+                  v(c.pctDiaNoche, " %"),
+                  v(c.ventaja),
+                  v(c.cocienteDerrotas),
+                ];
+              }),
           ),
         ]
       : []),
