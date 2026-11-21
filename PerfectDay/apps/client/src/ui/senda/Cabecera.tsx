@@ -37,9 +37,19 @@ interface Props {
   readonly onFicha?: (key: string) => void;
   /** Reloj de llegada que se está previsualizando (marcha o descanso), tal como lo da el núcleo. */
   readonly llegada?: number | undefined;
+  /** Abre el inventario de reliquias, pactos y maldiciones (C2-03). */
+  readonly onInventario?: () => void;
 }
 
-export function Cabecera({ ctx, run, sinGuardado, onAbandonar, onFicha, llegada }: Props) {
+export function Cabecera({
+  ctx,
+  run,
+  sinGuardado,
+  onAbandonar,
+  onFicha,
+  llegada,
+  onInventario,
+}: Props) {
   const config = effectiveConfig(ctx, run.ascension);
   const { dia, tramo } = clockParts(config, run.reloj);
   const franja = slotAt(config, run.reloj);
@@ -218,6 +228,11 @@ export function Cabecera({ ctx, run, sinGuardado, onAbandonar, onFicha, llegada 
       </ul>
       <ReliquiasCabecera ctx={ctx} run={run} />
       <div className="senda-cabecera-acciones">
+        {onInventario && (
+          <button type="button" data-testid="senda-abrir-inventario" onClick={onInventario}>
+            <Icono id="ui.senda.reliquia" size={18} /> Inventario de reliquias
+          </button>
+        )}
         <BotonLeyenda onAbrir={leyenda.abrir} />
         <Leyenda abierta={leyenda.abierta} onCerrar={leyenda.cerrar} />
         {sinGuardado && (

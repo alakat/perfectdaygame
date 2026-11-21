@@ -27,6 +27,7 @@ import { Ascenso, AvisoDia, Botin, FinSenda } from "./Fases";
 import { ElegirCompania, InicioSenda, type Arranque } from "./Inicio";
 import { Descansar, Mapa } from "./Mapa";
 import { Campamento, Encrucijada, MalEncuentro, Mercado } from "./Paradas";
+import { InventarioReliquias } from "./Reliquias";
 
 interface Props {
   readonly options: MatchOptions;
@@ -184,6 +185,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   const [tras, setTras] = useState<DatosTras | null>(null);
   const [descansando, setDescansando] = useState(false);
   const [abandonando, setAbandonando] = useState(false);
+  const [inventario, setInventario] = useState(false);
   const [ficha, setFicha] = useState<FichaAbierta | null>(null);
   // ESP-011 §5.2: si la unidad de la ficha ya no existe (murió), la ficha se cierra y se avisa.
   const [avisoFicha, setAvisoFicha] = useState<string | null>(null);
@@ -428,6 +430,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         onAbandonar={run.fase === "fin" ? null : () => setAbandonando(true)}
         onFicha={abrirFicha}
         llegada={llegada}
+        onInventario={() => setInventario(true)}
       />
       {avisoDia.length > 0 && (
         <AvisoDia ctx={ctx} eventos={avisoDia} onCerrar={() => setAvisoDia([])} />
@@ -439,6 +442,14 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
             ×
           </button>
         </p>
+      )}
+      {inventario && (
+        <InventarioReliquias
+          ctx={ctx}
+          run={run}
+          vistas={loadCronica(storage).cronica.reliquiasVistas}
+          onCerrar={() => setInventario(false)}
+        />
       )}
       {vigente.ficha && (
         <FichaUnidad

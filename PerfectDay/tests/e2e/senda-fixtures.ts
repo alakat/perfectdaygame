@@ -518,7 +518,10 @@ export function cronicaCompleta(): string {
 }
 
 /** Crónica mínima con estos desbloqueos (formato v2 de apps/client/src/game/senda/cronica.ts). */
-export function cronicaCon(desbloqueos: readonly string[]): string {
+export function cronicaCon(
+  desbloqueos: readonly string[],
+  reliquiasVistas: readonly string[] = [],
+): string {
   return JSON.stringify({
     version: 2,
     sendas: 0,
@@ -530,7 +533,7 @@ export function cronicaCon(desbloqueos: readonly string[]): string {
     desbloqueos,
     mejoresDelDia: {},
     firmas: [],
-    reliquiasVistas: [],
+    reliquiasVistas,
   });
 }
 
@@ -648,4 +651,9 @@ export function trasLaPrimeraParada(base: RunState): RunState {
   const primera = arrivals(sendaCtx(), base)[0];
   if (!primera) throw new Error("sin llegadas");
   return { ...base, fase: "mapa", pendiente: null, visitadas: [primera.paradaId] };
+}
+
+/** Crónica con todos los desbloqueos y las reliquias, pactos y maldiciones `vistas` ya descubiertas. */
+export function cronicaConVistas(vistas: readonly string[]): string {
+  return cronicaCon(todosLosDesbloqueos(), vistas);
 }

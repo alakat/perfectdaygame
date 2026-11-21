@@ -990,3 +990,97 @@ button.senda-retrato-boton:focus-visible {
 .senda-flecha-atras {
   transform: scaleX(-1);
 }
+
+/* R2 (C2-03): inventario de reliquias, pactos y maldiciones en tres estantes y tres estados (ESP-011 §5.4). */
+.senda-inventario {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 16px;
+}
+
+@media (width <= 900px) {
+  .senda-inventario {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.senda-estante h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.senda-estante ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-estante-ficha {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 2px;
+  background: none;
+}
+
+.senda-estante-ficha--elegida,
+.senda-estante-ficha:focus-visible {
+  border-color: var(--pd-acento);
+}
+
+.senda-ficha-reliquia {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid currentcolor;
+  background: var(--pd-panel-alto);
+}
+
+.senda-ficha-reliquia--reliquia {
+  border-radius: 6px;
+  color: var(--pd-reliquia);
+}
+
+.senda-ficha-reliquia--pacto {
+  border-radius: 50%;
+  color: var(--pd-pacto);
+}
+
+.senda-ficha-reliquia--maldicion {
+  border-radius: 4px;
+  color: var(--pd-maldicion);
+  transform: rotate(45deg);
+}
+
+.senda-ficha-reliquia--maldicion > .pd-icono {
+  transform: rotate(-45deg);
+}
+
+.senda-ficha-reliquia--descubierta {
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+.senda-ficha-reliquia--oculta {
+  border-style: dotted;
+  color: var(--pd-texto-2);
+  opacity: 0.55;
+}
+
+.senda-ficha-reliquia-candado {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  color: var(--pd-texto);
+}
+
+.senda-inventario-detalle h3 {
+  margin: 8px 0 2px;
+}
