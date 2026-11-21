@@ -1,19 +1,26 @@
 // Ola 3, carril C (R1): sesión de La Senda en el cliente, adaptador a LocalConnection, guardado, unidad más
-// valiosa y formato del reloj de la senda (DEC-054, DEC-055). Sin números de balance: todo se lee del núcleo.
+// valiosa y formato del reloj de la senda en tramos (DEC-054, DEC-065). Sin números de balance: todo se lee del
+// núcleo o de una configuración de prueba fijada en el propio test.
 import { describe, expect, it } from "vitest";
 import {
   applyAction,
+  battleSetup,
+  clockParts,
   createRun,
   legalActions,
   mostValuable,
   lightAt,
+  parseRun,
   playBattle,
   runScore,
   runUnlocks,
   serializeRun,
   slotAt,
   type BattleSetup,
+  type Efecto,
+  type EfectoReliquia,
   type RunState,
+  type SendaConfig,
   type SendaCtx,
 } from "@perfectday/senda";
 import { stableHash } from "@perfectday/content";
@@ -24,11 +31,23 @@ import { sendaContext } from "../src/game/senda/context";
 import {
   CRONICA_VACIA,
   loadCronica,
+  parseCronica,
   registrarSenda,
   saveCronica,
   SENDA_CRONICA_KEY,
 } from "../src/game/senda/cronica";
-import { formatDuracion, formatHora, formatReloj, parseSemilla } from "../src/game/senda/format";
+import {
+  describirCoste,
+  describirEfecto,
+  describirEfectoReliquia,
+} from "../src/game/senda/efectos";
+import {
+  FRANJA_NOMBRE,
+  formatFranja,
+  formatMomento,
+  formatTramos,
+  parseSemilla,
+} from "../src/game/senda/format";
 import {
   aplicar,
   prepararBatalla,
@@ -37,6 +56,7 @@ import {
 } from "../src/game/senda/session";
 import { loadRun, saveRun, SENDA_RUN_KEY } from "../src/game/senda/storage";
 import { LocalConnection } from "../src/net/LocalConnection";
+import * as fx from "../../../tests/e2e/senda-fixtures";
 import { evidence, manualScheduler } from "./support";
 
 function contexto(): SendaCtx {
@@ -225,34 +245,29 @@ describe("TC-473 La Senda en el cliente: adaptador, sesión, guardado, unidad m�
     evidence("TC-473", "unidad-mas-valiosa.json", filas);
   }, 120_000);
 
-  it("TC-473 el día y la hora de la cabecera en los cambios de franja y de día", () => {
-    const franjas = ctx.config.reloj.franjas;
+  it("TC-473 el día, la franja y el tramo de la cabecera en los cambios de franja y de día", () => {
+    const config = ctx.config;
+    const T = config.reloj.tramosPorFranja;
+    const franjas = config.reloj.franjas;
     const casos: { reloj: number; texto: string; franja: string }[] = [];
     const anotar = (reloj: number) =>
-      casos.push({ reloj, texto: formatReloj(reloj), franja: slotAt(ctx.config, reloj) });
+      casos.push({ reloj, texto: formatMomento(config, reloj), franja: slotAt(config, reloj) });
     for (const dia of [0, 1, 2]) {
-      for (const f of franjas) {
-        const reloj = dia * 1440 + f.desde;
-        anotar(reloj - 1);
+      franjas.forEach((f, i) => {
+        const reloj = dia * 4 * T + i * T;
+        if (reloj > 0) anotar(reloj - 1);
         anotar(reloj);
-        expect(slotAt(ctx.config, reloj)).toBe(f.id);
-        const h = Math.floor(f.desde / 60);
-        const m = f.desde % 60;
-        expect(formatReloj(reloj)).toBe(
-          `Día ${dia + 1} · ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`,
+        expect(slotAt(config, reloj)).toBe(f.id);
+        expect(formatMomento(config, reloj)).toBe(
+          `Día ${dia + 1} · ${FRANJA_NOMBRE[f.id]} · tramo 1`,
         );
-      }
-      anotar(dia * 1440 + 1439);
-      anotar((dia + 1) * 1440);
-      expect(formatReloj(dia * 1440 + 1439)).toBe(`Día ${dia + 1} · 23:59`);
-      expect(formatReloj((dia + 1) * 1440)).toBe(`Día ${dia + 2} · 00:00`);
+        expect(formatMomento(config, reloj + T - 1)).toBe(
+          `Día ${dia + 1} · ${FRANJA_NOMBRE[f.id]} · tramo ${T}`,
+        );
+      });
+      expect(formatMomento(config, (dia + 1) * 4 * T)).toBe(`Día ${dia + 2} · Alba · tramo 1`);
     }
-    expect(formatReloj(ctx.config.reloj.inicio)).toBe(
-      `Día 1 · ${formatHora(ctx.config.reloj.inicio)}`,
-    );
-    expect(formatDuracion(150)).toBe("2 h 30 min");
-    expect(formatDuracion(45)).toBe("45 min");
-    expect(formatDuracion(120)).toBe("2 h");
+    expect(formatMomento(config, 0)).toBe("Día 1 · Alba · tramo 1");
     expect(parseSemilla("0")).toBe(0);
     expect(parseSemilla("4294967295")).toBe(4294967295);
     expect(parseSemilla("4294967296")).toBeNull();
@@ -260,7 +275,7 @@ describe("TC-473 La Senda en el cliente: adaptador, sesión, guardado, unidad m�
     expect(parseSemilla("-3")).toBeNull();
     expect(parseSemilla("1.5")).toBeNull();
     expect(parseSemilla("")).toBeNull();
-    evidence("TC-473", "formato-reloj.json", casos);
+    evidence("TC-473", "formato-reloj-tramos.json", casos);
   });
 });
 
@@ -368,6 +383,11 @@ describe("TC-569 crónica entre sendas: mejores puntuaciones, epitafios y desblo
           masValiosa: null,
           reloj: run.reloj,
           luz: lightAt(ctx.config, run.reloj),
+          tramos: 1,
+          asaltos: 1,
+          plantillaId: "jefe",
+          unidadesRival: 3,
+          participantes: [],
         },
       ],
     };
@@ -383,7 +403,13 @@ describe("TC-569 crónica entre sendas: mejores puntuaciones, epitafios y desblo
       muertas: [...run.muertas, { ...u, pv: 0 }],
       cronica: [
         ...run.cronica,
-        { tipo: "unidadMuerta", unidad: u.key, nombre: u.nombre, paradaId: "a1e1p0" },
+        {
+          tipo: "unidadMuerta",
+          unidad: u.key,
+          nombre: u.nombre,
+          paradaId: "a1e1p0",
+          causa: "muertePermanente",
+        },
       ],
     };
   }
@@ -480,7 +506,7 @@ describe("TC-569 crónica entre sendas: mejores puntuaciones, epitafios y desblo
     rota.data.set(SENDA_CRONICA_KEY, "{no es json");
     expect(loadCronica(rota)).toEqual({ kind: "danada", cronica: CRONICA_VACIA });
     const otra = memoria();
-    otra.data.set(SENDA_CRONICA_KEY, JSON.stringify({ version: 2 }));
+    otra.data.set(SENDA_CRONICA_KEY, JSON.stringify({ version: 3 }));
     expect(loadCronica(otra).kind).toBe("danada");
     expect(loadCronica(null).kind).toBe("sinAlmacenamiento");
     const lanza: StorageLike = {
@@ -506,4 +532,146 @@ describe("TC-569 crónica entre sendas: mejores puntuaciones, epitafios y desblo
       ok: loadCronica(ok).kind,
     });
   });
+});
+
+describe("TC-620 formatos de La Senda v2: tramos, momento del reloj y efectos nuevos", () => {
+  const ctx = contexto();
+  /** Configuración de prueba con 10 tramos por franja (ESP-012 §8.1: el test fija el número). */
+  const config: SendaConfig = {
+    ...ctx.config,
+    reloj: { ...ctx.config.reloj, tramosPorFranja: 10 },
+  };
+
+  it("TC-620 formatTramos, formatMomento y formatFranja componen el reloj en tramos", () => {
+    expect(formatTramos(1)).toBe("1 tramo");
+    expect(formatTramos(3)).toBe("3 tramos");
+    expect(formatTramos(0)).toBe("0 tramos");
+    expect(formatMomento(config, 0)).toBe("Día 1 · Alba · tramo 1");
+    expect(formatMomento(config, 9)).toBe("Día 1 · Alba · tramo 10");
+    expect(formatMomento(config, 10)).toBe("Día 1 · Día · tramo 1");
+    expect(formatMomento(config, 62)).toBe("Día 2 · Ocaso · tramo 3");
+    expect(formatMomento(config, 79)).toBe("Día 2 · Noche · tramo 10");
+    expect(formatFranja(config, 62)).toBe("Día 2 · Ocaso");
+    expect(formatFranja(config, 80)).toBe("Día 3 · Alba");
+    evidence("TC-620", "formatos.json", {
+      tramos: [1, 3].map(formatTramos),
+      momentos: [0, 9, 10, 62, 79].map((r) => formatMomento(config, r)),
+      franjas: [62, 80].map((r) => formatFranja(config, r)),
+    });
+  });
+
+  it("TC-620 cada efecto nuevo tiene su descripción, en tramos y con «Experiencia»", () => {
+    const efectos: readonly Efecto[] = [
+      { kind: "reloj", tramos: 1 },
+      { kind: "reloj", tramos: 4 },
+      { kind: "experiencia", cantidad: 10, a: "elegida" },
+      { kind: "experiencia", cantidad: 5, a: "todas" },
+    ];
+    const textos = efectos.map((e) => describirEfecto(ctx, e));
+    expect(textos).toEqual([
+      "+1 tramo en el reloj de la senda",
+      "+4 tramos en el reloj de la senda",
+      "+10 de Experiencia a la unidad que elijas",
+      "+5 de Experiencia a cada unidad",
+    ]);
+    const reliquias: readonly EfectoReliquia[] = [
+      { kind: "experienciaMasValiosa", cantidad: 5 },
+      { kind: "marcha", tramos: 1, factor: 1 },
+      { kind: "marcha", tramos: -1, factor: 0.5 },
+      { kind: "utPorTramo", delta: -5 },
+      { kind: "tramosBatalla", gratis: 1, extra: 0 },
+      { kind: "tramosBatalla", gratis: 0, extra: 1 },
+      { kind: "plazas", delta: 1 },
+      { kind: "plazas", delta: 1, solo: "jefe" },
+      { kind: "plazas", delta: -1 },
+      { kind: "provisionesBatallaFactor", factor: 0.7 },
+      { kind: "ultimoAliento" },
+    ];
+    const frases = reliquias.map((e) => describirEfectoReliquia(ctx, e));
+    expect(frases).toEqual([
+      "la unidad más valiosa gana 5 de Experiencia más",
+      "las marchas: +1 tramo",
+      "las marchas: −1 tramo y un 50 % de su duración",
+      "cada tramo de batalla dura 5 UT menos: las batallas gastan más tramos",
+      "cada batalla gasta 1 tramo menos del reloj de la senda",
+      "cada batalla gasta 1 tramo más del reloj de la senda",
+      "+1 plaza de despliegue",
+      "+1 plaza de despliegue en las batallas contra jefes",
+      "−1 plaza de despliegue",
+      "las provisiones de cada batalla ganada: un 70 % de lo normal",
+      "la primera unidad que cae en cada batalla ganada sobrevive con 1 PV",
+    ]);
+    expect(describirCoste({ coste: { provisiones: 8, tramos: 3 } })).toBe(
+      "8 provisiones y 3 tramos",
+    );
+    expect(describirCoste({ coste: { provisiones: 0, tramos: 1 } })).toBe("1 tramo");
+    expect(describirCoste({ coste: { provisiones: 0, tramos: 0 } })).toBe("sin coste");
+    // Ningún texto habla de galones, horas ni minutos.
+    for (const t of [...textos, ...frases]) expect(t).not.toMatch(/gal[oó]n|hora|min\b/i);
+    // Todos los efectos de reliquia de senda.json tienen descripción.
+    for (const r of ctx.config.reliquias.lista)
+      for (const e of r.efectos) expect(describirEfectoReliquia(ctx, e)).not.toBe("");
+    evidence("TC-620", "efectos.json", { efectos: textos, reliquias: frases });
+  });
+});
+
+describe("TC-639 fixtures de los E2E de La Senda v2: cada guardado lo acepta parseRun", () => {
+  const ctx = contexto();
+  const acepta = (run: RunState) => {
+    const r = parseRun(ctx, serializeRun(run));
+    if (!r.ok) throw new Error(r.code);
+    return r.run;
+  };
+
+  it("TC-639 nueva, enModo, enTramo, conPlazas, conMuerta, plazo, vigilia, despliegues y botín se pueden cargar", () => {
+    const casos: Record<string, RunState> = {
+      nueva: fx.nueva(),
+      clasico: fx.enModo(true),
+      permanente: fx.enModo(false),
+      enTramoOcaso3: fx.enTramo("ocaso", 3, 2),
+      enFranjaNoche: fx.enFranja("noche"),
+      deNoche: fx.deNoche(),
+      conPlazas: fx.conPlazas(fx.nueva(), ctx.config.compania.plazasMax),
+      conMuerta: fx.conMuerta(fx.nueva()),
+      plazoVencido: fx.plazoVencido(),
+      enVigilia: fx.enVigilia(),
+      victoriaSegura: fx.victoriaSegura(),
+      derrotaSegura: fx.derrotaSegura(),
+      enBotin: fx.enBotin(),
+      enParadaMercado: fx.enParada("mercado"),
+      enParadaCampamento: fx.enParada("campamento"),
+      conJefe: fx.conJefeDelPrimerActo(),
+    };
+    for (const [nombre, run] of Object.entries(casos)) {
+      expect(acepta(run), nombre).toEqual(run);
+      expect(run.version).toBe(2);
+    }
+    expect(casos.clasico?.muertePermanente).toBe(false);
+    expect(casos.permanente?.muertePermanente).toBe(true);
+    expect(casos.nueva?.companyId).toBe("guardia");
+    // enTramo: día, franja y tramo pedidos, según clockParts.
+    const t = casos.enTramoOcaso3;
+    if (!t) throw new Error("sin enTramo");
+    expect(clockParts(ctx.config, t.reloj)).toMatchObject({ dia: 2, franja: "ocaso", tramo: 3 });
+    expect(casos.conMuerta?.compania).toHaveLength((casos.nueva?.compania.length ?? 0) - 1);
+    expect(casos.conMuerta?.muertas).toHaveLength(1);
+    // La crónica completa trae todos los desbloqueos y la lee la crónica del cliente.
+    const cronica = parseCronica(fx.cronicaCompleta());
+    expect(cronica?.desbloqueos).toEqual(ctx.config.desbloqueos.map((d) => d.id));
+    // La batalla terminada se puede retomar: su registro es de esa parada y esa semilla.
+    const b = fx.batallaTerminada((r) => r.ganada);
+    const setup = battleSetup(ctx, acepta(b.run));
+    const reg = JSON.parse(b.registro) as { paradaId: string; seed: number };
+    expect(reg).toMatchObject({ paradaId: setup.paradaId, seed: setup.seed });
+    evidence(
+      "TC-639",
+      "fixtures.json",
+      Object.fromEntries(
+        Object.entries(casos).map(([k, r]) => [
+          k,
+          { fase: r.fase, reloj: r.reloj, plazas: r.plazas, modo: r.muertePermanente },
+        ]),
+      ),
+    );
+  }, 120_000);
 });

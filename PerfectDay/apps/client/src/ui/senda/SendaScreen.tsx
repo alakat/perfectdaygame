@@ -2,7 +2,7 @@
  * La Senda en el navegador (ESP-008 §11, BRIEF-C): inicio, elección de compañía y la senda en juego. La
  * interfaz pregunta al núcleo y pinta el RunState; no pone reglas. DEC-054.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Attr } from "@perfectday/content";
 import type { BattleSetup, RunEvent, RunState, SendaCtx, TipoDescanso } from "@perfectday/senda";
 import { battleReport } from "../../game/battleReport";
@@ -10,7 +10,12 @@ import { browserStorage, utcDay, type StorageLike } from "../../game/dailyChalle
 import { sendaContext } from "../../game/senda/context";
 import { loadCronica } from "../../game/senda/cronica";
 import { prepararBatalla } from "../../game/senda/session";
-import { clearBattleLog, loadRun } from "../../game/senda/storage";
+import {
+  avisoDescarteVisto,
+  clearBattleLog,
+  descartarSendaV1,
+  loadRun,
+} from "../../game/senda/storage";
 import { useSenda, type SendaSesion } from "../../game/senda/useSenda";
 import type { MatchOptions } from "../../game/setup";
 import { LESSONS, loadCompleted } from "../../game/tutorial";
@@ -65,6 +70,11 @@ function Senda({
   onExit: () => void;
 }) {
   const storage = useMemo<StorageLike | null>(() => browserStorage(), []);
+  // BRIEF-C, regla cerrada 6: una senda v1 se borra sin leerla antes de leer el guardado, y se avisa una vez.
+  const [descartada, setDescartada] = useState(() => descartarSendaV1(storage));
+  useEffect(() => {
+    if (descartada) avisoDescarteVisto(storage);
+  }, [descartada, storage]);
   const sesion = useSenda(ctx, storage);
   const [vista, setVista] = useState<Vista>({ kind: "inicio" });
   // Se vuelve a leer el guardado cada vez que se entra en el inicio.
@@ -112,22 +122,37 @@ function Senda({
     );
   }
   return (
-    <InicioSenda
-      ctx={ctx}
-      guardado={guardado}
-      sinAlmacenamiento={storage === null}
-      semillaUrl={options.semillaTexto ?? null}
-      diaUrl={options.dia ?? null}
-      hoy={hoy}
-      cronica={cronica}
-      tutorialPendiente={tutorialPendiente}
-      onContinuar={(run) => {
-        sesion.retomar(run);
-        setVista({ kind: "juego" });
-      }}
-      onNueva={(arranque) => setVista({ kind: "compania", arranque })}
-      onSalir={onExit}
-    />
+    <>
+      {descartada && (
+        <p className="senda-aviso" role="status" data-testid="senda-descartada">
+          Había una senda guardada de una versión anterior y se ha descartado{" "}
+          <button
+            type="button"
+            className="senda-enlace"
+            data-testid="senda-descartada-cerrar"
+            onClick={() => setDescartada(false)}
+          >
+            Entendido
+          </button>
+        </p>
+      )}
+      <InicioSenda
+        ctx={ctx}
+        guardado={guardado}
+        sinAlmacenamiento={storage === null}
+        semillaUrl={options.semillaTexto ?? null}
+        diaUrl={options.dia ?? null}
+        hoy={hoy}
+        cronica={cronica}
+        tutorialPendiente={tutorialPendiente}
+        onContinuar={(run) => {
+          sesion.retomar(run);
+          setVista({ kind: "juego" });
+        }}
+        onNueva={(arranque) => setVista({ kind: "compania", arranque })}
+        onSalir={onExit}
+      />
+    </>
   );
 }
 
@@ -159,6 +184,13 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   const [descansando, setDescansando] = useState(false);
   const [abandonando, setAbandonando] = useState(false);
   const [ficha, setFicha] = useState<string | null>(null);
+  // Reloj de llegada que se previsualiza en la cabecera (marcha o descanso); se borra al cambiar de fase.
+  const [llegada, setLlegada] = useState<number | undefined>(undefined);
+  const [faseVista, setFaseVista] = useState(run.fase);
+  if (faseVista !== run.fase) {
+    setFaseVista(run.fase);
+    setLlegada(undefined);
+  }
   // Eventos del último cierre de día (al cruzar un alba), para el aviso del día perfecto.
   const [avisoDia, setAvisoDia] = useState<readonly RunEvent[]>([]);
   const notarDia = useCallback((eventos: readonly RunEvent[]) => {
@@ -242,8 +274,13 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         run={run}
         onElegir={(d: TipoDescanso) => {
           if (actuar({ type: "descansar", descanso: d })?.ok) setDescansando(false);
+          setLlegada(undefined);
         }}
-        onVolver={() => setDescansando(false)}
+        onVolver={() => {
+          setDescansando(false);
+          setLlegada(undefined);
+        }}
+        onPrevisualizar={setLlegada}
       />
     );
   } else if (run.fase === "mapa") {
@@ -251,8 +288,15 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
       <Mapa
         ctx={ctx}
         run={run}
-        onElegir={(paradaId) => actuar({ type: "elegirParada", paradaId })}
-        onDescansar={() => setDescansando(true)}
+        onElegir={(paradaId) => {
+          setLlegada(undefined);
+          actuar({ type: "elegirParada", paradaId });
+        }}
+        onDescansar={() => {
+          setLlegada(undefined);
+          setDescansando(true);
+        }}
+        onPrevisualizar={setLlegada}
       />
     );
   } else if (run.fase === "despliegue") {
@@ -304,6 +348,8 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
               : { type: "campamento", accion, unidad },
           )
         }
+        onComprar={(a) => actuar(a)}
+        onPrevisualizar={setLlegada}
       />
     );
   } else if (run.fase === "mercado") {
@@ -359,6 +405,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         sinGuardado={sesion.sinGuardado}
         onAbandonar={run.fase === "fin" ? null : () => setAbandonando(true)}
         onFicha={setFicha}
+        llegada={llegada}
       />
       {avisoDia.length > 0 && (
         <AvisoDia ctx={ctx} eventos={avisoDia} onCerrar={() => setAvisoDia([])} />

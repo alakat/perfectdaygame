@@ -1,7 +1,8 @@
 /**
  * Texto en español de los efectos de La Senda (ESP-009 §3.1, vocabulario cerrado): opciones de encrucijada,
  * botín, reliquias, pactos y maldiciones. Solo da formato a lo que trae el núcleo en `pendiente` y en la
- * configuración; no decide nada. El coste siempre a la vista (ESP-008 §11.3). DEC-060, DEC-061.
+ * configuración; no decide nada. El coste siempre a la vista (ESP-008 §11.3). Tiempo en tramos y «Experiencia»
+ * (ESP-012 §4.1). DEC-060, DEC-061, DEC-065.
  */
 import type {
   ClaseReliquia,
@@ -13,7 +14,7 @@ import type {
   SendaConfig,
   SendaCtx,
 } from "@perfectday/senda";
-import { formatDuracion, LUZ_TEXTO, pct } from "./format";
+import { formatTramos, LUZ_TEXTO, pct } from "./format";
 
 const QUIEN_BASE: Readonly<Record<"todas" | "elegida" | "azar", string>> = {
   todas: "toda la compañía",
@@ -53,13 +54,13 @@ export function describirEfecto(ctx: SendaCtx, e: Efecto, azar?: string): string
     case "provisiones":
       return `${signo(e.cantidad)} provisiones`;
     case "reloj":
-      return `+${formatDuracion(e.minutos)} en el reloj de la senda`;
+      return `+${formatTramos(e.tramos)} en el reloj de la senda`;
     case "curar":
       return `cura un ${pct(e.fraccion)} de sus PV a ${QUIEN[e.a]}`;
     case "herir":
       return `quita un ${pct(e.fraccion)} de sus PV a ${QUIEN[e.a]} (nunca por debajo de 1 PV)`;
-    case "galones":
-      return `${signo(e.cantidad)} ${Math.abs(e.cantidad) === 1 ? "galón" : "galones"} a ${e.a === "todas" ? "cada unidad" : QUIEN[e.a]}`;
+    case "experiencia":
+      return `${signo(e.cantidad)} de Experiencia a ${e.a === "todas" ? "cada unidad" : QUIEN[e.a]}`;
     case "cicatriz":
       return e.accion === "quitar"
         ? `quita la cicatriz más antigua a ${QUIEN[e.a]}`
@@ -123,11 +124,11 @@ export function describirEfecto(ctx: SendaCtx, e: Efecto, azar?: string): string
   }
 }
 
-/** Coste de una opción en provisiones y en horas del reloj de la senda; «sin coste» si no cuesta nada. */
+/** Coste de una opción en provisiones y en tramos del reloj de la senda; «sin coste» si no cuesta nada. */
 export function describirCoste(o: Pick<OpcionPendiente, "coste">): string {
   const partes = [
     o.coste.provisiones > 0 ? `${o.coste.provisiones} provisiones` : null,
-    o.coste.minutos > 0 ? formatDuracion(o.coste.minutos) : null,
+    o.coste.tramos > 0 ? formatTramos(o.coste.tramos) : null,
   ].filter((x): x is string => x !== null);
   return partes.length > 0 ? partes.join(" y ") : "sin coste";
 }
@@ -167,8 +168,8 @@ export function describirEfectoReliquia(ctx: SendaCtx, e: EfectoReliquia): strin
       return `las unidades caídas vuelven con el ${pct(e.fraccion)} de sus PV`;
     case "provisionesPorBatalla":
       return `${signo(e.cantidad)} provisiones por batalla ganada`;
-    case "galonesMasValiosa":
-      return `la unidad más valiosa gana ${e.cantidad} galones`;
+    case "experienciaMasValiosa":
+      return `la unidad más valiosa gana ${e.cantidad} de Experiencia más`;
     case "costeDescanso":
       return `los descansos cuestan ${proporcion(e.factor)}`;
     case "curaDescanso":
@@ -177,15 +178,28 @@ export function describirEfectoReliquia(ctx: SendaCtx, e: EfectoReliquia): strin
       return `curar en el mercado cuesta ${proporcion(e.factor)}`;
     case "marcha": {
       const partes = [
-        e.minutos !== 0
-          ? `${e.minutos > 0 ? "+" : "−"}${formatDuracion(Math.abs(e.minutos))}`
-          : null,
+        e.tramos !== 0 ? `${e.tramos > 0 ? "+" : "−"}${formatTramos(Math.abs(e.tramos))}` : null,
         e.factor !== 1 ? `un ${pct(e.factor)} de su duración` : null,
       ].filter(Boolean);
       return `las marchas: ${partes.join(" y ")}`;
     }
-    case "minutosPorUT":
-      return `los minutos que vale cada UT de batalla: ${proporcion(e.factor)}`;
+    case "utPorTramo":
+      return `cada tramo de batalla dura ${Math.abs(e.delta)} UT ${e.delta < 0 ? "menos" : "más"}: las batallas gastan ${e.delta < 0 ? "más" : "menos"} tramos`;
+    case "tramosBatalla": {
+      const partes = [
+        e.gratis > 0 ? `${formatTramos(e.gratis)} menos` : null,
+        e.extra > 0 ? `${formatTramos(e.extra)} más` : null,
+      ].filter(Boolean);
+      return `cada batalla gasta ${partes.join(" y ")} del reloj de la senda`;
+    }
+    case "plazas": {
+      const n = Math.abs(e.delta);
+      return `${signo(e.delta)} ${n === 1 ? "plaza" : "plazas"} de despliegue${e.solo === "jefe" ? " en las batallas contra jefes" : ""}`;
+    }
+    case "provisionesBatallaFactor":
+      return `las provisiones de cada batalla ganada: ${proporcion(e.factor)}`;
+    case "ultimoAliento":
+      return "la primera unidad que cae en cada batalla ganada sobrevive con 1 PV";
     case "herirPorMarcha":
       return `cada marcha quita un ${pct(e.fraccion)} de sus PV a toda la compañía (nunca por debajo de 1 PV)`;
     case "sinRiesgoAlRaso":

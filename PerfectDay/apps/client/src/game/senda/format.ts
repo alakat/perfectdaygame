@@ -1,30 +1,40 @@
 /**
- * Formato de La Senda para la interfaz: reloj de la senda, franjas, luz, duraciones y semilla. Solo da
- * formato a lo que calcula el núcleo (`clockParts`, `slotAt`, `lightAt`…); no contiene reglas. DEC-055, DEC-059.
+ * Formato de La Senda para la interfaz: reloj de la senda en tramos, franjas, luz y semilla. Solo da formato a lo
+ * que calcula el núcleo (`clockParts`, `slotAt`, `lightAt`…); no contiene reglas. El reloj no tiene horas
+ * (ESP-012 §12, regla 3; BRIEF-C, regla cerrada 1). DEC-065, DEC-079.
  */
 import type { Attr } from "@perfectday/content";
-import { clockParts, type AjusteAtributo, type Franja, type Luz } from "@perfectday/senda";
+import {
+  clockParts,
+  type AjusteAtributo,
+  type Franja,
+  type Luz,
+  type SendaConfig,
+} from "@perfectday/senda";
 
-const dos = (n: number) => String(n).padStart(2, "0");
-
-/** «06:00» a partir del reloj de la senda. */
-export function formatHora(reloj: number): string {
-  const { hora, minuto } = clockParts(reloj);
-  return `${dos(hora)}:${dos(minuto)}`;
+/** «1 tramo», «3 tramos». */
+export function formatTramos(n: number): string {
+  return `${n} ${n === 1 ? "tramo" : "tramos"}`;
 }
 
-/** «Día 2 · 17:40» (día de calendario, que cambia a las 00:00). */
-export function formatReloj(reloj: number): string {
-  return `Día ${clockParts(reloj).dia} · ${formatHora(reloj)}`;
+/** Nombre de la franja con mayúscula inicial: «Alba», «Día», «Ocaso», «Noche». */
+export const FRANJA_NOMBRE: Readonly<Record<Franja, string>> = {
+  alba: "Alba",
+  dia: "Día",
+  ocaso: "Ocaso",
+  noche: "Noche",
+};
+
+/** «Día 2 · Ocaso · tramo 3». */
+export function formatMomento(config: SendaConfig, reloj: number): string {
+  const { dia, franja, tramo } = clockParts(config, reloj);
+  return `Día ${dia} · ${FRANJA_NOMBRE[franja]} · tramo ${tramo}`;
 }
 
-/** «2 h 30 min», «45 min», «3 h». */
-export function formatDuracion(minutos: number): string {
-  const m = Math.max(0, Math.round(minutos));
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  if (h === 0) return `${r} min`;
-  return r === 0 ? `${h} h` : `${h} h ${r} min`;
+/** «Día 2 · Ocaso». */
+export function formatFranja(config: SendaConfig, reloj: number): string {
+  const { dia, franja } = clockParts(config, reloj);
+  return `Día ${dia} · ${FRANJA_NOMBRE[franja]}`;
 }
 
 export const FRANJA_TEXTO: Readonly<Record<Franja, string>> = {
@@ -40,11 +50,22 @@ export const LUZ_TEXTO: Readonly<Record<Luz, string>> = {
   noche: "noche",
 };
 
-/** Icono que acompaña siempre al texto de la luz (la información no depende solo del color). */
-export const LUZ_ICONO: Readonly<Record<Luz, string>> = {
-  dia: "☀",
-  crepusculo: "◐",
-  noche: "☾",
+/**
+ * Icono (id `ui.*` de la biblioteca de arte) que acompaña siempre al texto de la luz: la información no depende
+ * solo del color. El crepúsculo usa el del ocaso (alba y ocaso son las dos franjas de crepúsculo).
+ */
+export const ICONO_LUZ: Readonly<Record<Luz, string>> = {
+  dia: "ui.tiempo.dia",
+  crepusculo: "ui.tiempo.ocaso",
+  noche: "ui.tiempo.noche",
+};
+
+/** Variable de color de cada franja (filete del marco del tablero y reloj, ESP-011 §3.1). */
+export const COLOR_FRANJA: Readonly<Record<Franja, string>> = {
+  alba: "var(--pd-alba)",
+  dia: "var(--pd-dia)",
+  ocaso: "var(--pd-ocaso)",
+  noche: "var(--pd-noche)",
 };
 
 export const ATTR_TEXTO: Readonly<Record<Attr, string>> = {
@@ -64,6 +85,8 @@ export const CAUSA_TEXTO: Readonly<Record<AjusteAtributo["causa"], string>> = {
   afliccion: "aflicción",
   vigilia: "vigilia",
   modificador: "modificador",
+  cicatriz: "cicatriz",
+  rango: "rango",
 };
 
 /** «ATQ +1 (afinidad de luz)». */
@@ -88,18 +111,9 @@ export function semillaAlAzar(): number {
   return Math.floor(Math.random() * (MAX_SEMILLA + 1));
 }
 
-/**
- * «1 UT = 1 min», «1 UT = 2,5 min». La equivalencia vigente la da `minutesPerUt()` del núcleo (configuración
- * efectiva y reliquias de conversión); el cliente solo le da formato. DEC-055.
- */
-export function formatEquivalencia(minutos: number): string {
-  const n = Math.round(minutos * 100) / 100;
-  return `1 UT = ${String(n).replace(".", ",")} min`;
-}
-
 /** Motivo en español de una opción no disponible (código del núcleo, ESP-009 §3.3). */
 const MOTIVOS: Readonly<Record<string, string>> = {
-  DESCANSO_USADO: "Ya has descansado en este tramo: marcha a la parada siguiente.",
+  DESCANSO_USADO: "Ya has descansado antes de esta marcha: marcha a la parada siguiente.",
   PROVISIONES_INSUFICIENTES: "No te alcanzan las provisiones.",
   COMPANIA_LLENA: "La compañía está completa.",
   LIMITE_DE_CLASE: "Ya tienes el máximo de unidades de esa clase.",
@@ -112,6 +126,11 @@ const MOTIVOS: Readonly<Record<string, string>> = {
   ACCIONES_MAXIMAS: "Ya tiene el máximo de acciones por unidad: no puede aprender otra.",
   COMPANIA_BLOQUEADA: "Esta compañía aún no está desbloqueada.",
   ASCENSION_BLOQUEADA: "Esta ascensión aún no está desbloqueada.",
+  PLAZAS_MAXIMAS: "Ya tienes el máximo de plazas de despliegue.",
+  FASE_INCORRECTA: "Aquí no se puede.",
+  DESPLIEGUE_VACIO: "Elige al menos una unidad.",
+  DESPLIEGUE_EXCEDIDO: "No quedan plazas libres: saca a otra unidad.",
+  UNIDAD_BLOQUEADA: "Esa unidad cayó en esta parada: no vuelve hasta terminarla.",
 };
 
 export function motivoTexto(codigo: string | null): string {

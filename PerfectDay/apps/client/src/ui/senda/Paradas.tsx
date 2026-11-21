@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import {
   effectiveConfig,
   legalActions,
+  slotOffer,
   type ArticuloMercado,
   type OpcionPendiente,
   type RunAction,
@@ -15,9 +16,73 @@ import {
   type TipoDescanso,
 } from "@perfectday/senda";
 import { describirCoste, describirEfecto, reliquiaDef } from "../../game/senda/efectos";
-import { formatDuracion, motivoTexto } from "../../game/senda/format";
+import { formatTramos, motivoTexto } from "../../game/senda/format";
+import { Icono } from "../base/Icono";
+import { Popup } from "../base/Popup";
 import { TarjetaDescanso } from "./Mapa";
 import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
+
+/** Motivo de un artículo o de una plaza que no se puede comprar; sin provisiones, dice cuánto falta. */
+function motivoCompra(run: RunState, motivo: string | null, precio: number): string {
+  const base = motivoTexto(motivo);
+  return motivo === "PROVISIONES_INSUFICIENTES" && precio > run.provisiones
+    ? `${base} Faltan ${precio - run.provisiones}.`
+    : base;
+}
+
+/**
+ * Confirmación de la compra de una plaza de despliegue (ESP-011 §5.6 y §5.8; DEC-069): número de la plaza, precio
+ * y provisiones antes → después. La oferta sale de `slotOffer`.
+ */
+function ConfirmarPlaza({
+  ctx,
+  run,
+  abierta,
+  onComprar,
+  onCerrar,
+}: {
+  ctx: SendaCtx;
+  run: RunState;
+  abierta: boolean;
+  onComprar: () => void;
+  onCerrar: () => void;
+}) {
+  const o = slotOffer(ctx, run);
+  return (
+    <Popup
+      titulo={`Comprar la plaza ${o.siguiente ?? ""}`}
+      abierto={abierta}
+      onCerrar={onCerrar}
+      testId="plaza-confirmar"
+    >
+      <p
+        data-testid="plaza-confirmar-provisiones"
+        data-antes={run.provisiones}
+        data-precio={o.precio ?? ""}
+      >
+        <Icono id="ui.recurso.prov" size={16} /> Provisiones: {run.provisiones} →{" "}
+        {run.provisiones - (o.precio ?? 0)}
+      </p>
+      <p>Una plaza más deja desplegar una unidad más en cada batalla, el resto de la senda.</p>
+      <div className="botones">
+        <button
+          type="button"
+          className="senda-principal"
+          data-testid="plaza-confirmar-comprar"
+          onClick={() => {
+            onCerrar();
+            onComprar();
+          }}
+        >
+          Comprar por {o.precio} provisiones
+        </button>
+        <button type="button" data-testid="plaza-confirmar-cancelar" onClick={onCerrar}>
+          No
+        </button>
+      </div>
+    </Popup>
+  );
+}
 
 /** Una elección concreta de unidad u objetivo para una opción, tal como la enumera `legalActions`. */
 interface Eleccion {
@@ -119,7 +184,7 @@ export function Opciones({ ctx, run, opciones, prefijo, onElegir, azar }: Opcion
             <p
               data-testid={`${prefijo}-coste-${o.id}`}
               data-provisiones={o.coste.provisiones}
-              data-minutos={o.coste.minutos}
+              data-tramos={o.coste.tramos}
             >
               Coste: {describirCoste(o)}
             </p>
@@ -224,10 +289,14 @@ interface CampamentoProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
   readonly onAccion: (accion: TipoDescanso | "entrenar" | "seguir", unidad?: string) => void;
+  /** Compras del campamento: la plaza (`comprarPlaza`) y el recluta de muerte permanente (`comprar`). */
+  readonly onComprar: (action: Extract<RunAction, { type: "comprar" | "comprarPlaza" }>) => void;
+  readonly onPrevisualizar?: (reloj: number | undefined) => void;
 }
 
-export function Campamento({ ctx, run, onAccion }: CampamentoProps) {
+export function Campamento({ ctx, run, onAccion, onComprar, onPrevisualizar }: CampamentoProps) {
   const [pidiendo, setPidiendo] = useState(false);
+  const [plaza, setPlaza] = useState(false);
   const p = run.pendiente;
   if (p?.fase !== "campamento") return null;
   const quita = effectiveConfig(ctx, run.ascension).descansos.campamento.quitaAflicciones;
@@ -242,7 +311,9 @@ export function Campamento({ ctx, run, onAccion }: CampamentoProps) {
       <h2>Campamento</h2>
       <p>
         Aquí se elige una sola cosa: un descanso seguro y más barato, entrenar o seguir de largo.
-        Descansar aquí no gasta el descanso del mapa antes de la marcha siguiente.
+        Descansar aquí no gasta el descanso del mapa antes de la marcha siguiente. Antes puedes
+        comprar una plaza de despliegue
+        {p.recluta ? " o sumar un recluta a la compañía" : ""}.
       </p>
       <ul className="senda-lista">
         {p.descansos.map((o) => (
@@ -253,6 +324,7 @@ export function Campamento({ ctx, run, onAccion }: CampamentoProps) {
             o={o}
             prefijo="senda-campamento"
             onElegir={(d) => onAccion(d)}
+            onPrevisualizar={onPrevisualizar}
             extra={
               <>
                 <li>Sin riesgo de mal encuentro</li>
@@ -273,7 +345,7 @@ export function Campamento({ ctx, run, onAccion }: CampamentoProps) {
           className="senda-tarjeta"
           data-testid="senda-campamento-ficha-entrenar"
           data-coste={e.coste.provisiones}
-          data-minutos={e.coste.minutos}
+          data-tramos={e.coste.tramos}
         >
           <h3>{e.texto}</h3>
           <ul>
@@ -305,6 +377,80 @@ export function Campamento({ ctx, run, onAccion }: CampamentoProps) {
             />
           )}
         </li>
+        <li
+          className="senda-tarjeta"
+          data-testid="senda-campamento-ficha-plaza"
+          data-precio={p.plaza?.coste.provisiones ?? ""}
+          data-disponible={p.plaza?.disponible ? "true" : "false"}
+        >
+          <h3>
+            <Icono id="ui.recurso.plaza" size={18} /> Plaza de despliegue
+          </h3>
+          {p.plaza ? (
+            <>
+              <p>
+                {p.plaza.texto} · Precio: {p.plaza.coste.provisiones} provisiones
+              </p>
+              <button
+                type="button"
+                data-testid="senda-campamento-plaza"
+                disabled={!p.plaza.disponible}
+                onClick={() => setPlaza(true)}
+              >
+                Comprar plaza
+              </button>
+              {!p.plaza.disponible && (
+                <p className="senda-nota" data-testid="senda-campamento-motivo-plaza">
+                  {motivoCompra(run, p.plaza.motivo, p.plaza.coste.provisiones)}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="senda-nota" data-testid="plazas-maximo">
+              Máximo de plazas
+            </p>
+          )}
+          <ConfirmarPlaza
+            ctx={ctx}
+            run={run}
+            abierta={plaza}
+            onCerrar={() => setPlaza(false)}
+            onComprar={() => onComprar({ type: "comprarPlaza" })}
+          />
+        </li>
+        {p.recluta && (
+          <li
+            className="senda-tarjeta"
+            data-testid="senda-campamento-ficha-recluta"
+            data-precio={p.recluta.coste.provisiones}
+            data-vendido={p.recluta.vendido ? "true" : "false"}
+          >
+            <h3>
+              <Icono id="ui.senda.recluta" size={18} /> Recluta: {p.recluta.texto}
+            </h3>
+            <p>{detalleArticulo(ctx, p.recluta)}</p>
+            <p>Precio: {p.recluta.coste.provisiones} provisiones</p>
+            {p.recluta.vendido ? (
+              <p className="senda-nota">Ya se ha unido a la compañía.</p>
+            ) : (
+              <button
+                type="button"
+                data-testid="senda-campamento-recluta"
+                disabled={!p.recluta.disponible}
+                onClick={() =>
+                  p.recluta && onComprar({ type: "comprar", articuloId: p.recluta.id })
+                }
+              >
+                Reclutar
+              </button>
+            )}
+            {!p.recluta.disponible && !p.recluta.vendido && (
+              <p className="senda-nota" data-testid="senda-campamento-motivo-recluta">
+                {motivoCompra(run, p.recluta.motivo, p.recluta.coste.provisiones)}
+              </p>
+            )}
+          </li>
+        )}
       </ul>
       <button
         type="button"
@@ -312,7 +458,7 @@ export function Campamento({ ctx, run, onAccion }: CampamentoProps) {
         data-testid="senda-campamento-seguir"
         onClick={() => onAccion("seguir")}
       >
-        Seguir de largo (no gasta horas ni provisiones)
+        Seguir de largo (no gasta tramos ni provisiones)
       </button>
     </main>
   );
@@ -328,6 +474,7 @@ const ARTICULO_TIPO: Readonly<Record<ArticuloMercado["tipo"], string>> = {
   quitarAfliccion: "Quitar una aflicción",
   quitarMaldicion: "Quitar una maldición",
   quitarCicatriz: "Quitar una cicatriz",
+  plaza: "Plaza de despliegue",
 };
 
 function detalleArticulo(ctx: SendaCtx, a: ArticuloMercado): ReactNode {
@@ -341,6 +488,8 @@ function detalleArticulo(ctx: SendaCtx, a: ArticuloMercado): ReactNode {
   if (a.tipo === "reliquia" && a.reliquiaId)
     return reliquiaDef(ctx.config, a.reliquiaId)?.description ?? a.descripcion;
   if (a.tipo === "curar") return "Una unidad herida recupera todos sus PV.";
+  if (a.tipo === "plaza")
+    return "Una plaza de despliegue más: una unidad más en cada batalla, el resto de la senda.";
   if (a.tipo === "quitarAfliccion") return "Quita la aflicción que elijas a una unidad.";
   if (a.tipo === "quitarMaldicion") return "Quita la maldición que elijas.";
   if (a.tipo === "quitarCicatriz")
@@ -351,12 +500,13 @@ function detalleArticulo(ctx: SendaCtx, a: ArticuloMercado): ReactNode {
 interface MercadoProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
-  readonly onComprar: (action: Extract<RunAction, { type: "comprar" }>) => void;
+  readonly onComprar: (action: Extract<RunAction, { type: "comprar" | "comprarPlaza" }>) => void;
   readonly onSalir: () => void;
 }
 
 export function Mercado({ ctx, run, onComprar, onSalir }: MercadoProps) {
   const [pidiendo, setPidiendo] = useState<string | null>(null);
+  const [plaza, setPlaza] = useState(false);
   const p = run.pendiente;
   if (p?.fase !== "mercado") return null;
   const config = effectiveConfig(ctx, run.ascension);
@@ -416,9 +566,11 @@ export function Mercado({ ctx, run, onComprar, onSalir }: MercadoProps) {
                 data-testid={`senda-comprar-${a.id}`}
                 disabled={!a.disponible}
                 onClick={() =>
-                  conEleccion(a)
-                    ? setPidiendo(a.id)
-                    : onComprar({ type: "comprar", articuloId: a.id })
+                  a.tipo === "plaza"
+                    ? setPlaza(true)
+                    : conEleccion(a)
+                      ? setPidiendo(a.id)
+                      : onComprar({ type: "comprar", articuloId: a.id })
                 }
               >
                 {conEleccion(a) ? "Comprar para…" : "Comprar"}
@@ -430,7 +582,7 @@ export function Mercado({ ctx, run, onComprar, onSalir }: MercadoProps) {
                 data-testid={`senda-articulo-motivo-${a.id}`}
                 data-motivo={a.motivo ?? ""}
               >
-                {motivoTexto(a.motivo)}
+                {motivoCompra(run, a.motivo, a.coste.provisiones)}
               </p>
             )}
             {pidiendo === a.id && a.disponible && a.tipo === "ensenanza" && a.ensenanza && (
@@ -462,6 +614,13 @@ export function Mercado({ ctx, run, onComprar, onSalir }: MercadoProps) {
           </li>
         ))}
       </ul>
+      <ConfirmarPlaza
+        ctx={ctx}
+        run={run}
+        abierta={plaza}
+        onCerrar={() => setPlaza(false)}
+        onComprar={() => onComprar({ type: "comprarPlaza" })}
+      />
       <button
         type="button"
         className="senda-principal"
@@ -510,7 +669,7 @@ export function MalEncuentro({ ctx, run, onElegir }: MalEncuentroProps) {
       <h2>Mal encuentro: {def?.name ?? p.encuentroId}</h2>
       <p className="senda-nota" data-testid="senda-mal-encuentro-origen">
         {p.origen === "marcha"
-          ? `Te ha salido al marchar de noche${destino ? ` hacia la etapa ${destino.etapa}` : ""}; tras resolverlo, la marcha sigue (${formatDuracion(p.enCurso.minutos)}).`
+          ? `Te ha salido al marchar de noche${destino ? ` hacia la etapa ${destino.etapa}` : ""}; tras resolverlo, la marcha sigue (${formatTramos(p.enCurso.tramos)}).`
           : `Te ha salido al acampar al raso; tras resolverlo, termina ${p.descanso ? DESCANSO_TEXTO[p.descanso] : "el descanso"}${p.enCurso.pagado ? "" : " (sin provisiones: no cura)"}.`}
       </p>
       <p data-testid="senda-encuentro-texto">{p.texto}</p>

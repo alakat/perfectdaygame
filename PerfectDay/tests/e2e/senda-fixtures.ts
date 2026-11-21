@@ -1,7 +1,9 @@
 // La Senda (DEC-054), carril C: constructor de guardados para los E2E. Los E2E no dependen del resultado de una
-// batalla ni de la hora a la que se llegaría jugando (el carril S recalibra senda.json en paralelo): parten de
-// createRun, avanzan con applyAction, ajustan una copia del RunState y la inyectan con serializeRun. Las horas
-// y los números esperados se leen de la configuración y de las funciones del núcleo, nunca se escriben a mano.
+// batalla ni del tramo al que se llegaría jugando (el carril S recalibra senda.json): parten de createRun, avanzan
+// con applyAction, ajustan una copia del RunState y la inyectan con serializeRun. Los tramos y los números
+// esperados se leen de la configuración y de las funciones del núcleo, nunca se escriben a mano. v2 (ESP-012
+// §8.2): claves `…v2`, reloj en tramos, Experiencia, plazas y modo; todas las inyecciones llevan la crónica con
+// todos los desbloqueos (`cronicaCompleta()`), salvo que el test pase otra.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,14 +21,18 @@ import {
   arrivals,
   type Franja,
   type RunAction,
+  type RunEvent,
   type RunState,
   type RunUnit,
   type SendaCtx,
   type TipoParada,
 } from "../../packages/senda/src/index";
 
-export const CLAVE_SENDA = "perfectday.senda.run.v1";
-export const CLAVE_BATALLA = "perfectday.senda.batalla.v1";
+export const CLAVE_SENDA = "perfectday.senda.run.v2";
+export const CLAVE_BATALLA = "perfectday.senda.batalla.v2";
+/** Claves de la versión 1: solo para probar que se descartan. */
+export const CLAVE_SENDA_V1 = "perfectday.senda.run.v1";
+export const CLAVE_BATALLA_V1 = "perfectday.senda.batalla.v1";
 /** Opciones de URL para acelerar: sin animaciones y sin pausa de la IA rival. */
 export const RAPIDO = "anim=0&ia=0";
 export const SEMILLA = 20261119;
@@ -50,11 +56,22 @@ export function sendaCtx(): SendaCtx {
   return cache;
 }
 
-export function nueva(seed = SEMILLA, companyId?: string): RunState {
+/** Senda nueva (por defecto, «guardia» y con muerte permanente, el modo por defecto de los tests). */
+export function nueva(seed = SEMILLA, companyId?: string, muertePermanente = true): RunState {
   const ctx = sendaCtx();
-  const r = createRun(ctx, { seed, companyId: companyId ?? ctx.config.companias[0]?.id ?? "" });
+  const r = createRun(ctx, {
+    seed,
+    companyId: companyId ?? "guardia",
+    muertePermanente,
+    desbloqueos: todosLosDesbloqueos(),
+  });
   if (!r.ok) throw new Error(`${r.code}: ${r.message}`);
   return r.run;
+}
+
+/** Senda nueva en el modo pedido: `clasico` true, sin muerte permanente. */
+export function enModo(clasico: boolean, seed = SEMILLA, companyId?: string): RunState {
+  return nueva(seed, companyId, !clasico);
 }
 
 export function aplicar(run: RunState, action: RunAction): RunState {
@@ -70,21 +87,62 @@ export function marchar(run: RunState): RunState {
   return aplicar(run, a);
 }
 
-/** Despliega a toda la compañía que quepa, en orden de key. */
-export function desplegarTodas(run: RunState): RunState {
+/** Las unidades que propone la pantalla de despliegue: las primeras `maximo` no bloqueadas (regla cerrada 21). */
+export function propuesta(run: RunState): readonly string[] {
   const p = run.pendiente;
   if (p?.fase !== "despliegue") throw new Error(`fase ${run.fase}`);
-  return aplicar(run, {
-    type: "desplegar",
-    unidades: run.compania.slice(0, p.maximo).map((u) => u.key),
-  });
+  return run.compania
+    .filter((u) => !p.bloqueadas.includes(u.key))
+    .slice(0, p.maximo)
+    .map((u) => u.key);
 }
 
-/** Minuto del día en que empieza una franja, según la configuración. */
+/** Despliega la propuesta de la pantalla (todas las que caben, en el orden de la compañía). */
+export function desplegarTodas(run: RunState): RunState {
+  return aplicar(run, { type: "desplegar", unidades: propuesta(run) });
+}
+
+/** Tramo (desde el alba del día 1) en que empieza una franja del día 1, según la configuración. */
 export function inicioFranja(franja: Franja): number {
-  const f = sendaCtx().config.reloj.franjas.find((x) => x.id === franja);
-  if (!f) throw new Error(`franja desconocida ${franja}`);
-  return f.desde;
+  const c = sendaCtx().config.reloj;
+  const i = c.franjas.findIndex((x) => x.id === franja);
+  if (i < 0) throw new Error(`franja desconocida ${franja}`);
+  return i * c.tramosPorFranja;
+}
+
+/** Reloj del tramo `tramo` (desde 1) de la franja `franja` del día `dia` (desde 1). */
+export function relojDe(franja: Franja, tramo = 1, dia = 1): number {
+  const T = sendaCtx().config.reloj.tramosPorFranja;
+  return (dia - 1) * 4 * T + inicioFranja(franja) + (tramo - 1);
+}
+
+/** Senda en el mapa en el tramo `tramo` de la franja `franja` del día `dia` (sin vigilia). */
+export function enTramo(franja: Franja, tramo = 1, dia = 1, base: RunState = nueva()): RunState {
+  return enMapaA(relojDe(franja, tramo, dia), base);
+}
+
+/** La senda con `n` plazas de despliegue compradas (entre las iniciales y el máximo). */
+export function conPlazas(run: RunState, n: number): RunState {
+  return { ...run, plazas: n };
+}
+
+/** La unidad `key` muerta: sale de la compañía, entra en `muertas` y deja su evento en la crónica de la senda. */
+export function conMuerta(run: RunState, key = "u1", paradaId = "a1e1p0"): RunState {
+  const u = run.compania.find((x) => x.key === key);
+  if (!u) throw new Error(`sin unidad ${key}`);
+  const muerte: RunEvent = {
+    tipo: "unidadMuerta",
+    unidad: u.key,
+    nombre: u.nombre,
+    paradaId,
+    causa: run.muertePermanente ? "muertePermanente" : "cicatrices",
+  };
+  return {
+    ...run,
+    compania: run.compania.filter((x) => x.key !== key),
+    muertas: [...run.muertas, { ...u, pv: 0 }],
+    cronica: [...run.cronica, muerte],
+  };
 }
 
 /** Senda en el mapa con el reloj fijado (sin vigilia: la última acampada se mueve con el reloj). */
@@ -97,16 +155,16 @@ export function deNoche(base: RunState = nueva()): RunState {
   return enMapaA(inicioFranja("noche"), base);
 }
 
-/** Senda en el mapa con el plazo ya vencido por más de una hora. */
+/** Senda en el mapa con el plazo ya vencido (un tramo después del plazo). */
 export function plazoVencido(base: RunState = nueva()): RunState {
-  const reloj = deadline(sendaCtx(), base) + 61;
+  const reloj = deadline(sendaCtx(), base) + 1;
   return { ...base, reloj, ultimaAcampada: reloj };
 }
 
-/** Senda en el mapa en vigilia: la última acampada, más de `vigilia.horas` por detrás. */
+/** Senda en el mapa en vigilia: la última acampada, más de `vigilia.tramos` por detrás. */
 export function enVigilia(base: RunState = nueva()): RunState {
-  const horas = sendaCtx().config.reloj.vigilia.horas;
-  return { ...base, ultimaAcampada: base.reloj - horas * 60 - 60 };
+  const tramos = sendaCtx().config.reloj.vigilia.tramos;
+  return { ...base, ultimaAcampada: base.reloj - tramos - 1 };
 }
 
 /** Despliegue de una victoria segura: un solo rival de rango 1 y la compañía con todos sus PV. */
@@ -114,13 +172,19 @@ export function victoriaSegura(base: RunState = nueva()): RunState {
   const run = marchar(base);
   const p = run.pendiente;
   if (p?.fase !== "despliegue") throw new Error(`fase ${run.fase}`);
-  const primera = p.rival.units[0];
-  if (!primera) throw new Error("rival sin unidades");
+  const asalto = p.rival.asaltos[0];
+  const primera = asalto?.units[0];
+  if (!asalto || !primera) throw new Error("rival sin unidades");
   return {
     ...run,
     pendiente: {
       ...p,
-      rival: { ...p.rival, units: [{ unitId: primera.unitId, rank: 1 }] },
+      rival: {
+        ...p.rival,
+        refuerzosPlazo: 0,
+        asaltos: [{ ...asalto, units: [{ unitId: primera.unitId, rank: 1, sentencia: false }] }],
+      },
+      asaltos: 1,
       ajustesRival: [p.ajustesRival[0] ?? []],
     },
   };
@@ -131,8 +195,9 @@ export function derrotaSegura(base: RunState = nueva()): RunState {
   const run = marchar(base);
   const p = run.pendiente;
   if (p?.fase !== "despliegue") throw new Error(`fase ${run.fase}`);
-  const n = p.rival.units.length;
-  if (n === 0) throw new Error("rival sin unidades");
+  const asalto = p.rival.asaltos[0];
+  const n = asalto?.units.length ?? 0;
+  if (!asalto || n === 0) throw new Error("rival sin unidades");
   // Se repiten las unidades del rival sorteado (sus ajustes de luz no dependen del rango).
   const idx = [0, 1, 2, 3, 4].map((i) => i % n);
   return {
@@ -142,8 +207,18 @@ export function derrotaSegura(base: RunState = nueva()): RunState {
       ...p,
       rival: {
         ...p.rival,
-        units: idx.map((i) => ({ unitId: p.rival.units[i]?.unitId ?? "", rank: 2 })),
+        asaltos: [
+          {
+            ...asalto,
+            units: idx.map((i) => ({
+              unitId: asalto.units[i]?.unitId ?? "",
+              rank: 2,
+              sentencia: false,
+            })),
+          },
+        ],
       },
+      asaltos: 1,
       ajustesRival: idx.map((i) => p.ajustesRival[i] ?? []),
       malheridas: run.compania.map((u) => u.key),
     },
@@ -151,20 +226,20 @@ export function derrotaSegura(base: RunState = nueva()): RunState {
 }
 
 /**
- * Senda en fase «botin»: victoria segura jugada con playBattle y resuelta con resolveBattle. `galonesU1` fija los
- * galones de la primera unidad (por ejemplo, el umbral de su rango siguiente para forzar un ascenso).
+ * Senda en fase «botin»: victoria segura jugada con playBattle y resuelta con resolveBattle. `experienciaU1` fija
+ * la Experiencia de la primera unidad (por ejemplo, el umbral de su rango siguiente para forzar un ascenso).
  */
-export function enBotin(galonesU1?: number): RunState {
+export function enBotin(experienciaU1?: number): RunState {
   const ctx = sendaCtx();
   const run = desplegarTodas(victoriaSegura());
   const { state, events } = playBattle(ctx, battleSetup(ctx, run));
   const r = resolveBattle(ctx, run, { state, events });
   if (!r.ok) throw new Error(`${r.code}: ${r.message}`);
   if (r.run.fase !== "botin") throw new Error(`la victoria segura acabó en ${r.run.fase}`);
-  if (galonesU1 === undefined) return r.run;
+  if (experienciaU1 === undefined) return r.run;
   return {
     ...r.run,
-    compania: r.run.compania.map((u, i) => (i === 0 ? { ...u, galones: galonesU1 } : u)),
+    compania: r.run.compania.map((u, i) => (i === 0 ? { ...u, experiencia: experienciaU1 } : u)),
   };
 }
 
@@ -293,14 +368,74 @@ export function enMalEncuentro(
   throw new Error("ningún mal encuentro cumple la condición");
 }
 
-/** Escribe el guardado solo si la clave está vacía (recargar no pisa lo que guarde el juego). */
-export async function inyectar(page: Page, run: RunState | string): Promise<void> {
+/**
+ * Escribe el guardado solo si la clave está vacía (recargar no pisa lo que guarde el juego) y, con él, la crónica
+ * con todos los desbloqueos (`cronicaCompleta()`); `cronica: null` no escribe ninguna y un texto escribe ese.
+ */
+export async function inyectar(
+  page: Page,
+  run: RunState | string,
+  opts: { readonly cronica?: string | null } = {},
+): Promise<void> {
   const texto = typeof run === "string" ? run : serializeRun(run);
+  const cronica = opts.cronica === undefined ? cronicaCompleta() : opts.cronica;
+  if (cronica !== null) await inyectarCronica(page, cronica);
   await page.addInitScript(
     ([clave, valor]) => {
       if (window.localStorage.getItem(clave) === null) window.localStorage.setItem(clave, valor);
     },
     [CLAVE_SENDA, texto] as const,
+  );
+}
+
+/**
+ * Senda en fase «batalla» con su registro de batalla ya terminado (jugado con playBattle), para que el cliente la
+ * retome, la resuelva y enseñe «Tras la batalla» sin depender de jugarla en el navegador. Se prueban semillas a
+ * partir de SEMILLA hasta que el resultado cumple `vale` (por ejemplo, una victoria con una muerte).
+ */
+export function batallaTerminada(
+  vale: (r: {
+    readonly ganada: boolean;
+    readonly caidas: readonly string[];
+    readonly run: RunState;
+  }) => boolean,
+  preparar: (run: RunState) => RunState = (r) => r,
+  base: (seed: number) => RunState = (seed) => nueva(seed),
+): { readonly run: RunState; readonly registro: string } {
+  const ctx = sendaCtx();
+  for (let seed = SEMILLA; seed < SEMILLA + 400; seed++) {
+    const despliegue = preparar(marchar(base(seed)));
+    if (despliegue.fase !== "despliegue") continue;
+    const run = desplegarTodas(despliegue);
+    const setup = battleSetup(ctx, run);
+    const { state, events, atascada } = playBattle(ctx, setup);
+    if (atascada || state.status !== "ended") continue;
+    const ganada = state.winner === "A";
+    const caidas = Object.entries(setup.unidades)
+      .filter(([id]) => state.units[id]?.side === "A" && state.units[id]?.alive === false)
+      .map(([, key]) => key);
+    if (!vale({ ganada, caidas, run })) continue;
+    const registro = JSON.stringify({
+      paradaId: setup.paradaId,
+      seed: setup.seed,
+      eventos: events,
+    });
+    return { run, registro };
+  }
+  throw new Error("ninguna batalla cumple la condición");
+}
+
+/** Inyecta la senda en batalla y su registro (solo si las claves están vacías). */
+export async function inyectarBatalla(
+  page: Page,
+  b: { readonly run: RunState; readonly registro: string },
+): Promise<void> {
+  await inyectar(page, b.run);
+  await page.addInitScript(
+    ([clave, valor]) => {
+      if (window.localStorage.getItem(clave) === null) window.localStorage.setItem(clave, valor);
+    },
+    [CLAVE_BATALLA, b.registro] as const,
   );
 }
 
@@ -371,10 +506,20 @@ export function desbloqueoDeAscension(nivel: number): string {
   return d.id;
 }
 
-/** Crónica mínima con estos desbloqueos (formato de apps/client/src/game/senda/cronica.ts). */
+/** Ids de todos los desbloqueos de senda.json. */
+export function todosLosDesbloqueos(): readonly string[] {
+  return sendaCtx().config.desbloqueos.map((d) => d.id);
+}
+
+/** Crónica con todos los desbloqueos de senda.json (ESP-012 §8.2): la inyectan todas las fixtures. */
+export function cronicaCompleta(): string {
+  return cronicaCon(todosLosDesbloqueos());
+}
+
+/** Crónica mínima con estos desbloqueos (formato v2 de apps/client/src/game/senda/cronica.ts). */
 export function cronicaCon(desbloqueos: readonly string[]): string {
   return JSON.stringify({
-    version: 1,
+    version: 2,
     sendas: 0,
     victorias: 0,
     diasPerfectos: 0,
@@ -384,6 +529,7 @@ export function cronicaCon(desbloqueos: readonly string[]): string {
     desbloqueos,
     mejoresDelDia: {},
     firmas: [],
+    reliquiasVistas: [],
   });
 }
 
@@ -421,6 +567,11 @@ export function conJefeDelPrimerActo(run: RunState = nueva()): RunState {
         masValiosa: null,
         reloj: run.reloj,
         luz: "dia",
+        tramos: 1,
+        asaltos: 1,
+        plantillaId: "jefe",
+        unidadesRival: 1,
+        participantes: [],
       },
     ],
   };

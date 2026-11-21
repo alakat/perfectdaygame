@@ -11,6 +11,7 @@ import {
   ensenanzaDeLuz,
 } from "../../game/senda/ensenanzas";
 import { motivoTexto } from "../../game/senda/format";
+import { IconoLuz } from "./comun";
 
 /** Qué enseña una opción o un artículo, con el efecto de cada luz si es una enseñanza de luz. */
 export function DetalleEnsenanza({
@@ -45,7 +46,7 @@ export function DetalleEnsenanza({
                 data-testid={`${testid}-luz-${x.luz}`}
                 data-cambia={x.cambia ? "true" : "false"}
               >
-                {x.texto}
+                <IconoLuz luz={x.luz} /> {x.texto}
               </li>
             ))}
           </ul>

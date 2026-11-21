@@ -16,12 +16,14 @@ import type { LecturaCronica } from "../../game/senda/cronica";
 import type { Guardado } from "../../game/senda/storage";
 import {
   ATTR_TEXTO,
-  formatReloj,
+  formatMomento,
   MAX_SEMILLA,
   parseSemilla,
   semillaAlAzar,
 } from "../../game/senda/format";
 import { ATTRS } from "@perfectday/content";
+import { Icono } from "../base/Icono";
+import { SelloModo } from "./comun";
 import { CronicaVista } from "./Cronica";
 
 /** Cómo se empieza una senda: con una semilla o como senda del día (la semilla la pone el núcleo). */
@@ -113,7 +115,7 @@ export function InicioSenda({
       <h2>La Senda</h2>
       <p>
         Lleva a tu compañía de batalla en batalla por La Marca. El reloj de la senda no se para: la
-        hora de llegada decide la luz con la que lucharás.
+        franja de llegada decide la luz con la que lucharás.
       </p>
       {tutorialPendiente && (
         <p className="senda-aviso" data-testid="senda-tutorial">
@@ -146,7 +148,8 @@ export function InicioSenda({
           <h3>Senda guardada</h3>
           <p data-testid="senda-guardada-resumen">
             Semilla {guardado.run.seed} · {guardado.run.compania.length} unidades ·{" "}
-            {guardado.run.provisiones} provisiones
+            {guardado.run.provisiones} provisiones{" "}
+            <SelloModo muertePermanente={guardado.run.muertePermanente} />
           </p>
           <button
             type="button"
@@ -287,17 +290,29 @@ interface CompaniaProps {
  */
 export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver }: CompaniaProps) {
   const [ascension, setAscension] = useState(0);
+  // DEC-080: el modo se elige al empezar y no cambia; por defecto, el de la configuración.
+  const [muertePermanente, setMuertePermanente] = useState(
+    ctx.config.modos.porDefecto === "permanente",
+  );
   const { seed, dia } = arranque;
   const crear = (companyId: string, asc: number) =>
-    createRun(ctx, { seed, companyId, ascension: asc, dia, desbloqueos });
+    createRun(ctx, { seed, companyId, ascension: asc, dia, desbloqueos, muertePermanente });
   const previas = useMemo(
     () =>
       ctx.config.companias.map((c) => ({
         c,
-        r: createRun(ctx, { seed, companyId: c.id, ascension, dia, desbloqueos }),
+        r: createRun(ctx, {
+          seed,
+          companyId: c.id,
+          ascension,
+          dia,
+          desbloqueos,
+          muertePermanente,
+        }),
       })),
-    [ctx, seed, dia, ascension, desbloqueos],
+    [ctx, seed, dia, ascension, desbloqueos, muertePermanente],
   );
+  const mult = String(ctx.config.modos.muertePermanente.multPuntuacion).replace(".", ",");
   // Una compañía siempre disponible sirve para preguntar al núcleo por cada ascensión.
   const libre = ctx.config.companias.find((c) => !c.desbloqueo)?.id ?? "";
   const ascensiones = [...ctx.config.ascensiones]
@@ -361,7 +376,9 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
         <p className="senda-nota" data-testid="senda-ascension-detalle">
           {elegida
             ? `${elegida.a.description} Las ascensiones se acumulan: valen también las anteriores.${
-                elegida.plazo !== null ? ` Plazo: ${formatReloj(elegida.plazo).toLowerCase()}.` : ""
+                elegida.plazo !== null
+                  ? ` Plazo: ${formatMomento(ctx.config, elegida.plazo).toLowerCase()}.`
+                  : ""
               }`
             : "La senda con sus reglas de siempre."}
         </p>
@@ -374,6 +391,27 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
               </li>
             ))}
         </ul>
+      </section>
+      <section className="senda-tarjeta senda-modo" data-testid="senda-modo">
+        <h3>Modo</h3>
+        <label className="senda-modo-selector">
+          <input
+            type="checkbox"
+            data-testid="modo-muerte-permanente"
+            checked={muertePermanente}
+            onChange={(e) => setMuertePermanente(e.target.checked)}
+          />{" "}
+          <Icono id="ui.recurso.muerte" size={20} /> Muerte permanente
+        </label>
+        <p
+          className="senda-nota"
+          data-testid="senda-modo-frase"
+          data-modo={muertePermanente ? "permanente" : "clasico"}
+        >
+          {muertePermanente
+            ? `Quien cae en combate no vuelve. La puntuación vale × ${mult}`
+            : "Las unidades caen y vuelven heridas; pueden quedar con cicatrices"}
+        </p>
       </section>
       <ul className="senda-lista">
         {previas.map(({ c, r }) => {
@@ -422,7 +460,7 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
                     data-testid={`senda-compania-${c.id}`}
                     onClick={() => onElegir(r.run)}
                   >
-                    Elegir {c.name}
+                    Elegir {c.name} y empezar {muertePermanente ? "con" : "sin"} muerte permanente
                   </button>
                 </>
               ) : r.code === "COMPANIA_BLOQUEADA" ? (
