@@ -9,6 +9,8 @@ import { useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   arrivals,
   clockParts,
+  deadline,
+  deadlineReinforcements,
   effectiveConfig,
   restOptions,
   slotAt,
@@ -32,6 +34,7 @@ import {
   pct,
 } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
+import { Popup } from "../base/Popup";
 import { Retrato } from "../base/Retrato";
 import { Ajustes, AsaltosRival, AvisosRival, IconoLuz } from "./comun";
 
@@ -622,7 +625,11 @@ interface TarjetaDescansoProps {
   readonly onPrevisualizar?: ((reloj: number | undefined) => void) | undefined;
 }
 
-/** Un descanso con su coste, el tramo en que termina, lo que cura, la vigilia y el riesgo (ESP-008 §8.3). */
+/**
+ * Un descanso con su coste, el tramo en que termina, lo que cura, la vigilia y el riesgo (ESP-008 §8.3; ESP-011 §5.8;
+ * BRIEF-C, C2-08): una marca por tramo que consume y cuántos tramos de plazo quedarían. Si haría vencer el plazo, lo
+ * avisa en rojo con los refuerzos (`deadlineReinforcements`) y pide confirmación. DEC-065, DEC-079.
+ */
 export function TarjetaDescanso({
   ctx,
   run,
@@ -632,10 +639,15 @@ export function TarjetaDescanso({
   onElegir,
   onPrevisualizar,
 }: TarjetaDescansoProps) {
+  const [confirmando, setConfirmando] = useState(false);
   const config = effectiveConfig(ctx, run.ascension);
+  const plazo = deadline(ctx, run);
+  const quedarian = plazo - o.hasta;
+  const vence = quedarian < 0 && plazo - run.reloj >= 0;
+  const refuerzos = vence ? deadlineReinforcements(ctx, run, o.hasta) : 0;
   return (
     <li
-      className="senda-tarjeta"
+      className={`senda-tarjeta senda-descanso${vence ? " senda-descanso--vence" : ""}`}
       onMouseEnter={() => onPrevisualizar?.(o.hasta)}
       onMouseLeave={() => onPrevisualizar?.(undefined)}
       onFocus={() => onPrevisualizar?.(o.hasta)}
@@ -647,9 +659,24 @@ export function TarjetaDescanso({
       data-cura={o.cura}
       data-pagado={o.pagado ? "true" : "false"}
       data-riesgo={o.riesgo}
+      data-plazo={quedarian}
+      data-vence={vence ? "true" : "false"}
     >
-      <h3>{o.texto}</h3>
+      <h3>
+        <Icono id="ui.tiempo.descanso" size={20} /> {o.texto}
+      </h3>
       <p>{descansoEfecto(ctx, run, o.descanso)}.</p>
+      <span
+        className="senda-marcas"
+        data-testid={`${prefijo}-marcas-${o.descanso}`}
+        data-marcas={o.coste.tramos}
+        role="img"
+        aria-label={`Consume ${formatTramos(o.coste.tramos)}`}
+      >
+        {Array.from({ length: o.coste.tramos }, (_, i) => (
+          <span key={i} className="senda-marca" />
+        ))}
+      </span>
       <ul>
         <li>
           Coste:{" "}
@@ -679,17 +706,66 @@ export function TarjetaDescanso({
             Riesgo de mal encuentro al raso: {pct(o.riesgo)}
           </li>
         )}
+        <li data-testid={`${prefijo}-plazo-${o.descanso}`}>
+          <Icono id="ui.tiempo.plazo" size={16} />{" "}
+          {quedarian >= 0
+            ? `Quedarían ${formatTramos(quedarian)} de plazo`
+            : `Acabaría ${formatTramos(-quedarian)} después del plazo`}
+        </li>
         {extra}
       </ul>
+      {vence && (
+        <p
+          className="senda-aviso senda-empeora"
+          role="alert"
+          data-testid={`${prefijo}-vence-${o.descanso}`}
+          data-refuerzos={refuerzos}
+        >
+          Este descanso hace vencer el plazo: los rivales traerán {refuerzos}{" "}
+          {refuerzos === 1 ? "refuerzo" : "refuerzos"}.
+        </p>
+      )}
       <button
         type="button"
         data-testid={`${prefijo}-${o.descanso}`}
         disabled={!o.disponible}
-        onClick={() => onElegir(o.descanso)}
+        onClick={() => (vence ? setConfirmando(true) : onElegir(o.descanso))}
       >
         {o.texto}
       </button>
       {!o.disponible && <p className="senda-nota">{motivoTexto(o.motivo)}</p>}
+      <Popup
+        titulo="¿Descansar aunque venza el plazo?"
+        abierto={confirmando}
+        onCerrar={() => setConfirmando(false)}
+        testId={`${prefijo}-confirmar-${o.descanso}`}
+      >
+        <p className="senda-empeora">
+          Acabarías el {formatMomento(config, o.hasta).toLowerCase()}, {formatTramos(-quedarian)}{" "}
+          después del plazo: los rivales traerán {refuerzos}{" "}
+          {refuerzos === 1 ? "refuerzo" : "refuerzos"}.
+        </p>
+        <div className="botones">
+          <button
+            type="button"
+            className="senda-principal"
+            data-testid={`${prefijo}-confirmar-si-${o.descanso}`}
+            onClick={() => {
+              setConfirmando(false);
+              onElegir(o.descanso);
+            }}
+          >
+            Descansar igualmente
+          </button>
+          <button
+            type="button"
+            data-testid={`${prefijo}-confirmar-no-${o.descanso}`}
+            onClick={() => setConfirmando(false)}
+          >
+            No
+          </button>
+        </div>
+      </Popup>
     </li>
   );
 }

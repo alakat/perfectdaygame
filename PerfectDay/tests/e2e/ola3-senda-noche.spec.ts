@@ -194,6 +194,7 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
 
     await page.getByTestId("senda-comprar-quitarAfliccion").click();
     await page.getByTestId(`senda-comprar-quitarAfliccion-u1-${afl.id}`).click();
+    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId("senda-provisiones")).toHaveAttribute(
       "data-valor",
       String(total - precio("quitarAfliccion")),
@@ -205,6 +206,7 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
 
     await page.getByTestId("senda-comprar-quitarMaldicion").click();
     await page.getByTestId(`senda-comprar-quitarMaldicion-${maldicion.id}`).click();
+    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-reliquia-${maldicion.id}`)).toHaveCount(0);
     await expect(page.getByTestId("senda-provisiones")).toHaveAttribute(
       "data-valor",

@@ -1323,3 +1323,76 @@ button.senda-retrato-boton:focus-visible {
   cursor: pointer;
   color: var(--pd-texto-2);
 }
+
+/* ── Mercado, campamento y descanso (C2-08; ESP-011 §5.8) ───────────────────────────────────── */
+.senda-empeora {
+  color: var(--pd-empeora);
+}
+
+.senda-mercado-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1200px) {
+  .senda-mercado-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.senda-puesto h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.senda-articulo {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--pd-panel);
+}
+
+.senda-articulo h4 {
+  margin: 2px 0;
+}
+
+.senda-articulo--en-cesta {
+  border: 2px solid var(--pd-acento);
+}
+
+.senda-articulo-imagen {
+  flex: 0 0 auto;
+}
+
+.senda-cesta {
+  position: sticky;
+  top: 8px;
+  background: var(--pd-panel);
+}
+
+.senda-marcas {
+  display: inline-flex;
+  gap: 3px;
+  margin: 4px 0;
+}
+
+.senda-marca {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--pd-acento);
+}
+
+.senda-descanso--vence {
+  border-color: var(--pd-empeora);
+}
+
+.senda-campamento-seccion h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

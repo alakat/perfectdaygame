@@ -96,6 +96,7 @@ test.describe("La Senda R3: enseñanzas y luz", () => {
     await evidencia(page, "mercado-con-ensenanza");
     await page.getByTestId(`senda-comprar-${articuloId}`).click();
     await page.getByTestId(`senda-comprar-${articuloId}-${compra.unidad}`).click();
+    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-articulo-vendido-${articuloId}`)).toBeVisible();
     const g = await leerGuardado(page);
     expect(g.provisiones).toBe(run.provisiones - art.coste.provisiones);

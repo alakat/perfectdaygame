@@ -20,6 +20,9 @@ import { formatTramos, motivoTexto } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
 import { TarjetaDescanso } from "./Mapa";
+import { Retrato } from "../base/Retrato";
+import { DetalleReliquia, FichaReliquia } from "./Reliquias";
+import type { Paso } from "../../game/senda/session";
 import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
 
 /** Motivo de un artículo o de una plaza que no se puede comprar; sin provisiones, dice cuánto falta. */
@@ -308,7 +311,9 @@ export function Campamento({ ctx, run, onAccion, onComprar, onPrevisualizar }: C
   );
   return (
     <main className="senda-campamento" data-testid="senda-campamento" data-parada={p.paradaId}>
-      <h2>Campamento</h2>
+      <h2>
+        <Icono id="ui.senda.campamento" size={24} /> Campamento
+      </h2>
       <p>
         Aquí se elige una sola cosa: un descanso seguro y más barato, entrenar o seguir de largo.
         Descansar aquí no gasta el descanso del mapa antes de la marcha siguiente. Antes puedes
@@ -347,7 +352,9 @@ export function Campamento({ ctx, run, onAccion, onComprar, onPrevisualizar }: C
           data-coste={e.coste.provisiones}
           data-tramos={e.coste.tramos}
         >
-          <h3>{e.texto}</h3>
+          <h3>
+            <Icono id="ui.recurso.exp" size={18} /> {e.texto}
+          </h3>
           <ul>
             <li>Coste: {describirCoste(e)}</li>
             {e.efectos.map((x, i) => (
@@ -428,6 +435,7 @@ export function Campamento({ ctx, run, onAccion, onComprar, onPrevisualizar }: C
             <h3>
               <Icono id="ui.senda.recluta" size={18} /> Recluta: {p.recluta.texto}
             </h3>
+            <ImagenArticulo ctx={ctx} a={p.recluta} />
             <p>{detalleArticulo(ctx, p.recluta)}</p>
             <p>Precio: {p.recluta.coste.provisiones} provisiones</p>
             {p.recluta.vendido ? (
@@ -500,13 +508,107 @@ function detalleArticulo(ctx: SendaCtx, a: ArticuloMercado): ReactNode {
 interface MercadoProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
-  readonly onComprar: (action: Extract<RunAction, { type: "comprar" | "comprarPlaza" }>) => void;
+  /** Aplica una compra y devuelve el resultado del núcleo (null sin senda). */
+  readonly onComprar: (
+    action: Extract<RunAction, { type: "comprar" | "comprarPlaza" }>,
+  ) => Paso | null;
   readonly onSalir: () => void;
+  /** Ids descubiertos (`cronica.reliquiasVistas`), para el detalle de una reliquia (C2-09). */
+  readonly vistas?: readonly string[];
 }
 
-export function Mercado({ ctx, run, onComprar, onSalir }: MercadoProps) {
+/** Puestos del mercado (ESP-011 §5.8): con muerte permanente, los reclutas van los primeros. */
+type Puesto = "reclutas" | "reliquias" | "ensenanzas" | "intendencia" | "cuidados";
+
+const PUESTO_TEXTO: Readonly<Record<Puesto, string>> = {
+  reclutas: "Reclutas",
+  reliquias: "Reliquias",
+  ensenanzas: "Enseñanzas",
+  intendencia: "Intendencia",
+  cuidados: "Cuidados",
+};
+
+const PUESTO_ICONO: Readonly<Record<Puesto, string>> = {
+  reclutas: "ui.senda.recluta",
+  reliquias: "ui.senda.reliquia",
+  ensenanzas: "ui.senda.ensenanza",
+  intendencia: "ui.recurso.plaza",
+  cuidados: "ui.senda.curar",
+};
+
+const PUESTO_DE: Readonly<Record<ArticuloMercado["tipo"], Puesto>> = {
+  recluta: "reclutas",
+  reliquia: "reliquias",
+  ensenanza: "ensenanzas",
+  plaza: "intendencia",
+  curar: "cuidados",
+  quitarAfliccion: "cuidados",
+  quitarMaldicion: "cuidados",
+  quitarCicatriz: "cuidados",
+};
+
+const ICONO_ARTICULO: Readonly<Record<ArticuloMercado["tipo"], string>> = {
+  recluta: "ui.senda.recluta",
+  reliquia: "ui.senda.reliquia",
+  ensenanza: "ui.senda.ensenanza",
+  curar: "ui.senda.curar",
+  quitarAfliccion: "ui.recurso.afliccion",
+  quitarMaldicion: "ui.senda.maldicion",
+  quitarCicatriz: "ui.recurso.cicatriz",
+  plaza: "ui.recurso.plaza",
+};
+
+/** Una línea de la cesta: el artículo y, si la pide, su unidad u objetivo. */
+interface EnCesta extends Eleccion {
+  readonly articuloId: string;
+}
+
+const accionDe = (c: EnCesta): Extract<RunAction, { type: "comprar" | "comprarPlaza" }> =>
+  c.articuloId === "plaza"
+    ? { type: "comprarPlaza" }
+    : {
+        type: "comprar",
+        articuloId: c.articuloId,
+        ...(c.unidad !== undefined ? { unidad: c.unidad } : {}),
+        ...(c.objetivo !== undefined ? { objetivo: c.objetivo } : {}),
+      };
+
+/** Imagen de un artículo: el retrato del recluta, la ficha de la reliquia o el icono de su tipo. */
+function ImagenArticulo({ ctx, a }: { ctx: SendaCtx; a: ArticuloMercado }) {
+  if (a.tipo === "recluta" && a.unidad) {
+    const u = ctx.catalog.units[a.unidad.unitId];
+    if (u)
+      return (
+        <Retrato unit={u} unitId={a.unidad.unitId} bando="compania" size={48} etiqueta={u.name} />
+      );
+  }
+  if (a.tipo === "reliquia" && a.reliquiaId) {
+    const def = reliquiaDef(ctx.config, a.reliquiaId);
+    if (def) return <FichaReliquia def={def} estado="descubierta" size={40} />;
+  }
+  return <Icono id={ICONO_ARTICULO[a.tipo]} size={40} />;
+}
+
+/** A quién afecta un artículo, antes de elegir destinatario. */
+function aQuien(a: ArticuloMercado): string {
+  if (a.tipo === "recluta") return "Se une a la compañía";
+  if (a.tipo === "reliquia" || a.tipo === "plaza") return "Toda la compañía";
+  if (a.tipo === "quitarMaldicion") return "La maldición que elijas";
+  return "La unidad que elijas";
+}
+
+/**
+ * Mercado (ESP-011 §5.8; BRIEF-C, C2-08 y regla cerrada 18): puestos por categoría con imagen, destinatario y precio,
+ * y una cesta. Pulsar un artículo lo mete o lo saca de la cesta (si pide unidad u objetivo, se elige al meterlo); la
+ * cesta enseña provisiones − total = resto y avisa si no alcanza. Al pagar se aplican las compras en orden con el
+ * núcleo; si una falla, se detiene y lo dice. El mercado no tiene descanso. DEC-069, DEC-079.
+ */
+export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoProps) {
   const [pidiendo, setPidiendo] = useState<string | null>(null);
-  const [plaza, setPlaza] = useState(false);
+  const [cesta, setCesta] = useState<readonly EnCesta[]>([]);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const [pagadas, setPagadas] = useState<number | null>(null);
+  const [detalle, setDetalle] = useState<string | null>(null);
   const p = run.pendiente;
   if (p?.fase !== "mercado") return null;
   const config = effectiveConfig(ctx, run.ascension);
@@ -524,103 +626,295 @@ export function Mercado({ ctx, run, onComprar, onSalir }: MercadoProps) {
     );
   const conEleccion = (a: ArticuloMercado) =>
     a.pideUnidad || a.tipo === "quitarMaldicion" || a.tipo === "quitarAfliccion";
+  const precio = (id: string) => p.articulos.find((a) => a.id === id)?.coste.provisiones ?? 0;
+  const enCesta = (id: string) => cesta.find((c) => c.articuloId === id);
+  const meter = (c: EnCesta) => {
+    setCesta((xs) => [...xs.filter((x) => x.articuloId !== c.articuloId), c]);
+    setPidiendo(null);
+    setFallo(null);
+    setPagadas(null);
+  };
+  const sacar = (id: string) => {
+    setCesta((xs) => xs.filter((x) => x.articuloId !== id));
+    setFallo(null);
+    setPagadas(null);
+  };
+  const total = cesta.reduce((n, c) => n + precio(c.articuloId), 0);
+  const resto = run.provisiones - total;
+  const nombreDe = (c: EnCesta): string => {
+    const a = p.articulos.find((x) => x.id === c.articuloId);
+    const destino = [
+      c.unidad ? nombreUnidad(run, c.unidad) : null,
+      c.objetivo
+        ? (reliquiaDef(ctx.config, c.objetivo)?.name ??
+          ctx.config.aflicciones.lista.find((x) => x.id === c.objetivo)?.name ??
+          c.objetivo)
+        : null,
+    ]
+      .filter(Boolean)
+      .join(": ");
+    return `${a?.texto ?? c.articuloId}${destino ? ` (${destino})` : ""}`;
+  };
+  const pagar = () => {
+    let hechas = 0;
+    for (const c of cesta) {
+      const r = onComprar(accionDe(c));
+      if (!r?.ok) {
+        setFallo(
+          `No se pudo comprar ${nombreDe(c)}: ${r ? motivoTexto(r.code) || r.message : "sin senda"} Se ${hechas === 1 ? "ha comprado 1 artículo" : `han comprado ${hechas} artículos`} y la compra se ha detenido.`,
+        );
+        setCesta(cesta.slice(hechas));
+        setPagadas(hechas);
+        return;
+      }
+      hechas++;
+    }
+    setCesta([]);
+    setFallo(null);
+    setPagadas(hechas);
+  };
+  const orden: readonly Puesto[] = run.muertePermanente
+    ? ["reclutas", "reliquias", "ensenanzas", "intendencia", "cuidados"]
+    : ["reliquias", "ensenanzas", "intendencia", "cuidados", "reclutas"];
   return (
     <main className="senda-mercado" data-testid="senda-mercado" data-parada={p.paradaId}>
-      <h2>Mercado</h2>
-      <p>Con tus {run.provisiones} provisiones no alcanza para todo: elige qué compras.</p>
-      <ul className="senda-lista">
-        {p.articulos.map((a) => (
-          <li
-            key={a.id}
-            className="senda-tarjeta"
-            data-testid={`senda-articulo-${a.id}`}
-            data-tipo={a.tipo}
-            data-precio={a.coste.provisiones}
-            data-vendido={a.vendido ? "true" : "false"}
-            data-disponible={a.disponible ? "true" : "false"}
-          >
-            <h3>
-              {a.tipo === "recluta" || a.tipo === "reliquia" || a.tipo === "ensenanza"
-                ? `${ARTICULO_TIPO[a.tipo]}: ${a.texto}`
-                : a.texto}
-            </h3>
-            {a.tipo === "ensenanza" && a.ensenanza ? (
-              <DetalleEnsenanza
-                ctx={ctx}
-                config={config}
-                tipo={a.ensenanza.tipo}
-                id={a.ensenanza.id}
-                testid={`senda-articulo-ensenanza-${a.id}`}
-              />
-            ) : (
-              <p>{detalleArticulo(ctx, a)}</p>
-            )}
-            <p>Precio: {a.coste.provisiones} provisiones</p>
-            {a.vendido ? (
-              <p className="senda-nota" data-testid={`senda-articulo-vendido-${a.id}`}>
-                Vendido.
-              </p>
-            ) : (
-              <button
-                type="button"
-                data-testid={`senda-comprar-${a.id}`}
-                disabled={!a.disponible}
-                onClick={() =>
-                  a.tipo === "plaza"
-                    ? setPlaza(true)
-                    : conEleccion(a)
-                      ? setPidiendo(a.id)
-                      : onComprar({ type: "comprar", articuloId: a.id })
-                }
+      <h2>
+        <Icono id="ui.senda.mercado" size={24} /> Mercado
+      </h2>
+      <p>Con tus {run.provisiones} provisiones no alcanza para todo: llena la cesta y paga.</p>
+      <div className="senda-mercado-cuerpo">
+        <div className="senda-puestos">
+          {orden.map((puesto) => {
+            const articulos = p.articulos.filter((a) => PUESTO_DE[a.tipo] === puesto);
+            return (
+              <section
+                key={puesto}
+                className="senda-puesto"
+                data-testid={`senda-puesto-${puesto}`}
+                data-cantidad={articulos.length}
               >
-                {conEleccion(a) ? "Comprar para…" : "Comprar"}
-              </button>
-            )}
-            {!a.disponible && !a.vendido && (
-              <p
-                className="senda-nota"
-                data-testid={`senda-articulo-motivo-${a.id}`}
-                data-motivo={a.motivo ?? ""}
-              >
-                {motivoCompra(run, a.motivo, a.coste.provisiones)}
-              </p>
-            )}
-            {pidiendo === a.id && a.disponible && a.tipo === "ensenanza" && a.ensenanza && (
-              <ElegirAprendiz
-                ctx={ctx}
-                run={run}
-                config={config}
-                tipo={a.ensenanza.tipo}
-                validas={eleccionesDe(a.id).flatMap((e) => (e.unidad ? [e.unidad] : []))}
-                testid={`senda-comprar-${a.id}`}
-                onElegir={(key) => {
-                  setPidiendo(null);
-                  onComprar({ type: "comprar", articuloId: a.id, unidad: key });
-                }}
-              />
-            )}
-            {pidiendo === a.id && a.disponible && a.tipo !== "ensenanza" && (
-              <Elecciones
-                ctx={ctx}
-                run={run}
-                prefijo={`senda-comprar-${a.id}`}
-                elecciones={eleccionesDe(a.id)}
-                onElegir={(e) => {
-                  setPidiendo(null);
-                  onComprar({ type: "comprar", articuloId: a.id, ...e });
-                }}
-              />
-            )}
-          </li>
-        ))}
-      </ul>
-      <ConfirmarPlaza
-        ctx={ctx}
-        run={run}
-        abierta={plaza}
-        onCerrar={() => setPlaza(false)}
-        onComprar={() => onComprar({ type: "comprarPlaza" })}
-      />
+                <h3>
+                  <Icono id={PUESTO_ICONO[puesto]} size={20} /> {PUESTO_TEXTO[puesto]}
+                </h3>
+                {articulos.length === 0 ? (
+                  <p className="senda-nota" data-testid={`senda-puesto-vacio-${puesto}`}>
+                    Hoy no hay
+                  </p>
+                ) : (
+                  <ul className="senda-lista">
+                    {articulos.map((a) => {
+                      const c = enCesta(a.id);
+                      return (
+                        <li
+                          key={a.id}
+                          className={`senda-tarjeta senda-articulo${c ? " senda-articulo--en-cesta" : ""}${!a.disponible && !a.vendido ? " senda-apagada" : ""}`}
+                          data-testid={`senda-articulo-${a.id}`}
+                          data-tipo={a.tipo}
+                          data-precio={a.coste.provisiones}
+                          data-vendido={a.vendido ? "true" : "false"}
+                          data-disponible={a.disponible ? "true" : "false"}
+                          data-en-cesta={c ? "true" : "false"}
+                        >
+                          <span className="senda-articulo-imagen">
+                            <ImagenArticulo ctx={ctx} a={a} />
+                          </span>
+                          <div>
+                            <h4>
+                              {a.tipo === "recluta" ||
+                              a.tipo === "reliquia" ||
+                              a.tipo === "ensenanza"
+                                ? `${ARTICULO_TIPO[a.tipo]}: ${a.texto}`
+                                : a.texto}
+                            </h4>
+                            {a.tipo === "ensenanza" && a.ensenanza ? (
+                              <DetalleEnsenanza
+                                ctx={ctx}
+                                config={config}
+                                tipo={a.ensenanza.tipo}
+                                id={a.ensenanza.id}
+                                testid={`senda-articulo-ensenanza-${a.id}`}
+                              />
+                            ) : (
+                              <p>{detalleArticulo(ctx, a)}</p>
+                            )}
+                            <p
+                              className="senda-nota"
+                              data-testid={`senda-articulo-destino-${a.id}`}
+                            >
+                              {c && (c.unidad || c.objetivo) ? `Para: ${nombreDe(c)}` : aQuien(a)}
+                            </p>
+                            <p>
+                              <Icono id="ui.recurso.prov" size={16} /> {a.coste.provisiones}{" "}
+                              provisiones
+                            </p>
+                            {a.tipo === "reliquia" && a.reliquiaId && (
+                              <button
+                                type="button"
+                                className="senda-enlace"
+                                data-testid={`senda-articulo-detalle-${a.id}`}
+                                onClick={() => setDetalle(a.reliquiaId ?? null)}
+                              >
+                                Ver detalle
+                              </button>
+                            )}
+                            {a.vendido ? (
+                              <p
+                                className="senda-nota"
+                                data-testid={`senda-articulo-vendido-${a.id}`}
+                              >
+                                Vendido.
+                              </p>
+                            ) : c ? (
+                              <button
+                                type="button"
+                                data-testid={`senda-comprar-${a.id}`}
+                                aria-pressed="true"
+                                onClick={() => sacar(a.id)}
+                              >
+                                Sacar de la cesta
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                data-testid={`senda-comprar-${a.id}`}
+                                aria-pressed="false"
+                                disabled={!a.disponible}
+                                onClick={() =>
+                                  conEleccion(a) ? setPidiendo(a.id) : meter({ articuloId: a.id })
+                                }
+                              >
+                                {conEleccion(a) ? "A la cesta para…" : "A la cesta"}
+                              </button>
+                            )}
+                            {!a.disponible && !a.vendido && (
+                              <p
+                                className="senda-nota"
+                                data-testid={`senda-articulo-motivo-${a.id}`}
+                                data-motivo={a.motivo ?? ""}
+                              >
+                                {motivoCompra(run, a.motivo, a.coste.provisiones)}
+                              </p>
+                            )}
+                            {a.tipo === "plaza" && (
+                              <p className="senda-nota">
+                                Más plazas o más fuerza: piénsalo con la comparación «¿Potenciar o
+                                añadir?» de la pantalla de despliegue.
+                              </p>
+                            )}
+                            {pidiendo === a.id &&
+                              !c &&
+                              a.disponible &&
+                              a.tipo === "ensenanza" &&
+                              a.ensenanza && (
+                                <ElegirAprendiz
+                                  ctx={ctx}
+                                  run={run}
+                                  config={config}
+                                  tipo={a.ensenanza.tipo}
+                                  validas={eleccionesDe(a.id).flatMap((e) =>
+                                    e.unidad ? [e.unidad] : [],
+                                  )}
+                                  testid={`senda-comprar-${a.id}`}
+                                  onElegir={(key) => meter({ articuloId: a.id, unidad: key })}
+                                />
+                              )}
+                            {pidiendo === a.id && !c && a.disponible && a.tipo !== "ensenanza" && (
+                              <Elecciones
+                                ctx={ctx}
+                                run={run}
+                                prefijo={`senda-comprar-${a.id}`}
+                                elecciones={eleccionesDe(a.id)}
+                                onElegir={(e) => meter({ articuloId: a.id, ...e })}
+                              />
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
+        <aside
+          className="senda-tarjeta senda-cesta"
+          data-testid="senda-cesta"
+          data-cantidad={cesta.length}
+          data-total={total}
+          data-resto={resto}
+        >
+          <h3>
+            <Icono id="ui.senda.cofre" size={20} /> Cesta
+          </h3>
+          {cesta.length === 0 ? (
+            <p className="senda-nota" data-testid="senda-cesta-vacia">
+              La cesta está vacía: pulsa un artículo para meterlo.
+            </p>
+          ) : (
+            <ul className="senda-lista">
+              {cesta.map((c) => (
+                <li key={c.articuloId} data-testid={`senda-cesta-${c.articuloId}`}>
+                  {nombreDe(c)} · {precio(c.articuloId)}{" "}
+                  <button
+                    type="button"
+                    className="senda-enlace"
+                    data-testid={`senda-cesta-sacar-${c.articuloId}`}
+                    aria-label={`Sacar ${nombreDe(c)} de la cesta`}
+                    onClick={() => sacar(c.articuloId)}
+                  >
+                    <Icono id="ui.accion.menos" size={14} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p data-testid="senda-cesta-cuenta">
+            <Icono id="ui.recurso.prov" size={16} /> {run.provisiones} − {total} ={" "}
+            <strong className={resto < 0 ? "senda-empeora" : undefined}>{resto}</strong>
+          </p>
+          {resto < 0 && (
+            <p
+              className="senda-aviso senda-empeora"
+              role="alert"
+              data-testid="senda-cesta-no-alcanza"
+            >
+              No alcanza: faltan {-resto} provisiones. Al pagar se compra en orden hasta donde
+              llegue.
+            </p>
+          )}
+          {cesta.length > 0 && (
+            <button
+              type="button"
+              className="senda-principal"
+              data-testid="senda-cesta-pagar"
+              onClick={pagar}
+            >
+              Pagar {total} provisiones
+            </button>
+          )}
+          {fallo && (
+            <p className="aviso-error" role="alert" data-testid="senda-cesta-fallo">
+              {fallo}
+            </p>
+          )}
+          {!fallo && pagadas !== null && pagadas > 0 && (
+            <p role="status" data-testid="senda-cesta-pagada">
+              Compra hecha: {pagadas === 1 ? "1 artículo" : `${pagadas} artículos`}.
+            </p>
+          )}
+        </aside>
+      </div>
+      {detalle && (
+        <Popup
+          titulo="Detalle"
+          abierto
+          onCerrar={() => setDetalle(null)}
+          testId="senda-reliquia-popup"
+        >
+          <DetalleReliquia ctx={ctx} run={run} vistas={[...vistas, detalle]} id={detalle} />
+        </Popup>
+      )}
       <button
         type="button"
         className="senda-principal"

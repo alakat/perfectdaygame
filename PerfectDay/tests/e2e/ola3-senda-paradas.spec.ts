@@ -312,6 +312,7 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     const reliquia = p.articulos.find((a) => a.tipo === "reliquia" && a.disponible);
     if (!reliquia?.reliquiaId) throw new Error("sin reliquia en venta");
     await page.getByTestId(`senda-comprar-${reliquia.id}`).click();
+    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-articulo-${reliquia.id}`)).toHaveAttribute(
       "data-vendido",
       "true",
@@ -330,6 +331,7 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
         : undefined;
     if (!recluta) throw new Error("sin recluta disponible");
     await page.getByTestId(`senda-comprar-${recluta.id}`).click();
+    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-articulo-${recluta.id}`)).toHaveAttribute(
       "data-vendido",
       "true",
@@ -348,6 +350,7 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     const r3 = aplicar(r2, curar);
     await page.getByTestId("senda-comprar-curar").click();
     await page.getByTestId(`senda-comprar-curar-${curar.unidad}`).click();
+    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-unidad-${curar.unidad}`)).toHaveAttribute(
       "data-pv",
       String(r3.compania.find((u) => u.key === curar.unidad)?.pv),

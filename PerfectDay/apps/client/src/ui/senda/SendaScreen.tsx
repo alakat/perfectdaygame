@@ -416,6 +416,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         run={run}
         onComprar={(a) => actuar(a)}
         onSalir={() => actuar({ type: "salirDelMercado" })}
+        vistas={loadCronica(storage).cronica.reliquiasVistas}
       />
     );
   } else if (run.fase === "encrucijada") {
