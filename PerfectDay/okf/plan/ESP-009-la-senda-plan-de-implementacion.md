@@ -13,7 +13,7 @@ relations:
 
 # ESP-009 — La Senda: plan de implementación
 
-> Cómo se construye el diseño de [[ESP-008]]. Está escrito para que lo ejecuten agentes con el modelo Opus 5.5, coordinados por la sesión principal. Los encargos de cada carril están en [okf/plan/senda/](senda/INDEX.md). Estado: **borrador pendiente de la revisión de Miki**.
+> Cómo se construye el diseño de [[ESP-008]]. Está escrito para que lo ejecuten agentes con el modelo Opus 5.5, coordinados por la sesión principal. Los encargos de cada carril están en [okf/plan/senda/](senda/INDEX.md). Estado: **borrador pendiente de la revisión de Miki**. Nota del 2026-11-21: La Senda v1 (este plan) se implementó entera el 2026-11-19 y v2 la sustituye: ver [[ESP-012]], implementado y cerrado (R1 a R3) el 2026-11-21.
 
 ## 1. Resumen
 
