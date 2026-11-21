@@ -522,6 +522,11 @@ export interface BattleSetup {
   readonly luz: Luz;
   readonly pvIniciales: Readonly<Record<string, number>>;
   readonly unidades: Readonly<Record<string, string>>;
+  /**
+   * `experiencia.participaApoyo` de la configuración efectiva (N3-02; ampliación del contrato en R3): `participants`
+   * añade las portadoras de un apoyo que cubría a una aliada atacada. Sin él, como `false`.
+   */
+  readonly participaApoyo?: boolean;
 }
 
 /** Error como valor (ESP-009 §3.3, regla 2). */

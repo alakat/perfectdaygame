@@ -16,6 +16,7 @@ import type { LecturaCronica } from "../../game/senda/cronica";
 import type { Guardado } from "../../game/senda/storage";
 import {
   ATTR_TEXTO,
+  descripcionDesbloqueo,
   formatMomento,
   MAX_SEMILLA,
   parseSemilla,
@@ -396,7 +397,7 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
             .filter((x) => !x.abierta)
             .map((x) => (
               <li key={x.a.nivel} data-testid={`senda-ascension-bloqueada-${x.a.nivel}`}>
-                {x.a.name}: {x.requisito?.description ?? "bloqueada"}
+                {x.a.name}: {x.requisito ? descripcionDesbloqueo(x.requisito) : "bloqueada"}
               </li>
             ))}
         </ul>
@@ -508,7 +509,8 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
               ) : r.code === "COMPANIA_BLOQUEADA" ? (
                 <>
                   <p className="senda-aviso" data-testid={`senda-compania-bloqueada-${c.id}`}>
-                    Bloqueada. {requisito?.description ?? "Se desbloquea en la crónica."}
+                    Bloqueada.{" "}
+                    {requisito ? descripcionDesbloqueo(requisito) : "Se desbloquea en la crónica."}
                   </p>
                   <button type="button" data-testid={`senda-compania-${c.id}`} disabled>
                     Bloqueada

@@ -72,11 +72,13 @@ describe("TC-580 esquema v2 de senda.json", () => {
         .map((t) => t.id),
     ).toEqual(["columna"]);
     expect(final[0]?.asaltos.map((a) => a.extra === true)).toEqual([false, false, true]);
-    // Todo jefe de acto: dos asaltos, el segundo arrastra a las supervivientes y no tiene relleno.
+    // Todo jefe de acto: dos asaltos; el segundo arrastra a las supervivientes y su núcleo es la figura, una sola
+    // unidad; sus escoltas salen de la cantera según el presupuesto (DEC-083).
     for (const t of de("jefe")) {
       expect(t.asaltos).toHaveLength(2);
       expect(t.asaltos[1]?.arrastraSupervivientes).toBe(true);
-      expect(t.asaltos[1]?.cantera).toEqual([]);
+      expect(t.asaltos[1]?.nucleo).toHaveLength(1);
+      expect(t.asaltos[1]?.cantera.length).toBeGreaterThan(0);
       expect([...t.luces].sort()).toEqual(["crepusculo", "dia", "noche"]);
     }
   });

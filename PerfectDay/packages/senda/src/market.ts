@@ -16,6 +16,7 @@ import {
   recruitBlock,
   removeAffliction,
   removeScar,
+  rivalTeaching,
   teach,
   teachBlock,
   teachingName,
@@ -130,6 +131,25 @@ export function majorityAffinity(ctx: SendaCtx, run: RunState): string | null {
   return mejor;
 }
 
+/** Precio en el mercado de un recluta de esa unidad y ese rango: su coste por el multiplicador de precio, hacia arriba. */
+export function recruitPrice(ctx: SendaCtx, run: RunState, unitId: string, rank: number): number {
+  const m = effectiveConfig(ctx, run.ascension).mercado;
+  return ceilPrice((unitCost(ctx.catalog, unitId, rank) ?? 0) * m.multPrecio);
+}
+
+/**
+ * Recluta tipo (petición de C para «¿potenciar o añadir?», N3-01): la unidad del rival tipo (`rivales.rivalTipo`, un
+ * soldado) a rango 1, con el precio que tendría en el mercado de esta senda (`recruitPrice`). Informativo: no es una
+ * oferta y no depende de la parada.
+ */
+export function typicalRecruit(
+  ctx: SendaCtx,
+  run: RunState,
+): { readonly unitId: string; readonly rank: number; readonly precio: number } {
+  const unitId = effectiveConfig(ctx, run.ascension).rivales.rivalTipo;
+  return { unitId, rank: 1, precio: recruitPrice(ctx, run, unitId, 1) };
+}
+
 export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pendiente {
   const config = effectiveConfig(ctx, run.ascension);
   const m = config.mercado;
@@ -166,7 +186,7 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
         `recluta.${i}`,
         `${def?.name ?? unitId} · rango ${rank}`,
         "",
-        precio(unitCost(ctx.catalog, unitId, rank) ?? 0),
+        recruitPrice(ctx, run, unitId, rank),
         { unidad: { unitId, rank } },
       ),
     );
@@ -189,7 +209,32 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
     teachingPool(ctx, run, tipo).map((id) => ({ tipo, id })),
   );
   const deLuz = new Set(config.ensenanzas.deLuz.map((d) => d.id));
-  for (let i = 0; i < m.ensenanzas.ofertas && ens.length > 0; i++) {
+  // Enseñanza de rival (ESP-012 §4.4, regla 13): desde el acto `actoMercado`, una de las ofertas sale de las vistas
+  // en esta senda, al precio de su tipo más su `recargo`.
+  let ofertasEns = m.ensenanzas.ofertas;
+  const vistas = run.ensenanzasVistas.flatMap((id) => {
+    const e = rivalTeaching(ctx, run, id);
+    return e ? [e] : [];
+  });
+  if (
+    ofertasEns > 0 &&
+    parada.acto >= config.rivales.ensenanzaDeRival.actoMercado &&
+    vistas.length > 0
+  ) {
+    const e = pick(vistas, rand);
+    out.push(
+      article(
+        "ensenanza",
+        `ensenanza.${e.id}`,
+        teachingName(ctx, run, e.id),
+        "",
+        precio(m.ensenanzas[e.tipo] + e.recargo),
+        { ensenanza: { tipo: e.tipo, id: e.id } },
+      ),
+    );
+    ofertasEns--;
+  }
+  for (let i = 0; i < ofertasEns && ens.length > 0; i++) {
     const e = ens.splice(Math.floor(rand() * ens.length) % ens.length, 1)[0];
     if (!e) break;
     const base = m.ensenanzas[e.tipo] + (deLuz.has(e.id) ? m.ensenanzas.recargoLuz : 0);

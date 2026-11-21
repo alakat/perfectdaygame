@@ -20,16 +20,16 @@
         "luz": "noche"
       }
     ],
-    "utPorTramo": 10,
+    "utPorTramo": 15,
     "utPorTramoMin": 3,
     "tramosMinBatalla": 1,
     "marchas": [
       2,
       3,
-      4
+      3
     ],
     "marchaMin": 1,
-    "plazo": 130,
+    "plazo": 140,
     "recargo": {
       "tramosPorUnidad": 6,
       "maxUnidades": 3,
@@ -51,31 +51,31 @@
         {
           "luz": "dia",
           "attr": "propio",
-          "delta": 2
+          "delta": 3
         },
         {
           "luz": "noche",
           "attr": "propio",
-          "delta": -1
+          "delta": -2
         }
       ],
       "nocturna": [
         {
           "luz": "noche",
           "attr": "propio",
-          "delta": 2
+          "delta": 3
         },
         {
           "luz": "dia",
           "attr": "propio",
-          "delta": -1
+          "delta": -2
         }
       ],
       "crepuscular": [
         {
           "luz": "crepusculo",
           "attr": "propio",
-          "delta": 1
+          "delta": 3
         },
         {
           "luz": "dia",
@@ -250,15 +250,19 @@
     "plazasMax": 6,
     "plazasMin": 2,
     "preciosPlaza": [
-      60,
       100,
-      160
+      160,
+      240
     ],
     "multPrecioPlaza": 1,
     "maxPorClase": 2,
     "maxHeroes": 1,
     "rangoHeroe": 5,
-    "provisionesBase": 70
+    "provisionesBase": 70,
+    "supervivencia": {
+      "vitMin": 2,
+      "vitFactor": 1
+    }
   },
   "companias": [
     {
@@ -414,8 +418,8 @@
     "probModificador": 0.3
   },
   "rivales": {
-    "presupuestoBase": 14,
-    "presupuestoPorParada": 1.5,
+    "presupuestoBase": 35,
+    "presupuestoPorParada": 3.4,
     "escaladoPorDia": 0.05,
     "unidadesMin": [
       2,
@@ -427,7 +431,7 @@
       6,
       7
     ],
-    "maxPorClase": 2,
+    "maxPorClase": 4,
     "catalogo": {
       "units": {
         "unit.rival_acechador": {
@@ -511,7 +515,7 @@
             "RES": 2,
             "INI": 1,
             "VIT": 5,
-            "AM": 1,
+            "AM": 3,
             "MOV": 2
           },
           "actions": [
@@ -519,7 +523,7 @@
             "weapon.rival_maza_rompescudos"
           ],
           "supportId": "support.rival_egida",
-          "baseCost": 14,
+          "baseCost": 15,
           "spriteId": "sprite.soldier.2",
           "description": "Mini jefe con Égida: castiga dispersarse lejos del objetivo principal."
         },
@@ -2597,18 +2601,6 @@
             "fraccion": 1,
             "nucleo": [
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_tirador",
                 "rank": 1
               },
@@ -2618,6 +2610,8 @@
               }
             ],
             "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_tirador",
               "unit.rival_hondero"
             ],
             "despliegue": "zona",
@@ -2651,19 +2645,14 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_bruto",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_chaman",
                 "rank": 1
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_bruto"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
           }
@@ -2691,10 +2680,6 @@
             "nombre": "Cacería",
             "fraccion": 1,
             "nucleo": [
-              {
-                "unitId": "unit.rival_acechador",
-                "rank": 1
-              },
               {
                 "unitId": "unit.rival_acechador",
                 "rank": 1
@@ -2740,13 +2725,10 @@
               {
                 "unitId": "unit.rival_escudero",
                 "rank": 1
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
               }
             ],
             "cantera": [
+              "unit.rival_escudero",
               "unit.rival_morralla"
             ],
             "despliegue": "zona",
@@ -2780,19 +2762,14 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_hechicero",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_portaestandarte_foco",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_bruto",
                 "rank": 1
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_hechicero",
+              "unit.rival_bruto"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
           }
@@ -3106,10 +3083,6 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_portaestandarte_piel",
                 "rank": 1
               }
@@ -3146,10 +3119,6 @@
             "nombre": "La Cazadora",
             "fraccion": 1,
             "nucleo": [
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
               {
                 "unitId": "unit.rival_tirador",
                 "rank": 1
@@ -3196,15 +3165,12 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_hechicero",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_portaestandarte_custodia",
                 "rank": 1
               }
             ],
             "cantera": [
+              "unit.rival_hechicero",
               "unit.rival_bruto"
             ],
             "despliegue": "zona",
@@ -3238,20 +3204,13 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_acechador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_tirador_sombras",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_portaestandarte_manto",
                 "rank": 1
               }
             ],
             "cantera": [
-              "unit.rival_acechador"
+              "unit.rival_acechador",
+              "unit.rival_portaestandarte_manto"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -3281,14 +3240,6 @@
             "nucleo": [
               {
                 "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_tirador",
                 "rank": 1
               },
               {
@@ -3352,7 +3303,9 @@
                 "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_bruto"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3385,10 +3338,6 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_portaestandarte_piel",
                 "rank": 1
               }
@@ -3409,7 +3358,9 @@
                 "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_escudero"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3442,10 +3393,6 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_portaestandarte_halcon",
                 "rank": 1
               }
@@ -3466,7 +3413,9 @@
                 "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_tirador"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3519,7 +3468,9 @@
                 "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_hechicero"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3566,17 +3517,11 @@
               {
                 "unitId": "unit.rival_campeon",
                 "rank": 0
-              },
-              {
-                "unitId": "unit.rival_bruto",
-                "rank": 0
-              },
-              {
-                "unitId": "unit.rival_bruto",
-                "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_bruto"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3605,18 +3550,6 @@
             "fraccion": 0.5,
             "nucleo": [
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_tirador",
                 "rank": 1
               },
@@ -3626,6 +3559,8 @@
               }
             ],
             "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_tirador",
               "unit.rival_hondero"
             ],
             "despliegue": "zona",
@@ -3638,17 +3573,11 @@
               {
                 "unitId": "unit.rival_campeon",
                 "rank": 0
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 0
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_escudero"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3677,18 +3606,6 @@
             "fraccion": 0.5,
             "nucleo": [
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_tirador",
                 "rank": 1
               },
@@ -3698,6 +3615,8 @@
               }
             ],
             "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_tirador",
               "unit.rival_hondero"
             ],
             "despliegue": "zona",
@@ -3710,17 +3629,11 @@
               {
                 "unitId": "unit.rival_campeon",
                 "rank": 0
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 0
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_tirador"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3767,17 +3680,11 @@
               {
                 "unitId": "unit.rival_campeon",
                 "rank": 0
-              },
-              {
-                "unitId": "unit.rival_hechicero",
-                "rank": 0
-              },
-              {
-                "unitId": "unit.rival_hechicero",
-                "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_hechicero"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3809,14 +3716,6 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_tirador",
                 "rank": 1
               },
@@ -3842,18 +3741,6 @@
                 "rank": 5
               },
               {
-                "unitId": "unit.rival_portaestandarte_tambor",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_portaestandarte_piel",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_portaestandarte_custodia",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_verdugo",
                 "rank": 3,
                 "guardia": true
@@ -3864,7 +3751,11 @@
                 "guardia": true
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_portaestandarte_tambor",
+              "unit.rival_portaestandarte_piel",
+              "unit.rival_portaestandarte_custodia"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           },
@@ -3931,7 +3822,38 @@
         "aquelarre"
       ]
     },
-    "ensenables": [],
+    "ensenables": [
+      {
+        "id": "weapon.rival_maza_rompescudos",
+        "tipo": "arma",
+        "recargo": 10
+      },
+      {
+        "id": "weapon.rival_red_y_tridente",
+        "tipo": "arma",
+        "recargo": 10
+      },
+      {
+        "id": "spell.rival_marchitar",
+        "tipo": "hechizo",
+        "recargo": 10
+      },
+      {
+        "id": "spell.rival_cura_mayor",
+        "tipo": "hechizo",
+        "recargo": 10
+      },
+      {
+        "id": "support.rival_tambor_de_guerra",
+        "tipo": "apoyo",
+        "recargo": 20
+      },
+      {
+        "id": "support.rival_falange",
+        "tipo": "apoyo",
+        "recargo": 10
+      }
+    ],
     "ensenanzaDeRival": {
       "probBotin": 0.5,
       "actoMercado": 2
@@ -3974,12 +3896,12 @@
     "elite": 5,
     "jefe": 10,
     "umbrales": {
-      "2": 30,
-      "3": 90,
-      "4": 170,
-      "5": 230
+      "2": 40,
+      "3": 145,
+      "4": 165,
+      "5": 175
     },
-    "participaApoyo": false
+    "participaApoyo": true
   },
   "economia": {
     "batalla": 18,
@@ -3992,14 +3914,14 @@
   "descansos": {
     "multPrecio": 1,
     "alto": {
-      "tramos": 3,
+      "tramos": 2,
       "cura": 0.35,
       "costePorUnidad": 2
     },
     "acampar": {
       "cura": 0.75,
-      "costePorUnidad": 3,
-      "minimoTramos": 10
+      "costePorUnidad": 4,
+      "minimoTramos": 8
     },
     "campamento": {
       "factorCoste": 0.5,
@@ -4135,7 +4057,8 @@
               ]
             }
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.piedra_de_afilar"
       },
       {
         "id": "botas_de_marcha",
@@ -4154,7 +4077,8 @@
               "valor": 2
             }
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.botas_de_marcha"
       },
       {
         "id": "reloj_de_arena",
@@ -4171,7 +4095,8 @@
               "kind": "todas"
             }
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.reloj_de_arena"
       },
       {
         "id": "estandarte",
@@ -4189,7 +4114,8 @@
               "rank": 3
             }
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.estandarte"
       },
       {
         "id": "amuleto_del_novato",
@@ -4207,7 +4133,8 @@
               "rank": 1
             }
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.amuleto_del_novato"
       },
       {
         "id": "grimorio",
@@ -4224,7 +4151,8 @@
               "kind": "conHechizo"
             }
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.grimorio"
       },
       {
         "id": "cantimplora",
@@ -4237,7 +4165,8 @@
             "kind": "curaTrasBatalla",
             "fraccion": 0.15
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.cantimplora"
       },
       {
         "id": "vendajes_de_campana",
@@ -4251,7 +4180,8 @@
             "fraccion": 0.5
           }
         ],
-        "soloModo": "clasico"
+        "soloModo": "clasico",
+        "iconId": "ui.reliquia.vendajes_de_campana"
       },
       {
         "id": "bolsa_del_intendente",
@@ -4264,7 +4194,8 @@
             "kind": "provisionesPorBatalla",
             "cantidad": 4
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.bolsa_del_intendente"
       },
       {
         "id": "olla_de_campana",
@@ -4277,7 +4208,8 @@
             "kind": "costeDescanso",
             "factor": 0.5
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.olla_de_campana"
       },
       {
         "id": "cuerno_de_guerra",
@@ -4290,7 +4222,8 @@
             "kind": "experienciaMasValiosa",
             "cantidad": 10
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.cuerno_de_guerra"
       },
       {
         "id": "farol",
@@ -4303,7 +4236,8 @@
             "kind": "sinPenaDeLuz",
             "afinidad": "diurna"
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.farol"
       },
       {
         "id": "capa_de_medianoche",
@@ -4316,7 +4250,8 @@
             "kind": "sinPenaDeLuz",
             "afinidad": "nocturna"
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.capa_de_medianoche"
       },
       {
         "id": "gallo_de_la_compania",
@@ -4334,7 +4269,8 @@
             },
             "luz": "crepusculo"
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.gallo_de_la_compania"
       },
       {
         "id": "reloj_de_sol",
@@ -4348,7 +4284,8 @@
             "tramos": -1,
             "factor": 1
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.reloj_de_sol"
       },
       {
         "id": "brasero",
@@ -4360,7 +4297,8 @@
           {
             "kind": "sinRiesgoAlRaso"
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.brasero"
       },
       {
         "id": "clepsidra",
@@ -4374,7 +4312,8 @@
             "gratis": 1,
             "extra": 0
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.clepsidra"
       },
       {
         "id": "cuerno_de_llamada",
@@ -4388,7 +4327,8 @@
             "delta": 1,
             "solo": "jefe"
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.cuerno_de_llamada"
       },
       {
         "id": "ultimo_aliento",
@@ -4401,7 +4341,8 @@
             "kind": "ultimoAliento"
           }
         ],
-        "soloModo": "permanente"
+        "soloModo": "permanente",
+        "iconId": "ui.reliquia.ultimo_aliento"
       },
       {
         "id": "corona_del_eclipse",
@@ -4428,7 +4369,8 @@
             },
             "luz": "dia"
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.corona_del_eclipse"
       },
       {
         "id": "tambor_de_marcha_forzada",
@@ -4446,7 +4388,8 @@
             "kind": "herirPorMarcha",
             "fraccion": 0.05
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.tambor_de_marcha_forzada"
       },
       {
         "id": "caliz_del_usurero",
@@ -4463,7 +4406,8 @@
             "kind": "costeCurar",
             "factor": 2
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.caliz_del_usurero"
       },
       {
         "id": "reloj_del_coloso",
@@ -4492,7 +4436,8 @@
             "kind": "utPorTramo",
             "delta": -5
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.reloj_del_coloso"
       },
       {
         "id": "leva_forzosa",
@@ -4509,7 +4454,8 @@
             "kind": "provisionesBatallaFactor",
             "factor": 0.7
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.leva_forzosa"
       },
       {
         "id": "bolsa_agujereada",
@@ -4522,7 +4468,8 @@
             "kind": "provisionesPorBatalla",
             "cantidad": -3
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.bolsa_agujereada"
       },
       {
         "id": "estandarte_roto",
@@ -4539,7 +4486,8 @@
               "kind": "todas"
             }
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.estandarte_roto"
       },
       {
         "id": "reloj_maldito",
@@ -4553,7 +4501,8 @@
             "tramos": 1,
             "factor": 1
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.reloj_maldito"
       },
       {
         "id": "arena_espesa",
@@ -4567,7 +4516,8 @@
             "gratis": 0,
             "extra": 1
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.arena_espesa"
       },
       {
         "id": "raciones_podridas",
@@ -4580,7 +4530,8 @@
             "kind": "curaDescanso",
             "factor": 0.5
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.raciones_podridas"
       },
       {
         "id": "luna_de_sangre",
@@ -4599,7 +4550,8 @@
             "bando": "rival",
             "luz": "noche"
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.luna_de_sangre"
       },
       {
         "id": "mal_de_ojo",
@@ -4613,7 +4565,8 @@
             "fraccion": 0.1
           }
         ],
-        "soloModo": "clasico"
+        "soloModo": "clasico",
+        "iconId": "ui.reliquia.mal_de_ojo"
       },
       {
         "id": "filas_rotas",
@@ -4626,7 +4579,8 @@
             "kind": "plazas",
             "delta": -1
           }
-        ]
+        ],
+        "iconId": "ui.reliquia.filas_rotas"
       }
     ]
   },
@@ -4708,7 +4662,7 @@
       "opciones": [
         {
           "id": "rodeo",
-          "texto": "Dar un rodeo (+2 tramos)",
+          "texto": "Dar un rodeo (se pierde tiempo)",
           "efectos": [
             {
               "kind": "reloj",
@@ -4718,7 +4672,7 @@
         },
         {
           "id": "vadear",
-          "texto": "Vadear (una unidad al azar pierde el 30 % de sus PV)",
+          "texto": "Vadear (una unidad al azar pierde parte de sus PV)",
           "efectos": [
             {
               "kind": "herir",
@@ -4750,7 +4704,7 @@
         },
         {
           "id": "dejar",
-          "texto": "Dejarlo ir (+5 provisiones)",
+          "texto": "Dejarlo ir (deja unas provisiones)",
           "efectos": [
             {
               "kind": "provisiones",
@@ -4767,7 +4721,7 @@
       "opciones": [
         {
           "id": "pagar",
-          "texto": "Pagarle 10 (quita una cicatriz a la unidad que elijas)",
+          "texto": "Pagarle (quita una cicatriz a la unidad que elijas)",
           "coste": {
             "provisiones": 10
           },
@@ -4781,7 +4735,7 @@
         },
         {
           "id": "infusion",
-          "texto": "Aceptar su infusión (cura un 30 % a todos y quita una aflicción a una unidad al azar)",
+          "texto": "Aceptar su infusión (cura a todos y quita una aflicción a una unidad al azar)",
           "efectos": [
             {
               "kind": "curar",
@@ -4830,7 +4784,7 @@
       "opciones": [
         {
           "id": "compartir",
-          "texto": "Compartirla (cura un 20 %, +1 tramo)",
+          "texto": "Compartirla (cura algo a todos y se pierde tiempo)",
           "efectos": [
             {
               "kind": "curar",
@@ -4845,7 +4799,7 @@
         },
         {
           "id": "saquear",
-          "texto": "Saquearla (+12 provisiones; la siguiente batalla lleva refuerzos)",
+          "texto": "Saquearla (provisiones; la siguiente batalla lleva refuerzos)",
           "efectos": [
             {
               "kind": "provisiones",
@@ -4866,7 +4820,7 @@
       "opciones": [
         {
           "id": "escoltar",
-          "texto": "Escoltarlo (+2 tramos, una reliquia al azar)",
+          "texto": "Escoltarlo (se pierde tiempo; una reliquia al azar)",
           "efectos": [
             {
               "kind": "reloj",
@@ -4880,7 +4834,7 @@
         },
         {
           "id": "indicar",
-          "texto": "Indicarle el camino (+6 provisiones)",
+          "texto": "Indicarle el camino (unas provisiones)",
           "efectos": [
             {
               "kind": "provisiones",
@@ -4928,7 +4882,7 @@
       "opciones": [
         {
           "id": "ofrecer",
-          "texto": "Ofrecer 15 provisiones (una enseñanza de apoyo para una unidad)",
+          "texto": "Ofrecer provisiones (una enseñanza de apoyo para una unidad)",
           "coste": {
             "provisiones": 15
           },
@@ -4954,7 +4908,7 @@
       "opciones": [
         {
           "id": "contratar",
-          "texto": "Contratarlo por 20 (se une una unidad de rango 2)",
+          "texto": "Contratarlo (se une una unidad veterana)",
           "coste": {
             "provisiones": 20
           },
@@ -4991,7 +4945,7 @@
       "opciones": [
         {
           "id": "refugiarse",
-          "texto": "Refugiarse (+2 tramos)",
+          "texto": "Refugiarse (se pierde tiempo)",
           "efectos": [
             {
               "kind": "reloj",
@@ -5018,7 +4972,7 @@
       "opciones": [
         {
           "id": "rezar",
-          "texto": "Rezar (+3 tramos, quita una maldición)",
+          "texto": "Rezar (se pierde tiempo; quita una maldición)",
           "efectos": [
             {
               "kind": "reloj",
@@ -5032,7 +4986,7 @@
         },
         {
           "id": "limosna",
-          "texto": "Dejar una limosna de 5 (quita una aflicción a una unidad)",
+          "texto": "Dejar una limosna (quita una aflicción a una unidad)",
           "coste": {
             "provisiones": 5
           },
@@ -5053,7 +5007,7 @@
       "opciones": [
         {
           "id": "abrir",
-          "texto": "Abrirlo (una reliquia al azar; 30 % de que sea una maldición)",
+          "texto": "Abrirlo (una reliquia al azar; puede ser una maldición)",
           "efectos": [
             {
               "kind": "azar",
@@ -5076,7 +5030,7 @@
         },
         {
           "id": "vender",
-          "texto": "Venderlo cerrado (+8 provisiones)",
+          "texto": "Venderlo cerrado (unas provisiones)",
           "efectos": [
             {
               "kind": "provisiones",
@@ -5103,7 +5057,7 @@
         "opciones": [
           {
             "id": "pagarles",
-            "texto": "Pagarles (−10 provisiones)",
+            "texto": "Pagarles (se pierden provisiones)",
             "efectos": [],
             "coste": {
               "provisiones": 10
@@ -5144,7 +5098,7 @@
           },
           {
             "id": "remedios",
-            "texto": "Comprar remedios (−6 provisiones)",
+            "texto": "Comprar remedios (cuestan provisiones)",
             "efectos": [],
             "coste": {
               "provisiones": 6
@@ -5162,7 +5116,7 @@
         "opciones": [
           {
             "id": "plantar_cara",
-            "texto": "Plantarles cara (una unidad al azar pierde el 25 % de sus PV)",
+            "texto": "Plantarles cara (una unidad al azar pierde parte de sus PV)",
             "efectos": [
               {
                 "kind": "herir",
@@ -5173,7 +5127,7 @@
           },
           {
             "id": "rodeo_lobos",
-            "texto": "Dar un rodeo (+2 tramos)",
+            "texto": "Dar un rodeo (se pierde tiempo)",
             "efectos": [
               {
                 "kind": "reloj",
@@ -5193,7 +5147,7 @@
         "opciones": [
           {
             "id": "esperar",
-            "texto": "Esperar a que levante (+3 tramos)",
+            "texto": "Esperar a que levante (se pierde tiempo)",
             "efectos": [
               {
                 "kind": "reloj",
@@ -5225,7 +5179,7 @@
         "opciones": [
           {
             "id": "llevarselo",
-            "texto": "Llevárselo (una maldición al azar y +15 provisiones)",
+            "texto": "Llevárselo (una maldición al azar y provisiones)",
             "efectos": [
               {
                 "kind": "maldicion",
@@ -5262,7 +5216,7 @@
         "opciones": [
           {
             "id": "tirarlas",
-            "texto": "Tirarlas (−8 provisiones)",
+            "texto": "Tirarlas (se pierden provisiones)",
             "efectos": [],
             "coste": {
               "provisiones": 8
@@ -5684,7 +5638,7 @@
             "noche",
             "crepusculo"
           ],
-          "minimo": 6
+          "minimo": 11
         }
       },
       "otorga": {

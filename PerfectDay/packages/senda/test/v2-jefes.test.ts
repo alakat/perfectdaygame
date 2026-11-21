@@ -202,7 +202,14 @@ describe("TC-707 asalto extra y guardia del jefe final", () => {
       expect(a.asaltos).toHaveLength(2);
       expect(b.asaltos).toHaveLength(3);
       expect(b.presupuesto).toBe(a.presupuesto);
-      expect(b.asaltos.slice(0, 2)).toEqual(a.asaltos);
+      // Los dos primeros asaltos traen las mismas unidades; la portadora de «Sentencia» puede cambiar, porque el
+      // asalto extra añade candidatas (DEC-083: el campeón tiene AM para lanzarla). El tope no cambia.
+      const sinMarca = (x: RivalPendiente["asaltos"]) =>
+        x.map((as) => ({ ...as, units: as.units.map((u) => ({ ...u, sentencia: false })) }));
+      expect(sinMarca(b.asaltos.slice(0, 2))).toEqual(sinMarca(a.asaltos));
+      expect(
+        b.asaltos.flatMap((as) => as.units).filter((u) => u.sentencia).length,
+      ).toBeLessThanOrEqual(tres.config.rivales.sentencia.maxJefeFinal);
       const t = plantilla(ctx, a.plantillaId);
       expect(b.asaltos[2]?.nombre).toBe(t?.asaltos[2]?.nombre);
     }
@@ -216,20 +223,25 @@ describe("TC-707 asalto extra y guardia del jefe final", () => {
     const sinGuardia = withConfig(ctx, (c) => (c.rivales.jefeFinal.asaltosExtra = 1));
     const heroe = ctx.config.compania.rangoHeroe;
     const out: unknown[] = [];
+    let guardias = 0;
     for (let seed = 1; seed <= 50; seed++) {
       const run = newRun(ctx, seed);
       const parada = jefeDe(run, ctx.config.actos.length);
       const a = generateRival(sinGuardia, run, parada, relojDe(ctx, "dia"));
       const b = generateRival(guardia, run, parada, relojDe(ctx, "dia"));
       const t = plantilla(ctx, a.plantillaId);
+      expect(b.asaltos).toHaveLength(a.asaltos.length);
+      // Se compara el núcleo: el relleno depende del presupuesto que queda tras el núcleo (número de balance,
+      // §8.1) y cambia legítimamente al encarecerse la guardia.
       a.asaltos.forEach((asalto, i) => {
         const nucleo = t?.asaltos[i]?.nucleo ?? [];
-        asalto.units.forEach((u, k) => {
+        asalto.units.slice(0, nucleo.length).forEach((u, k) => {
           const v = b.asaltos[i]?.units[k];
           expect(v?.unitId).toBe(u.unitId);
-          if (k < nucleo.length && nucleo[k]?.guardia === true) {
+          if (nucleo[k]?.guardia === true) {
             expect(v?.rank).toBe(Math.min(u.rank + 1, heroe - 1));
             expect(v?.rank).toBeLessThan(heroe);
+            guardias++;
           } else {
             expect(v?.rank).toBe(u.rank);
           }
@@ -237,6 +249,7 @@ describe("TC-707 asalto extra y guardia del jefe final", () => {
       });
       if (seed === 1) out.push({ sin: a, con: b });
     }
+    expect(guardias).toBeGreaterThan(0);
     evidence("TC-707", "guardia.json", out);
   });
 });

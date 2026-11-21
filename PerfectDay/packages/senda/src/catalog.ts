@@ -164,6 +164,42 @@ export function rivalCatalog(ctx: SendaCtx): Catalog {
   return out;
 }
 
+const deCompania = new WeakMap<SendaCtx, Map<number, Catalog>>();
+
+/** VIT de partida de una unidad de la compañía (DEC-083): `min(10, max(vitMin, ceil(VIT × vitFactor)))`. */
+export function companyVit(
+  sup: { readonly vitMin: number; readonly vitFactor: number },
+  vit: number,
+): number {
+  return Math.min(10, Math.max(sup.vitMin, Math.ceil(vit * sup.vitFactor - 1e-9)));
+}
+
+/**
+ * Catálogo del que salen los atributos de partida de las unidades de la compañía (DEC-083: supervivencia solo en La
+ * Senda): el catálogo base con la VIT de cada unidad transformada por `compania.supervivencia` (`companyVit`). Lo usan
+ * `createRun` y los reclutas al sortear los atributos; con valores neutros (1 y 1) es el catálogo base. No entra en
+ * ninguna batalla (las unidades de la compañía llevan sus `attrs`), no toca a los rivales ni a otros modos.
+ * Memorizado por `ctx` y ascensión.
+ */
+export function companyCatalog(ctx: SendaCtx, ascension: number): Catalog {
+  let porAsc = deCompania.get(ctx);
+  if (!porAsc) deCompania.set(ctx, (porAsc = new Map()));
+  const hecho = porAsc.get(ascension);
+  if (hecho) return hecho;
+  const sup = effectiveConfig(ctx, ascension).compania.supervivencia;
+  const base = ctx.catalog;
+  let out = base;
+  if (sup.vitMin > 1 || sup.vitFactor !== 1) {
+    const units: Record<string, Unit> = {};
+    for (const [id, u] of Object.entries(base.units)) {
+      units[id] = { ...u, baseAttrs: { ...u.baseAttrs, VIT: companyVit(sup, u.baseAttrs.VIT) } };
+    }
+    out = { ...base, units };
+  }
+  porAsc.set(ascension, out);
+  return out;
+}
+
 const validados = new WeakMap<Catalog, ReturnType<typeof validateRunCatalog>>();
 
 /** validateRunCatalog memorizado por catálogo (el catálogo de rivales se valida una vez por contexto). */

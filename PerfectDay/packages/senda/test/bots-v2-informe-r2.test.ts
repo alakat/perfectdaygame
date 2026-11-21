@@ -31,6 +31,7 @@ const asalto = (o: Partial<MetricasAsalto> = {}): MetricasAsalto => ({
   bajas: 0,
   golpesBajas: 0,
   bajasUnGolpe: 0,
+  golpesBajasPropias: [],
   primeraBaja: null,
   primeraBajaSentencia: false,
   muertesSentencia: 0,
@@ -109,19 +110,19 @@ const otras: ResumenSenda[] = [
 ];
 
 describe("TC-757 informe completo con los 34 indicadores", () => {
-  it("TC-757 los 34 indicadores numerados en cada modo; en R2 se miden todos salvo el 33", () => {
+  it("TC-757 los 34 indicadores (y el 35 de DEC-083) numerados en cada modo; en R2 se miden todos salvo el 33", () => {
     for (const modo of ["permanente", "clasico"] as const) {
       const inf = construirInforme(
         [...cauto, ...otras].map((x) => ({ ...x, modo })),
         { ronda: 2, fecha: "2026-11-21", config: ctx.config, modo },
       );
       expect(inf.tablaFinal.map((f) => f.numero)).toEqual(INDICADORES.map((d) => d.numero));
-      expect(inf.tablaFinal).toHaveLength(34);
+      expect(inf.tablaFinal).toHaveLength(35);
       expect(inf.tablaFinal.filter((f) => !f.medido).map((f) => f.numero)).toEqual([33]);
       expect(inf.tablaFinal[32]).toMatchObject({ texto: "no medido en R2", cumple: null });
       const md = informeMarkdown(inf);
       const tabla = md.split("## 12. Tabla final")[1]?.split("## 13.")[0] ?? "";
-      expect(tabla.split("\n").filter((l) => /^\| \d+ \| /.test(l))).toHaveLength(34);
+      expect(tabla.split("\n").filter((l) => /^\| \d+ \| /.test(l))).toHaveLength(35);
       expect(md).not.toMatch(/NaN|Infinity|undefined/);
       evidence("TC-757", `informe-${modo}.md`, md);
     }

@@ -3,7 +3,7 @@ import type { DesbloqueoDef } from "@perfectday/content";
 import { unitCost } from "@perfectday/protocol";
 import { describe, expect, it } from "vitest";
 import { createRun, runUnlocks, type RunState } from "../src";
-import { randomRun } from "./helpers";
+import { randomRun, withConfig } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
@@ -86,15 +86,23 @@ describe("TC-545 desbloqueos y compañías desbloqueables", () => {
       }
       return r as RunState;
     };
-    const conDia = conNumero(conLuces.minimo - 1);
-    const sinDia = conNumero(conLuces.minimo);
+    // El mínimo del hito es un número de balance (§8.1): se fija en el test a lo que la senda de prueba alcanza.
+    const batallas = victoria.cronica.filter((e) => e.tipo === "batallaResuelta").length;
+    const minimo = Math.min(conLuces.minimo, batallas);
+    if (minimo < 1) throw new Error("senda de prueba sin batallas");
+    const ctxN = withConfig(ctx, (c) => {
+      const d = c.desbloqueos.find((x: DesbloqueoDef) => x.id === compania("noctambulos"));
+      d.hito.batallasConLuz.minimo = minimo;
+    });
+    const conDia = conNumero(minimo - 1);
+    const sinDia = conNumero(minimo);
     expect(ids).toContain(compania("errantes"));
     expect(ids).toContain(compania("vieja_guardia"));
     expect(ids).toContain(ascension(1));
     expect(ids).toContain(otorga((o) => o.kind === "estandarte" && o.companyId === "guardia"));
     expect(ids).not.toContain(otorga((o) => o.kind === "estandarte" && o.companyId === "circulo"));
-    expect(runUnlocks(ctx, conDia)).not.toContain(compania("noctambulos"));
-    expect(runUnlocks(ctx, sinDia)).toContain(compania("noctambulos"));
+    expect(runUnlocks(ctxN, conDia)).not.toContain(compania("noctambulos"));
+    expect(runUnlocks(ctxN, sinDia)).toContain(compania("noctambulos"));
     // Solo La Marca terminada (la senda sigue o se pierde después): solo Los Errantes.
     const jefe1 = victoria.cronica.findIndex(
       (e) => e.tipo === "batallaResuelta" && victoria.paradas[e.paradaId]?.tipo === "jefe",
@@ -108,8 +116,9 @@ describe("TC-545 desbloqueos y compañías desbloqueables", () => {
     expect(runUnlocks(ctx, marca)).toEqual([compania("errantes")]);
     log.runUnlocks = {
       victoria: ids,
-      sinDia: runUnlocks(ctx, sinDia),
-      conDia: runUnlocks(ctx, conDia),
+      minimoFijado: minimo,
+      sinDia: runUnlocks(ctxN, sinDia),
+      conDia: runUnlocks(ctxN, conDia),
       soloMarca: runUnlocks(ctx, marca),
     };
   });

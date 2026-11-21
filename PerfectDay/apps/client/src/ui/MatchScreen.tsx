@@ -6,6 +6,9 @@
  * en su ficha de la línea de tiempo.
  * DEC-077 (U2-02): «Ficha completa» abre la ficha de unidad en un popup (sin `onUnitInfo`); ya no hay
  * ficha fija en la columna lateral.
+ * DEC-077 (U3-01; ESP-011 §7): atajos de teclado (H leyenda, F ficha de la unidad activa, P zona de
+ * peligro; Z, Intro y 1 a 6 en la barra de acciones) y cursor de casilla con las flechas para elegir
+ * destino u objetivo sin ratón; ninguno actúa escribiendo en un campo de texto.
  */
 import {
   useCallback,
@@ -53,6 +56,8 @@ import { LeyendaTablero } from "./combate/LeyendaTablero"; // DEC-077
 import { abrirFicha } from "./combate/ficha"; // DEC-077
 import { preparacionFantasma, type FantasmaEntrada } from "../game/timeline"; // DEC-077
 import { avisosVisibles } from "./combate/avisos"; // DEC-077
+import { atajoLibre, FLECHAS } from "./combate/atajos"; // DEC-077 (U3-01)
+import { BotonLeyenda, Leyenda, useLeyenda } from "./base/Leyenda"; // DEC-078
 
 declare global {
   interface Window {
@@ -96,6 +101,22 @@ interface Props {
   /** Id de unidad de la partida → texto de su insignia de aviso (DEC-077, U2-01). */
   readonly avisos?: Readonly<Record<string, string>>;
 }
+
+/**
+ * U3-01: botón «?» y leyenda de iconos con la tecla H (componente del carril A). En La Senda ya los pone
+ * su cabecera fija; aquí se monta solo en los demás modos para no abrir dos leyendas.
+ */
+function LeyendaCombate() {
+  const leyenda = useLeyenda();
+  return (
+    <>
+      <BotonLeyenda onAbrir={leyenda.abrir} />
+      <Leyenda abierta={leyenda.abierta} onCerrar={leyenda.cerrar} />
+    </>
+  );
+}
+
+const mismaCelda = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 
 /** DEC-053: localStorage puede no existir o lanzar (modo privado, permisos). */
 const storage = (): Storage | null => (typeof window === "undefined" ? null : window.localStorage);
@@ -141,6 +162,8 @@ export function MatchScreen({
   // DEC-053: en táctil no hay hover; el primer toque sobre un objetivo lo «arma» (muestra el
   // pronóstico) y el segundo sobre la misma casilla confirma.
   const [touchArmed, setTouchArmed] = useState<Cell | null>(null);
+  // U3-01: cursor de casilla del teclado (flechas) para elegir destino u objetivo; null = sin cursor.
+  const [cursor, setCursor] = useState<Cell | null>(null);
 
   // DEC-042: zona de peligro (conmutador y atajo «P») y silencio del sonido procedural.
   const [showThreat, setShowThreat] = useState(false);
@@ -157,11 +180,8 @@ export function MatchScreen({
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       sound.unlock(); // gesto del usuario: a partir de aquí el navegador deja crear el AudioContext
-      if (ev.key.toLowerCase() !== "p" || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat)
-        return;
-      const el = ev.target instanceof HTMLElement ? ev.target : null;
-      // Escribiendo (chat de partida, formularios) la «P» es una letra, no el atajo.
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      // Escribiendo (chat de partida, formularios) la «P» es una letra, no el atajo (U3-01: atajoLibre).
+      if (ev.key.toLowerCase() !== "p" || !atajoLibre(ev)) return;
       setShowThreat((v) => !v);
     };
     const onPointer = () => sound.unlock();
@@ -189,6 +209,7 @@ export function MatchScreen({
     setSelection(NINGUNA);
     setPreviewAction(null);
     setTouchArmed(null);
+    setCursor(null);
   }
 
   const highlights = useMemo(
@@ -312,6 +333,51 @@ export function MatchScreen({
     [myTurn, active, state, catalog, selection, send, touchArmed],
   );
 
+  // U3-01: con una acción elegida, las flechas mueven el cursor de casilla por el mapa (la primera lo
+  // pone en la primera casilla posible) e Intro elige la casilla del cursor si está resaltada. El
+  // cursor hace de puntero: alimenta el pronóstico como la casilla bajo el ratón.
+  const candidatas = useMemo(
+    () => (myTurn ? [...highlights.move, ...highlights.target] : []),
+    [myTurn, highlights],
+  );
+  const teclado = useCallback(
+    (ev: KeyboardEvent) => {
+      const d = FLECHAS[ev.key];
+      if (!d || !atajoLibre(ev) || !boardIdle || candidatas.length === 0) return;
+      ev.preventDefault();
+      const w = state.map.width;
+      const h = state.map.height;
+      const next: Cell = cursor
+        ? [
+            Math.min(w - 1, Math.max(0, cursor[0] + d[0])),
+            Math.min(h - 1, Math.max(0, cursor[1] + d[1])),
+          ]
+        : (candidatas[0] as Cell);
+      setCursor(next);
+      setHoverCell(next);
+    },
+    [boardIdle, candidatas, cursor, state.map.width, state.map.height],
+  );
+  useEffect(() => {
+    window.addEventListener("keydown", teclado);
+    return () => window.removeEventListener("keydown", teclado);
+  }, [teclado]);
+  const onIntro = useCallback((): boolean => {
+    if (!cursor || candidatas.length === 0) return false;
+    if (candidatas.some((c) => mismaCelda(c, cursor))) onCellClick(cursor, boardIdle, "keyboard");
+    return true;
+  }, [cursor, candidatas, onCellClick, boardIdle]);
+  // U3-01: F abre la ficha de la unidad activa (o llama a `onUnitInfo`, como «Ficha completa»).
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if ((ev.key !== "f" && ev.key !== "F") || !atajoLibre(ev) || !activeId) return;
+      ev.preventDefault();
+      openSheet(activeId);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeId, openSheet]);
+
   const playAiStep = useCallback(() => {
     if (!myTurn) return;
     try {
@@ -366,6 +432,7 @@ export function MatchScreen({
           </span>
           {options.modo !== "online" && <span className="semilla">semilla {options.seed}</span>}
           <span className="barra-tablero-vivo">
+            {options.modo !== "senda" && <LeyendaCombate />}
             <button
               type="button"
               className="conmutador"
@@ -417,6 +484,7 @@ export function MatchScreen({
             onIdleChange={setBoardIdle}
             guideCells={guideCells}
             avisos={avisosVis}
+            cursor={cursor}
             {...(frameColor !== undefined ? { frameColor } : {})}
           />
         </div>
@@ -443,7 +511,9 @@ export function MatchScreen({
           onSelect={(s) => {
             setSelection(s);
             setTouchArmed(null);
+            setCursor(null);
           }}
+          onIntro={onIntro}
           onSend={send}
           sent={sent}
           confirmed={conn.confirmed}

@@ -9,33 +9,60 @@ import {
   describirEnsenanza,
   efectoPorLuz,
   ensenanzaDeLuz,
+  esEnsenanzaDeRival,
+  numerosEnsenanza,
 } from "../../game/senda/ensenanzas";
 import { motivoTexto } from "../../game/senda/format";
+import { Icono } from "../base/Icono";
 import { IconoLuz } from "./comun";
 
-/** Qué enseña una opción o un artículo, con el efecto de cada luz si es una enseñanza de luz. */
+/**
+ * Qué enseña una opción o un artículo, con el efecto de cada luz si es una enseñanza de luz y sus números si no lo
+ * es. Una enseñanza de rival (BRIEF-C, C3-05) se marca como tal; `llevaba` es el «Lo llevaba: …» de su opción.
+ */
 export function DetalleEnsenanza({
   ctx,
   config,
   tipo,
   id,
   testid,
+  llevaba,
 }: {
   ctx: SendaCtx;
   config: SendaConfig;
   tipo: TipoEnsenanza;
   id: string;
   testid: string;
+  llevaba?: string;
 }) {
   const luz = ensenanzaDeLuz(config, id);
+  const deRival = esEnsenanzaDeRival(config, id);
+  const numeros = luz ? "" : numerosEnsenanza(ctx, id);
   return (
-    <div className="senda-ensenanza" data-testid={testid} data-ensenanza={id} data-tipo={tipo}>
+    <div
+      className="senda-ensenanza"
+      data-testid={testid}
+      data-ensenanza={id}
+      data-tipo={tipo}
+      data-rival={deRival ? "true" : "false"}
+    >
+      {deRival && (
+        <p className="senda-ensenanza-rival" data-testid={`${testid}-rival`}>
+          <Icono id="ui.senda.asalto" size={16} /> Enseñanza de rival:{" "}
+          {llevaba || "la llevaba un rival vencido en esta senda."}
+        </p>
+      )}
       <p>
         Enseña <strong>{describirEnsenanza(ctx, config, tipo, id)}</strong>
         {tipo === "apoyo"
           ? ": un apoyo nuevo sustituye al que tuviera la unidad."
           : `: una acción más (máximo ${config.ensenanzas.accionesMax} por unidad).`}
       </p>
+      {numeros && (
+        <p className="senda-nota" data-testid={`${testid}-numeros`} data-numeros={numeros}>
+          {numeros}
+        </p>
+      )}
       {luz && (
         <>
           <p className="senda-nota">{luz.description}</p>

@@ -2,11 +2,18 @@
 // arquetipo, avisos de `RivalPendiente.avisos` (Sentencia con la unidad que la lleva), «si pierdes, la senda
 // termina» con el modo, mini tablero con las dos zonas, plazas con sus precios (`slotOffer().precios`), compañía y
 // «¿potenciar o añadir?» con los precios de la configuración.
-import { effectiveConfig, rivalCatalog, slotOffer } from "../../packages/senda/src/index";
+import {
+  effectiveConfig,
+  rivalCatalog,
+  rivalDeployment,
+  slotOffer,
+  typicalRecruit,
+} from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
   anteAsaltos,
   conMuerta,
+  conRivalQue,
   conSentencia,
   continuar,
   inyectar,
@@ -128,6 +135,32 @@ test.describe("La Senda v2: pantalla previa", () => {
       String(q.rival.refuerzosPlazo),
     );
     await evidencia(page, "aviso-de-refuerzos");
+
+    // Despliega fuera de su zona (N3-01): el mini tablero marca las casillas reales del rival con su número.
+    const fuera = marchar(conRivalQue((r) => r.avisos.includes("fueraDeZona")));
+    const f = fuera.pendiente;
+    if (f?.fase !== "despliegue") throw new Error(`fase ${fuera.fase}`);
+    const asalto = f.rival.asaltos[f.asalto - 1];
+    const mapa = ctx.maps.find((m) => m.id === f.mapId);
+    if (!asalto || !mapa) throw new Error("sin asalto o sin mapa");
+    const casillas = rivalDeployment(
+      rivalCatalog(ctx),
+      mapa,
+      asalto.despliegue,
+      asalto.units.length,
+    );
+    await reemplazar(page, fuera);
+    await continuar(page);
+    await expect(page.getByTestId("senda-casillas-fuera-de-zona")).toHaveAttribute(
+      "data-casillas",
+      String(casillas.length),
+    );
+    for (const [i, [x, y]] of casillas.entries())
+      await expect(page.getByTestId(`senda-casilla-${x}-${y}`)).toHaveAttribute(
+        "data-rival",
+        String(i + 1),
+      );
+    await evidencia(page, "casillas-reales-del-rival");
   });
 
   test("TC-720 «¿potenciar o añadir?» compara la siguiente plaza con lo que se compraría con las mismas provisiones", async ({
@@ -145,6 +178,15 @@ test.describe("La Senda v2: pantalla previa", () => {
     await expect(pot).toHaveAttribute("data-precio-plaza", String(oferta.precio));
     await expect(page.getByTestId("senda-potenciar-anadir")).toContainText(
       `La plaza ${oferta.siguiente} cuesta ${oferta.precio} provisiones`,
+    );
+    // El recluta tipo (N3-01): un soldado de rango 1 al precio de este mercado.
+    const recluta = typicalRecruit(ctx, run);
+    await expect(page.getByTestId("senda-potenciar-recluta")).toHaveAttribute(
+      "data-precio",
+      String(recluta.precio),
+    );
+    await expect(page.getByTestId("senda-potenciar-recluta")).toContainText(
+      `${ctx.catalog.units[recluta.unitId]?.name ?? ""} de rango ${recluta.rank}`,
     );
     await expect(page.getByTestId("senda-potenciar-curar")).toHaveAttribute(
       "data-precio",

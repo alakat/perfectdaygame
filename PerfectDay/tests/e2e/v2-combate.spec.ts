@@ -783,3 +783,274 @@ test.describe("DEC-077 avisos de combate y ficha en popup (U2-01, U2-02)", () =>
     await evidencia(page, "cerrada-con-el-aspa");
   });
 });
+
+/** Posición del cursor de casilla del teclado (U3-01), o null si no hay cursor. */
+async function posCursor(page: Page): Promise<Cell | null> {
+  const c = page.getByTestId("cursor-teclado");
+  if ((await c.count()) === 0) return null;
+  return JSON.parse((await c.getAttribute("data-pos")) ?? "null") as Cell | null;
+}
+
+const enCeldas = (cs: readonly Cell[], c: Cell | null) =>
+  !!c && cs.some((d) => d[0] === c[0] && d[1] === c[1]);
+
+/** Orden de la entrada de la línea de tiempo que tiene el foco (null si el foco no está en ella). */
+async function ordenEnfocado(page: Page): Promise<number | null> {
+  return page.evaluate(() => {
+    const li = document.activeElement?.closest<HTMLElement>('[data-testid="tl-lista-entrada"]');
+    return li ? Number(li.dataset.orden) : null;
+  });
+}
+
+/** Borde de foco del elemento enfocado (ESP-011 §7: borde dorado de 3 px). */
+async function bordeFoco(page: Page): Promise<{ estilo: string; ancho: string }> {
+  return page.evaluate(() => {
+    const el = document.activeElement;
+    if (!(el instanceof HTMLElement)) return { estilo: "", ancho: "" };
+    const cs = getComputedStyle(el);
+    return { estilo: cs.outlineStyle, ancho: cs.outlineWidth };
+  });
+}
+
+const quitarFoco = (page: Page) =>
+  page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+/** Pulsa Intro (terminar) hasta que la unidad activa pueda mover; espera a cada activación. */
+async function hastaPoderMover(page: Page): Promise<void> {
+  for (let i = 0; i < 12; i++) {
+    if (
+      (await page.locator('.accion[data-accion="mover"]').getAttribute("data-disponible")) ===
+      "true"
+    )
+      return;
+    const n = await enviadas(page);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => enviadas(page)).toBe(n + 1);
+    await listo(page);
+  }
+  throw new Error("ninguna unidad puede mover");
+}
+
+test.describe("DEC-077 accesibilidad del combate (U3-01)", () => {
+  test("TC-812 una activación completa solo con teclado (mover, deshacer, atacar y terminar), atajos H, F y P, la línea de tiempo con el tabulador, foco visible y zonas de 40 × 40 px", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(HOTSEAT);
+    await listo(page);
+    await evidencia(page, "inicio");
+
+    // Zonas pulsables de 40 × 40 px como mínimo: todos los botones visibles y el conmutador de la IA.
+    const pulsables = page.locator(
+      '[data-testid="partida"] button, [data-testid="partida"] .conmutador-ia',
+    );
+    let medidos = 0;
+    for (const b of await pulsables.all()) {
+      if (!(await b.isVisible())) continue;
+      const c = await caja(b);
+      expect(c.width, (await b.getAttribute("data-testid")) ?? "").toBeGreaterThanOrEqual(39.5);
+      expect(c.height, (await b.getAttribute("data-testid")) ?? "").toBeGreaterThanOrEqual(39.5);
+      medidos++;
+    }
+    expect(medidos).toBeGreaterThan(8);
+
+    // La línea de tiempo se recorre con el tabulador en orden de actuación, con foco visible y tooltip.
+    const entradas = page.getByTestId("tl-lista-entrada");
+    const n = await entradas.count();
+    expect(n).toBeGreaterThan(2);
+    await entradas.first().locator(".pd-ayuda-ancla").focus();
+    for (let k = 1; k <= n; k++) {
+      if (k > 1) await page.keyboard.press("Tab");
+      expect(await ordenEnfocado(page)).toBe(k);
+      if (k === 1) await expect(page.getByTestId("ayuda")).toContainText("Orden 1:");
+      if (k === 2) {
+        expect(await bordeFoco(page)).toEqual({ estilo: "solid", ancho: "3px" });
+        await expect(page.getByTestId("ayuda")).toContainText("Orden 2:");
+        await evidencia(page, "linea-de-tiempo-con-el-tabulador");
+      }
+    }
+    await page.keyboard.press("Tab");
+    expect(await ordenEnfocado(page)).toBeNull();
+    await quitarFoco(page);
+
+    // H abre la leyenda; F, la ficha de la unidad activa; Escape los cierra. P conmuta la zona de peligro.
+    await page.keyboard.press("h");
+    await expect(page.getByTestId("leyenda")).toBeVisible();
+    await evidencia(page, "h-leyenda");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("leyenda")).toHaveCount(0);
+    const activa = (await page.getByTestId("unidad-activa").getAttribute("data-unidad")) ?? "";
+    await page.keyboard.press("f");
+    const popup = page.getByRole("dialog");
+    await expect(popup.getByTestId("ficha")).toHaveAttribute("data-unidad", activa);
+    await evidencia(page, "f-ficha-de-la-activa");
+    // Con el popup abierto, los atajos no actúan detrás de él.
+    await page.keyboard.press("p");
+    await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "false");
+    await page.keyboard.press("Escape");
+    await expect(popup).toHaveCount(0);
+    await quitarFoco(page);
+    await page.keyboard.press("p");
+    await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "true");
+    await evidencia(page, "p-zona-de-peligro");
+    await page.keyboard.press("p");
+    await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "false");
+
+    // Mover con el teclado: 1 elige Mover, las flechas llevan el cursor e Intro elige la casilla.
+    await hastaPoderMover(page);
+    const unidad = page.getByTestId("unidad-activa");
+    const desde = (await unidad.getAttribute("data-pos")) ?? "";
+    await page.keyboard.press("1");
+    await expect(page.getByTestId("accion-mover")).toHaveAttribute("aria-pressed", "true");
+    const mover = await celdas(page, "mover");
+    expect(mover.length).toBeGreaterThan(0);
+    expect(await posCursor(page)).toBeNull();
+    await page.keyboard.press("ArrowRight");
+    const c0 = await posCursor(page);
+    expect(enCeldas(mover, c0)).toBe(true);
+    // Las flechas mueven el cursor casilla a casilla; volver deja el cursor donde estaba.
+    const [ida, vuelta] =
+      (c0?.[0] ?? 0) > 0 ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"];
+    await page.keyboard.press(ida);
+    expect(await posCursor(page)).not.toEqual(c0);
+    await page.keyboard.press(vuelta);
+    expect(await posCursor(page)).toEqual(c0);
+    await expect(page.getByTestId("cursor-teclado")).toBeVisible();
+    await evidencia(page, "cursor-de-casilla");
+    await page.keyboard.press("Enter");
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    await expect(unidad).toHaveAttribute("data-pos", `${c0?.[0]},${c0?.[1]}`);
+    await expect(page.getByTestId("panel-acciones")).toHaveAttribute("data-borrador", "true");
+    await evidencia(page, "movida-con-intro");
+    // Z deshace el movimiento en borrador.
+    await page.keyboard.press("z");
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    await expect(unidad).toHaveAttribute("data-pos", desde);
+    await expect(page.getByTestId("deshacer")).toHaveCount(0);
+    await evidencia(page, "z-deshace");
+    // Otra vez, y ahora Intro (sin acción elegida) termina la activación: se confirman mover y terminar.
+    await page.keyboard.press("1");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("panel-acciones")).toHaveAttribute("data-borrador", "true");
+    const confirmadas = () =>
+      page
+        .getByTestId("panel-acciones")
+        .getAttribute("data-intenciones-confirmadas")
+        .then((v) => Number(v));
+    const c1 = await confirmadas();
+    await page.keyboard.press("Enter");
+    await expect.poll(confirmadas).toBe(c1 + 2);
+    await listo(page);
+    await evidencia(page, "intro-termina");
+
+    // Atacar con el teclado: con un arma con objetivo, su número la elige y el cursor va al objetivo.
+    // Solo un arma (no un hechizo): «atacar».
+    const conObjetivo = async () => {
+      const acciones = await page
+        .locator(".acciones .accion[data-accion]")
+        .evaluateAll((els) =>
+          els.map((e) => [e.getAttribute("data-tipo"), e.getAttribute("data-disponible")]),
+        );
+      return acciones.findIndex(([tipo, disp], i) => i < 6 && disp === "true" && tipo === "arma");
+    };
+    await jugarHasta(page, async () => (await conObjetivo()) >= 0);
+    await listo(page);
+    const i = await conObjetivo();
+    expect(i).toBeGreaterThanOrEqual(0);
+    const id =
+      (await page.locator(".acciones .accion[data-accion]").nth(i).getAttribute("data-accion")) ??
+      "";
+    await quitarFoco(page);
+    await page.keyboard.press(String(i + 1));
+    await expect(page.getByTestId(`accion-${id}`)).toHaveAttribute("aria-pressed", "true");
+    const objetivos = await celdas(page, "objetivo");
+    expect(objetivos.length).toBeGreaterThan(0);
+    await page.keyboard.press("ArrowRight");
+    expect(enCeldas(objetivos, await posCursor(page))).toBe(true);
+    await expect(page.getByTestId("pronostico")).toBeVisible();
+    await evidencia(page, "cursor-sobre-el-objetivo");
+    const antes = await enviadas(page);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => enviadas(page)).toBe(antes + 1);
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    expect(await posCursor(page)).toBeNull();
+    await evidencia(page, "fin-ataque-con-intro");
+  });
+
+  test("TC-814 [alternativo] escribiendo en el chat de una partida en línea, ningún atajo actúa; al salir del campo vuelven", async ({
+    page,
+    evidencia,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/?falso=1&retardo=300&ia=40&anim=0&semilla=7");
+    await page.getByTestId("login-fake-nombre").fill("Ana");
+    await page.getByTestId("login-fake").click();
+    const confirmar = page.getByTestId("alias-confirmar");
+    await expect(confirmar.or(page.getByTestId("entrar-lobby"))).toBeVisible();
+    if (await confirmar.isVisible()) await confirmar.click();
+    await page.getByTestId("entrar-lobby").click();
+    await page.getByTestId("crear-ia").check();
+    await page.getByTestId("crear-partida").click();
+    const sala = page.getByTestId("sala");
+    await expect(sala).toHaveAttribute("data-fase", "INVITADO", { timeout: 10_000 });
+    await page.getByTestId("aceptar").click();
+    await expect(sala).toHaveAttribute("data-fase", "EJERCITOS", { timeout: 10_000 });
+    for (const [unidad, rango] of [
+      ["unit.archer", 4],
+      ["unit.mage", 2],
+      ["unit.archer", 2],
+      ["unit.mage", 1],
+    ] as const) {
+      await page.getByTestId("rango-nuevo").selectOption(String(rango));
+      await page.getByTestId(`anadir-${unidad}`).click();
+    }
+    await page.getByTestId("enviar-ejercito").click();
+    await expect(sala).toHaveAttribute("data-fase", "MAPA", { timeout: 10_000 });
+    await page.getByTestId("mapa-map.colinas_14x10").click();
+    await expect(sala).toHaveAttribute("data-fase", "DESPLIEGUE", { timeout: 10_000 });
+    await page.getByTestId("despliegue-auto").click();
+    await expect(sala).toHaveAttribute("data-fase", "LISTOS", { timeout: 10_000 });
+    await page.getByTestId("listo").click();
+    await expect(page.getByTestId("partida")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("partida")).toHaveAttribute("data-modo", "online");
+    await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
+    await evidencia(page, "inicio-partida-en-linea");
+
+    // Se escribe en el chat de la partida letras y números que son atajos, e Intro envía el mensaje.
+    const acciones = page.getByTestId("panel-acciones");
+    const enviadasAntes = await acciones.getAttribute("data-intenciones-enviadas");
+    const texto = page.getByTestId("chat-partida-texto");
+    await texto.click();
+    await page.keyboard.type("hfpz 123456");
+    await expect(texto).toHaveValue("hfpz 123456");
+    await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "false");
+    await expect(page.getByTestId("leyenda")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("cursor-teclado")).toHaveCount(0);
+    await evidencia(page, "escribiendo-en-el-chat");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("chat-partida")).toContainText("Ana: hfpz 123456");
+    await expect(texto).toBeFocused();
+    await expect(acciones).toHaveAttribute("data-intenciones-enviadas", enviadasAntes ?? "0");
+    await expect(page.getByTestId("accion-mover")).not.toHaveAttribute("aria-pressed", "true");
+    await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "false");
+    await expect(page.getByTestId("leyenda")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await evidencia(page, "mensaje-enviado-sin-atajos");
+
+    // Fuera del campo de texto, los atajos vuelven a actuar.
+    await quitarFoco(page);
+    await page.keyboard.press("p");
+    await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "true");
+    await page.keyboard.press("h");
+    await expect(page.getByTestId("leyenda")).toBeVisible();
+    await evidencia(page, "fin-atajos-fuera-del-campo");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("leyenda")).toHaveCount(0);
+  });
+});

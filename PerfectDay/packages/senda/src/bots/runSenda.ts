@@ -41,6 +41,11 @@ export interface ResultadoSenda {
   readonly acciones: readonly RunAction[];
   /** Código si la política devolvió una acción ilegal, se superó el límite de acciones o createRun falló. */
   readonly error: string | null;
+  /**
+   * Veces que se ofreció cada enseñanza de rival (R3, S3-04 (c)): una por ocasión (un botín o una visita al mercado)
+   * en la que alguna opción o artículo la enseña. Ausente si createRun falla.
+   */
+  readonly ofertasDeRival?: Readonly<Record<string, number>>;
 }
 
 export function runSenda(
@@ -71,7 +76,18 @@ export function runSenda(
   let run = creada.run;
   const batallas: BatallaJugada[] = [];
   const acciones: RunAction[] = [];
-  const corte = (error: string): ResultadoSenda => ({ run, batallas, acciones, error });
+  const ofertasDeRival: Record<string, number> = {};
+  const ocasiones = new Set<string>();
+  const ensenables = new Set(
+    effectiveConfig(ctx, run.ascension).rivales.ensenables.map((e) => e.id),
+  );
+  const corte = (error: string): ResultadoSenda => ({
+    run,
+    batallas,
+    acciones,
+    error,
+    ofertasDeRival,
+  });
   // Lo acumulado en la parada de combate en curso, asalto a asalto (BRIEF-S §2, regla cerrada 5).
   const sentenciaId = effectiveConfig(ctx, run.ascension).rivales.sentencia.spellId;
   const nuevaParada = () => ({
@@ -127,6 +143,7 @@ export function runSenda(
       run = r.run;
       continue;
     }
+    anotarOfertas(run, ensenables, ocasiones, ofertasDeRival);
     if (acciones.length >= (input.maxAcciones ?? MAX_ACCIONES)) return corte("LIMITE_DE_ACCIONES");
     const accion = input.politica(ctx, run, legalActions(ctx, run));
     acciones.push(accion);
@@ -134,5 +151,28 @@ export function runSenda(
     if (!r.ok) return corte(r.code);
     run = r.run;
   }
-  return { run, batallas, acciones, error: null };
+  return { run, batallas, acciones, error: null, ofertasDeRival };
+}
+
+/** Anota las enseñanzas de rival que ofrece el botín o el mercado pendiente, una vez por ocasión (S3-04 (c)). */
+function anotarOfertas(
+  run: RunState,
+  ensenables: ReadonlySet<string>,
+  ocasiones: Set<string>,
+  ofertas: Record<string, number>,
+): void {
+  const p = run.pendiente;
+  if (p?.fase !== "botin" && p?.fase !== "mercado") return;
+  const ocasion = `${p.fase}:${p.paradaId}`;
+  if (ocasiones.has(ocasion)) return;
+  ocasiones.add(ocasion);
+  const ids = new Set<string>();
+  if (p.fase === "botin") {
+    for (const o of p.opciones)
+      for (const e of o.efectos) if (e.kind === "ensenanza" && ensenables.has(e.id)) ids.add(e.id);
+  } else {
+    for (const a of p.articulos)
+      if (a.ensenanza && ensenables.has(a.ensenanza.id)) ids.add(a.ensenanza.id);
+  }
+  for (const id of ids) ofertas[id] = (ofertas[id] ?? 0) + 1;
 }

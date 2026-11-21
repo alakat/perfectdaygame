@@ -712,11 +712,27 @@ function botinCodicioso(ctx: SendaCtx, run: RunState, legales: readonly RunActio
   return acciones[0] ?? primeraLegal(legales);
 }
 
+/**
+ * Lo que vale un artículo para una política que compra «lo más caro» (S3-04 (b)): su precio, salvo que una enseñanza
+ * de rival se valora como una enseñanza de su tipo, sin su `recargo` (ESP-010 §4.9).
+ */
+export function valorDeArticulo(
+  ctx: SendaCtx,
+  run: RunState,
+  art: Pick<ArticuloMercado, "tipo" | "coste" | "ensenanza">,
+): number {
+  const id = art.tipo === "ensenanza" ? art.ensenanza?.id : undefined;
+  const deRival = id
+    ? effectiveConfig(ctx, run.ascension).rivales.ensenables.find((e) => e.id === id)
+    : undefined;
+  return art.coste.provisiones - (deRival?.recargo ?? 0);
+}
+
 /** «codicioso» compra plaza primero (ESP-010 §5.6): siempre que pueda pagarla. */
 const plazaCodicioso = (legales: readonly RunAction[]): RunAction | undefined =>
   legales.find((a) => a.type === "comprarPlaza");
 
-function mercadoCodicioso(run: RunState, legales: readonly RunAction[]): RunAction {
+function mercadoCodicioso(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
   const p = run.pendiente;
   const salir = legales.find((a) => a.type === "salirDelMercado");
   if (p?.fase !== "mercado") return salir ?? primeraLegal(legales);
@@ -728,7 +744,8 @@ function mercadoCodicioso(run: RunState, legales: readonly RunAction[]): RunActi
   for (const a of compras) {
     const art = p.articulos.find((x) => x.id === a.articuloId);
     if (!art || !["recluta", "reliquia", "ensenanza"].includes(art.tipo)) continue;
-    if (art.coste.provisiones > precio) [precio, mejor] = [art.coste.provisiones, a];
+    const valor = valorDeArticulo(ctx, run, art);
+    if (valor > precio) [precio, mejor] = [valor, a];
   }
   // Una enseñanza, para la unidad con más experiencia que pueda aprenderla (R3).
   if (mejor?.unidad !== undefined) {
@@ -780,7 +797,7 @@ export const codicioso: Politica = (ctx, run, legales) => {
     case "campamento":
       return campamentoCodicioso(run, legales);
     case "mercado":
-      return mercadoCodicioso(run, legales);
+      return mercadoCodicioso(ctx, run, legales);
     case "encrucijada":
       return primeraOpcion(ctx, run, legales, daAlgo);
     default:

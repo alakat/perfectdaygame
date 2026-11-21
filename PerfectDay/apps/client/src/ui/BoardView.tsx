@@ -2,6 +2,7 @@
  * Monta el tablero Phaser dentro de React y le pasa eventos, resaltados y hover.
  * DEC-077: el tablero va dentro de su marco (borde oscuro, filete `frameColor` y esquinas doradas).
  * DEC-077 (U2-01): capa de avisos: insignia con su texto (`Ayuda`) sobre cada unidad marcada.
+ * DEC-077 (U3-01): cursor de casilla del teclado (marco sobre la casilla elegida con las flechas).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Cell } from "@perfectday/rules-core";
@@ -58,6 +59,8 @@ interface Props {
   readonly frameColor?: string;
   /** DEC-077 (U2-01): unidades marcadas con su aviso (ya filtradas con `avisosVisibles`). */
   readonly avisos?: readonly AvisoUnidad[];
+  /** DEC-077 (U3-01): casilla del cursor de teclado; omitido o null = sin cursor. */
+  readonly cursor?: Cell | null;
 }
 
 const NO_CELLS: readonly Cell[] = [];
@@ -146,10 +149,13 @@ export function BoardView(props: Props) {
 
   // DEC-077 (U2-01): la capa de avisos se coloca exactamente sobre el lienzo (que Phaser crea y la CSS
   // escala); dentro, cada insignia va en porcentaje de su casilla, así no depende de la escala.
+  const cursor = props.cursor ?? null;
   const hayAvisos = avisos.length > 0;
+  // La capa sobre el lienzo hace falta con avisos o con el cursor de teclado.
+  const hayCapa = hayAvisos || cursor !== null;
   useLayoutEffect(() => {
     const el = host.current;
-    if (!hayAvisos || !el) return;
+    if (!hayCapa || !el) return;
     const medir = () => {
       const c = el.querySelector("canvas");
       if (!c || c.offsetWidth === 0) return;
@@ -179,7 +185,7 @@ export function BoardView(props: Props) {
       ro.disconnect();
       window.removeEventListener("resize", medir);
     };
-  }, [hayAvisos, connection, vista]);
+  }, [hayCapa, connection, vista]);
   const proj = useMemo(() => {
     const st = connection.getState();
     return makeProjection(vista, { cols: st.map.width, rows: st.map.height });
@@ -213,6 +219,35 @@ export function BoardView(props: Props) {
         data-peligro-ahora-celdas={JSON.stringify(threat ? threat.now : [])}
         ref={host}
       />
+      {cursor !== null && (
+        <div
+          className="capa-avisos capa-cursor"
+          aria-hidden="true"
+          style={
+            lienzo
+              ? { left: lienzo.left, top: lienzo.top, width: lienzo.width, height: lienzo.height }
+              : undefined
+          }
+        >
+          {(() => {
+            const w = proj.cellToWorld(cursor);
+            const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
+            return (
+              <span
+                className="cursor-teclado"
+                data-testid="cursor-teclado"
+                data-pos={JSON.stringify(cursor)}
+                style={{
+                  left: pct(w.x - proj.unit * 0.45, proj.width),
+                  top: pct(w.y - proj.unit * 0.45, proj.height),
+                  width: pct(proj.unit * 0.9, proj.width),
+                  height: pct(proj.unit * 0.9, proj.height),
+                }}
+              />
+            );
+          })()}
+        </div>
+      )}
       {hayAvisos && idle && (
         <div
           className="capa-avisos"

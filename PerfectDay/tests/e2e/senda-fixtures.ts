@@ -22,6 +22,7 @@ import {
   legalActions,
   playBattle,
   resolveBattle,
+  rivalCatalog,
   serializeRun,
   arrivals,
   type Franja,
@@ -834,4 +835,175 @@ export async function elegirBotin(page: Page, i: number, unidad?: string): Promi
   await page.getByTestId(`senda-botin-${i}`).click();
   if (unidad !== undefined) await page.getByTestId(`senda-botin-unidad-${unidad}`).click();
   await page.getByTestId("senda-botin-continuar").click();
+}
+
+// ── R3 (C3-03 y C3-05): enseñanzas de rival, jefe final y recorrido ────────────────────────────────
+
+/** Ids de las enseñanzas de rival (`rivales.ensenables`) que lleva la unidad rival `unitId` (acciones y apoyo). */
+export function ensenablesDe(unitId: string): readonly string[] {
+  const ctx = sendaCtx();
+  const def = rivalCatalog(ctx).units[unitId];
+  if (!def) return [];
+  const piezas = [...def.actions, ...(def.supportId !== undefined ? [def.supportId] : [])];
+  return piezas.filter((id) => ctx.config.rivales.ensenables.some((e) => e.id === id));
+}
+
+/**
+ * Despliegue (ya marchado) con el rival reducido a una sola unidad de rango 1, sin recargo y con un solo asalto: la
+ * unidad `elegir` de entre las de todos sus asaltos (por defecto, la primera).
+ */
+export function rivalDebil(
+  run: RunState,
+  elegir: (unitId: string) => boolean = () => true,
+): RunState | null {
+  const p = run.pendiente;
+  if (p?.fase !== "despliegue") return null;
+  const asalto = p.rival.asaltos[0];
+  const u = p.rival.asaltos.flatMap((a) => a.units).find((x) => elegir(x.unitId));
+  if (!asalto || !u) return null;
+  return {
+    ...run,
+    pendiente: {
+      ...p,
+      rival: {
+        ...p.rival,
+        refuerzosPlazo: 0,
+        asaltos: [{ ...asalto, units: [{ unitId: u.unitId, rank: 1, sentencia: false }] }],
+      },
+      asaltos: 1,
+      ajustesRival: [p.ajustesRival[0] ?? []],
+    },
+  };
+}
+
+/** Juega con playBattle la batalla de un despliegue y la resuelve; null si no se puede. */
+function jugarYResolver(run: RunState): RunState | null {
+  const ctx = sendaCtx();
+  const desplegada = desplegarTodas(run);
+  const { state, events } = playBattle(ctx, battleSetup(ctx, desplegada));
+  const r = resolveBattle(ctx, desplegada, { state, events });
+  return r.ok ? r.run : null;
+}
+
+/**
+ * Botín de élite con la opción «Trofeo» (ESP-012 §4.4, regla 13): el rival se reduce a una unidad que lleva alguna
+ * enseñanza de rival de uno de los `tipos`. `preparar` ajusta la senda antes de marchar (por ejemplo, sin huecos de
+ * acción). Se prueban semillas a partir de SEMILLA.
+ */
+export function enBotinConTrofeo(
+  preparar: (run: RunState) => RunState = (r) => r,
+  tipos: readonly string[] = ["arma", "hechizo", "apoyo"],
+): RunState {
+  const ctx = sendaCtx();
+  const deTipo = (id: string) =>
+    tipos.includes(ctx.config.rivales.ensenables.find((e) => e.id === id)?.tipo ?? "");
+  for (let seed = SEMILLA; seed < SEMILLA + 300; seed++) {
+    const despliegue = rivalDebil(marchar(preparar(conPrimeraParada("elite", nueva(seed)))), (id) =>
+      ensenablesDe(id).some(deTipo),
+    );
+    if (!despliegue) continue;
+    const r = jugarYResolver(despliegue);
+    const trofeo =
+      r?.pendiente?.fase === "botin" ? r.pendiente.opciones.find((o) => o.id === "trofeo") : null;
+    const ef = trofeo?.efectos.find((e) => e.kind === "ensenanza");
+    if (r && ef?.kind === "ensenanza" && deTipo(ef.id)) return r;
+  }
+  throw new Error("ninguna élite deja un trofeo");
+}
+
+/** Botín de élite sin trofeo: el rival se reduce a una unidad que no lleva ninguna enseñanza de rival. */
+export function enBotinSinTrofeo(): RunState {
+  for (let seed = SEMILLA; seed < SEMILLA + 300; seed++) {
+    const despliegue = rivalDebil(
+      marchar(conPrimeraParada("elite", nueva(seed))),
+      (id) => ensenablesDe(id).length === 0,
+    );
+    if (!despliegue) continue;
+    const r = jugarYResolver(despliegue);
+    if (r?.pendiente?.fase === "botin") return r;
+  }
+  throw new Error("ninguna élite sin enseñanzas de rival");
+}
+
+/** Todas las unidades con el máximo de acciones (`ensenanzas.accionesMax`), aprendiendo la primera arma del catálogo. */
+export function sinHuecosDeAccion(run: RunState): RunState {
+  const ctx = sendaCtx();
+  const max = ctx.config.ensenanzas.accionesMax;
+  const arma = Object.keys(ctx.catalog.weapons)[0] ?? "";
+  return {
+    ...run,
+    compania: run.compania.map((u) => {
+      const tiene =
+        (ctx.catalog.units[u.unitId]?.actions.length ?? 0) +
+        u.ensenanzas.filter((e) => e.tipo !== "apoyo").length;
+      const faltan = Math.max(0, max - tiene);
+      return {
+        ...u,
+        ensenanzas: [
+          ...u.ensenanzas,
+          ...Array.from({ length: faltan }, () => ({ tipo: "arma" as const, id: arma })),
+        ],
+      };
+    }),
+  };
+}
+
+/**
+ * Senda ante un mercado del acto `ensenanzaDeRival.actoMercado` con `vistas` en `ensenanzasVistas`: una de sus ofertas
+ * de enseñanza es de rival (ESP-012 §4.4, regla 13). Provisiones de sobra para comprarla.
+ */
+export function enMercadoDeRival(vistas: readonly string[]): {
+  readonly run: RunState;
+  readonly articuloId: string;
+} {
+  const ctx = sendaCtx();
+  const acto = ctx.config.rivales.ensenanzaDeRival.actoMercado;
+  for (let seed = SEMILLA; seed < SEMILLA + 300; seed++) {
+    const inicio = nueva(seed);
+    // Tras el jefe del acto anterior, las paradas elegibles son las de entrada del acto `acto`.
+    const jefe = Object.values(inicio.paradas).find(
+      (p) => p.tipo === "jefe" && p.acto === acto - 1,
+    );
+    const base: RunState = {
+      ...inicio,
+      ensenanzasVistas: vistas,
+      visitadas: jefe ? [jefe.id] : inicio.visitadas,
+    };
+    const run = marchar(conPrimeraParada("mercado", base));
+    const p = run.pendiente;
+    if (p?.fase !== "mercado") continue;
+    const a = p.articulos.find((x) => x.ensenanza && vistas.includes(x.ensenanza.id));
+    if (!a) continue;
+    const caro = Math.max(...p.articulos.map((x) => x.coste.provisiones));
+    return { run: { ...run, provisiones: Math.max(run.provisiones, caro) }, articuloId: a.id };
+  }
+  throw new Error("ningún mercado ofrece una enseñanza de rival");
+}
+
+/**
+ * Mapa ante el jefe final: tras el jefe del penúltimo acto, la primera parada de entrada del último acto convertida
+ * en jefe (las paradas son datos planos; el acto de una parada decide si es el jefe final).
+ */
+export function anteJefeFinal(base: RunState = nueva()): RunState {
+  const ctx = sendaCtx();
+  const ultimo = ctx.config.actos.length;
+  const previo = Object.values(base.paradas).find(
+    (p) => p.tipo === "jefe" && p.acto === ultimo - 1,
+  );
+  return conPrimeraParada("jefe", { ...base, visitadas: previo ? [previo.id] : base.visitadas });
+}
+
+/**
+ * Batalla contra el jefe final ya ganada en su registro (para que el cliente la retome, la resuelva y llegue al fin):
+ * el rival se reduce a una unidad débil. `clasico` elige el modo.
+ */
+export function jefeFinalGanado(clasico: boolean): {
+  readonly run: RunState;
+  readonly registro: string;
+} {
+  return batallaTerminada(
+    (r) => r.ganada,
+    (r) => rivalDebil(r) ?? r,
+    (seed) => anteJefeFinal(enModo(clasico, seed)),
+  );
 }

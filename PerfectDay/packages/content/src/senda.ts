@@ -116,6 +116,12 @@ export interface SendaConfig {
     readonly maxHeroes: number;
     readonly rangoHeroe: number;
     readonly provisionesBase: number;
+    /**
+     * Supervivencia de la compañía, solo en La Senda (DEC-083; ampliación del contrato en R3): la VIT de partida de
+     * las unidades de la compañía es `min(10, max(vitMin, ceil(VIT × vitFactor)))` sobre la VIT base de su unidad del
+     * catálogo (`companyCatalog`). Neutro: 1 y 1. No toca catalog.json, rules-core ni a los rivales.
+     */
+    readonly supervivencia: { readonly vitMin: number; readonly vitFactor: number };
   };
   readonly companias: readonly {
     readonly id: string;
@@ -746,6 +752,7 @@ export const sendaConfigSchema = z.strictObject({
     maxHeroes: int.min(0),
     rangoHeroe: int.min(1).max(6),
     provisionesBase: int.min(0),
+    supervivencia: z.strictObject({ vitMin: int.min(1).max(10), vitFactor: pos }),
   }),
   companias: z
     .array(
@@ -1424,6 +1431,25 @@ function v2Errors(c: SendaConfig): string[] {
   st.plantillasBatalla.forEach((pid, i) => {
     if (!rv.plantillas.some((t) => t.id === pid && t.tipo === "batalla"))
       err(["rivales", "sentencia", "plantillasBatalla", i], `no es una plantilla batalla: ${pid}`);
+  });
+
+  // Enseñanzas de rival (ESP-012 §4.4, regla 13): piezas del catálogo de rivales de su tipo, sin repetir, nunca
+  // «Sentencia».
+  const deTipo = {
+    arma: rv.catalogo.weapons,
+    hechizo: rv.catalogo.spells,
+    apoyo: rv.catalogo.supports,
+  };
+  const vistos = new Set<string>();
+  rv.ensenables.forEach((e, i) => {
+    if (deTipo[e.tipo][e.id] === undefined)
+      err(
+        ["rivales", "ensenables", i, "id"],
+        `no es un ${e.tipo} del catálogo de rivales: ${e.id}`,
+      );
+    if (e.id === st.spellId) err(["rivales", "ensenables", i, "id"], "«Sentencia» no se enseña");
+    if (vistos.has(e.id)) err(["rivales", "ensenables", i, "id"], `repetida: ${e.id}`);
+    vistos.add(e.id);
   });
 
   // La experiencia fuera de una batalla se compra (ESP-012 §4.4, regla 5; DEC-066).

@@ -5,7 +5,16 @@
  * tramo; al terminar se llama una vez a `resolveBattle` y se enseñan los tramos gastados, la Experiencia por unidad
  * y las muertes o caídas. DEC-054, DEC-059, DEC-065, DEC-066, DEC-069, DEC-079, DEC-080.
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { profileById } from "@perfectday/ai";
 import type { Attrs, GameMap } from "@perfectday/content";
 import { deployableCells } from "@perfectday/protocol";
@@ -14,9 +23,11 @@ import {
   battleStretches,
   effectiveConfig,
   rivalCatalog,
+  rivalDeployment,
   runCatalog,
   slotAt,
   slotOffer,
+  typicalRecruit,
   unitMaxPv,
   utPerStretch,
   type BattleSetup,
@@ -474,6 +485,16 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
           orden={orden}
           colocadas={colocadas}
           fueraDeZona={asaltoActual !== undefined && asaltoActual.despliegue !== "zona"}
+          rivalReal={
+            asaltoActual !== undefined && asaltoActual.despliegue !== "zona"
+              ? rivalDeployment(
+                  rivalCatalog(ctx),
+                  mapa,
+                  asaltoActual.despliegue,
+                  asaltoActual.units.length,
+                )
+              : []
+          }
           onColocar={(key, cell) =>
             setColocadas((c) => ({
               ...Object.fromEntries(
@@ -534,6 +555,9 @@ function PotenciarOAnadir({
 }) {
   const config = effectiveConfig(ctx, run.ascension);
   const m = config.mercado;
+  // N3-01: recluta tipo (un soldado de rango 1) al precio que tendría en el mercado de esta senda.
+  const recluta = typicalRecruit(ctx, run);
+  const nombreRecluta = ctx.catalog.units[recluta.unitId]?.name ?? recluta.unitId;
   const alternativas: readonly { id: string; icono: string; texto: string; precio: string }[] = [
     {
       id: "reliquia",
@@ -575,6 +599,10 @@ function PotenciarOAnadir({
               ? "Ya tienes el máximo de plazas."
               : `La plaza ${oferta.siguiente} cuesta ${oferta.precio} provisiones.`}
           </p>
+          <p data-testid="senda-potenciar-recluta" data-precio={recluta.precio}>
+            <Icono id="ui.senda.recluta" size={16} /> Un recluta ({nombreRecluta} de rango{" "}
+            {recluta.rank}): {recluta.precio} provisiones en un mercado.
+          </p>
         </div>
         <div data-testid="senda-potenciar-potenciar">
           <strong>Potenciar</strong>
@@ -606,8 +634,10 @@ interface CasillasProps {
   readonly colocadas: Readonly<Record<string, Cell>>;
   readonly onColocar: (key: string, cell: Cell) => void;
   readonly onAutomatico: () => void;
-  /** El asalto en curso despliega fuera de su zona: sus casillas reales se conocen al empezar. */
+  /** El asalto en curso despliega fuera de su zona. */
   readonly fueraDeZona?: boolean;
+  /** Casillas reales del rival fuera de su zona (`rivalDeployment`, N3-01), en el orden de sus unidades. */
+  readonly rivalReal?: readonly Cell[];
 }
 
 /**
@@ -624,6 +654,7 @@ function Casillas({
   onColocar,
   onAutomatico,
   fueraDeZona = false,
+  rivalReal = [],
 }: CasillasProps) {
   const [unidad, setUnidad] = useState<string | null>(null);
   const [rechazada, setRechazada] = useState<Cell | null>(null);
@@ -632,6 +663,7 @@ function Casillas({
   const enZona = (x: number, y: number) => zona.some(([a, b]) => a === x && b === y);
   const activa =
     unidad && orden.includes(unidad) ? unidad : (orden.find((k) => !colocadas[k]) ?? null);
+  const rivalEn = (x: number, y: number) => rivalReal.findIndex(([a, b]) => a === x && b === y);
   const quien = (x: number, y: number) =>
     orden.find((k) => colocadas[k]?.[0] === x && colocadas[k]?.[1] === y) ?? null;
   const nombre = (k: string) => run.compania.find((u) => u.key === k)?.nombre ?? k;
@@ -653,9 +685,13 @@ function Casillas({
         colocas ninguna, el despliegue es automático.
       </p>
       {fueraDeZona && (
-        <p className="senda-aviso" data-testid="senda-casillas-fuera-de-zona">
-          Este asalto despliega fuera de su zona: sus casillas reales se verán al empezar la
-          batalla.
+        <p
+          className="senda-aviso"
+          data-testid="senda-casillas-fuera-de-zona"
+          data-casillas={rivalReal.length}
+        >
+          Este asalto despliega fuera de su zona: sus unidades empiezan en las casillas marcadas en
+          rojo con su número.
         </p>
       )}
       <div className="botones">
@@ -687,20 +723,42 @@ function Casillas({
             fila.map((t, x) => {
               const z = enZona(x, y);
               const q = quien(x, y);
+              const r = rivalEn(x, y);
               const paso = ctx.catalog.terrains[t]?.passable === true;
+              // C3-01: las casillas de la zona propia son botones (Tabulador, Intro y Espacio).
+              const boton = z
+                ? {
+                    role: "button",
+                    tabIndex: 0,
+                    "aria-label": `Casilla ${x},${y}${q ? `: ${nombre(q)}` : ""}`,
+                    onKeyDown: (ev: KeyboardEvent<SVGGElement>) => {
+                      if (ev.key === "Enter" || ev.key === " ") {
+                        ev.preventDefault();
+                        pulsar(x, y);
+                      }
+                    },
+                  }
+                : {};
               return (
                 <g
                   key={`${x}-${y}`}
                   data-testid={`senda-casilla-${x}-${y}`}
                   data-zona={z ? "A" : zonaB.has(`${x},${y}`) ? "B" : ""}
                   data-unidad={q ?? ""}
+                  data-rival={r >= 0 ? String(r + 1) : ""}
                   onClick={() => pulsar(x, y)}
-                  className={`senda-casilla${z ? " senda-casilla-zona" : ""}${paso ? "" : " senda-casilla-muro"}${zonaB.has(`${x},${y}`) ? " senda-casilla-rival" : ""}`}
+                  {...boton}
+                  className={`senda-casilla${z ? " senda-casilla-zona" : ""}${paso ? "" : " senda-casilla-muro"}${zonaB.has(`${x},${y}`) ? " senda-casilla-rival" : ""}${r >= 0 ? " senda-casilla-rival-real" : ""}`}
                 >
                   <rect x={x * CELDA + 1} y={y * CELDA + 1} width={CELDA - 2} height={CELDA - 2} />
                   {q && (
                     <text x={x * CELDA + CELDA / 2} y={y * CELDA + CELDA / 2 + 4}>
                       {nombre(q).slice(0, 2)}
+                    </text>
+                  )}
+                  {r >= 0 && (
+                    <text x={x * CELDA + CELDA / 2} y={y * CELDA + CELDA / 2 + 4}>
+                      {r + 1}
                     </text>
                   )}
                 </g>
