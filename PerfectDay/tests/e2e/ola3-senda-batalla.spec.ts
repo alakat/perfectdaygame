@@ -13,6 +13,7 @@ import {
 } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
+  elegirBotin,
   aplicar,
   continuar,
   deNoche,
@@ -120,10 +121,12 @@ test.describe("La Senda: batallas, botín y fin", () => {
     await expect(reloj).toHaveAttribute("data-dia", String(dia));
     await expect(reloj).toHaveAttribute("data-franja", franjaDespues);
     await expect(reloj).toHaveAttribute("data-tramo", String(tramo));
+    // C2-07: el informe va en un desplegable, plegado junto al botín.
+    await page.getByTestId("senda-tras-informe").locator("summary").click();
     await expect(page.getByTestId("informe-batalla")).toBeVisible();
     await evidencia(page, "tras-la-batalla");
 
-    await page.getByTestId("senda-tras-continuar").click();
+    // C2-07: la Experiencia y el botín están en la misma pantalla.
     await expect(page.getByTestId("senda-botin")).toBeVisible();
     await evidencia(page, "botin");
   });
@@ -213,9 +216,7 @@ test.describe("La Senda: batallas, botín y fin", () => {
     const cabeceraAntes = await page.getByTestId("senda-cabecera").textContent();
     await evidencia(page, "botin");
 
-    await page.getByTestId(`senda-botin-${i}`).click();
-    if (opcion.pideUnidad)
-      await page.getByTestId(`senda-botin-unidad-${run.compania[0]?.key}`).click();
+    await elegirBotin(page, i, opcion.pideUnidad ? run.compania[0]?.key : undefined);
     const asc = page.getByTestId("senda-ascenso");
     await expect(asc).toBeVisible();
     expect(await page.getByTestId("senda-cabecera").textContent()).not.toBe(cabeceraAntes);

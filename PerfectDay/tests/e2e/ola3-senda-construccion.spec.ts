@@ -62,6 +62,7 @@ test.describe("La Senda R3: enseñanzas y luz", () => {
     await page.getByTestId(`senda-botin-${i}`).click();
     await expect(page.getByTestId(`senda-botin-unidad-${aprendiz.unidad}`)).toBeEnabled();
     await page.getByTestId(`senda-botin-unidad-${aprendiz.unidad}`).click();
+    await page.getByTestId("senda-botin-continuar").click();
     await expect
       .poll(async () =>
         (await leerGuardado(page)).compania

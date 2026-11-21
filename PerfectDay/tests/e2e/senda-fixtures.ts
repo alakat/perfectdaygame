@@ -825,3 +825,13 @@ export function enAscenso(opciones?: readonly Attr[]): RunState {
   }
   throw new Error("ninguna opción de botín lleva al ascenso");
 }
+
+/**
+ * Elige la carta `i` del botín (C2-07): la pulsa, elige su unidad si la pide y pulsa «Continuar», que solo aparece
+ * con una carta (y su unidad) elegida.
+ */
+export async function elegirBotin(page: Page, i: number, unidad?: string): Promise<void> {
+  await page.getByTestId(`senda-botin-${i}`).click();
+  if (unidad !== undefined) await page.getByTestId(`senda-botin-unidad-${unidad}`).click();
+  await page.getByTestId("senda-botin-continuar").click();
+}

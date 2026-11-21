@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import type { ReliquiaDef } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
+  elegirBotin,
   continuar,
   cronicaConVistas,
   enBotinDe,
@@ -141,7 +142,7 @@ test.describe("La Senda v2: inventario de reliquias", () => {
       .poll(async () => ((await leerCronica(page))?.reliquiasVistas as string[] | undefined) ?? [])
       .toContain(noElegida);
     await evidencia(page, "botin-con-la-reliquia");
-    await page.getByTestId(`senda-botin-${p.opciones.indexOf(elegida)}`).click();
+    await elegirBotin(page, p.opciones.indexOf(elegida));
     await expect.poll(async () => (await leerGuardado(page)).fase).not.toBe("botin");
     await evidencia(page, "elegida-otra");
 

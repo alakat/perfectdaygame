@@ -5,7 +5,7 @@
  * tramo; al terminar se llama una vez a `resolveBattle` y se enseñan los tramos gastados, la Experiencia por unidad
  * y las muertes o caídas. DEC-054, DEC-059, DEC-065, DEC-066, DEC-069, DEC-079, DEC-080.
  */
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { profileById } from "@perfectday/ai";
 import type { GameMap } from "@perfectday/content";
 import { deployableCells } from "@perfectday/protocol";
@@ -37,7 +37,8 @@ import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
 import { Ajustes, AsaltosRival, AvisosRival, IconoLuz, RelojTramos, SelloModo } from "./comun";
 import { Retrato } from "../base/Retrato";
-import { bajasTexto } from "./Fases";
+import { bajasTexto, ExperienciaGanada } from "./Fases";
+import { eventosUltimaBatalla } from "../../game/senda/botin";
 import type { StorageLike } from "../../game/dailyChallenge";
 import {
   alcancePerdido,
@@ -900,69 +901,52 @@ export function BatallaSenda({
 
 export interface DatosTras {
   readonly eventos: readonly RunEvent[];
-  readonly informe: BattleReport;
+  /** Informe de la partida; null si ya no está (tras recargar en el botín). */
+  readonly informe: BattleReport | null;
   readonly relojAntes: number;
-  readonly runAntes: RunState;
+  /** La senda al empezar la batalla; null si ya no está (tras recargar en el botín). */
+  readonly runAntes: RunState | null;
+}
+
+/** «Tras la batalla» a partir de la crónica de la senda (al retomar una senda guardada en el botín). */
+export function datosTrasDeCronica(run: RunState): DatosTras | null {
+  const eventos = eventosUltimaBatalla(run);
+  const r = eventos[0];
+  if (r?.tipo !== "batallaResuelta") return null;
+  return { eventos, informe: null, relojAntes: r.reloj, runAntes: null };
 }
 
 interface TrasProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
   readonly datos: DatosTras;
+  /** Botín de la batalla (C2-07): va debajo de la Experiencia y trae su propio «Continuar». */
+  readonly botin?: ReactNode;
   readonly onContinuar: () => void;
 }
-
-const CAUSA_EXP: Readonly<Record<string, string>> = {
-  batalla: "batalla",
-  masValiosa: "más valiosa",
-  elite: "élite",
-  jefe: "jefe",
-};
 
 /**
  * Tras la batalla (ESP-011 §5.8, primera parte): UT y tramos gastados, muertes con su epitafio (muerte permanente)
  * o caídas (modo clásico), Experiencia por unidad con su desglose y el motivo de las que no ganan, provisiones e
  * informe. Todo sale de los eventos de la senda (`batallaResuelta`, `experienciaGanada`…). DEC-066, DEC-080.
  */
-export function TrasBatalla({ ctx, run, datos, onContinuar }: TrasProps) {
+export function TrasBatalla({ ctx, run, datos, botin, onContinuar }: TrasProps) {
   const ev = datos.eventos;
   const config = effectiveConfig(ctx, run.ascension);
   const resuelta = ev.find((e) => e.tipo === "batallaResuelta");
   const nombre = (key: string) =>
     run.compania.find((u) => u.key === key)?.nombre ??
     run.muertas.find((u) => u.key === key)?.nombre ??
-    datos.runAntes.compania.find((u) => u.key === key)?.nombre ??
+    datos.runAntes?.compania.find((u) => u.key === key)?.nombre ??
     key;
   const cicatriz = (id: string) =>
     ctx.config.caidas.cicatrices.find((c) => c.id === id)?.name ?? id;
   const ganada = resuelta?.tipo === "batallaResuelta" && resuelta.ganada;
   const ut = resuelta?.tipo === "batallaResuelta" ? resuelta.ut : 0;
   const tramos = resuelta?.tipo === "batallaResuelta" ? resuelta.tramos : 0;
-  const participantes = resuelta?.tipo === "batallaResuelta" ? resuelta.participantes : [];
-  const pAntes = datos.runAntes.pendiente;
-  const desplegadas = pAntes?.fase === "batalla" ? pAntes.desplegadas : [];
-  // Experiencia por unidad, con su desglose por causa.
-  const ganancias = new Map<string, { causa: string; cantidad: number }[]>();
-  for (const e of ev)
-    if (e.tipo === "experienciaGanada")
-      ganancias.set(e.unidad, [
-        ...(ganancias.get(e.unidad) ?? []),
-        { causa: e.causa, cantidad: e.cantidad },
-      ]);
+  const pAntes = datos.runAntes?.pendiente;
+  const desplegadas = pAntes?.fase === "batalla" ? pAntes.desplegadas : null;
   const muertas = ev.flatMap((e) => (e.tipo === "unidadMuerta" ? [e] : []));
-  const desanimo = (key: string): string | null => {
-    const u = run.compania.find((x) => x.key === key);
-    const a = u?.aflicciones
-      .map((x) => config.aflicciones.lista.find((d) => d.id === x.id))
-      .find((d) => d?.efecto.kind === "sinExperiencia");
-    return a?.name ?? null;
-  };
-  const sinExp = (key: string): string =>
-    !desplegadas.includes(key)
-      ? "Reserva: no participó"
-      : !participantes.includes(key)
-        ? "Desplegada: no llegó a combatir"
-        : (desanimo(key) ?? "No gana Experiencia");
   const lineas: { k: string; t: string; testid: string }[] = [];
   ev.forEach((e, i) => {
     switch (e.tipo) {
@@ -1060,36 +1044,7 @@ export function TrasBatalla({ ctx, run, datos, onContinuar }: TrasProps) {
           </ul>
         </section>
       )}
-      {ganada && (
-        <section className="senda-tarjeta" data-testid="senda-tras-experiencia">
-          <h3>
-            <Icono id="ui.recurso.exp" size={18} /> Experiencia
-          </h3>
-          <ul>
-            {datos.runAntes.compania
-              .filter((u) => !muertas.some((m) => m.unidad === u.key))
-              .map((u) => {
-                const g = ganancias.get(u.key) ?? [];
-                const total = g.reduce((n, x) => n + x.cantidad, 0);
-                return g.length > 0 ? (
-                  <li key={u.key} data-testid={`senda-tras-exp-${u.key}`} data-total={total}>
-                    <strong>{u.nombre}</strong>: +{total} de Experiencia (
-                    {g.map((x) => `+${x.cantidad} ${CAUSA_EXP[x.causa] ?? x.causa}`).join(" · ")})
-                  </li>
-                ) : (
-                  <li
-                    key={u.key}
-                    className="senda-apagada"
-                    data-testid={`senda-tras-sin-exp-${u.key}`}
-                    data-motivo={sinExp(u.key)}
-                  >
-                    <strong>{u.nombre}</strong>: {sinExp(u.key)}
-                  </li>
-                );
-              })}
-          </ul>
-        </section>
-      )}
+      {ganada && <ExperienciaGanada ctx={ctx} run={run} eventos={ev} desplegadas={desplegadas} />}
       <p
         data-testid="senda-tras-dia"
         data-dia={run.diaEnCurso.dia}
@@ -1103,24 +1058,35 @@ export function TrasBatalla({ ctx, run, datos, onContinuar }: TrasProps) {
           ? "Con tantas bajas ya no puede ser un día perfecto."
           : `Un día perfecto pide ${config.reloj.diaPerfecto.batallas} batallas ganadas con ${bajasTexto(config.reloj.diaPerfecto.maxBajas)} antes del alba.`}
       </p>
-      {lineas.length > 0 && (
-        <ul className="senda-lista-eventos">
-          {lineas.map((l) => (
-            <li key={l.k} data-testid={l.testid}>
-              {l.t}
-            </li>
-          ))}
-        </ul>
+      <details className="senda-tras-informe" data-testid="senda-tras-informe" open={!botin}>
+        <summary>Informe de la batalla</summary>
+        {lineas.length > 0 && (
+          <ul className="senda-lista-eventos">
+            {lineas.map((l) => (
+              <li key={l.k} data-testid={l.testid}>
+                {l.t}
+              </li>
+            ))}
+          </ul>
+        )}
+        {datos.informe ? (
+          <BattleReportTable report={datos.informe} controlledSides={["A"]} />
+        ) : (
+          <p className="senda-nota" data-testid="senda-tras-sin-informe">
+            El informe detallado de la partida ya no está disponible.
+          </p>
+        )}
+      </details>
+      {botin ?? (
+        <button
+          type="button"
+          className="senda-principal"
+          data-testid="senda-tras-continuar"
+          onClick={onContinuar}
+        >
+          Continuar
+        </button>
       )}
-      <BattleReportTable report={datos.informe} controlledSides={["A"]} />
-      <button
-        type="button"
-        className="senda-principal"
-        data-testid="senda-tras-continuar"
-        onClick={onContinuar}
-      >
-        Continuar
-      </button>
     </main>
   );
 }

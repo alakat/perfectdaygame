@@ -7,6 +7,7 @@ import { expect, test } from "./evidence";
 import {
   batallaTerminada,
   conPrimeraParada,
+  elegirBotin,
   continuar,
   enBotin,
   enModo,
@@ -58,7 +59,13 @@ test.describe("La Senda v2: tras la batalla y medidor del tramo", () => {
     }
     await expect(page.getByTestId("senda-tras-experiencia")).toContainText("+");
     await evidencia(page, "tras-con-muerta");
-    await page.getByTestId("senda-tras-continuar").click();
+    // C2-07: el botín está en la misma pantalla; al elegir una carta y continuar, la pantalla se va.
+    const pb = g.pendiente;
+    if (pb?.fase !== "botin") throw new Error("sin botín");
+    await elegirBotin(
+      page,
+      pb.opciones.findIndex((o) => o.disponible && !o.pideUnidad),
+    );
     await expect(page.getByTestId("senda-tras")).toHaveCount(0);
     await evidencia(page, "despues-de-continuar");
   });

@@ -1226,3 +1226,100 @@ button.senda-retrato-boton:focus-visible {
 .senda-mejora {
   color: var(--pd-mejora);
 }
+
+/* ── Botín y Experiencia (C2-07; ESP-011 §5.8) ─────────────────────────────────────────────── */
+.senda-exp-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.senda-exp {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--pd-borde);
+  border-radius: 10px;
+  padding: 8px;
+  background: var(--pd-panel);
+}
+
+.senda-exp--asciende {
+  border: 2px solid var(--pd-acento);
+}
+
+.senda-exp-barra {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--pd-panel-alto);
+  overflow: hidden;
+}
+
+.senda-exp-tenia {
+  display: block;
+  height: 100%;
+  background: color-mix(in srgb, var(--pd-acento) 60%, transparent);
+}
+
+.senda-exp-ganada {
+  display: block;
+  height: 100%;
+  background: var(--pd-mejora);
+}
+
+.senda-cartas {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.senda-carta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--pd-borde);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--pd-panel);
+}
+
+.senda-carta--elegida {
+  border: 2px solid var(--pd-acento);
+  background: color-mix(in srgb, var(--pd-acento) 10%, var(--pd-panel));
+}
+
+.senda-carta-icono {
+  align-self: center;
+}
+
+.senda-carta button[aria-pressed="true"] {
+  border-color: var(--pd-acento);
+}
+
+.senda-que-pasaria {
+  border: 1px dashed var(--pd-acento);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+
+.senda-que-pasaria ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.senda-tras-informe {
+  margin: 8px 0;
+}
+
+.senda-tras-informe summary {
+  cursor: pointer;
+  color: var(--pd-texto-2);
+}

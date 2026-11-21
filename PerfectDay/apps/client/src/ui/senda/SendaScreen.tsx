@@ -20,7 +20,14 @@ import {
 import { useSenda, type SendaSesion } from "../../game/senda/useSenda";
 import type { MatchOptions } from "../../game/setup";
 import { LESSONS, loadCompleted } from "../../game/tutorial";
-import { BatallaSenda, Despliegue, TrasBatalla, type DatosTras, type FinBatalla } from "./Batalla";
+import {
+  BatallaSenda,
+  datosTrasDeCronica,
+  Despliegue,
+  TrasBatalla,
+  type DatosTras,
+  type FinBatalla,
+} from "./Batalla";
 import { Cabecera } from "./Cabecera";
 import { FichaUnidad } from "./Compania";
 import { Ascenso, AvisoDia, Botin, FinSenda } from "./Fases";
@@ -289,7 +296,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         }}
       />
     );
-  } else if (tras) {
+  } else if (tras && run.fase !== "botin") {
     cuerpo = <TrasBatalla ctx={ctx} run={run} datos={tras} onContinuar={() => setTras(null)} />;
   } else if (run.fase === "mapa" && descansando) {
     cuerpo = (
@@ -345,18 +352,33 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
       />
     );
   } else if (run.fase === "botin") {
-    cuerpo = (
+    // C2-07: una sola pantalla con la Experiencia arriba y el botín abajo. Tras recargar, los datos salen de la crónica.
+    const datos = tras ?? datosTrasDeCronica(run);
+    const botin = (
       <Botin
+        key={run.pendiente?.fase === "botin" ? run.pendiente.paradaId : ""}
         ctx={ctx}
         run={run}
-        onElegir={(opcionId, unidad) =>
-          actuar(
+        onElegir={(opcionId, unidad) => {
+          const p = actuar(
             unidad === undefined
               ? { type: "elegirBotin", opcionId }
               : { type: "elegirBotin", opcionId, unidad },
-          )
-        }
+          );
+          if (p?.ok) setTras(null);
+        }}
       />
+    );
+    cuerpo = datos ? (
+      <TrasBatalla
+        ctx={ctx}
+        run={run}
+        datos={datos}
+        botin={botin}
+        onContinuar={() => setTras(null)}
+      />
+    ) : (
+      <main className="senda-tras">{botin}</main>
     );
   } else if (run.fase === "ascenso") {
     cuerpo = (
