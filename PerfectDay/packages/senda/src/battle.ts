@@ -4,9 +4,9 @@
  * `attrs` y por los PV iniciales. DEC-056, DEC-059; v2: tramos de batalla (DEC-065), participación y experiencia
  * (DEC-066), asaltos de una plantilla (DEC-068), plazas (DEC-069) y muerte permanente (DEC-080).
  */
-import type { Side } from "@perfectday/content";
+import type { Catalog, DespliegueRival, GameMap, Side } from "@perfectday/content";
 import { chooseIntent, profileById, type Evaluator } from "@perfectday/ai";
-import { autoDeploy } from "@perfectday/protocol";
+import { autoDeploy, deployableCells } from "@perfectday/protocol";
 import {
   advance,
   applyAll,
@@ -36,8 +36,9 @@ import {
   updateUnit,
 } from "./core";
 import { curses, loseRelic, removeAffliction } from "./effects";
-import { lootOffer } from "./stops";
-import { battleUnitId, runCatalog, validateOnce } from "./catalog";
+import { assaultDef } from "./rival";
+import { deployPending, lootOffer } from "./stops";
+import { battleUnitId, runCatalog, sentenceVariantId, validateOnce, withSentence } from "./catalog";
 import { subSeed } from "./rng";
 import {
   fail,
@@ -51,6 +52,92 @@ import {
 /** Constante de DEC-044 (no es un número de balance): valor de una baja para la unidad más valiosa. */
 const VALOR_BAJA = 100;
 
+type Cell = readonly [number, number];
+
+/**
+ * Casillas del despliegue rival de un asalto (ESP-012 §4.4, regla 10; DEC-068). El rival es el bando B. "zona":
+ * autoDeploy como en v1. "flancos": las dos filas extremas del tablero, lo más cerca posible de la zona del jugador
+ * sin entrar en ella. "dosBordes": la mitad en su zona y la otra mitad junto al borde opuesto (el del jugador), fuera
+ * de su zona. "adelantado": la columna libre más cercana al centro desde su zona. Siempre casillas transitables,
+ * libres y distintas; si no caben, se completa con "zona". Determinista: solo ordena casillas.
+ */
+export function rivalDeployment(
+  catalog: Catalog,
+  map: GameMap,
+  despliegue: DespliegueRival,
+  n: number,
+): Cell[] {
+  if (despliegue === "zona" || n === 0) return autoDeploy(catalog, map, "B", n);
+  const zona = autoDeploy(
+    catalog,
+    map,
+    "B",
+    Math.min(n, deployableCells(catalog, map, "B").length),
+  );
+  const key = (c: Cell) => `${c[0]},${c[1]}`;
+  const enA = new Set(map.deployZones.A.map(key));
+  const enB = new Set(map.deployZones.B.map(key));
+  const libres: Cell[] = [];
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const t = map.terrain[y]?.[x];
+      if (t !== undefined && catalog.terrains[t]?.passable === true && !enA.has(`${x},${y}`))
+        libres.push([x, y]);
+    }
+  }
+  const distA = (c: Cell) =>
+    Math.min(...map.deployZones.A.map((a) => Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1])));
+  const cy = (map.height - 1) / 2;
+  const cx = (map.width - 1) / 2;
+  const bx =
+    map.deployZones.B.reduce((s, c) => s + c[0], 0) / Math.max(1, map.deployZones.B.length);
+  let elegidas: Cell[];
+  if (despliegue === "flancos") {
+    elegidas = libres
+      .filter((c) => c[1] === 0 || c[1] === map.height - 1)
+      .sort((p, q) => distA(p) - distA(q) || p[1] - q[1] || p[0] - q[0])
+      .slice(0, n);
+  } else if (despliegue === "dosBordes") {
+    const enZona = Math.ceil(n / 2);
+    const propias = zona.slice(0, enZona);
+    const usadas = new Set(propias.map(key));
+    const opuesto = libres
+      .filter((c) => !enB.has(key(c)) && !usadas.has(key(c)))
+      .sort(
+        (p, q) =>
+          distA(p) - distA(q) ||
+          Math.abs(p[1] - cy) - Math.abs(q[1] - cy) ||
+          p[1] - q[1] ||
+          p[0] - q[0],
+      )
+      .slice(0, n - propias.length);
+    elegidas = [...propias, ...opuesto];
+  } else {
+    // "adelantado": columnas desde el centro hacia la zona propia; dentro de la columna, desde el centro.
+    const lado = Math.sign(bx - cx) || 1;
+    elegidas = libres
+      .filter((c) => (c[0] - cx) * lado >= 0)
+      .sort(
+        (p, q) =>
+          Math.abs(p[0] - cx) - Math.abs(q[0] - cx) ||
+          Math.abs(p[1] - cy) - Math.abs(q[1] - cy) ||
+          p[1] - q[1] ||
+          p[0] - q[0],
+      )
+      .slice(0, n);
+  }
+  // Si no caben, se completa con la zona propia.
+  const usadas = new Set(elegidas.map(key));
+  for (const c of autoDeploy(catalog, map, "B", deployableCells(catalog, map, "B").length)) {
+    if (elegidas.length >= n) break;
+    if (!usadas.has(key(c))) {
+      elegidas.push(c);
+      usadas.add(key(c));
+    }
+  }
+  return elegidas;
+}
+
 /** Prepara la batalla de la fase "batalla". Fuera de ella lanza: es un error de programación. */
 export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   const p = run.pendiente;
@@ -60,13 +147,22 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   const config = effectiveConfig(ctx, run.ascension);
   const map = ctx.maps.find((m) => m.id === p.mapId);
   if (!map) throw new Error(`battleSetup: mapa desconocido ${p.mapId}`);
-  const catalog = runCatalog(ctx, run, p.luz);
+  const asaltoP = p.rival.asaltos[p.asalto - 1];
+  const asaltoRival = asaltoP?.units ?? [];
+  // Las portadoras de «Sentencia» usan una variante con el hechizo (ESP-012 §4.4, regla 11).
+  const conSentencia = asaltoRival.filter((x) => x.sentencia).map((x) => x.unitId);
+  const catalog = withSentence(
+    runCatalog(ctx, run, p.luz),
+    config.rivales.sentencia.spellId,
+    conSentencia,
+  );
   // DEC-057: el catálogo derivado se valida antes de usarse; si no vale es un error de datos o de programación.
   // El catálogo de rivales sin derivar se valida una vez por contexto (también en createRun).
   const v = validateOnce(catalog);
   if (!v.ok) throw new Error(`battleSetup: catálogo derivado no válido: ${v.errors.join("; ")}`);
   const scale = catalog.rules.damageScale;
   const pvIniciales: Record<string, number> = {};
+  const pmIniciales: Record<string, number> = {};
   const unidades: Record<string, string> = {};
   const unitsA = p.desplegadas.map((key, i) => {
     const u = unitOf(run, key);
@@ -74,6 +170,8 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     const id = `A${i + 1}`;
     unidades[id] = key;
     pvIniciales[id] = initialPv(ctx, run, u, p.reloj, p.modificador);
+    const pm = p.pmCompania?.[key];
+    if (pm !== undefined) pmIniciales[id] = pm;
     const attrs = companyAttrs(ctx, run, u, {
       luz: p.luz,
       reloj: p.reloj,
@@ -83,8 +181,8 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     if (!pos) throw new Error(`battleSetup: falta la casilla de ${key}`);
     return { unitId: battleUnitId(u), rank: u.rank, pos, attrs };
   });
-  const asaltoRival = p.rival.asaltos[p.asalto - 1]?.units ?? [];
-  const posB = autoDeploy(catalog, map, "B", asaltoRival.length);
+  const posB = rivalDeployment(catalog, map, asaltoP?.despliegue ?? "zona", asaltoRival.length);
+  const asaltoDef = assaultDef(config, p.rival.plantillaId, p.asalto);
   const mod = p.modificador ? config.modificadores.find((m) => m.id === p.modificador) : undefined;
   const unitsB = asaltoRival.map((x, i) => {
     const semilla =
@@ -92,14 +190,32 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
         ? subSeed(run.seed, "atributos-rival", p.paradaId, i)
         : subSeed(run.seed, "atributos-rival", p.paradaId, i, p.asalto);
     const base = rollRankAttrs(catalog, x.unitId, x.rank, createRng(semilla)).attrs;
-    const attrs = rivalAttrs(ctx, run, x.unitId, base, p.luz, p.modificador).attrs;
+    const attrs = rivalAttrs(
+      ctx,
+      run,
+      x.unitId,
+      base,
+      p.luz,
+      p.modificador,
+      asaltoDef?.ajustes ?? [],
+    ).attrs;
     let pv = Math.round(attrs.VIT * scale);
     for (const e of mod?.efectos ?? []) {
       if (e.kind === "pvInicial" && e.bando !== "compania")
         pv = Math.max(1, Math.round(pv * e.factor));
     }
-    pvIniciales[`B${i + 1}`] = pv;
-    return { unitId: x.unitId, rank: x.rank, pos: posB[i] as readonly [number, number], attrs };
+    // Supervivientes del asalto anterior (arrastraSupervivientes): entran con sus PV (ESP-012 §4.4, regla 8).
+    const arrastrado = p.pvRival?.[String(i)];
+    pvIniciales[`B${i + 1}`] = arrastrado !== undefined ? Math.min(pv, arrastrado) : pv;
+    return {
+      unitId:
+        x.sentencia && catalog.units[sentenceVariantId(x.unitId)]
+          ? sentenceVariantId(x.unitId)
+          : x.unitId,
+      rank: x.rank,
+      pos: posB[i] as readonly [number, number],
+      attrs,
+    };
   });
   const armies: ArmyInput[] = [
     { side: "A", units: unitsA },
@@ -110,7 +226,7 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     asalto: p.asalto,
     asaltos: p.asaltos,
     plantillaId: p.rival.plantillaId,
-    pmIniciales: {},
+    pmIniciales,
     map,
     catalog,
     armies,
@@ -125,7 +241,10 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   };
 }
 
-/** Fija los PV iniciales de todas las unidades (modelo de applyPuzzlePv, DEC-050). Para LocalConnection.prepare. */
+/**
+ * Fija los PV iniciales de todas las unidades (modelo de applyPuzzlePv, DEC-050) y los PM arrastrados entre asaltos
+ * (ESP-012 §4.4, regla 8). Para LocalConnection.prepare.
+ */
 export function applyInitialPv(state: MatchState, setup: BattleSetup): MatchState {
   const units: Record<string, UnitState> = { ...state.units };
   for (const [id, pv] of Object.entries(setup.pvIniciales)) {
@@ -133,6 +252,11 @@ export function applyInitialPv(state: MatchState, setup: BattleSetup): MatchStat
     if (!u) continue;
     const v = Math.max(1, Math.min(u.maxPv, pv));
     units[id] = { ...u, damage: u.maxPv - v };
+  }
+  for (const [id, pm] of Object.entries(setup.pmIniciales)) {
+    const u = units[id];
+    if (!u) continue;
+    units[id] = { ...u, pm: Math.max(0, Math.min(u.pm, pm)) };
   }
   return { ...state, units };
 }
@@ -322,6 +446,8 @@ export function resolveBattle(
   const participantes = [...new Set([...p.participantes, ...participants(setup, events)])].sort(
     (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
   );
+  // Asalto ganado que no es el último: relevo, sin botín, cura ni experiencia (ESP-012 §4.4, reglas 3 y 8).
+  if (ganada && p.asalto < p.asaltos) return nextAssault(ctx, run, setup, outcome, participantes);
   // DEC-065: una sola conversión de UT a tramos por parada, al ganar (la derrota no avanza el reloj).
   const tramos = ganada ? battleStretches(ctx, run, ut) : 0;
   const ev: RunEvent[] = [
@@ -359,11 +485,14 @@ export function resolveBattle(
   const relics = relicEffects(ctx, r);
   const retornos = relics.flatMap((e) => (e.kind === "pvRetorno" ? [e.fraccion] : []));
   const pvRetorno = retornos.length > 0 ? Math.min(...retornos) : config.caidas.pvRetorno;
-  // Orden de las bajas: el de sus UnitDied; las que no tengan evento, por key.
+  // Orden de las bajas: primero las caídas de asaltos anteriores (bloqueadas), después las de este asalto en el orden
+  // de sus UnitDied; las que no tengan evento, por key.
   const ordenMuerte = new Map<string, number>();
   events.forEach((e, i) => {
     if (e.type === "UnitDied" && !ordenMuerte.has(e.unitId)) ordenMuerte.set(e.unitId, i);
   });
+  const desplegadas = new Set(Object.values(setup.unidades));
+  const previas = p.bloqueadas.filter((k) => !desplegadas.has(k) && unitOf(r, k));
   const caidasIds = Object.keys(setup.unidades)
     .filter((mid) => state.units[mid] && !state.units[mid]?.alive)
     .sort(
@@ -371,23 +500,35 @@ export function resolveBattle(
         (ordenMuerte.get(a) ?? Infinity) - (ordenMuerte.get(b) ?? Infinity) ||
         Number(a.slice(1)) - Number(b.slice(1)),
     );
+  const primera = previas[0] ?? setup.unidades[caidasIds[0] ?? ""];
   const salvada =
-    r.muertePermanente && relics.some((e) => e.kind === "ultimoAliento") ? caidasIds[0] : undefined;
+    r.muertePermanente && relics.some((e) => e.kind === "ultimoAliento") ? primera : undefined;
   const cobran = new Set<string>();
-  for (const [mid, key] of Object.entries(setup.unidades)) {
-    const mu = state.units[mid];
+  // Fuera de la partida de este asalto (id null): las caídas de asaltos anteriores, que cayeron con los PV que tenían,
+  // y las participantes de asaltos anteriores que siguen vivas, con sus PV.
+  const vivasPrevias = p.participantes.filter(
+    (k) => !desplegadas.has(k) && !p.bloqueadas.includes(k) && unitOf(r, k),
+  );
+  const filas: { readonly mid: string | null; readonly key: string; readonly viva: boolean }[] = [
+    ...previas.map((key) => ({ mid: null, key, viva: false })),
+    ...vivasPrevias.map((key) => ({ mid: null, key, viva: true })),
+    ...Object.entries(setup.unidades).map(([mid, key]) => ({ mid, key, viva: false })),
+  ];
+  for (const { mid, key, viva } of filas) {
     const u = unitOf(r, key);
-    if (!mu || !u) continue;
+    const enPartida = mid !== null ? state.units[mid] : undefined;
+    if (!u || (mid !== null && !enPartida)) continue;
+    const mu = enPartida ?? { alive: viva, maxPv: u.pv, damage: viva ? 0 : u.pv };
     r = updateUnit(r, key, (x) => ({
       ...x,
       historial: {
         ...x.historial,
         batallas: x.historial.batallas + 1,
-        bajas: x.historial.bajas + (rep.get(mid)?.kills ?? 0),
-        masValiosa: x.historial.masValiosa + (mid === mvpId ? 1 : 0),
+        bajas: x.historial.bajas + (mid !== null ? (rep.get(mid)?.kills ?? 0) : 0),
+        masValiosa: x.historial.masValiosa + (mid !== null && mid === mvpId ? 1 : 0),
       },
     }));
-    if (mu.alive || mid === salvada) {
+    if (mu.alive || key === salvada) {
       cobran.add(key);
       const pv = mu.alive ? Math.min(unitMaxPv(ctx, r, key), mu.maxPv - mu.damage) : 1;
       if (pv !== u.pv) {
@@ -421,7 +562,7 @@ export function resolveBattle(
       };
       continue;
     }
-    const inicio = setup.pvIniciales[mid] ?? u.pv;
+    const inicio = (mid !== null ? setup.pvIniciales[mid] : undefined) ?? u.pv;
     const malherida = inicio < config.caidas.umbralMalherida * unitMaxPv(ctx, r, key);
     r = updateUnit(r, key, (x) => ({
       ...x,
@@ -483,7 +624,11 @@ export function resolveBattle(
     0,
   );
   const factor = relicFactor(ctx, r, "provisionesBatallaFactor");
-  r = addProvisiones(r, Math.round((e[p.tipo] + rapidez + extra) * factor), "batalla", ev);
+  const ganancia = Math.round((e[p.tipo] + rapidez + extra) * factor);
+  // Botín nocturno (ESP-010 §2.5, DEC-071): una batalla ganada de noche da un `botinNoche` más, hacia arriba.
+  const nocturna =
+    p.luz === "noche" ? Math.ceil(ganancia * (1 + config.luz.botinNoche) - 1e-9) : ganancia;
+  r = addProvisiones(r, nocturna, "batalla", ev);
 
   // 8. Curas tras la batalla.
   const curas = relics.flatMap((x) => (x.kind === "curaTrasBatalla" ? [x.fraccion] : []));
@@ -535,6 +680,107 @@ export function resolveBattle(
     },
     ev,
   );
+}
+
+/**
+ * Relevo tras ganar un asalto que no es el último (ESP-012 §4.4, reglas 3 y 8; DEC-068): las propias conservan PV y
+ * PM, las caídas pasan a `bloqueadas`, las UT se acumulan en `utPrevias` y las rivales vivas entran en el asalto
+ * siguiente con sus PV si este arrastra supervivientes. Sin unidades para el siguiente asalto, derrota.
+ */
+function nextAssault(
+  ctx: SendaCtx,
+  run: RunState,
+  setup: BattleSetup,
+  outcome: { state: MatchState; events: readonly DomainEvent[] },
+  participantes: readonly string[],
+): RunResult {
+  const p = run.pendiente;
+  if (p?.fase !== "batalla") return fail("FASE_INCORRECTA", "no hay batalla en curso");
+  const config = effectiveConfig(ctx, run.ascension);
+  const { state } = outcome;
+  const ut = Math.round(state.time);
+  const ev: RunEvent[] = [{ tipo: "asaltoResuelto", paradaId: p.paradaId, asalto: p.asalto, ut }];
+  let r: RunState = run;
+  const caidas: string[] = [];
+  const pmCompania: Record<string, number> = { ...(p.pmCompania ?? {}) };
+  for (const [mid, key] of Object.entries(setup.unidades)) {
+    const mu = state.units[mid];
+    const u = unitOf(r, key);
+    if (!mu || !u) continue;
+    if (!mu.alive) {
+      caidas.push(key);
+      continue;
+    }
+    const pv = Math.max(1, Math.min(unitMaxPv(ctx, r, key), mu.maxPv - mu.damage));
+    if (pv !== u.pv) {
+      ev.push({ tipo: "pvCambiados", unidad: key, delta: pv - u.pv, pv, causa: "batalla" });
+      r = updateUnit(r, key, (x) => ({ ...x, pv }));
+    }
+    pmCompania[key] = mu.pm;
+  }
+  const porKey = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1));
+  const bloqueadas = [...new Set([...p.bloqueadas, ...caidas])].sort(porKey);
+  const utPrevias = p.utPrevias + ut;
+  if (!r.compania.some((u) => !bloqueadas.includes(u.key))) {
+    ev.push({
+      tipo: "batallaResuelta",
+      paradaId: p.paradaId,
+      ganada: false,
+      motivo: "derrota",
+      ut: utPrevias,
+      rival: p.rival.name,
+      masValiosa: null,
+      reloj: p.reloj,
+      luz: p.luz,
+      tramos: 0,
+      asaltos: p.asaltos,
+      plantillaId: p.rival.plantillaId,
+      unidadesRival: p.rival.asaltos.reduce((s, a) => s + a.units.length, 0),
+      participantes,
+    });
+    ev.push({ tipo: "sendaTerminada", resultado: "derrota", paradaId: p.paradaId });
+    return finish({ ...r, fase: "fin", resultado: "derrota", pendiente: null }, ev);
+  }
+  const siguiente = p.asalto + 1;
+  let asaltos = p.rival.asaltos;
+  let pvRival: Record<string, number> | null = null;
+  const enCurso = p.rival.asaltos[p.asalto - 1]?.units ?? [];
+  const prox = asaltos[siguiente - 1];
+  if (prox && assaultDef(config, p.rival.plantillaId, siguiente)?.arrastraSupervivientes) {
+    const vivas = enCurso.flatMap((x, i) => {
+      const mu = state.units[`B${i + 1}`];
+      return mu?.alive ? [{ x, pv: Math.max(1, mu.maxPv - mu.damage) }] : [];
+    });
+    if (vivas.length > 0) {
+      asaltos = asaltos.map((a, i) =>
+        i === siguiente - 1 ? { ...a, units: [...vivas.map((v) => v.x), ...a.units] } : a,
+      );
+      pvRival = Object.fromEntries(vivas.map((v, i) => [String(i), v.pv]));
+    }
+  }
+  const pendiente = deployPending(
+    ctx,
+    r,
+    {
+      paradaId: p.paradaId,
+      tipo: p.tipo,
+      mapId: p.mapId,
+      rival: { ...p.rival, asaltos },
+      modificador: p.modificador,
+      reloj: p.reloj,
+      luz: p.luz,
+    },
+    {
+      asalto: siguiente,
+      asaltos: p.asaltos,
+      bloqueadas,
+      participantes,
+      utPrevias,
+      pvRival,
+      pmCompania,
+    },
+  );
+  return finish({ ...r, fase: "despliegue", pendiente }, ev);
 }
 
 const finish = (run: RunState, eventos: RunEvent[]): RunResult => ({

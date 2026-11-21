@@ -4,7 +4,7 @@
  * precio con multiplicador redondea hacia arriba. DEC-057, DEC-060.
  */
 import { unitCost } from "@perfectday/protocol";
-import { unitMaxPv } from "./attrs";
+import { unitAffinity, unitMaxPv } from "./attrs";
 import { effectiveConfig, relicFactor } from "./clock";
 import { addProvisiones, byKey, unitOf, updateUnit } from "./core";
 import {
@@ -114,6 +114,22 @@ export function refreshMarket(
 }
 
 /** Pendiente del mercado al entrar en la parada (subsemilla «mercado», paradaId). */
+/**
+ * Afinidad mayoritaria de la compañía: la más repetida; en empate, la de la unidad de menor key entre las empatadas.
+ * Sin unidades, null.
+ */
+export function majorityAffinity(ctx: SendaCtx, run: RunState): string | null {
+  const cuenta = new Map<string, number>();
+  const orden = [...run.compania].sort((a, b) => Number(a.key.slice(1)) - Number(b.key.slice(1)));
+  for (const u of orden) {
+    const a = unitAffinity(ctx, u.unitId).afinidad;
+    cuenta.set(a, (cuenta.get(a) ?? 0) + 1);
+  }
+  let mejor: string | null = null;
+  for (const [a, n] of cuenta) if (mejor === null || n > (cuenta.get(mejor) ?? 0)) mejor = a;
+  return mejor;
+}
+
 export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pendiente {
   const config = effectiveConfig(ctx, run.ascension);
   const m = config.mercado;
@@ -126,8 +142,21 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
   const reclutas = run.muertePermanente
     ? Math.max(m.reclutas.ofertas, config.modos.muertePermanente.reclutasMinMercado)
     : m.reclutas.ofertas;
-  for (let i = 0; i < reclutas && ids.length > 0; i++) {
-    const unitId = pick(ids, rand);
+  // Al menos una oferta de afinidad distinta a la mayoritaria de la compañía (ESP-010 §6.2, N2-11): si el sorteo
+  // no la trae, la última oferta se sortea entre las unidades de otra afinidad.
+  const mayoritaria = majorityAffinity(ctx, run);
+  const otras = ids.filter((id) => unitAffinity(ctx, id).afinidad !== mayoritaria);
+  const elegidas = Array.from({ length: ids.length > 0 ? reclutas : 0 }, () => pick(ids, rand));
+  const ultima = elegidas.length - 1;
+  if (
+    ultima >= 0 &&
+    otras.length > 0 &&
+    elegidas.every((id) => unitAffinity(ctx, id).afinidad === mayoritaria)
+  ) {
+    elegidas[ultima] = pick(otras, rngFor(run.seed, "mercado-afinidad", parada.id));
+  }
+  for (let i = 0; i < elegidas.length; i++) {
+    const unitId = elegidas[i] as string;
     const rangos = m.reclutas.rangos[acto];
     const rank = rangos && rangos.length > 0 ? pick(rangos, rand) : 1;
     const def = ctx.catalog.units[unitId];
@@ -223,7 +252,12 @@ export function slotOffer(ctx: SendaCtx, run: RunState): OfertaPlaza {
         : run.provisiones < precio
           ? "PROVISIONES_INSUFICIENTES"
           : null;
-  return { siguiente, precio, disponible: motivo === null, motivo };
+  const precios: { plaza: number; precio: number }[] = [];
+  for (let n = run.plazas + 1; n <= c.plazasMax; n++) {
+    const b = c.preciosPlaza[n - 1 - c.plazasIniciales];
+    if (b !== undefined) precios.push({ plaza: n, precio: ceilPrice(b * c.multPrecioPlaza) });
+  }
+  return { siguiente, precio, disponible: motivo === null, motivo, precios };
 }
 
 /** Artículo «plaza» del mercado (id "plaza"; no se marca vendido: se regenera con el precio siguiente). */

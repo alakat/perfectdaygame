@@ -17,7 +17,7 @@ import {
   type RunState,
   type SendaCtx,
 } from "../src";
-import { act, fakeOutcome, lineal, newRun, resolve, toBattle, withConfig } from "./helpers";
+import { act, ganarParada, lineal, newRun, toBattle, withConfig } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 const real = sendaCtx();
@@ -163,7 +163,8 @@ describe("TC-497 [alternativo] límites de los malos encuentros", () => {
       .slice(0, 1);
     r.malosEncuentrosActo = max;
     const b = toBattle(dos, act(dos, r as RunState, { type: "elegirParada", paradaId: jefe.id }));
-    const after = resolve(dos, b, fakeOutcome(dos, b, { winner: "A", time: 50 }));
+    // El jefe tiene dos asaltos: se ganan los dos.
+    const after = ganarParada(dos, b);
     expect(after.malosEncuentrosActo).toBe(0);
   });
 

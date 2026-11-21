@@ -40,8 +40,8 @@
       "afliccion": "agotamiento"
     },
     "diaPerfecto": {
-      "batallas": 1,
-      "maxBajas": 0,
+      "batallas": 2,
+      "maxBajas": 1,
       "provisiones": 5
     }
   },
@@ -51,7 +51,7 @@
         {
           "luz": "dia",
           "attr": "propio",
-          "delta": 1
+          "delta": 2
         },
         {
           "luz": "noche",
@@ -63,7 +63,7 @@
         {
           "luz": "noche",
           "attr": "propio",
-          "delta": 1
+          "delta": 2
         },
         {
           "luz": "dia",
@@ -75,12 +75,17 @@
         {
           "luz": "crepusculo",
           "attr": "propio",
-          "delta": 2
+          "delta": 1
         },
         {
-          "luz": "crepusculo",
-          "attr": "INI",
-          "delta": 1
+          "luz": "dia",
+          "attr": "propio",
+          "delta": -1
+        },
+        {
+          "luz": "noche",
+          "attr": "propio",
+          "delta": -1
         }
       ],
       "neutra": []
@@ -117,12 +122,117 @@
       "unit.goliath": {
         "afinidad": "neutra",
         "attr": null
+      },
+      "unit.rival_acechador": {
+        "afinidad": "nocturna",
+        "attr": "ATQ"
+      },
+      "unit.rival_artillero": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_bruto": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_campeon": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_chaman": {
+        "afinidad": "crepuscular",
+        "attr": "AM"
+      },
+      "unit.rival_escudero": {
+        "afinidad": "diurna",
+        "attr": "DEF"
+      },
+      "unit.rival_hechicero": {
+        "afinidad": "nocturna",
+        "attr": "AM"
+      },
+      "unit.rival_hondero": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_hostigador": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_morralla": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_alba": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_custodia": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_foco": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_halcon": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_manada": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_manto": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_piel": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_sangre": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_tambor": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_tirador": {
+        "afinidad": "diurna",
+        "attr": "ATQ"
+      },
+      "unit.rival_tirador_sombras": {
+        "afinidad": "diurna",
+        "attr": "ATQ"
+      },
+      "unit.rival_verdugo": {
+        "afinidad": "neutra",
+        "attr": null
       }
     },
     "porClase": {},
     "alcanceNoche": {
       "desde": 3,
-      "delta": -1
+      "delta": -1,
+      "excluidas": [
+        "weapon.rival_arco_de_sombras"
+      ]
+    },
+    "apoyosDeLuz": {
+      "support.rival_guardia_del_alba": {
+        "luces": [
+          "dia"
+        ],
+        "inactivo": "support.rival_guardia_del_alba_inactiva"
+      },
+      "support.rival_manto_nocturno": {
+        "luces": [
+          "noche"
+        ],
+        "inactivo": "support.rival_manto_nocturno_inactivo"
+      }
     },
     "botinNoche": 0.25
   },
@@ -173,7 +283,7 @@
     {
       "id": "cazadores",
       "name": "Los Cazadores",
-      "description": "Distancia y estados alterados. Mixta: siempre hay alguien en su luz.",
+      "description": "Distancia y estados alterados, con un lancero delante. Mixta: siempre hay alguien en su luz. El druida empieza en la reserva.",
       "units": [
         {
           "unitId": "unit.archer",
@@ -181,6 +291,10 @@
         },
         {
           "unitId": "unit.assassin",
+          "rank": 1
+        },
+        {
+          "unitId": "unit.lancer",
           "rank": 1
         },
         {
@@ -297,29 +411,122 @@
       "campamento": 12,
       "mercado": 13
     },
-    "probModificador": 0.2
+    "probModificador": 0.3
   },
   "rivales": {
-    "presupuestoBase": 20,
-    "presupuestoPorParada": 1,
-    "escaladoPorDia": 0,
+    "presupuestoBase": 22,
+    "presupuestoPorParada": 2,
+    "escaladoPorDia": 0.05,
     "unidadesMin": [
-      2,
-      2,
-      2
+      3,
+      3,
+      4
     ],
     "unidadesMax": [
+      5,
       6,
-      6,
-      6
+      7
     ],
     "maxPorClase": 2,
     "catalogo": {
       "units": {
-        "unit.rival_morralla": {
-          "id": "unit.rival_morralla",
+        "unit.rival_acechador": {
+          "id": "unit.rival_acechador",
           "version": 1,
-          "name": "Morralla",
+          "name": "Acechador",
+          "classId": "class.assassin",
+          "baseAttrs": {
+            "ATQ": 3,
+            "DEF": 1,
+            "FUE": 3,
+            "RES": 1,
+            "INI": 4,
+            "VIT": 1,
+            "AM": 1,
+            "MOV": 5
+          },
+          "actions": [
+            "weapon.rival_daga_de_verdugo",
+            "weapon.rival_colmillo_ponzonoso"
+          ],
+          "baseCost": 15,
+          "spriteId": "sprite.assassin.2",
+          "description": "Asesino nocturno: castiga dejar malheridos y sanadores sin cubrir."
+        },
+        "unit.rival_artillero": {
+          "id": "unit.rival_artillero",
+          "version": 1,
+          "name": "Artillero",
+          "classId": "class.archer",
+          "baseAttrs": {
+            "ATQ": 2,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 3,
+            "MOV": 1
+          },
+          "actions": [
+            "weapon.rival_bombarda",
+            "weapon.rival_ballesta_pesada"
+          ],
+          "baseCost": 39,
+          "spriteId": "sprite.archer.2",
+          "description": "Daño en área con aviso: castiga agruparse y no presionar."
+        },
+        "unit.rival_bruto": {
+          "id": "unit.rival_bruto",
+          "version": 1,
+          "name": "Bruto",
+          "classId": "class.soldier",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 1,
+            "FUE": 3,
+            "RES": 3,
+            "INI": 1,
+            "VIT": 4,
+            "AM": 1,
+            "MOV": 2
+          },
+          "actions": [
+            "weapon.rival_martillo_de_guerra",
+            "weapon.rival_garrote"
+          ],
+          "baseCost": 14,
+          "spriteId": "sprite.soldier.2",
+          "description": "Aguante y golpe con aviso: castiga quedarse quieto ante un golpe preparado."
+        },
+        "unit.rival_campeon": {
+          "id": "unit.rival_campeon",
+          "version": 1,
+          "name": "Campeón",
+          "classId": "class.soldier",
+          "baseAttrs": {
+            "ATQ": 3,
+            "DEF": 3,
+            "FUE": 3,
+            "RES": 2,
+            "INI": 2,
+            "VIT": 4,
+            "AM": 1,
+            "MOV": 2
+          },
+          "actions": [
+            "weapon.rival_espadon",
+            "weapon.rival_maza_rompescudos"
+          ],
+          "supportId": "support.rival_egida",
+          "baseCost": 22,
+          "spriteId": "sprite.soldier.2",
+          "description": "Mini jefe con Égida: castiga dispersarse lejos del objetivo principal."
+        },
+        "unit.rival_chaman": {
+          "id": "unit.rival_chaman",
+          "version": 1,
+          "name": "Chamán",
           "classId": "class.healer",
           "baseAttrs": {
             "ATQ": 1,
@@ -327,34 +534,1979 @@
             "FUE": 1,
             "RES": 2,
             "INI": 1,
-            "VIT": 1,
-            "AM": 2,
+            "VIT": 2,
+            "AM": 4,
             "MOV": 3
           },
           "actions": [
-            "spell.heal",
+            "spell.rival_cura_mayor",
+            "spell.rival_marchitar"
+          ],
+          "baseCost": 25,
+          "spriteId": "sprite.healer.2",
+          "description": "Curación y debilitar: castiga no rematar."
+        },
+        "unit.rival_escudero": {
+          "id": "unit.rival_escudero",
+          "version": 1,
+          "name": "Escudero",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 4,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 3,
+            "AM": 1,
+            "MOV": 2
+          },
+          "actions": [
+            "weapon.rival_alabarda"
+          ],
+          "supportId": "support.rival_falange",
+          "baseCost": 12,
+          "spriteId": "sprite.lancer.2",
+          "description": "Muro con Falange: castiga atacar de frente e ignorar los apoyos."
+        },
+        "unit.rival_hechicero": {
+          "id": "unit.rival_hechicero",
+          "version": 1,
+          "name": "Hechicero",
+          "classId": "class.mage",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 1,
+            "INI": 1,
+            "VIT": 1,
+            "AM": 5,
+            "MOV": 3
+          },
+          "actions": [
+            "spell.rival_rayo_encadenado",
+            "spell.rival_lluvia_de_fuego"
+          ],
+          "baseCost": 30,
+          "spriteId": "sprite.mage.2",
+          "description": "Daño en área: castiga las formaciones apretadas."
+        },
+        "unit.rival_hondero": {
+          "id": "unit.rival_hondero",
+          "version": 1,
+          "name": "Hondero",
+          "classId": "class.archer",
+          "baseAttrs": {
+            "ATQ": 2,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 1,
+            "INI": 1,
+            "VIT": 1,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_honda",
             "weapon.knife"
           ],
+          "baseCost": 14,
+          "spriteId": "sprite.archer.2",
+          "description": "Número a distancia: castiga avanzar despacio."
+        },
+        "unit.rival_hostigador": {
+          "id": "unit.rival_hostigador",
+          "version": 1,
+          "name": "Hostigador",
+          "classId": "class.assassin",
+          "baseAttrs": {
+            "ATQ": 2,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 1,
+            "INI": 3,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 5
+          },
+          "actions": [
+            "weapon.rival_latigo",
+            "weapon.rival_red_y_tridente"
+          ],
+          "baseCost": 16,
+          "spriteId": "sprite.assassin.2",
+          "description": "Control: castiga golpear y huir."
+        },
+        "unit.rival_morralla": {
+          "id": "unit.rival_morralla",
+          "version": 1,
+          "name": "Morralla",
+          "classId": "class.soldier",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 1,
+            "INI": 1,
+            "VIT": 1,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "baseCost": 7,
+          "spriteId": "sprite.soldier.2",
+          "description": "Rival barato que da número: castiga a las compañías de pocas unidades y sin áreas."
+        },
+        "unit.rival_portaestandarte_alba": {
+          "id": "unit.rival_portaestandarte_alba",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_guardia_del_alba",
           "baseCost": 10,
-          "description": "Rival barato que rellena filas: refuerzos del plazo y de los modificadores."
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Guardia del alba: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_custodia": {
+          "id": "unit.rival_portaestandarte_custodia",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_custodia_arcana",
+          "baseCost": 10,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Custodia arcana: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_foco": {
+          "id": "unit.rival_portaestandarte_foco",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_foco_arcano",
+          "baseCost": 9,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Foco arcano: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_halcon": {
+          "id": "unit.rival_portaestandarte_halcon",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_ojo_del_halcon",
+          "baseCost": 10,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Ojo del halcón: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_manada": {
+          "id": "unit.rival_portaestandarte_manada",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_furia_de_la_manada",
+          "baseCost": 9,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Furia de la manada: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_manto": {
+          "id": "unit.rival_portaestandarte_manto",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_manto_nocturno",
+          "baseCost": 10,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Manto nocturno: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_piel": {
+          "id": "unit.rival_portaestandarte_piel",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_piel_de_piedra",
+          "baseCost": 10,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Piel de piedra: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_sangre": {
+          "id": "unit.rival_portaestandarte_sangre",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_estandarte_de_sangre",
+          "baseCost": 9,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Estandarte de sangre: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_tambor": {
+          "id": "unit.rival_portaestandarte_tambor",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_tambor_de_guerra",
+          "baseCost": 10,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Tambor de guerra: castiga no priorizar objetivos."
+        },
+        "unit.rival_tirador": {
+          "id": "unit.rival_tirador",
+          "version": 1,
+          "name": "Tirador",
+          "classId": "class.archer",
+          "baseAttrs": {
+            "ATQ": 3,
+            "DEF": 1,
+            "FUE": 2,
+            "RES": 1,
+            "INI": 2,
+            "VIT": 1,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_arco_largo",
+            "weapon.knife"
+          ],
+          "baseCost": 21,
+          "spriteId": "sprite.archer.2",
+          "description": "Daño a distancia con arco largo: castiga dejar atrás unidades frágiles."
+        },
+        "unit.rival_tirador_sombras": {
+          "id": "unit.rival_tirador_sombras",
+          "version": 1,
+          "name": "Tirador",
+          "classId": "class.archer",
+          "baseAttrs": {
+            "ATQ": 3,
+            "DEF": 1,
+            "FUE": 2,
+            "RES": 1,
+            "INI": 2,
+            "VIT": 1,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_arco_de_sombras",
+            "weapon.knife"
+          ],
+          "baseCost": 16,
+          "spriteId": "sprite.archer.2",
+          "description": "Tirador con arco de sombras: de noche ve igual de lejos."
+        },
+        "unit.rival_verdugo": {
+          "id": "unit.rival_verdugo",
+          "version": 1,
+          "name": "Verdugo",
+          "classId": "class.soldier",
+          "baseAttrs": {
+            "ATQ": 3,
+            "DEF": 2,
+            "FUE": 4,
+            "RES": 2,
+            "INI": 2,
+            "VIT": 3,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_mangual_aturdidor",
+            "weapon.rival_espadon"
+          ],
+          "baseCost": 19,
+          "spriteId": "sprite.soldier.2",
+          "description": "Élite de choque: castiga al héroe solitario y las líneas juntas."
         }
       },
-      "weapons": {},
-      "spells": {},
-      "supports": {},
-      "states": {}
+      "weapons": {
+        "weapon.rival_alabarda": {
+          "id": "weapon.rival_alabarda",
+          "name": "Alabarda",
+          "strength": 3,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 2
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_arco_de_sombras": {
+          "id": "weapon.rival_arco_de_sombras",
+          "name": "Arco de sombras",
+          "strength": 1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_arco_largo": {
+          "id": "weapon.rival_arco_largo",
+          "name": "Arco largo",
+          "strength": 1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 3,
+            "max": 4
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_ballesta_pesada": {
+          "id": "weapon.rival_ballesta_pesada",
+          "name": "Ballesta pesada",
+          "strength": 4,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 4
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 8
+        },
+        "weapon.rival_bombarda": {
+          "id": "weapon.rival_bombarda",
+          "name": "Bombarda",
+          "strength": 5,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 4
+          },
+          "area": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 1
+          },
+          "damage": {
+            "source": "AM",
+            "sourceCoef": 1,
+            "defense": "AM",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 1
+          },
+          "preparationUt": 18
+        },
+        "weapon.rival_cerbatana": {
+          "id": "weapon.rival_cerbatana",
+          "name": "Cerbatana",
+          "strength": 0,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_somnolencia"
+        },
+        "weapon.rival_colmillo_ponzonoso": {
+          "id": "weapon.rival_colmillo_ponzonoso",
+          "name": "Colmillo ponzoñoso",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_veneno_fuerte"
+        },
+        "weapon.rival_daga_de_verdugo": {
+          "id": "weapon.rival_daga_de_verdugo",
+          "name": "Daga de verdugo",
+          "strength": 1,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.6,
+            "critMult": 3,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_escudo_con_puas": {
+          "id": "weapon.rival_escudo_con_puas",
+          "name": "Escudo con púas",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_espadon": {
+          "id": "weapon.rival_espadon",
+          "name": "Espadón",
+          "strength": 4,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "area": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_flechas_incendiarias": {
+          "id": "weapon.rival_flechas_incendiarias",
+          "name": "Flechas incendiarias",
+          "strength": 1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_en_llamas"
+        },
+        "weapon.rival_garrote": {
+          "id": "weapon.rival_garrote",
+          "name": "Garrote",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_hacha_de_carnicero": {
+          "id": "weapon.rival_hacha_de_carnicero",
+          "name": "Hacha de carnicero",
+          "strength": 4,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 2,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 4,
+            "weakAt": 0.1,
+            "weakMult": 0.1,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 6
+        },
+        "weapon.rival_honda": {
+          "id": "weapon.rival_honda",
+          "name": "Honda",
+          "strength": 0,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_hoz_mellada": {
+          "id": "weapon.rival_hoz_mellada",
+          "name": "Hoz mellada",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_sangrado"
+        },
+        "weapon.rival_jabalina": {
+          "id": "weapon.rival_jabalina",
+          "name": "Jabalina",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 3
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 1
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_latigo": {
+          "id": "weapon.rival_latigo",
+          "name": "Látigo",
+          "strength": 1,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 2
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_trabado"
+        },
+        "weapon.rival_mangual_aturdidor": {
+          "id": "weapon.rival_mangual_aturdidor",
+          "name": "Mangual aturdidor",
+          "strength": 3,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_aturdido"
+        },
+        "weapon.rival_martillo_de_guerra": {
+          "id": "weapon.rival_martillo_de_guerra",
+          "name": "Martillo de guerra",
+          "strength": 5,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 2,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 4,
+            "weakAt": 0.1,
+            "weakMult": 0.1,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 10
+        },
+        "weapon.rival_maza_rompescudos": {
+          "id": "weapon.rival_maza_rompescudos",
+          "name": "Maza rompescudos",
+          "strength": 3,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_escudo_roto"
+        },
+        "weapon.rival_pica_larga": {
+          "id": "weapon.rival_pica_larga",
+          "name": "Pica larga",
+          "strength": 3,
+          "reach": {
+            "kind": "cross",
+            "min": 2,
+            "max": 3
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_red_y_tridente": {
+          "id": "weapon.rival_red_y_tridente",
+          "name": "Red y tridente",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0,
+          "onHitState": "state.senda_enredado"
+        }
+      },
+      "spells": {
+        "spell.rival_ceguera": {
+          "id": "spell.rival_ceguera",
+          "name": "Ceguera",
+          "pmCost": 150,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "area": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "effect": {
+            "kind": "applyState",
+            "target": "target",
+            "stateId": "state.senda_cegado"
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_coraza_arcana": {
+          "id": "spell.rival_coraza_arcana",
+          "name": "Coraza arcana",
+          "pmCost": 100,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "effect": {
+            "kind": "applyState",
+            "target": "self",
+            "stateId": "state.senda_coraza_arcana"
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_cura_en_corro": {
+          "id": "spell.rival_cura_en_corro",
+          "name": "Cura en corro",
+          "pmCost": 150,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "area": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "effect": {
+            "kind": "heal",
+            "attr": "AM",
+            "coef": 1
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_cura_mayor": {
+          "id": "spell.rival_cura_mayor",
+          "name": "Cura mayor",
+          "pmCost": 100,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 2
+          },
+          "effect": {
+            "kind": "heal",
+            "attr": "AM",
+            "coef": 2
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_drenar_magia": {
+          "id": "spell.rival_drenar_magia",
+          "name": "Drenar magia",
+          "pmCost": 150,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "effect": {
+            "kind": "damage",
+            "hit": {
+              "base": 1,
+              "attrCoef": 0.1,
+              "attack": "ATQ",
+              "defense": "DEF",
+              "luck": 1,
+              "min": 0.1,
+              "distanceFalloff": 0
+            },
+            "damage": {
+              "source": "AM",
+              "sourceCoef": 1,
+              "defense": "AM",
+              "min": 1,
+              "critAt": 1,
+              "critMult": 1,
+              "weakAt": 0,
+              "weakMult": 1,
+              "distanceFalloff": 0
+            },
+            "strength": 3
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_lluvia_de_fuego": {
+          "id": "spell.rival_lluvia_de_fuego",
+          "name": "Lluvia de fuego",
+          "pmCost": 200,
+          "castUt": 15,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "area": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 1
+          },
+          "effect": {
+            "kind": "damage",
+            "hit": {
+              "base": 1,
+              "attrCoef": 0.1,
+              "attack": "ATQ",
+              "defense": "DEF",
+              "luck": 1,
+              "min": 0.1,
+              "distanceFalloff": 0
+            },
+            "damage": {
+              "source": "AM",
+              "sourceCoef": 1,
+              "defense": "AM",
+              "min": 1,
+              "critAt": 0.9,
+              "critMult": 2,
+              "weakAt": 0.1,
+              "weakMult": 0.5,
+              "distanceFalloff": 1
+            },
+            "strength": 0
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_marchitar": {
+          "id": "spell.rival_marchitar",
+          "name": "Marchitar",
+          "pmCost": 100,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "effect": {
+            "kind": "applyState",
+            "target": "target",
+            "stateId": "state.senda_marchito"
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_plomo_en_las_botas": {
+          "id": "spell.rival_plomo_en_las_botas",
+          "name": "Plomo en las botas",
+          "pmCost": 100,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3
+          },
+          "effect": {
+            "kind": "applyState",
+            "target": "target",
+            "stateId": "state.senda_lastre"
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_rayo_encadenado": {
+          "id": "spell.rival_rayo_encadenado",
+          "name": "Rayo encadenado",
+          "pmCost": 150,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "area": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "effect": {
+            "kind": "damage",
+            "hit": {
+              "base": 1,
+              "attrCoef": 0.1,
+              "attack": "ATQ",
+              "defense": "DEF",
+              "luck": 1,
+              "min": 0.1,
+              "distanceFalloff": 0
+            },
+            "damage": {
+              "source": "AM",
+              "sourceCoef": 1,
+              "defense": "AM",
+              "min": 1,
+              "critAt": 1,
+              "critMult": 1,
+              "weakAt": 0,
+              "weakMult": 1,
+              "distanceFalloff": 0
+            },
+            "strength": 0
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_sentencia": {
+          "id": "spell.rival_sentencia",
+          "name": "Sentencia",
+          "pmCost": 300,
+          "castUt": 20,
+          "failChance": 0.7,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3
+          },
+          "effect": {
+            "kind": "death",
+            "target": "target"
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        }
+      },
+      "supports": {
+        "support.rival_coro_funebre": {
+          "id": "support.rival_coro_funebre",
+          "name": "Coro fúnebre",
+          "order": "offensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "FUE",
+              "add": 1
+            },
+            {
+              "attr": "AM",
+              "add": 1
+            }
+          ]
+        },
+        "support.rival_custodia_arcana": {
+          "id": "support.rival_custodia_arcana",
+          "name": "Custodia arcana",
+          "order": "defensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "AM",
+              "add": 3
+            }
+          ]
+        },
+        "support.rival_egida": {
+          "id": "support.rival_egida",
+          "name": "Égida",
+          "order": "defensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 3
+          },
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 2
+            },
+            {
+              "attr": "RES",
+              "add": 2
+            }
+          ]
+        },
+        "support.rival_estandarte_de_sangre": {
+          "id": "support.rival_estandarte_de_sangre",
+          "name": "Estandarte de sangre",
+          "order": "offensive",
+          "influence": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "modifiers": [
+            {
+              "attr": "FUE",
+              "add": 3
+            }
+          ]
+        },
+        "support.rival_falange": {
+          "id": "support.rival_falange",
+          "name": "Falange",
+          "order": "defensive",
+          "influence": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 3
+            }
+          ]
+        },
+        "support.rival_foco_arcano": {
+          "id": "support.rival_foco_arcano",
+          "name": "Foco arcano",
+          "order": "offensive",
+          "influence": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "modifiers": [
+            {
+              "attr": "AM",
+              "add": 2
+            }
+          ]
+        },
+        "support.rival_furia_de_la_manada": {
+          "id": "support.rival_furia_de_la_manada",
+          "name": "Furia de la manada",
+          "order": "offensive",
+          "influence": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "modifiers": [
+            {
+              "attr": "FUE",
+              "mult": 1.5
+            }
+          ]
+        },
+        "support.rival_guardia_del_alba": {
+          "id": "support.rival_guardia_del_alba",
+          "name": "Guardia del alba",
+          "order": "defensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 2
+            }
+          ]
+        },
+        "support.rival_guardia_del_alba_inactiva": {
+          "id": "support.rival_guardia_del_alba_inactiva",
+          "name": "Guardia del alba",
+          "order": "defensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 0
+            }
+          ]
+        },
+        "support.rival_manto_nocturno": {
+          "id": "support.rival_manto_nocturno",
+          "name": "Manto nocturno",
+          "order": "offensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "ATQ",
+              "add": 2
+            },
+            {
+              "attr": "FUE",
+              "add": 1
+            }
+          ]
+        },
+        "support.rival_manto_nocturno_inactivo": {
+          "id": "support.rival_manto_nocturno_inactivo",
+          "name": "Manto nocturno",
+          "order": "offensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "ATQ",
+              "add": 0
+            },
+            {
+              "attr": "FUE",
+              "add": 0
+            }
+          ]
+        },
+        "support.rival_muro_viviente": {
+          "id": "support.rival_muro_viviente",
+          "name": "Muro viviente",
+          "order": "defensive",
+          "influence": {
+            "kind": "square",
+            "min": 1,
+            "max": 1
+          },
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 1
+            },
+            {
+              "attr": "RES",
+              "add": 1
+            }
+          ]
+        },
+        "support.rival_ojo_del_halcon": {
+          "id": "support.rival_ojo_del_halcon",
+          "name": "Ojo del halcón",
+          "order": "offensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3
+          },
+          "modifiers": [
+            {
+              "attr": "ATQ",
+              "add": 3
+            }
+          ]
+        },
+        "support.rival_piel_de_piedra": {
+          "id": "support.rival_piel_de_piedra",
+          "name": "Piel de piedra",
+          "order": "defensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "RES",
+              "add": 2
+            }
+          ]
+        },
+        "support.rival_tambor_de_guerra": {
+          "id": "support.rival_tambor_de_guerra",
+          "name": "Tambor de guerra",
+          "order": "offensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "ATQ",
+              "add": 1
+            },
+            {
+              "attr": "FUE",
+              "add": 1
+            }
+          ]
+        }
+      },
+      "states": {
+        "state.senda_aturdido": {
+          "id": "state.senda_aturdido",
+          "name": "Aturdido",
+          "modifiers": [
+            {
+              "attr": "INI",
+              "add": -2
+            }
+          ],
+          "durationUt": 20
+        },
+        "state.senda_cegado": {
+          "id": "state.senda_cegado",
+          "name": "Cegado",
+          "modifiers": [
+            {
+              "attr": "ATQ",
+              "add": -2
+            }
+          ],
+          "durationUt": 20
+        },
+        "state.senda_coraza_arcana": {
+          "id": "state.senda_coraza_arcana",
+          "name": "Coraza arcana",
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 3
+            },
+            {
+              "attr": "RES",
+              "add": 2
+            }
+          ],
+          "durationUt": 20
+        },
+        "state.senda_en_llamas": {
+          "id": "state.senda_en_llamas",
+          "name": "En llamas",
+          "modifiers": [],
+          "tick": {
+            "everyUt": 5,
+            "effect": {
+              "kind": "percentVitDamage",
+              "target": "self",
+              "percent": 8
+            }
+          },
+          "durationUt": 15
+        },
+        "state.senda_enredado": {
+          "id": "state.senda_enredado",
+          "name": "Enredado",
+          "modifiers": [
+            {
+              "attr": "MOV",
+              "add": -3
+            },
+            {
+              "attr": "INI",
+              "add": -1
+            }
+          ],
+          "durationUt": 20
+        },
+        "state.senda_escudo_roto": {
+          "id": "state.senda_escudo_roto",
+          "name": "Escudo roto",
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": -2
+            }
+          ],
+          "durationUt": 30
+        },
+        "state.senda_lastre": {
+          "id": "state.senda_lastre",
+          "name": "Lastre",
+          "modifiers": [
+            {
+              "attr": "MOV",
+              "add": -2
+            },
+            {
+              "attr": "INI",
+              "add": -1
+            }
+          ],
+          "durationUt": 30
+        },
+        "state.senda_marchito": {
+          "id": "state.senda_marchito",
+          "name": "Marchito",
+          "modifiers": [
+            {
+              "attr": "FUE",
+              "add": -2
+            },
+            {
+              "attr": "ATQ",
+              "add": -1
+            }
+          ],
+          "durationUt": 30
+        },
+        "state.senda_sangrado": {
+          "id": "state.senda_sangrado",
+          "name": "Sangrado",
+          "modifiers": [],
+          "tick": {
+            "everyUt": 10,
+            "effect": {
+              "kind": "percentVitDamage",
+              "target": "self",
+              "percent": 5
+            }
+          },
+          "durationUt": 40
+        },
+        "state.senda_somnolencia": {
+          "id": "state.senda_somnolencia",
+          "name": "Somnolencia",
+          "modifiers": [
+            {
+              "attr": "INI",
+              "add": -3
+            }
+          ],
+          "durationUt": 15
+        },
+        "state.senda_trabado": {
+          "id": "state.senda_trabado",
+          "name": "Trabado",
+          "modifiers": [
+            {
+              "attr": "MOV",
+              "add": -2
+            }
+          ],
+          "durationUt": 20
+        },
+        "state.senda_veneno_fuerte": {
+          "id": "state.senda_veneno_fuerte",
+          "name": "Veneno fuerte",
+          "modifiers": [],
+          "tick": {
+            "everyUt": 10,
+            "effect": {
+              "kind": "percentVitDamage",
+              "target": "self",
+              "percent": 15
+            }
+          },
+          "durationUt": 30
+        }
+      }
     },
     "plantillas": [
       {
-        "id": "v1_batalla_1",
-        "name": "Patrulla enemiga",
-        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
+        "id": "patrulla",
+        "name": "Patrulla",
+        "description": "Ligera superioridad numérica: un escudero, un tirador y morralla.",
         "tipo": "batalla",
         "profileId": "equilibrada",
         "actos": [
           1,
-          2,
-          3
+          2
         ],
         "luces": [
           "dia",
@@ -365,18 +2517,20 @@
         "mult": 1,
         "asaltos": [
           {
-            "nombre": "Asalto",
+            "nombre": "Patrulla",
             "fraccion": 1,
-            "nucleo": [],
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.archer",
-              "unit.assassin",
-              "unit.druid",
-              "unit.goliath",
-              "unit.healer",
-              "unit.lancer",
-              "unit.mage",
-              "unit.soldier"
+              "unit.rival_morralla"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -384,124 +2538,10 @@
         ]
       },
       {
-        "id": "v1_batalla_2",
-        "name": "Patrulla enemiga",
-        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
+        "id": "horda",
+        "name": "Horda",
+        "description": "Número de dos a uno: un portaestandarte con Furia de la manada, morralla y honderos.",
         "tipo": "batalla",
-        "profileId": "equilibrada",
-        "actos": [
-          1,
-          2,
-          3
-        ],
-        "luces": [
-          "dia",
-          "crepusculo",
-          "noche"
-        ],
-        "peso": 1,
-        "mult": 1,
-        "asaltos": [
-          {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
-            "cantera": [
-              "unit.archer",
-              "unit.assassin",
-              "unit.druid",
-              "unit.goliath",
-              "unit.healer",
-              "unit.lancer",
-              "unit.mage",
-              "unit.soldier"
-            ],
-            "despliegue": "zona",
-            "arrastraSupervivientes": false
-          }
-        ]
-      },
-      {
-        "id": "v1_batalla_3",
-        "name": "Patrulla enemiga",
-        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
-        "tipo": "batalla",
-        "profileId": "equilibrada",
-        "actos": [
-          1,
-          2,
-          3
-        ],
-        "luces": [
-          "dia",
-          "crepusculo",
-          "noche"
-        ],
-        "peso": 1,
-        "mult": 1,
-        "asaltos": [
-          {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
-            "cantera": [
-              "unit.archer",
-              "unit.assassin",
-              "unit.druid",
-              "unit.goliath",
-              "unit.healer",
-              "unit.lancer",
-              "unit.mage",
-              "unit.soldier"
-            ],
-            "despliegue": "zona",
-            "arrastraSupervivientes": false
-          }
-        ]
-      },
-      {
-        "id": "v1_batalla_4",
-        "name": "Patrulla enemiga",
-        "description": "Rival de v1: sorteo libre por presupuesto entre todas las unidades.",
-        "tipo": "batalla",
-        "profileId": "equilibrada",
-        "actos": [
-          1,
-          2,
-          3
-        ],
-        "luces": [
-          "dia",
-          "crepusculo",
-          "noche"
-        ],
-        "peso": 1,
-        "mult": 1,
-        "asaltos": [
-          {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
-            "cantera": [
-              "unit.archer",
-              "unit.assassin",
-              "unit.druid",
-              "unit.goliath",
-              "unit.healer",
-              "unit.lancer",
-              "unit.mage",
-              "unit.soldier"
-            ],
-            "despliegue": "zona",
-            "arrastraSupervivientes": false
-          }
-        ]
-      },
-      {
-        "id": "v1_elite_furia",
-        "name": "La Furia",
-        "description": "Élite de v1: La Furia.",
-        "tipo": "elite",
         "profileId": "agresiva",
         "actos": [
           1,
@@ -517,13 +2557,17 @@
         "mult": 1,
         "asaltos": [
           {
-            "nombre": "Asalto",
+            "nombre": "Horda",
             "fraccion": 1,
-            "nucleo": [],
+            "nucleo": [
+              {
+                "unitId": "unit.rival_portaestandarte_manada",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.assassin",
-              "unit.goliath",
-              "unit.soldier"
+              "unit.rival_morralla",
+              "unit.rival_hondero"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -531,9 +2575,513 @@
         ]
       },
       {
-        "id": "v1_elite_guardiana",
+        "id": "linea_de_tiro",
+        "name": "Línea de tiro",
+        "description": "Alcance: escuderos delante y tiradores con Ojo del halcón detrás.",
+        "tipo": "batalla",
+        "profileId": "cazadora",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Línea de tiro",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_halcon",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_hondero"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "muro_y_martillo",
+        "name": "Muro y martillo",
+        "description": "Aguante y curación: escuderos con Falange, un bruto y un chamán.",
+        "tipo": "batalla",
+        "profileId": "prudente",
+        "actos": [
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Muro y martillo",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_bruto",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_chaman",
+                "rank": 1
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "caceria",
+        "name": "Cacería",
+        "description": "Despliegue en los flancos, cerca de la compañía, y mucha iniciativa.",
+        "tipo": "batalla",
+        "profileId": "cazadora",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "noche",
+          "crepusculo"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Cacería",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_acechador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_acechador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_hostigador",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_acechador"
+            ],
+            "despliegue": "flancos",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "bateria",
+        "name": "Batería",
+        "description": "Área con aviso: hay que llegar antes del disparo del artillero.",
+        "tipo": "batalla",
+        "profileId": "equilibrada",
+        "actos": [
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Batería",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_artillero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_morralla"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "aquelarre",
+        "name": "Aquelarre",
+        "description": "Daño en área: dos hechiceros con Foco arcano y un bruto de escolta.",
+        "tipo": "batalla",
+        "profileId": "hechicera",
+        "actos": [
+          2,
+          3
+        ],
+        "luces": [
+          "noche",
+          "crepusculo"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Aquelarre",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_foco",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_bruto",
+                "rank": 1
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "pinza",
+        "name": "Pinza",
+        "description": "Despliegue rival en dos bordes: dos grupos que se cierran.",
+        "tipo": "batalla",
+        "profileId": "agresiva",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Pinza",
+            "fraccion": 1,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier",
+              "unit.rival_morralla",
+              "unit.rival_hondero",
+              "unit.rival_bruto",
+              "unit.rival_escudero",
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
+            ],
+            "despliegue": "dosBordes",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "atrincherados",
+        "name": "Atrincherados",
+        "description": "Posición: escuderos y tiradores con +2 de defensa y −1 de movimiento. No vienen: hay que ir.",
+        "tipo": "batalla",
+        "profileId": "prudente",
+        "actos": [
+          2,
+          3
+        ],
+        "luces": [
+          "dia"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Atrincherados",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_tirador"
+            ],
+            "despliegue": "zona",
+            "ajustes": [
+              {
+                "kind": "atributo",
+                "bando": "rival",
+                "attr": "DEF",
+                "delta": 2
+              },
+              {
+                "kind": "atributo",
+                "bando": "rival",
+                "attr": "MOV",
+                "delta": -1
+              }
+            ],
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "retaguardia",
+        "name": "Retaguardia",
+        "description": "Oleadas: una patrulla y, después, una horda de refuerzo.",
+        "tipo": "batalla",
+        "profileId": "equilibrada",
+        "actos": [
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Patrulla",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_morralla"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "Horda de refuerzo",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_portaestandarte_manada",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_morralla",
+              "unit.rival_hondero"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          }
+        ]
+      },
+      {
+        "id": "columna",
+        "name": "Columna",
+        "description": "Desgaste: tres asaltos pequeños seguidos; los PV se arrastran.",
+        "tipo": "batalla",
+        "profileId": "agresiva",
+        "actos": [
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1,
+        "asaltos": [
+          {
+            "nombre": "Cabeza",
+            "fraccion": 0.34,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier",
+              "unit.rival_morralla",
+              "unit.rival_hondero",
+              "unit.rival_bruto",
+              "unit.rival_escudero",
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "Cuerpo",
+            "fraccion": 0.33,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier",
+              "unit.rival_morralla",
+              "unit.rival_hondero",
+              "unit.rival_bruto",
+              "unit.rival_escudero",
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "Cola",
+            "fraccion": 0.33,
+            "nucleo": [],
+            "cantera": [
+              "unit.archer",
+              "unit.assassin",
+              "unit.druid",
+              "unit.goliath",
+              "unit.healer",
+              "unit.lancer",
+              "unit.mage",
+              "unit.soldier",
+              "unit.rival_morralla",
+              "unit.rival_hondero",
+              "unit.rival_bruto",
+              "unit.rival_escudero",
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "elite_furia",
+        "name": "La Furia",
+        "description": "Choque: un verdugo, brutos y un tambor de guerra. Aguanta el primer golpe y mata al tambor.",
+        "tipo": "elite",
+        "profileId": "agresiva",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.2,
+        "asaltos": [
+          {
+            "nombre": "La Furia",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_verdugo",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_tambor",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_bruto",
+              "unit.rival_morralla"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "elite_guardiana",
         "name": "La Guardiana",
-        "description": "Élite de v1: La Guardiana.",
+        "description": "Aguante: escuderos con Falange, chamanes y Piel de piedra. Rompe la formación y corta la curación.",
         "tipo": "elite",
         "profileId": "prudente",
         "actos": [
@@ -547,16 +3095,28 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1,
+        "mult": 1.2,
         "asaltos": [
           {
-            "nombre": "Asalto",
+            "nombre": "La Guardiana",
             "fraccion": 1,
-            "nucleo": [],
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_piel",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.druid",
-              "unit.healer",
-              "unit.lancer"
+              "unit.rival_escudero",
+              "unit.rival_chaman"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -564,9 +3124,9 @@
         ]
       },
       {
-        "id": "v1_elite_cazadora",
+        "id": "elite_cazadora",
         "name": "La Cazadora",
-        "description": "Élite de v1: La Cazadora.",
+        "description": "Alcance y control: tiradores, hostigadores y Ojo del halcón. Cierra distancias protegiendo a los sanadores.",
         "tipo": "elite",
         "profileId": "cazadora",
         "actos": [
@@ -580,15 +3140,28 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1,
+        "mult": 1.2,
         "asaltos": [
           {
-            "nombre": "Asalto",
+            "nombre": "La Cazadora",
             "fraccion": 1,
-            "nucleo": [],
+            "nucleo": [
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_halcon",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.archer",
-              "unit.assassin"
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -596,9 +3169,9 @@
         ]
       },
       {
-        "id": "v1_elite_hechicera",
+        "id": "elite_hechicera",
         "name": "La Hechicera",
-        "description": "Élite de v1: La Hechicera.",
+        "description": "Área y antimagia: hechiceros con Custodia arcana y brutos. Dispérsate y gástale los PM.",
         "tipo": "elite",
         "profileId": "hechicera",
         "actos": [
@@ -612,15 +3185,27 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1,
+        "mult": 1.2,
         "asaltos": [
           {
-            "nombre": "Asalto",
+            "nombre": "La Hechicera",
             "fraccion": 1,
-            "nucleo": [],
+            "nucleo": [
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_custodia",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.goliath",
-              "unit.mage"
+              "unit.rival_bruto"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -628,15 +3213,107 @@
         ]
       },
       {
-        "id": "v1_jefe_furia",
+        "id": "elite_sereno",
+        "name": "El Sereno",
+        "description": "Noche: acechadores, un tirador con arco de sombras y Manto nocturno. No llegues de noche con una compañía diurna.",
+        "tipo": "elite",
+        "profileId": "cazadora",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.2,
+        "asaltos": [
+          {
+            "nombre": "El Sereno",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_acechador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_acechador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador_sombras",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_manto",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_acechador"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "elite_alborada",
+        "name": "La Alborada",
+        "description": "Día: escuderos y tiradores con Guardia del alba. Atácala al ocaso o de noche.",
+        "tipo": "elite",
+        "profileId": "prudente",
+        "actos": [
+          1,
+          2,
+          3
+        ],
+        "luces": [
+          "dia"
+        ],
+        "peso": 1,
+        "mult": 1.2,
+        "asaltos": [
+          {
+            "nombre": "La Alborada",
+            "fraccion": 1,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_alba",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_tirador"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          }
+        ]
+      },
+      {
+        "id": "jefe1_furia",
         "name": "La Furia",
-        "description": "Jefe de acto de v1: La Furia.",
+        "description": "Jefe del acto 1: La Furia, en dos asaltos.",
         "tipo": "jefe",
         "familia": "furia",
         "profileId": "agresiva",
         "actos": [
-          1,
-          2
+          1
         ],
         "luces": [
           "dia",
@@ -644,32 +3321,52 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 0.85,
+        "mult": 1.3,
         "asaltos": [
           {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
+            "nombre": "Vanguardia",
+            "fraccion": 0.65,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_bruto",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_tambor",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.assassin",
-              "unit.goliath",
-              "unit.soldier"
+              "unit.rival_bruto",
+              "unit.rival_morralla"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "El Verdugo",
+            "fraccion": 0.35,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_verdugo",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
           }
         ]
       },
       {
-        "id": "v1_jefe_guardiana",
+        "id": "jefe1_guardiana",
         "name": "La Guardiana",
-        "description": "Jefe de acto de v1: La Guardiana.",
+        "description": "Jefe del acto 1: La Guardiana, en dos asaltos.",
         "tipo": "jefe",
         "familia": "guardiana",
         "profileId": "prudente",
         "actos": [
-          1,
-          2
+          1
         ],
         "luces": [
           "dia",
@@ -677,32 +3374,56 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 0.85,
+        "mult": 1.3,
         "asaltos": [
           {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
+            "nombre": "Vanguardia",
+            "fraccion": 0.65,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_piel",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.druid",
-              "unit.healer",
-              "unit.lancer"
+              "unit.rival_escudero",
+              "unit.rival_chaman"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La Campeona",
+            "fraccion": 0.35,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
           }
         ]
       },
       {
-        "id": "v1_jefe_cazadora",
+        "id": "jefe1_cazadora",
         "name": "La Cazadora",
-        "description": "Jefe de acto de v1: La Cazadora.",
+        "description": "Jefe del acto 1: La Cazadora, en dos asaltos.",
         "tipo": "jefe",
         "familia": "cazadora",
         "profileId": "cazadora",
         "actos": [
-          1,
-          2
+          1
         ],
         "luces": [
           "dia",
@@ -710,30 +3431,108 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 0.85,
+        "mult": 1.3,
         "asaltos": [
           {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
+            "nombre": "Vanguardia",
+            "fraccion": 0.65,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_halcon",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.archer",
-              "unit.assassin"
+              "unit.rival_tirador",
+              "unit.rival_hostigador"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "El Verdugo",
+            "fraccion": 0.35,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_verdugo",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
           }
         ]
       },
       {
-        "id": "v1_jefe_hechicera",
+        "id": "jefe1_hechicera",
         "name": "La Hechicera",
-        "description": "Jefe de acto de v1: La Hechicera.",
+        "description": "Jefe del acto 1: La Hechicera, en dos asaltos.",
         "tipo": "jefe",
         "familia": "hechicera",
         "profileId": "hechicera",
         "actos": [
-          1,
+          1
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.3,
+        "asaltos": [
+          {
+            "nombre": "Vanguardia",
+            "fraccion": 0.65,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_custodia",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_hechicero",
+              "unit.rival_bruto"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La Campeona",
+            "fraccion": 0.35,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          }
+        ]
+      },
+      {
+        "id": "jefe2_furia",
+        "name": "La Furia",
+        "description": "Jefe del acto 2: La Furia, en dos asaltos.",
+        "tipo": "jefe",
+        "familia": "furia",
+        "profileId": "agresiva",
+        "actos": [
           2
         ],
         "luces": [
@@ -742,25 +3541,252 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 0.85,
+        "mult": 1.3,
         "asaltos": [
           {
-            "nombre": "Asalto",
-            "fraccion": 1,
-            "nucleo": [],
+            "nombre": "Horda",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_portaestandarte_manada",
+                "rank": 1
+              }
+            ],
             "cantera": [
-              "unit.goliath",
-              "unit.mage"
+              "unit.rival_morralla",
+              "unit.rival_hondero"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La figura",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_bruto",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_bruto",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
           }
         ]
       },
       {
-        "id": "v1_jefe_final",
+        "id": "jefe2_guardiana",
+        "name": "La Guardiana",
+        "description": "Jefe del acto 2: La Guardiana, en dos asaltos.",
+        "tipo": "jefe",
+        "familia": "guardiana",
+        "profileId": "prudente",
+        "actos": [
+          2
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.3,
+        "asaltos": [
+          {
+            "nombre": "Línea de tiro",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_halcon",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_hondero"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La figura",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          }
+        ]
+      },
+      {
+        "id": "jefe2_cazadora",
+        "name": "La Cazadora",
+        "description": "Jefe del acto 2: La Cazadora, en dos asaltos.",
+        "tipo": "jefe",
+        "familia": "cazadora",
+        "profileId": "cazadora",
+        "actos": [
+          2
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.3,
+        "asaltos": [
+          {
+            "nombre": "Línea de tiro",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_escudero",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_halcon",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_hondero"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La figura",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          }
+        ]
+      },
+      {
+        "id": "jefe2_hechicera",
+        "name": "La Hechicera",
+        "description": "Jefe del acto 2: La Hechicera, en dos asaltos.",
+        "tipo": "jefe",
+        "familia": "hechicera",
+        "profileId": "hechicera",
+        "actos": [
+          2
+        ],
+        "luces": [
+          "dia",
+          "crepusculo",
+          "noche"
+        ],
+        "peso": 1,
+        "mult": 1.3,
+        "asaltos": [
+          {
+            "nombre": "Horda",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_portaestandarte_manada",
+                "rank": 1
+              }
+            ],
+            "cantera": [
+              "unit.rival_morralla",
+              "unit.rival_hondero"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La figura",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 0
+              },
+              {
+                "unitId": "unit.rival_hechicero",
+                "rank": 0
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          }
+        ]
+      },
+      {
+        "id": "jefe_final",
         "name": "La Estratega",
-        "description": "Jefe final de v1.",
+        "description": "Jefe final: una vanguardia y La Estratega con su guardia; con la ascensión 5, una última guardia.",
         "tipo": "jefeFinal",
         "profileId": "equilibrada",
         "actos": [
@@ -772,37 +3798,93 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1,
+        "mult": 1.5,
         "asaltos": [
           {
-            "nombre": "Asalto",
-            "fraccion": 1,
+            "nombre": "Vanguardia",
+            "fraccion": 0.5,
             "nucleo": [
               {
-                "unitId": "unit.soldier",
-                "rank": 5
+                "unitId": "unit.rival_escudero",
+                "rank": 1
               },
               {
-                "unitId": "unit.lancer",
-                "rank": 2
+                "unitId": "unit.rival_escudero",
+                "rank": 1
               },
               {
-                "unitId": "unit.mage",
-                "rank": 2
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_tirador",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_artillero",
+                "rank": 1
               }
             ],
             "cantera": [
-              "unit.archer",
-              "unit.assassin",
-              "unit.druid",
-              "unit.goliath",
-              "unit.healer",
-              "unit.lancer",
-              "unit.mage",
-              "unit.soldier"
+              "unit.rival_escudero",
+              "unit.rival_tirador",
+              "unit.rival_morralla"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
+          },
+          {
+            "nombre": "La Estratega",
+            "fraccion": 0.5,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 5
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_tambor",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_piel",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_portaestandarte_custodia",
+                "rank": 1
+              },
+              {
+                "unitId": "unit.rival_verdugo",
+                "rank": 3,
+                "guardia": true
+              },
+              {
+                "unitId": "unit.rival_verdugo",
+                "rank": 3,
+                "guardia": true
+              }
+            ],
+            "cantera": [],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true
+          },
+          {
+            "nombre": "Última guardia",
+            "fraccion": 0.35,
+            "nucleo": [
+              {
+                "unitId": "unit.rival_campeon",
+                "rank": 3,
+                "guardia": true
+              }
+            ],
+            "cantera": [
+              "unit.rival_verdugo",
+              "unit.rival_bruto"
+            ],
+            "despliegue": "zona",
+            "arrastraSupervivientes": true,
+            "extra": true
           }
         ]
       }
@@ -839,10 +3921,15 @@
     "rivalTipo": "unit.soldier",
     "sentencia": {
       "spellId": "spell.rival_sentencia",
-      "maxPorBatalla": 0,
-      "maxJefeFinal": 0,
-      "probElite": 0,
-      "probBatalla": 0
+      "maxPorBatalla": 1,
+      "maxJefeFinal": 2,
+      "probElite": 0.25,
+      "probBatalla": 0.15,
+      "actoMinElite": 2,
+      "actoMinBatalla": 3,
+      "plantillasBatalla": [
+        "aquelarre"
+      ]
     },
     "ensenables": [],
     "ensenanzaDeRival": {
@@ -851,8 +3938,8 @@
     }
   },
   "caidas": {
-    "pvRetorno": 0.4,
-    "umbralMalherida": 0.3,
+    "pvRetorno": 0.25,
+    "umbralMalherida": 0.5,
     "maxCicatrices": 2,
     "cicatrices": [
       {
@@ -898,7 +3985,7 @@
     "batalla": 14,
     "elite": 22,
     "jefe": 32,
-    "rapidezUtReferencia": 60,
+    "rapidezUtReferencia": 80,
     "rapidezPaso": 10,
     "rapidezMax": 4
   },
@@ -943,12 +4030,12 @@
       {
         "id": "vendas",
         "name": "Vendas",
-        "description": "Toda la compañía recupera un 40 % de sus PV.",
+        "description": "Toda la compañía recupera un 30 % de sus PV.",
         "peso": 1,
         "efectos": [
           {
             "kind": "curar",
-            "fraccion": 0.4,
+            "fraccion": 0.3,
             "a": "todas"
           }
         ]
@@ -1810,7 +4897,7 @@
       "opciones": [
         {
           "id": "entrenar",
-          "texto": "Pagar 8 provisiones: una unidad gana 10 de experiencia y empieza la siguiente batalla con un 20 % menos de PV",
+          "texto": "Pagar provisiones: una unidad gana experiencia y empieza la siguiente batalla con menos PV",
           "coste": {
             "provisiones": 8
           },
@@ -1883,7 +4970,7 @@
         },
         {
           "id": "escuchar",
-          "texto": "Escuchar sus historias por 4 provisiones (+5 de experiencia a una unidad)",
+          "texto": "Escuchar sus historias pagando provisiones (experiencia para una unidad)",
           "coste": {
             "provisiones": 4
           },
@@ -2275,7 +5362,7 @@
       "id": "enemigo_exhausto",
       "name": "Enemigo exhausto",
       "description": "Las unidades rivales empiezan con un 25 % menos de PV.",
-      "peso": 1,
+      "peso": 0,
       "efectos": [
         {
           "kind": "pvInicial",
@@ -2287,7 +5374,7 @@
     {
       "id": "refuerzos",
       "name": "Refuerzos",
-      "description": "El rival lleva una unidad más: la más barata del catálogo, a rango 1.",
+      "description": "El rival lleva una unidad más: morralla de rango 1.",
       "peso": 1,
       "efectos": [
         {
@@ -2445,46 +5532,61 @@
     {
       "nivel": 2,
       "name": "Ascensión 2",
-      "description": "Las élites son un 15 % más caras.",
+      "description": "Las élites y los jefes llevan una unidad más (los jefes, en su primer asalto).",
       "ajustes": [
         {
-          "ruta": "rivales.plantillas.4.mult",
-          "op": "multiplicar",
-          "valor": 1.15
+          "ruta": "rivales.unidadesExtra.elite.0",
+          "op": "sumar",
+          "valor": 1
         },
         {
-          "ruta": "rivales.plantillas.5.mult",
-          "op": "multiplicar",
-          "valor": 1.15
+          "ruta": "rivales.unidadesExtra.elite.1",
+          "op": "sumar",
+          "valor": 1
         },
         {
-          "ruta": "rivales.plantillas.6.mult",
-          "op": "multiplicar",
-          "valor": 1.15
+          "ruta": "rivales.unidadesExtra.elite.2",
+          "op": "sumar",
+          "valor": 1
         },
         {
-          "ruta": "rivales.plantillas.7.mult",
-          "op": "multiplicar",
-          "valor": 1.15
+          "ruta": "rivales.unidadesExtra.jefe.0",
+          "op": "sumar",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.unidadesExtra.jefe.1",
+          "op": "sumar",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.unidadesExtra.jefe.2",
+          "op": "sumar",
+          "valor": 1
         }
       ]
     },
     {
       "nivel": 3,
       "name": "Ascensión 3",
-      "description": "Las caídas vuelven con el 10 % de los PV.",
+      "description": "Sin muerte permanente, las caídas vuelven con el 10 % de los PV; con muerte permanente, los campamentos no ofrecen recluta.",
       "ajustes": [
         {
           "ruta": "caidas.pvRetorno",
           "op": "fijar",
           "valor": 0.1
+        },
+        {
+          "ruta": "modos.muertePermanente.reclutaEnCampamento",
+          "op": "fijar",
+          "valor": 0
         }
       ]
     },
     {
       "nivel": 4,
       "name": "Ascensión 4",
-      "description": "El mercado y los descansos son un 25 % más caros.",
+      "description": "El mercado, los descansos y las plazas son un 25 % más caros.",
       "ajustes": [
         {
           "ruta": "mercado.multPrecio",
@@ -2495,18 +5597,52 @@
           "ruta": "descansos.multPrecio",
           "op": "multiplicar",
           "valor": 1.25
+        },
+        {
+          "ruta": "compania.multPrecioPlaza",
+          "op": "multiplicar",
+          "valor": 1.25
         }
       ]
     },
     {
       "nivel": 5,
       "name": "Ascensión 5",
-      "description": "El jefe final cuesta un 20 % más.",
+      "description": "El jefe final sube un rango a su guardia y gana un tercer asalto.",
       "ajustes": [
         {
-          "ruta": "rivales.plantillas.12.mult",
-          "op": "multiplicar",
-          "valor": 1.2
+          "ruta": "rivales.jefeFinal.rangoGuardiaExtra",
+          "op": "fijar",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.jefeFinal.asaltosExtra",
+          "op": "fijar",
+          "valor": 1
+        }
+      ]
+    },
+    {
+      "nivel": 6,
+      "name": "Ascensión 6",
+      "description": "Las batallas del acto 3 llevan una unidad rival más.",
+      "ajustes": [
+        {
+          "ruta": "rivales.unidadesExtra.batalla.2",
+          "op": "sumar",
+          "valor": 1
+        }
+      ]
+    },
+    {
+      "nivel": 7,
+      "name": "Ascensión 7",
+      "description": "Los rivales del acto 1 empiezan con un rango más (su rango mínimo pasa de 1 a 2).",
+      "ajustes": [
+        {
+          "ruta": "rivales.rangoMin.0",
+          "op": "sumar",
+          "valor": 1
         }
       ]
     }
@@ -2540,10 +5676,16 @@
     {
       "id": "noctambulos",
       "name": "Los Noctámbulos",
-      "description": "Vencer al jefe final sin luchar ninguna batalla de día desbloquea la compañía «Los Noctámbulos».",
+      "description": "Vencer al jefe final con al menos 6 batallas ganadas de noche o en el crepúsculo desbloquea la compañía «Los Noctámbulos».",
       "hito": {
         "kind": "victoria",
-        "sinLuz": "dia"
+        "batallasConLuz": {
+          "luces": [
+            "noche",
+            "crepusculo"
+          ],
+          "minimo": 6
+        }
       },
       "otorga": {
         "kind": "compania",
@@ -2612,6 +5754,32 @@
       "otorga": {
         "kind": "ascension",
         "nivel": 5
+      }
+    },
+    {
+      "id": "ascension_6",
+      "name": "Ascensión 6",
+      "description": "Superar la ascensión 5 desbloquea la ascensión 6.",
+      "hito": {
+        "kind": "victoria",
+        "ascension": 5
+      },
+      "otorga": {
+        "kind": "ascension",
+        "nivel": 6
+      }
+    },
+    {
+      "id": "ascension_7",
+      "name": "Ascensión 7",
+      "description": "Superar la ascensión 6 desbloquea la ascensión 7.",
+      "hito": {
+        "kind": "victoria",
+        "ascension": 6
+      },
+      "otorga": {
+        "kind": "ascension",
+        "nivel": 7
       }
     },
     {
