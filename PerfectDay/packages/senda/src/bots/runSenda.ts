@@ -11,14 +11,21 @@ import type { Politica } from "./politicas";
 /** Acciones de la política tras las que `runSenda` corta con `LIMITE_DE_ACCIONES`. */
 export const MAX_ACCIONES = 2000;
 
+/** Una parada de combate jugada (todos sus asaltos). */
 export interface BatallaJugada {
   readonly paradaId: string;
   readonly ganada: boolean;
+  /** El último asalto quedó atascado. */
   readonly atascada: boolean;
+  /** UT de todos los asaltos. */
   readonly ut: number;
-  /** Unidades propias eliminadas en la partida. */
+  /** Unidades propias eliminadas en los asaltos. */
   readonly caidas: number;
   readonly luz: Luz;
+  /** Asaltos jugados. */
+  readonly asaltos: number;
+  /** Claves de RunUnit desplegadas en algún asalto, en orden de key (para la participación, ESP-010 §8.3). */
+  readonly desplegadas: readonly string[];
 }
 
 export interface ResultadoSenda {
@@ -59,6 +66,8 @@ export function runSenda(
   const batallas: BatallaJugada[] = [];
   const acciones: RunAction[] = [];
   const corte = (error: string): ResultadoSenda => ({ run, batallas, acciones, error });
+  // Lo acumulado en la parada de combate en curso, asalto a asalto (BRIEF-S §2, regla cerrada 5).
+  let enParada = { asaltos: 0, caidas: 0, desplegadas: new Set<string>() };
   while (run.fase !== "fin") {
     if (run.fase === "batalla") {
       input.onBatalla?.(run);
@@ -71,18 +80,27 @@ export function runSenda(
       const r = resolveBattle(ctx, run, partida);
       if (!r.ok) return corte(r.code);
       const ev = r.eventos.find((e) => e.tipo === "batallaResuelta");
-      const caidas = Object.entries(setup.unidades).filter(
+      enParada.asaltos += 1;
+      enParada.caidas += Object.entries(setup.unidades).filter(
         ([id]) => partida.state.units[id]?.alive === false,
       ).length;
+      for (const key of Object.values(setup.unidades)) enParada.desplegadas.add(key);
+      // La parada termina al ganar su último asalto o al no ganar uno; si quedan asaltos, la fase vuelve a
+      // "despliegue" y la política elige el relevo.
       if (ev?.tipo === "batallaResuelta") {
         batallas.push({
           paradaId: ev.paradaId,
           ganada: ev.ganada,
           atascada: partida.atascada,
           ut: ev.ut,
-          caidas,
+          caidas: enParada.caidas,
           luz: ev.luz,
+          asaltos: enParada.asaltos,
+          desplegadas: [...enParada.desplegadas].sort(
+            (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
+          ),
         });
+        enParada = { asaltos: 0, caidas: 0, desplegadas: new Set<string>() };
       }
       run = r.run;
       continue;

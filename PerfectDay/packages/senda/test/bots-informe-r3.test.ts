@@ -12,65 +12,17 @@ import {
   informeMarkdown,
   lucesDe,
   playBattle,
-  type BatallaResumida,
-  type Luz,
   type ResumenSenda,
   type RunState,
 } from "../src";
 import { act, newRun } from "./helpers";
+import { batalla, fabricaResumen } from "./bots-datos";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
-const plazo = ctx.config.reloj.plazo;
-const D = 4 * ctx.config.reloj.tramosPorFranja;
 
-const batalla = (luz: Luz, o: Partial<BatallaResumida> = {}): BatallaResumida => ({
-  paradaId: "a1e1p0",
-  acto: 1,
-  ut: 40,
-  luz,
-  ganada: true,
-  atascada: false,
-  conRecargo: false,
-  ...o,
-});
+const resumen = fabricaResumen(ctx);
 
-/** Resumen de senda fabricado: una victoria antes del plazo con una batalla de día. */
-function resumen(o: Partial<ResumenSenda>): ResumenSenda {
-  return {
-    politica: "cauto",
-    companyId: "guardia",
-    seed: 1,
-    ascension: 0,
-    resultado: "victoria",
-    error: null,
-    paradaPerdida: null,
-    numeroParada: null,
-    relojFinal: D / 2,
-    dias: 0.5,
-    plazo,
-    batallas: [batalla("dia")],
-    altos: { raso: 0, campamento: 0 },
-    acampadas: { raso: 0, campamento: 0 },
-    gastoDescansos: 0,
-    ingreso: 40,
-    tramosVigilia: 0,
-    caidas: 0,
-    cicatrices: 0,
-    muertes: 0,
-    malosEncuentros: { marcha: 0, acampada: 0 },
-    diasPerfectos: 0,
-    diasCerrados: 0,
-    botin: {},
-    aflicciones: 0,
-    maldicionesAlFinal: 0,
-    sendaPerfecta: false,
-    elecciones: { mercado: {}, encuentros: {}, malosEncuentros: {}, pactos: {}, campamento: {} },
-    duelos: [],
-    ensenanzas: {},
-    ...o,
-  };
-}
 const derrota = (o: Partial<ResumenSenda>): ResumenSenda =>
   resumen({
     resultado: "derrota",
@@ -101,16 +53,17 @@ describe("TC-575 informe por ascensión y duelo de luz de R3", () => {
     const g0 = informe.grupos[0];
     expect(g0?.ensenanzasPorSenda).toBe(1);
     expect(g0?.ensenanzasDeLuzPorSenda).toBe(0.5);
-    const fila = (texto: string) => informe.tablaFinal.find((f) => f.indicador.startsWith(texto));
+    const fila = (n: number) => informe.tablaFinal.find((f) => f.numero === n);
     // Solo cuenta guardia en la ascensión 0: ni la ascensión 3 ni «Los Errantes» (desbloqueable).
-    expect(fila("Sendas ganadas por «cauto»")?.valor).toBe(50);
-    expect(fila("Diferencia de sendas ganadas")?.valor).toBe(0);
-    // Las batallas atascadas se cuentan con todas las sendas (1 de 10).
-    expect(fila("Batallas atascadas")?.valor).toBe(10);
+    expect(fila(1)?.valor).toBe(50);
+    expect(fila(4)?.valor).toBe(0);
+    // Las batallas atascadas (dato vigilado) se cuentan con todas las sendas (1 de 10).
+    const atascadas = informe.vigilados.find((d) => d.nombre.startsWith("Batallas atascadas"));
+    expect(atascadas?.valor).toBe(10);
     const md = informeMarkdown(informe);
     expect(md).toContain("| Política | Compañía | Ascensión | Sendas | Ganadas | % |");
     expect(md).toContain("| cauto | guardia | 3 | 2 | 0 | 0 % |");
-    expect(md).toContain("## 12. Ascensiones");
+    expect(md).toContain("## 14. Ascensiones");
     // Media de las iniciales en la ascensión 3 (0 %) frente a la ascensión 0 (50 %): −50 puntos.
     expect(md).toMatch(/\| cauto \| 3 \| 0 % \| — \| 0 % \| 0 % \| -50 \|/);
     expect(md).not.toMatch(/NaN|Infinity/);

@@ -35,6 +35,7 @@ export {
   type SimArgsResult,
 } from "./args";
 export {
+  INDICADORES,
   construirInforme,
   ganadaSinDia,
   informeMarkdown,
@@ -44,7 +45,9 @@ export {
   repartoBotin,
   resumirSenda,
   tablaFinalMarkdown,
+  type AscensoResumido,
   type BatallaResumida,
+  type DatoVigilado,
   type DueloResumido,
   type Elecciones,
   type FilaIndicador,
@@ -52,4 +55,5 @@ export {
   type InformeSenda,
   type ModoInforme,
   type ResumenSenda,
+  type TipoBatalla,
 } from "./informe";
