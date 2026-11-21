@@ -326,7 +326,6 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha }: DespliegueProps) 
                     data-testid={`senda-desplegar-${u.key}`}
                     checked={on}
                     disabled={bloqueada}
-                    aria-disabled={!on && elegidas.length >= p.maximo ? "true" : undefined}
                     onChange={() => alternar(u.key)}
                   />{" "}
                   <strong>{u.nombre}</strong> {ctx.catalog.units[u.unitId]?.name ?? u.unitId} R
