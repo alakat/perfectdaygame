@@ -1,7 +1,13 @@
 // Jugadores automáticos de La Senda, runSenda e informe de balance (ESP-009 §6, carril S).
 export {
   CAUTO,
+  cautoCompraPlaza,
   codicioso,
+  costeAcampada,
+  despliegueCauto,
+  faltanUnidades,
+  plazasDe,
+  valorDeLuzUnidad,
   efectosPlanos,
   ensenanzaLuz,
   LUCES,

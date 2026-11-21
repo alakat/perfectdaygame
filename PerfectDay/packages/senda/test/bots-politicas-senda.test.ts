@@ -22,6 +22,10 @@ import { newRun, toBattle, winFake } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
+// Tramos de una franja (alba, día, ocaso, noche), leídos de la configuración.
+const T = ctx.config.reloj.tramosPorFranja;
+const MEDIODIA = T + Math.floor(T / 2);
+const NOCHE = 3 * T;
 const elige = (p: Politica, run: RunState): RunAction => p(ctx, run, legalActions(ctx, run));
 
 /** Copia con los PV de cada unidad a una fracción de su máximo (mínimo 1). */
@@ -66,7 +70,7 @@ const opcion = (id: string, efectos: readonly Efecto[], provisiones = 0): Opcion
   id,
   texto: id,
   descripcion: "",
-  coste: { provisiones, minutos: 0 },
+  coste: { provisiones, tramos: 0 },
   efectos,
   pideUnidad: false,
   disponible: true,
@@ -99,7 +103,7 @@ function encuentroCon(
           descanso: null,
           unidadAzar: "u1",
           opciones,
-          enCurso: { minutos: 90, pagado: true, cura: 0, coste: 0, comoAlto: false },
+          enCurso: { tramos: 3, pagado: true, cura: 0, coste: 0, comoAlto: false },
         };
   return { ...base, fase, provisiones, pendiente };
 }
@@ -134,7 +138,7 @@ function compras(p: Politica, run: RunState): { compradas: string[]; precios: nu
 
 const RELIQUIA: Efecto = { kind: "reliquia", id: "farol" };
 const PACTO: Efecto = { kind: "pacto", id: "corona_del_eclipse" };
-const GALON: Efecto = { kind: "galones", cantidad: 1, a: "elegida" };
+const EXPERIENCIA: Efecto = { kind: "experiencia", cantidad: 10, a: "elegida" };
 const VENDAS: Efecto = { kind: "curar", fraccion: 0.4, a: "todas" };
 
 describe("TC-531 codicioso con estados a medida", () => {
@@ -156,57 +160,67 @@ describe("TC-531 codicioso con estados a medida", () => {
     registro.paradas = { elite: elite.ids[1], mercado: mercado.ids[1], primera: batallas.ids[0] };
   });
 
-  it("TC-531 acepta el pacto del botín; sin pacto, la reliquia; sin ninguna, el galón", () => {
+  it("TC-531 acepta el pacto del botín; sin pacto, la reliquia; sin ninguna, la experiencia", () => {
     const conPacto = botinCon([opcion("reliquia", [RELIQUIA]), opcion("pacto", [PACTO])]);
     expect(elige(codicioso, conPacto)).toEqual({ type: "elegirBotin", opcionId: "pacto" });
     const sinPacto = botinCon([opcion("provisiones", []), opcion("reliquia", [RELIQUIA])]);
     expect(elige(codicioso, sinPacto)).toEqual({ type: "elegirBotin", opcionId: "reliquia" });
-    // Sin pacto, reliquia ni enseñanza: el galón (no depende del botín real de una semilla).
-    const galon = { ...opcion("galon", [GALON]), pideUnidad: true };
-    const sinNada = botinCon([opcion("vendas", [VENDAS]), galon, opcion("provisiones", [])]);
+    // Sin pacto, reliquia ni enseñanza: la experiencia (no depende del botín real de una semilla).
+    const exp = { ...opcion("experiencia", [EXPERIENCIA]), pideUnidad: true };
+    const sinNada = botinCon([opcion("vendas", [VENDAS]), exp, opcion("provisiones", [])]);
     const a = elige(codicioso, sinNada);
-    expect(a.type === "elegirBotin" && a.opcionId).toBe("galon");
+    expect(a.type === "elegirBotin" && a.opcionId).toBe("experiencia");
     registro.botin = { conPacto: "pacto", sinPacto: "reliquia", sinNada: a };
   });
 
-  it("TC-531 sin pacto, reliquia ni enseñanza elige lo que más le rinde: vendas si está herida, galón si asciende y si no provisiones", () => {
-    const galon = { ...opcion("galon", [GALON]), pideUnidad: true };
+  it("TC-531 sin pacto, reliquia ni enseñanza elige lo que más le rinde: vendas si está herida, experiencia si asciende y si no provisiones", () => {
+    const exp = { ...opcion("experiencia", [EXPERIENCIA]), pideUnidad: true };
     const opciones = [
       opcion("vendas", [VENDAS]),
-      galon,
+      exp,
       opcion("provisiones", [{ kind: "provisiones", cantidad: 10 }]),
     ];
     const r = botinCon(opciones);
-    const conGalones = (n: number): RunState => ({
+    const conExperiencia = (n: number): RunState => ({
       ...r,
-      compania: r.compania.map((u) => ({ ...u, rank: 1, galones: n })),
+      compania: r.compania.map((u) => ({ ...u, rank: 1, experiencia: n })),
     });
-    // Con 0 galones a todas les falta 1 para el rango 2: el galón asciende a la primera.
-    expect(elige(codicioso, conGalones(0))).toEqual({
+    // Umbral del rango 2 y experiencia de la opción, leídos de la configuración y de la opción.
+    const umbral = ctx.config.experiencia.umbrales["2"] ?? 1;
+    const cantidad = EXPERIENCIA.kind === "experiencia" ? EXPERIENCIA.cantidad : 1;
+    // A todas les falta exactamente lo que da la opción: asciende la primera.
+    expect(elige(codicioso, conExperiencia(umbral - cantidad))).toEqual({
       type: "elegirBotin",
-      opcionId: "galon",
+      opcionId: "experiencia",
       unidad: "u1",
     });
-    // Con el umbral ya alcanzado, el galón no asciende a nadie ahora: provisiones para el mercado.
-    const umbral = ctx.config.galones.umbrales["2"] ?? 1;
-    expect(elige(codicioso, conGalones(umbral))).toEqual({
+    // Con el umbral ya alcanzado, la experiencia no asciende a nadie ahora: provisiones para el mercado.
+    expect(elige(codicioso, conExperiencia(umbral))).toEqual({
       type: "elegirBotin",
       opcionId: "provisiones",
     });
     // Por debajo del 50 % de PV, las vendas.
-    expect(elige(codicioso, conPv(ctx, conGalones(0), { u1: 0.3, u2: 0.3, u3: 0.3 }))).toEqual({
+    const herida = conPv(ctx, conExperiencia(umbral - cantidad), { u1: 0.3, u2: 0.3, u3: 0.3 });
+    expect(elige(codicioso, herida)).toEqual({
       type: "elegirBotin",
       opcionId: "vendas",
     });
-    registro.botinSinNada = { asciende: "galon", sinAscenso: "provisiones", herida: "vendas" };
+    registro.botinSinNada = {
+      asciende: "experiencia",
+      sinAscenso: "provisiones",
+      herida: "vendas",
+    };
   });
 
   it("TC-531 solo descansa con vigilia y marcha de noche aunque la compañía esté herida", () => {
-    const noche = mapaCon("guardia", [{ tipo: "batalla" }], { reloj: 1320 });
+    const noche = mapaCon("guardia", [{ tipo: "batalla" }], { reloj: NOCHE });
     const herida = conPv(ctx, noche.run, { u1: 0.3, u2: 0.3, u3: 0.3 });
     expect(elige(codicioso, herida).type).toBe("elegirParada");
     expect(elige(cauto, herida).type).toBe("descansar");
-    const vigilia: RunState = { ...noche.run, ultimaAcampada: 1320 - 25 * 60 };
+    const vigilia: RunState = {
+      ...noche.run,
+      ultimaAcampada: NOCHE - ctx.config.reloj.vigilia.tramos - 2,
+    };
     expect(elige(codicioso, vigilia)).toEqual({ type: "descansar", descanso: "acamparAlba" });
     registro.descansos = { nocheHerida: "marcha", vigilia: "acamparAlba" };
   });
@@ -235,7 +249,7 @@ describe("TC-531 codicioso con estados a medida", () => {
     registro.mercado = { compradas, precios, provisionesFinales: provisiones };
   });
 
-  it("TC-531 en un mal encuentro elige la opción sin coste; en una encrucijada, la que da reliquia, recluta o galones", () => {
+  it("TC-531 en un mal encuentro elige la opción sin coste; en una encrucijada, la que da reliquia, recluta o experiencia", () => {
     const mal = encuentroCon("malEncuentro", [
       opcion("pagar", [{ kind: "provisiones", cantidad: -10 }], 10),
       opcion("aguantar", [{ kind: "afliccion", accion: "poner", id: "fiebre", a: "azar" }]),
@@ -257,12 +271,13 @@ describe("TC-531 codicioso con estados a medida", () => {
     evidence("TC-531", "codicioso.json", registro);
   });
 
-  it("TC-531 en el campamento entrena a la unidad con más galones y nunca descansa", () => {
-    const base = newRun(ctx, 1, "guardia");
+  it("TC-531 en el campamento entrena a la unidad con más experiencia y nunca descansa", () => {
+    // Modo clásico: sin el recluta del campamento, que codicioso compraría antes de entrenar.
+    const base = newRun(ctx, 1, "guardia", { muertePermanente: false });
     const run = enParada(
       {
         ...conPv(ctx, base, { u1: 0.3, u2: 0.3, u3: 0.3 }),
-        compania: base.compania.map((u) => ({ ...u, galones: u.key === "u2" ? 3 : 0 })),
+        compania: base.compania.map((u) => ({ ...u, experiencia: u.key === "u2" ? 3 : 0 })),
       },
       "campamento",
     );
@@ -276,7 +291,7 @@ describe("TC-532 cauto en la senda completa con estados a medida", () => {
   const registro: Record<string, unknown> = {};
 
   it("TC-532 por debajo del 50 % descansa en el mapa y acampa en el campamento", () => {
-    const { run } = mapaCon("guardia", [{ tipo: "batalla" }], { reloj: 600 });
+    const { run } = mapaCon("guardia", [{ tipo: "batalla" }], { reloj: MEDIODIA });
     const herida = conPv(ctx, run, { u1: 0.4, u2: 0.4, u3: 0.4 });
     expect(elige(cauto, herida)).toEqual({ type: "descansar", descanso: "acamparAlba" });
     const campamento = enParada(herida, "campamento");
@@ -288,7 +303,7 @@ describe("TC-532 cauto en la senda completa con estados a medida", () => {
 
   it("TC-532 evita la élite con una unidad malherida y prefiere el campamento por debajo del 50 %", () => {
     const { run, ids } = mapaCon("guardia", [{ tipo: "elite" }, { tipo: "batalla" }], {
-      reloj: 600,
+      reloj: MEDIODIA,
     });
     expect(elige(cauto, run)).toEqual({ type: "elegirParada", paradaId: ids[0] });
     const malherida = conPv(ctx, run, { u1: ctx.config.caidas.umbralMalherida / 2 });
@@ -296,7 +311,9 @@ describe("TC-532 cauto en la senda completa con estados a medida", () => {
       type: "elegirParada",
       paradaId: ids[1],
     });
-    const camp = mapaCon("guardia", [{ tipo: "batalla" }, { tipo: "campamento" }], { reloj: 600 });
+    const camp = mapaCon("guardia", [{ tipo: "batalla" }, { tipo: "campamento" }], {
+      reloj: MEDIODIA,
+    });
     const baja = conPv(ctx, camp.run, { u1: 0.4, u2: 0.4, u3: 0.4 });
     expect(elige(cauto, { ...baja, descansoUsado: true })).toEqual({
       type: "elegirParada",
@@ -306,13 +323,13 @@ describe("TC-532 cauto en la senda completa con estados a medida", () => {
   });
 
   it("TC-532 entre dos paradas de combate elige la de mejor luz para su compañía", () => {
-    // A las 18:00, una marcha de 90 min llega en el ocaso (crepúsculo) y una de 150, de noche.
+    // A tres tramos de la noche, una marcha de 2 tramos llega en el ocaso (crepúsculo) y una de 4, de noche.
     const paradas = [
-      { tipo: "batalla" as const, entrada: 90 },
-      { tipo: "batalla" as const, entrada: 150 },
+      { tipo: "batalla" as const, entrada: 2 },
+      { tipo: "batalla" as const, entrada: 4 },
     ];
-    const guardia = mapaCon("guardia", paradas, { reloj: 1080 });
-    const circulo = mapaCon("circulo", paradas, { reloj: 1080 });
+    const guardia = mapaCon("guardia", paradas, { reloj: NOCHE - 3 });
+    const circulo = mapaCon("circulo", paradas, { reloj: NOCHE - 3 });
     expect(elige(cauto, guardia.run)).toEqual({ type: "elegirParada", paradaId: guardia.ids[0] });
     expect(elige(cauto, circulo.run)).toEqual({ type: "elegirParada", paradaId: circulo.ids[1] });
     registro.luz = { guardia: "crepúsculo", circulo: "noche" };
@@ -321,9 +338,12 @@ describe("TC-532 cauto en la senda completa con estados a medida", () => {
   it("TC-532 nunca acepta un pacto: entre reliquias y pacto, la primera reliquia", () => {
     const run = botinCon([opcion("pacto", [PACTO]), opcion("reliquia", [RELIQUIA])]);
     expect(elige(cauto, run)).toEqual({ type: "elegirBotin", opcionId: "reliquia" });
-    const soloPacto = botinCon([opcion("pacto", [PACTO]), opcion("galon", [GALON])]);
+    const soloPacto = botinCon([
+      opcion("pacto", [PACTO]),
+      { ...opcion("experiencia", [EXPERIENCIA]), pideUnidad: true },
+    ]);
     const a = elige(cauto, conPv(ctx, soloPacto, { u1: 1, u2: 1, u3: 1 }));
-    expect(a.type === "elegirBotin" && a.opcionId).toBe("galon");
+    expect(a.type === "elegirBotin" && a.opcionId).toBe("experiencia");
     registro.pacto = "nunca";
   });
 
@@ -347,7 +367,7 @@ describe("TC-532 cauto en la senda completa con estados a medida", () => {
     const cruce = encuentroCon("encrucijada", [
       opcion("vadear", [{ kind: "herir", fraccion: 0.3, a: "azar" }]),
       opcion("pagar", [{ kind: "cicatriz", accion: "quitar", a: "azar" }], 10),
-      opcion("rodeo", [{ kind: "reloj", minutos: 90 }]),
+      opcion("rodeo", [{ kind: "reloj", tramos: 3 }]),
     ]);
     expect(elige(cauto, cruce)).toEqual({ type: "elegirOpcion", opcionId: "rodeo" });
     registro.encuentros = {

@@ -22,7 +22,7 @@ import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
 const plazo = ctx.config.reloj.plazo;
-const inicio = ctx.config.reloj.inicio;
+const D = 4 * ctx.config.reloj.tramosPorFranja;
 
 const batalla = (luz: Luz, o: Partial<BatallaResumida> = {}): BatallaResumida => ({
   paradaId: "a1e1p0",
@@ -46,15 +46,15 @@ function resumen(o: Partial<ResumenSenda>): ResumenSenda {
     error: null,
     paradaPerdida: null,
     numeroParada: null,
-    relojInicio: inicio,
-    relojFinal: inicio + 720,
+    relojFinal: D / 2,
+    dias: 0.5,
     plazo,
     batallas: [batalla("dia")],
     altos: { raso: 0, campamento: 0 },
     acampadas: { raso: 0, campamento: 0 },
     gastoDescansos: 0,
     ingreso: 40,
-    minutosVigilia: 0,
+    tramosVigilia: 0,
     caidas: 0,
     cicatrices: 0,
     muertes: 0,

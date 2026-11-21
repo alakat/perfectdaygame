@@ -38,6 +38,8 @@ export function runSenda(
     politica: Politica;
     ascension?: number;
     desbloqueos?: readonly string[];
+    /** Modo de la senda (DEC-080); por defecto, el de `modos.porDefecto`. Toda política juega los dos modos. */
+    muertePermanente?: boolean;
     maxEvents?: number;
     /** Acciones de la política tras las que corta con `LIMITE_DE_ACCIONES` (por defecto MAX_ACCIONES). Ampliación del contrato (R2). */
     maxAcciones?: number;
@@ -50,6 +52,7 @@ export function runSenda(
     companyId: input.companyId,
     ...(input.ascension !== undefined ? { ascension: input.ascension } : {}),
     ...(input.desbloqueos !== undefined ? { desbloqueos: input.desbloqueos } : {}),
+    ...(input.muertePermanente !== undefined ? { muertePermanente: input.muertePermanente } : {}),
   });
   if (!creada.ok) return { run: null, batallas: [], acciones: [], error: creada.code };
   let run = creada.run;

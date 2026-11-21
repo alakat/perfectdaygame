@@ -1,4 +1,4 @@
-/** TC-474 (feliz) y TC-475 (alternativo): runSenda con los jugadores automáticos. REQ-075, ESP-009 §6. */
+/** TC-474 (feliz) y TC-475 (alternativo): runSenda con los jugadores automáticos, en los dos modos. REQ-075, ESP-009 §6. */
 import { stableHash } from "@perfectday/content";
 import { describe, expect, it } from "vitest";
 import { POLITICAS, primeraLegal, runSenda, type Politica, type RunEvent } from "../src";
@@ -22,23 +22,26 @@ describe("TC-474 jugadores automáticos y runSenda", () => {
     evidence("TC-474", "determinismo.json", hashes);
   });
 
-  it("TC-474 50 sendas por política terminan en victoria o derrota con error null y sin abandonar", () => {
+  it("TC-474 50 sendas por política y modo terminan en victoria o derrota con error null y sin abandonar", () => {
     const resumen: Record<string, Record<string, number>> = {};
     for (const [nombre, politica] of Object.entries(POLITICAS)) {
-      const r = { victoria: 0, derrota: 0, batallas: 0, atascadas: 0, descansos: 0 };
-      for (let seed = 1; seed <= 50; seed++) {
-        const companyId = companias[(seed - 1) % companias.length] ?? "guardia";
-        const s = runSenda(ctx, { seed, companyId, politica });
-        expect(s.error).toBeNull();
-        expect(s.run?.fase).toBe("fin");
-        expect(["victoria", "derrota"]).toContain(s.run?.resultado);
-        expect(s.acciones.some((a) => a.type === "abandonar")).toBe(false);
-        r[s.run?.resultado as "victoria" | "derrota"] += 1;
-        r.batallas += s.batallas.length;
-        r.atascadas += s.batallas.filter((b) => b.atascada).length;
-        r.descansos += s.run?.cronica.filter((e) => e.tipo === "descansoHecho").length ?? 0;
+      for (const muertePermanente of [true, false]) {
+        const r = { victoria: 0, derrota: 0, batallas: 0, atascadas: 0, descansos: 0 };
+        for (let seed = 1; seed <= 50; seed++) {
+          const companyId = companias[(seed - 1) % companias.length] ?? "guardia";
+          const s = runSenda(ctx, { seed, companyId, politica, muertePermanente });
+          expect(s.run?.muertePermanente).toBe(muertePermanente);
+          expect(s.error).toBeNull();
+          expect(s.run?.fase).toBe("fin");
+          expect(["victoria", "derrota"]).toContain(s.run?.resultado);
+          expect(s.acciones.some((a) => a.type === "abandonar")).toBe(false);
+          r[s.run?.resultado as "victoria" | "derrota"] += 1;
+          r.batallas += s.batallas.length;
+          r.atascadas += s.batallas.filter((b) => b.atascada).length;
+          r.descansos += s.run?.cronica.filter((e) => e.tipo === "descansoHecho").length ?? 0;
+        }
+        resumen[`${nombre}/${muertePermanente ? "permanente" : "clasico"}`] = r;
       }
-      resumen[nombre] = r;
     }
     evidence("TC-474", "sendas.json", resumen);
   }, 120_000);

@@ -18,7 +18,8 @@ import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
 const plazo = ctx.config.reloj.plazo;
-const inicio = ctx.config.reloj.inicio;
+// Tramos de un día (cuatro franjas), leídos de la configuración.
+const D = 4 * ctx.config.reloj.tramosPorFranja;
 
 const batalla = (
   luz: BatallaResumida["luz"],
@@ -34,8 +35,9 @@ const batalla = (
   ...o,
 });
 
-/** Resumen de senda fabricado: una victoria antes del plazo, de un día, sin descansos. */
+/** Resumen de senda fabricado: una victoria antes del plazo, de medio día, sin descansos. */
 function resumen(o: Partial<ResumenSenda>): ResumenSenda {
+  const relojFinal = o.relojFinal ?? D / 2;
   return {
     politica: "cauto",
     companyId: "guardia",
@@ -45,15 +47,15 @@ function resumen(o: Partial<ResumenSenda>): ResumenSenda {
     error: null,
     paradaPerdida: null,
     numeroParada: null,
-    relojInicio: inicio,
-    relojFinal: inicio + 720,
+    relojFinal,
+    dias: relojFinal / D,
     plazo,
     batallas: [batalla("dia")],
     altos: { raso: 0, campamento: 0 },
     acampadas: { raso: 0, campamento: 0 },
     gastoDescansos: 0,
     ingreso: 40,
-    minutosVigilia: 0,
+    tramosVigilia: 0,
     caidas: 0,
     cicatrices: 0,
     muertes: 0,
@@ -84,21 +86,21 @@ describe("TC-476 informe de balance", () => {
   it("TC-476 resumirSenda saca de la crónica descansos, gasto, ingreso, vigilia, caídas y batallas", () => {
     const base = newRun(ctx, 1, "guardia");
     // Senda de tres actos: el plazo es el de la configuración (reloj.plazo), sin fijar su valor.
-    const despierta = inicio + ctx.config.reloj.vigilia.horas * 60; // empieza la vigilia
-    const finAcampada = plazo - 600; // fin de la última acampada, 10 h antes del plazo
-    const batallaEn = plazo + 60; // pasado el plazo: lleva recargo
+    const despierta = ctx.config.reloj.vigilia.tramos; // empieza la vigilia
+    const finAcampada = plazo - 15; // fin de la última acampada, 15 tramos antes del plazo
+    const batallaEn = plazo + 2; // pasado el plazo: lleva refuerzos
     const cronica: RunEvent[] = [
       ...base.cronica,
       {
         tipo: "relojAvanzado",
-        minutos: despierta + 100 - inicio,
-        reloj: despierta + 100,
+        tramos: despierta + 3,
+        reloj: despierta + 3,
         causa: "marcha",
       },
-      { tipo: "diaCerrado", dia: 1, batallas: 0, caidas: 0, perfecto: false },
+      { tipo: "diaCerrado", dia: 1, batallas: 0, bajas: 0, perfecto: false },
       {
         tipo: "relojAvanzado",
-        minutos: finAcampada - despierta - 100,
+        tramos: finAcampada - despierta - 3,
         reloj: finAcampada,
         causa: "descanso",
       },
@@ -111,8 +113,8 @@ describe("TC-476 informe de balance", () => {
         comoAlto: false,
         coste: 6,
       },
-      { tipo: "diaCerrado", dia: 2, batallas: 0, caidas: 0, perfecto: false },
-      { tipo: "relojAvanzado", minutos: 120, reloj: finAcampada + 120, causa: "descanso" },
+      { tipo: "diaCerrado", dia: 2, batallas: 0, bajas: 0, perfecto: false },
+      { tipo: "relojAvanzado", tramos: 3, reloj: finAcampada + 3, causa: "descanso" },
       {
         tipo: "descansoHecho",
         descanso: "alto",
@@ -123,7 +125,7 @@ describe("TC-476 informe de balance", () => {
       },
       {
         tipo: "relojAvanzado",
-        minutos: batallaEn - finAcampada - 120,
+        tramos: batallaEn - finAcampada - 3,
         reloj: batallaEn,
         causa: "marcha",
       },
@@ -140,13 +142,18 @@ describe("TC-476 informe de balance", () => {
         masValiosa: null,
         reloj: batallaEn,
         luz: "dia",
+        tramos: 3,
+        asaltos: 1,
+        plantillaId: "v1_batalla_1",
+        unidadesRival: 3,
+        participantes: ["u1", "u2"],
       },
-      { tipo: "diaCerrado", dia: 3, batallas: 1, caidas: 1, perfecto: false },
+      { tipo: "diaCerrado", dia: 3, batallas: 1, bajas: 1, perfecto: false },
     ];
     const run = {
       ...base,
       cronica,
-      reloj: batallaEn + 40,
+      reloj: batallaEn + 3,
       diasCerrados: 3,
       diasPerfectos: 0,
       fase: "fin" as const,
@@ -157,8 +164,8 @@ describe("TC-476 informe de balance", () => {
       { politica: "cauto", companyId: "guardia", seed: 1 },
       { run, batallas: [], acciones: [], error: null },
     );
-    // Vigilia: 100 min desde las 24 h tras la acampada inicial; la acampada no cuenta; tras ella no se llega a 24 h.
-    expect(r.minutosVigilia).toBe(100);
+    // Vigilia: 3 tramos desde los vigilia.tramos tras el inicio; la acampada no cuenta; tras ella no se llega.
+    expect(r.tramosVigilia).toBe(3);
     expect(r.acampadas).toEqual({ raso: 1, campamento: 0 });
     expect(r.altos).toEqual({ raso: 1, campamento: 0 });
     expect(r.gastoDescansos).toBe(9);
@@ -177,7 +184,7 @@ describe("TC-476 informe de balance", () => {
         conRecargo: true,
       },
     ]);
-    expect(r.relojFinal).toBe(batallaEn + 40);
+    expect(r.relojFinal).toBe(batallaEn + 3);
   });
 
   it("TC-476 con resultados de prueba el informe trae los apartados 1 a 6, 8, 10 y 11 y la tabla final de R1", () => {
@@ -187,18 +194,18 @@ describe("TC-476 informe de balance", () => {
       resumen({ seed: 2, relojFinal: plazo }),
       resumen({
         seed: 3,
-        relojFinal: plazo + 120,
+        relojFinal: plazo + 3,
         batallas: [batalla("noche", { conRecargo: true }), batalla("crepusculo")],
         acampadas: { raso: 1, campamento: 0 },
         gastoDescansos: 6,
-        minutosVigilia: 90,
+        tramosVigilia: 3,
       }),
       derrota({ seed: 4, caidas: 2, cicatrices: 1 }),
       // cauto · circulo: 1 de 2 (50 %).
       resumen({
         seed: 1,
         companyId: "circulo",
-        relojFinal: plazo + 60,
+        relojFinal: plazo + 2,
         batallas: [batalla("noche")],
       }),
       derrota({
@@ -225,16 +232,16 @@ describe("TC-476 informe de balance", () => {
     expect(guardia?.pctGanadas).toBe(75);
     expect(guardia?.histogramaPerdida).toEqual({ a1e3p0: 1 });
     expect(guardia?.medianaParadaPerdida).toBe(3);
-    // Medianas de 0,5 días, (plazo − inicio) / 1440 y algo más: la del medio.
-    expect(guardia?.diasMediana).toBe(Math.round(((plazo - inicio) / 1440) * 100) / 100);
+    // Medianas de 0,5 días, plazo / D y algo más: la del medio.
+    expect(guardia?.diasMediana).toBe(Math.round((plazo / D) * 100) / 100);
     expect(guardia?.pctAntesDelPlazo).toBe(66.7);
-    expect(guardia?.horasMargenMediana).toBe(0);
+    expect(guardia?.tramosMargenMediana).toBe(0);
     expect(guardia?.batallasConRecargo).toBe(1);
     expect(guardia?.batallasPorLuz).toEqual({ dia: 4, crepusculo: 1, noche: 2 });
     expect(guardia?.porLuzMayoritaria.dia).toEqual({ sendas: 3, ganadas: 2 });
     expect(guardia?.acampadasRaso).toBe(0.25);
     expect(guardia?.pctGastoDescansos).toBe(3.8);
-    expect(guardia?.horasVigilia).toBe(0.38);
+    expect(guardia?.tramosVigilia).toBe(0.75);
     expect(guardia?.caidas).toBe(0.5);
     expect(guardia?.ut["1"]).toEqual({ n: 7, p10: 40, mediana: 40, p90: 40 });
     expect(g[1]?.atascadas).toBe(1);
@@ -351,7 +358,7 @@ function sendaCon(
     cronica: [...base.cronica, ...cronica],
     fase: "fin",
     resultado: o.resultado ?? "victoria",
-    reloj: o.reloj ?? inicio + 1440,
+    reloj: o.reloj ?? D,
     diasCerrados: o.diasCerrados ?? 0,
     diasPerfectos: o.diasPerfectos ?? 0,
     reliquias: o.reliquias ?? [],
@@ -378,14 +385,19 @@ const resuelta = (luz: BatallaResumida["luz"], reloj: number, paradaId = "a1e1p0
   masValiosa: null,
   reloj,
   luz,
+  tramos: 5,
+  asaltos: 1,
+  plantillaId: "v1_batalla_1",
+  unidadesRival: 3,
+  participantes: ["u1", "u2", "u3"],
 });
 
 describe("TC-534 informe completo de la senda completa", () => {
   it("TC-534 el apartado 9 cuenta las elecciones a partir de run.cronica", () => {
     const run = sendaCon(
       [
-        { tipo: "botinElegido", paradaId: "a1e1p0", opcionId: "galon" },
-        { tipo: "botinElegido", paradaId: "a1e2p0", opcionId: "galon" },
+        { tipo: "botinElegido", paradaId: "a1e1p0", opcionId: "experiencia" },
+        { tipo: "botinElegido", paradaId: "a1e2p0", opcionId: "experiencia" },
         { tipo: "botinElegido", paradaId: "a1e3p0", opcionId: "vendas" },
         { tipo: "compra", paradaId: "a1e2p1", articuloId: "recluta.0", precio: 12 },
         { tipo: "compra", paradaId: "a1e2p1", articuloId: "recluta.2", precio: 9 },
@@ -401,7 +413,7 @@ describe("TC-534 informe completo de la senda completa", () => {
       { reliquias: ["farol", "corona_del_eclipse", "bolsa_agujereada"] },
     );
     const r = resumirFabricada(run, "codicioso");
-    expect(r.botin).toEqual({ galon: 2, vendas: 1 });
+    expect(r.botin).toEqual({ experiencia: 2, vendas: 1 });
     expect(r.elecciones).toEqual({
       mercado: { recluta: 2, "reliquia.farol": 1, quitarAfliccion: 1 },
       encuentros: { "cofre/abrir": 1 },
@@ -421,10 +433,10 @@ describe("TC-534 informe completo de la senda completa", () => {
     expect(md).toContain("lobos/rodeo: 2");
     expect(md).toContain("corona_del_eclipse: 1");
     expect(md).toContain("### Duelo de luz");
-    // Botín de codicioso: galón 2 de 3 (66,7 %), vendas 1 (33,3 %), provisiones 0 (0 %).
+    // Botín de codicioso: experiencia 2 de 3 (66,7 %), vendas 1 (33,3 %), provisiones 0 (0 %).
     const botin = informe.tablaFinal.find((f) => f.indicador.startsWith("Opción de botín"));
     expect(botin).toMatchObject({ valor: 66.7, cumple: false });
-    expect(botin?.texto).toBe("máx. galon 66,7 % · mín. provisiones 0 %");
+    expect(botin?.texto).toBe("máx. experiencia 66,7 % · mín. provisiones 0 %");
     evidence("TC-534", "informe-r2.md", md);
   });
 
@@ -514,16 +526,16 @@ describe("TC-537 métricas del reloj y de las penalizaciones", () => {
         { tipo: "provisionesCambiadas", cantidad: 14, provisiones: 30, causa: "batalla" },
         { tipo: "provisionesCambiadas", cantidad: 16, provisiones: 46, causa: "batalla" },
         { tipo: "provisionesCambiadas", cantidad: -6, provisiones: 40, causa: "descanso" },
-        resuelta("dia", 600),
-        resuelta("noche", 1300, "a1e2p0"),
-        resuelta("crepusculo", 1100, "a2e1p0"),
-        { tipo: "diaCerrado", dia: 1, batallas: 2, caidas: 0, perfecto: true },
+        resuelta("dia", 15),
+        resuelta("noche", 35, "a1e2p0"),
+        resuelta("crepusculo", 25, "a2e1p0"),
+        { tipo: "diaCerrado", dia: 1, batallas: 2, bajas: 0, perfecto: true },
       ],
-      { reloj: inicio + 2 * 1440, diasCerrados: 2, diasPerfectos: 1 },
+      { reloj: 2 * D, diasCerrados: 2, diasPerfectos: 1 },
     );
-    const unDia = sendaCon([resuelta("dia", 700)], { reloj: inicio + 1440 });
+    const unDia = sendaCon([resuelta("dia", 17)], { reloj: D });
     const rs = [resumirFabricada(dosDias, "cauto", 1), resumirFabricada(unDia, "cauto", 2)];
-    expect(rs[0]?.relojFinal).toBe(inicio + 2 * 1440);
+    expect(rs[0]?.relojFinal).toBe(2 * D);
     expect(rs[0]?.malosEncuentros).toEqual({ marcha: 1, acampada: 1 });
     expect(rs[0]?.aflicciones).toBe(1);
     expect(rs[0]?.gastoDescansos).toBe(6);
