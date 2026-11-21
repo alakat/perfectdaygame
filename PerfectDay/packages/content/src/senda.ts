@@ -1433,6 +1433,25 @@ function v2Errors(c: SendaConfig): string[] {
       err(["rivales", "sentencia", "plantillasBatalla", i], `no es una plantilla batalla: ${pid}`);
   });
 
+  // Enseñanzas de rival (ESP-012 §4.4, regla 13): piezas del catálogo de rivales de su tipo, sin repetir, nunca
+  // «Sentencia».
+  const deTipo = {
+    arma: rv.catalogo.weapons,
+    hechizo: rv.catalogo.spells,
+    apoyo: rv.catalogo.supports,
+  };
+  const vistos = new Set<string>();
+  rv.ensenables.forEach((e, i) => {
+    if (deTipo[e.tipo][e.id] === undefined)
+      err(
+        ["rivales", "ensenables", i, "id"],
+        `no es un ${e.tipo} del catálogo de rivales: ${e.id}`,
+      );
+    if (e.id === st.spellId) err(["rivales", "ensenables", i, "id"], "«Sentencia» no se enseña");
+    if (vistos.has(e.id)) err(["rivales", "ensenables", i, "id"], `repetida: ${e.id}`);
+    vistos.add(e.id);
+  });
+
   // La experiencia fuera de una batalla se compra (ESP-012 §4.4, regla 5; DEC-066).
   const conExperiencia = (xs: readonly Efecto[]): boolean =>
     xs.some(

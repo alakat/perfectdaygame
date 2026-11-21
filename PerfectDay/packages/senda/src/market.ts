@@ -16,6 +16,7 @@ import {
   recruitBlock,
   removeAffliction,
   removeScar,
+  rivalTeaching,
   teach,
   teachBlock,
   teachingName,
@@ -208,7 +209,32 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
     teachingPool(ctx, run, tipo).map((id) => ({ tipo, id })),
   );
   const deLuz = new Set(config.ensenanzas.deLuz.map((d) => d.id));
-  for (let i = 0; i < m.ensenanzas.ofertas && ens.length > 0; i++) {
+  // Enseñanza de rival (ESP-012 §4.4, regla 13): desde el acto `actoMercado`, una de las ofertas sale de las vistas
+  // en esta senda, al precio de su tipo más su `recargo`.
+  let ofertasEns = m.ensenanzas.ofertas;
+  const vistas = run.ensenanzasVistas.flatMap((id) => {
+    const e = rivalTeaching(ctx, run, id);
+    return e ? [e] : [];
+  });
+  if (
+    ofertasEns > 0 &&
+    parada.acto >= config.rivales.ensenanzaDeRival.actoMercado &&
+    vistas.length > 0
+  ) {
+    const e = pick(vistas, rand);
+    out.push(
+      article(
+        "ensenanza",
+        `ensenanza.${e.id}`,
+        teachingName(ctx, run, e.id),
+        "",
+        precio(m.ensenanzas[e.tipo] + e.recargo),
+        { ensenanza: { tipo: e.tipo, id: e.id } },
+      ),
+    );
+    ofertasEns--;
+  }
+  for (let i = 0; i < ofertasEns && ens.length > 0; i++) {
     const e = ens.splice(Math.floor(rand() * ens.length) % ens.length, 1)[0];
     if (!e) break;
     const base = m.ensenanzas[e.tipo] + (deLuz.has(e.id) ? m.ensenanzas.recargoLuz : 0);

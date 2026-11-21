@@ -36,7 +36,7 @@ import {
   unitOf,
   updateUnit,
 } from "./core";
-import { curses, loseRelic, removeAffliction } from "./effects";
+import { curses, loseRelic, removeAffliction, rivalTeachings } from "./effects";
 import { assaultDef } from "./rival";
 import { deployPending, lootOffer } from "./stops";
 import { battleUnitId, runCatalog, sentenceVariantId, validateOnce, withSentence } from "./catalog";
@@ -715,6 +715,11 @@ export function resolveBattle(
   // 10. Cierre de día, por si el paso 2 cruzó un alba.
   r = closeDays(ctx, r, ev);
 
+  // 10b. Enseñanzas de rival vistas (ESP-012 §4.4, regla 13): las enseñables que llevaba el rival de la parada.
+  const candidatas = rivalTeachings(ctx, r, p.rival);
+  const nuevas = candidatas.map((x) => x.id).filter((id) => !r.ensenanzasVistas.includes(id));
+  if (nuevas.length > 0) r = { ...r, ensenanzasVistas: [...r.ensenanzasVistas, ...nuevas] };
+
   // 11. Fin de la senda o botín.
   const parada = r.paradas[p.paradaId];
   if (parada?.tipo === "jefe" && parada.acto === config.actos.length) {
@@ -729,7 +734,7 @@ export function resolveBattle(
     malosEncuentrosActo: p.tipo === "jefe" ? 0 : r.malosEncuentrosActo,
     pendiente: { fase: "botin", paradaId: p.paradaId, origen: p.tipo, opciones: [], participantes },
   };
-  const opciones = lootOffer(ctx, enBotin, p.paradaId, p.tipo);
+  const opciones = lootOffer(ctx, enBotin, p.paradaId, p.tipo, candidatas);
   return finish(
     {
       ...enBotin,
