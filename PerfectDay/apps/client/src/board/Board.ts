@@ -1,19 +1,28 @@
 /**
  * Tablero Phaser 4 (DEC-002, DEC-020): dibuja el estado que le dan y anima los eventos de dominio en
  * cola. No calcula reglas: los resaltados le llegan ya calculados con rules-core (selection.ts).
- * Teselas y fichas sencillas generadas en código; el pixel art llega con el carril de arte (DEC-019).
- * Si la unidad declara `spriteId` de la biblioteca de sprites procedural, la ficha lleva ese sprite
- * sobre el disco del bando en vez de la inicial (DEC-039).
+ * Teselas generadas en código; el pixel art llega con el carril de arte (DEC-019).
+ * DEC-077 (La Senda v2, carril U): toda unidad se pinta con su sprite (`spriteFor`, que nunca devuelve
+ * vacío) sobre la base de su bando (óvalo azul el A, rombo rojo el B), con barra de PV, anillo dorado
+ * en la activa e insignia de preparación; las capas de alcance llevan color, trama y borde.
  * DEC-042: capa de zona de peligro y respuesta a los golpes (número flotante, destello, sacudida).
  * DEC-052: capa de guía del tutorial (marco pulsante en las casillas objetivo del paso en curso).
  */
 import * as Phaser from "phaser";
 import type { Catalog } from "@perfectday/content";
 import type { Cell, DomainEvent, MatchState, UnitState } from "@perfectday/rules-core";
-import { artFor } from "../art/library";
+import { artById, artFor, spriteFor, type DrawOp } from "../art/library";
 import { FEEDBACK_STYLE, feedbackFor, type Feedback } from "../game/feedback";
 import type { Highlights } from "../game/selection";
 import type { ThreatZone } from "../game/threat";
+import {
+  ANILLO_ACTIVA,
+  BASE_BANDO,
+  CAPAS,
+  LINEA_OSCURA,
+  PELIGRO_TRAS_MOVER_ALPHA,
+  type Capa,
+} from "../ui/combate/capas";
 import { AnimationQueue } from "./animationQueue";
 import { drawArt } from "./artPhaser";
 import type { Point, Projection } from "./projection";
@@ -35,12 +44,10 @@ export interface BoardOptions {
   readonly onEvent?: (e: DomainEvent) => void;
 }
 
-/** Colores de la zona de peligro (DEC-042): magenta, distinto del rojo de «objetivo». */
-const THREAT_COLOR = 0xd81b8c;
 /** Marco de las casillas objetivo del tutorial (DEC-052): blanco cálido, distinto de los resaltados. */
 const GUIDE_COLOR = 0xfff3b0;
 
-export const SIDE_COLOR = { A: 0x2f6fdb, B: 0xd0453a } as const;
+export const SIDE_COLOR = { A: BASE_BANDO.A.color, B: BASE_BANDO.B.color } as const;
 
 const TERRAIN_COLOR: Record<string, number> = {
   "terrain.grass": 0x7fb256,
@@ -56,19 +63,89 @@ const cellNoise = (x: number, y: number, k: number) => {
 
 const vecs = (pts: readonly Point[]) => pts.map((p) => new Phaser.Math.Vector2(p.x, p.y));
 
+/** Punto dentro de un polígono convexo (casilla cenital o rombo isométrico). */
+function inside(poly: readonly Point[], p: Point): boolean {
+  let sign = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i] as Point;
+    const b = poly[(i + 1) % poly.length] as Point;
+    const cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    if (Math.abs(cross) < 1e-9) continue;
+    const s = Math.sign(cross);
+    if (sign === 0) sign = s;
+    else if (s !== sign) return false;
+  }
+  return true;
+}
+
+/** Recorta el segmento p0→p1 al polígono convexo (Cyrus-Beck); null si queda fuera. */
+function clip(poly: readonly Point[], p0: Point, p1: Point): [Point, Point] | null {
+  let t0 = 0;
+  let t1 = 1;
+  const d = { x: p1.x - p0.x, y: p1.y - p0.y };
+  // Orientación del polígono para que la normal apunte hacia dentro.
+  let area = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i] as Point;
+    const b = poly[(i + 1) % poly.length] as Point;
+    area += a.x * b.y - b.x * a.y;
+  }
+  const o = area >= 0 ? 1 : -1;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i] as Point;
+    const b = poly[(i + 1) % poly.length] as Point;
+    const n = { x: -(b.y - a.y) * o, y: (b.x - a.x) * o };
+    const num = n.x * (p0.x - a.x) + n.y * (p0.y - a.y);
+    const den = n.x * d.x + n.y * d.y;
+    if (Math.abs(den) < 1e-12) {
+      if (num < 0) return null;
+      continue;
+    }
+    const t = -num / den;
+    if (den > 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 > t1) return null;
+  }
+  return [
+    { x: p0.x + d.x * t0, y: p0.y + d.y * t0 },
+    { x: p0.x + d.x * t1, y: p0.y + d.y * t1 },
+  ];
+}
+
+/** El icono de interfaz se pinta en el color dado (las recetas `ui.*` usan `currentColor`). */
+function recolor(op: DrawOp, color: number): DrawOp {
+  switch (op.op) {
+    case "line":
+      return { ...op, color };
+    default:
+      return { ...op, fill: color };
+  }
+}
+
+function bounds(poly: readonly Point[]) {
+  const xs = poly.map((p) => p.x);
+  const ys = poly.map((p) => p.y);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+
 interface Token {
   readonly container: Phaser.GameObjects.Container;
   readonly flash: Phaser.GameObjects.Arc;
   readonly pvText: Phaser.GameObjects.Text;
   readonly pvBar: Phaser.GameObjects.Rectangle;
   readonly barWidth: number;
-  /** Sprite de la biblioteca procedural, o null si se dibuja la inicial (DEC-039). */
+  /** Sprite que la unidad declara (`spriteId`, DEC-039), o null si usa el de su unidad o clase. */
   readonly sprite: string | null;
+  /** Sprite con el que se pinta de verdad (`spriteFor`, nunca vacío; DEC-077). */
+  readonly figura: string;
   maxPv: number;
 }
 
 class BoardScene extends Phaser.Scene {
   private highlightGfx!: Phaser.GameObjects.Graphics;
+  /** DEC-077: retícula de las casillas objetivo, en su propia capa para que lata. */
+  private reticleGfx!: Phaser.GameObjects.Graphics;
+  private reticlePulse: Phaser.Tweens.Tween | null = null;
   private threatGfx!: Phaser.GameObjects.Graphics;
   private guideGfx!: Phaser.GameObjects.Graphics;
   private guidePulse: Phaser.Tweens.Tween | null = null;
@@ -90,6 +167,7 @@ class BoardScene extends Phaser.Scene {
     this.drawTerrain();
     this.threatGfx = this.add.graphics().setDepth(0.5);
     this.highlightGfx = this.add.graphics().setDepth(1);
+    this.reticleGfx = this.add.graphics().setDepth(1.2);
     this.markerGfx = this.add.graphics().setDepth(2);
     this.guideGfx = this.add.graphics().setDepth(1.5); // DEC-052
     this.sync(this.current);
@@ -162,31 +240,38 @@ class BoardScene extends Phaser.Scene {
   private createToken(unit: UnitState): Token {
     const u = this.opts.projection.unit;
     const r = u * 0.28;
-    const cy = -u * 0.1; // la ficha sube un poco para dejar sitio a la barra de PV dentro de la casilla
+    const cy = -u * 0.1; // la figura sube un poco para dejar sitio a la barra de PV dentro de la casilla
     const at = this.opts.projection.cellToWorld(unit.pos);
-    const color = SIDE_COLOR[unit.side];
-    const shadow = this.add.ellipse(0, cy + r * 0.85, r * 1.8, r * 0.6, 0x000000, 0.25);
-    const body = this.add.circle(0, cy, r, color).setStrokeStyle(2, 0xffffff, 0.9);
-    const flash = this.add.circle(0, cy, r, 0xffffff).setAlpha(0);
-    // DEC-039: sprite de la biblioteca procedural si la unidad lo declara; si no, la inicial.
-    const def = this.opts.catalog.units[unit.unitId];
-    const art = def ? artFor(def) : undefined;
-    let letter: Phaser.GameObjects.GameObject;
-    if (art) {
-      const g = this.add.graphics();
-      drawArt(g, art.ops, 0, cy, r * 0.95);
-      g.setData("sprite", art.id);
-      letter = g;
+    // DEC-077: base del bando (nunca solo el color): óvalo el A, rombo el B, con línea oscura debajo.
+    const bando = BASE_BANDO[unit.side];
+    const baseY = cy + r * 0.85;
+    const base = this.add.graphics();
+    if (bando.forma === "ovalo") {
+      base.fillStyle(LINEA_OSCURA, 0.85);
+      base.fillEllipse(0, baseY, r * 2.1, r * 0.9);
+      base.fillStyle(bando.color, 1);
+      base.fillEllipse(0, baseY, r * 1.8, r * 0.62);
     } else {
-      letter = this.add
-        .text(0, cy - 1, unit.name.charAt(0).toUpperCase(), {
-          fontFamily: "system-ui, sans-serif",
-          fontSize: `${Math.round(r * 1.15)}px`,
-          fontStyle: "bold",
-          color: "#ffffff",
-        })
-        .setOrigin(0.5);
+      const dia = (w: number, h: number) =>
+        [
+          new Phaser.Math.Vector2(0, baseY - h),
+          new Phaser.Math.Vector2(w, baseY),
+          new Phaser.Math.Vector2(0, baseY + h),
+          new Phaser.Math.Vector2(-w, baseY),
+        ] as Phaser.Math.Vector2[];
+      base.fillStyle(LINEA_OSCURA, 0.85);
+      base.fillPoints(dia(r * 1.12, r * 0.5), true);
+      base.fillStyle(bando.color, 1);
+      base.fillPoints(dia(r * 0.95, r * 0.36), true);
     }
+    const flash = this.add.circle(0, cy, r, 0xffffff).setAlpha(0);
+    // DEC-077 (regla cerrada 7): siempre el sprite de `spriteFor(def, unitId)`; ya no hay inicial.
+    const def = this.opts.catalog.units[unit.unitId];
+    const declared = def ? artFor(def) : undefined;
+    const art = spriteFor(def ?? { classId: "" }, unit.unitId);
+    const figure = this.add.graphics();
+    drawArt(figure, art.ops, 0, cy, r * 1.05);
+    figure.setData("sprite", art.id);
     const idText = this.add
       .text(r * 1.05, cy - r * 0.85, unit.id, {
         fontFamily: "system-ui, sans-serif",
@@ -197,13 +282,15 @@ class BoardScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     const barWidth = u * 0.7;
-    const barY = u * 0.24;
-    const barBg = this.add.rectangle(0, barY, barWidth, 4, 0x000000, 0.6);
+    const barY = u * 0.3;
+    const barBg = this.add
+      .rectangle(0, barY, barWidth + 2, 6, LINEA_OSCURA, 0.85)
+      .setStrokeStyle(1, 0x000000, 0.9);
     const pvBar = this.add.rectangle(-barWidth / 2, barY, barWidth, 4, 0x55d16a).setOrigin(0, 0.5);
     const pvText = this.add
-      .text(0, u * 0.36, "", {
+      .text(0, u * 0.4, "", {
         fontFamily: "system-ui, sans-serif",
-        fontSize: `${Math.max(9, Math.round(u * 0.19))}px`,
+        fontSize: `${Math.max(9, Math.round(u * 0.17))}px`,
         fontStyle: "bold",
         color: "#ffffff",
         stroke: "#000000",
@@ -211,10 +298,9 @@ class BoardScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0.5);
     const container = this.add.container(at.x, at.y, [
-      shadow,
-      body,
+      base,
+      figure,
       flash,
-      letter,
       idText,
       barBg,
       pvBar,
@@ -227,16 +313,22 @@ class BoardScene extends Phaser.Scene {
       pvText,
       pvBar,
       barWidth,
-      sprite: art?.id ?? null,
+      sprite: declared?.id ?? null,
+      figura: art.id,
       maxPv: unit.maxPv,
     };
     this.setPv(token, unit.maxPv - unit.damage);
     return token;
   }
 
-  /** Sprite con el que se dibuja cada unidad viva (E2E y depuración). */
+  /** Sprite que declara cada unidad viva (null = el de su unidad o clase); E2E y depuración (DEC-039). */
   sprites(): Record<string, string | null> {
     return Object.fromEntries([...this.tokens].map(([id, t]) => [id, t.sprite]));
+  }
+
+  /** Sprite con el que se pinta de verdad cada unidad viva (nunca null; DEC-077). */
+  figuras(): Record<string, string> {
+    return Object.fromEntries([...this.tokens].map(([id, t]) => [id, t.figura]));
   }
 
   private setPv(t: Token, pv: number): void {
@@ -274,24 +366,129 @@ class BoardScene extends Phaser.Scene {
     this.drawMarkers();
   }
 
+  /**
+   * DEC-077 (regla cerrada 5): relleno, trama y borde de una capa en cada casilla. Bajo el borde de
+   * color va una línea oscura más ancha. Las tramas se dibujan con primitivas de Graphics.
+   */
+  private paintLayer(
+    g: Phaser.GameObjects.Graphics,
+    cells: readonly Cell[],
+    capa: Capa,
+    alpha = capa.alpha,
+  ): void {
+    const u = this.opts.projection.unit;
+    for (const c of cells) {
+      const pts = this.opts.projection.cellPolygon(c);
+      const poly = vecs(pts);
+      g.fillStyle(capa.color, alpha);
+      g.fillPoints(poly, true);
+      const bb = bounds(pts);
+      if (capa.trama === "puntos") {
+        // Puntos blancos en rejilla: suben la luminancia (se distinguen del alcance en grises).
+        const step = u * 0.2;
+        g.fillStyle(0xffffff, 0.9);
+        for (let y = bb.y0 + step / 2; y < bb.y1; y += step)
+          for (let x = bb.x0 + step / 2; x < bb.x1; x += step)
+            if (inside(pts, { x, y })) g.fillCircle(x, y, u * 0.05);
+      } else if (capa.trama === "rayas") {
+        // Rayas oscuras a 45°: bajan la luminancia.
+        const step = u * 0.2;
+        g.lineStyle(Math.max(1.5, u * 0.045), LINEA_OSCURA, capa.id === "peligro" ? 0.45 : 0.55);
+        const h = bb.y1 - bb.y0;
+        for (let x = bb.x0 - h; x < bb.x1; x += step) {
+          const seg = clip(pts, { x, y: bb.y1 }, { x: x + h, y: bb.y0 });
+          if (seg) g.lineBetween(seg[0].x, seg[0].y, seg[1].x, seg[1].y);
+        }
+      }
+      if (capa.borde === "continuo") {
+        g.lineStyle(6, LINEA_OSCURA, 0.75);
+        g.strokePoints(poly, true);
+        g.lineStyle(3.5, capa.color, 1);
+        g.strokePoints(poly, true);
+      } else if (capa.borde === "discontinuo") {
+        g.lineStyle(5, LINEA_OSCURA, 0.6);
+        g.strokePoints(poly, true);
+        g.lineStyle(3, capa.color, 1);
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i] as Point;
+          const b = pts[(i + 1) % pts.length] as Point;
+          const len = Math.hypot(b.x - a.x, b.y - a.y);
+          const dash = u * 0.14;
+          for (let t = 0; t < len; t += dash * 2) {
+            const t2 = Math.min(len, t + dash);
+            g.lineBetween(
+              a.x + ((b.x - a.x) * t) / len,
+              a.y + ((b.y - a.y) * t) / len,
+              a.x + ((b.x - a.x) * t2) / len,
+              a.y + ((b.y - a.y) * t2) / len,
+            );
+          }
+        }
+      } else if (capa.borde === "fino") {
+        g.lineStyle(3, LINEA_OSCURA, 0.5);
+        g.strokePoints(poly, true);
+        g.lineStyle(1.5, capa.color, 1);
+        g.strokePoints(poly, true);
+      }
+    }
+  }
+
+  /** DEC-077: retícula de cuatro esquinas sobre cada objetivo válido. */
+  private paintReticle(cells: readonly Cell[]): void {
+    const g = this.reticleGfx;
+    const u = this.opts.projection.unit;
+    for (const c of cells) {
+      const pts = this.opts.projection.cellPolygon(c);
+      const ctr = this.opts.projection.cellToWorld(c);
+      for (const p of pts) {
+        // Esquina a un 80 % del centro, con dos brazos hacia los vértices vecinos.
+        const k = { x: ctr.x + (p.x - ctr.x) * 0.82, y: ctr.y + (p.y - ctr.y) * 0.82 };
+        const i = pts.indexOf(p);
+        const prev = pts[(i + pts.length - 1) % pts.length] as Point;
+        const next = pts[(i + 1) % pts.length] as Point;
+        const arm = (q: Point) => {
+          const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+          return {
+            x: k.x + ((q.x - p.x) / len) * u * 0.22,
+            y: k.y + ((q.y - p.y) / len) * u * 0.22,
+          };
+        };
+        for (const [w, col] of [
+          [6, LINEA_OSCURA],
+          [3.5, CAPAS.objetivo.color],
+        ] as const) {
+          g.lineStyle(w, col, 1);
+          const a1 = arm(prev);
+          const a2 = arm(next);
+          g.lineBetween(a1.x, a1.y, k.x, k.y);
+          g.lineBetween(k.x, k.y, a2.x, a2.y);
+        }
+      }
+    }
+  }
+
   setHighlights(h: Highlights): void {
     const g = this.highlightGfx;
     if (!g) return;
     g.clear();
-    const fill = (cells: readonly Cell[], color: number, alpha: number, stroke: number) => {
-      for (const c of cells) {
-        const poly = vecs(this.opts.projection.cellPolygon(c));
-        g.fillStyle(color, alpha);
-        g.fillPoints(poly, true);
-        if (stroke > 0) {
-          g.lineStyle(stroke, color, 0.95);
-          g.strokePoints(poly, true);
-        }
-      }
-    };
-    fill(h.reach, 0xf2d84b, 0.18, 0);
-    fill(h.move, 0x3d8bff, 0.42, 1);
-    fill(h.target, 0xff3b30, 0.45, 2);
+    this.reticleGfx.clear();
+    this.reticlePulse?.stop();
+    this.reticlePulse = null;
+    this.reticleGfx.setAlpha(1);
+    this.paintLayer(g, h.reach, CAPAS.alcance);
+    this.paintLayer(g, h.move, CAPAS.mover);
+    this.paintLayer(g, h.target, CAPAS.objetivo);
+    this.paintReticle(h.target);
+    // La retícula late salvo sin animaciones o con `prefers-reduced-motion` (regla cerrada 10).
+    if (h.target.length > 0 && this.opts.animSpeed > 0 && !this.opts.reducedMotion) {
+      this.reticlePulse = this.tweens.add({
+        targets: this.reticleGfx,
+        alpha: 0.35,
+        duration: 600,
+        yoyo: true,
+        repeat: -1,
+      });
+    }
   }
 
   /** DEC-042: zona de peligro en dos intensidades (alcance ahora / alcance tras mover); null la borra. */
@@ -300,22 +497,19 @@ class BoardScene extends Phaser.Scene {
     if (!g) return;
     g.clear();
     if (!zone) return;
-    for (const c of zone.afterMove) {
-      g.fillStyle(THREAT_COLOR, 0.16);
-      g.fillPoints(vecs(this.opts.projection.cellPolygon(c)), true);
-    }
-    for (const c of zone.now) {
-      const poly = vecs(this.opts.projection.cellPolygon(c));
-      g.fillStyle(THREAT_COLOR, 0.4);
-      g.fillPoints(poly, true);
-      g.lineStyle(1, THREAT_COLOR, 0.9);
-      g.strokePoints(poly, true);
-    }
+    // DEC-077: magenta con rayas y borde fino; «tras mover» más tenue y sin borde.
+    this.paintLayer(
+      g,
+      zone.afterMove,
+      { ...CAPAS.peligro, borde: "ninguno" },
+      PELIGRO_TRAS_MOVER_ALPHA,
+    );
+    this.paintLayer(g, zone.now, CAPAS.peligro);
   }
 
-  /** Si el marco de guía está latiendo (el bucle de render no debe dormirse). DEC-052 */
+  /** Si el marco de guía o la retícula están latiendo (el bucle de render no debe dormirse). DEC-052 */
   get pulsing(): boolean {
-    return this.guidePulse !== null;
+    return this.guidePulse !== null || this.reticlePulse !== null;
   }
 
   /**
@@ -355,19 +549,53 @@ class BoardScene extends Phaser.Scene {
     if (!g) return;
     g.clear();
     const u = this.opts.projection.unit;
-    const ring = (id: string | undefined, color: number, width: number, radius: number) => {
-      const unit = id ? this.current.units[id] : undefined;
-      if (!unit?.alive) return;
+    const posOf = (id: string) => {
+      const unit = this.current.units[id];
+      if (!unit?.alive) return null;
       const t = this.tokens.get(unit.id);
-      const at = t
+      return t
         ? { x: t.container.x, y: t.container.y }
         : this.opts.projection.cellToWorld(unit.pos);
+    };
+    const ring = (id: string | undefined, color: number, width: number, radius: number) => {
+      const at = id ? posOf(id) : null;
+      if (!at) return;
+      g.lineStyle(width + 2.5, LINEA_OSCURA, 0.8);
+      g.strokeCircle(at.x, at.y - u * 0.1, radius);
       g.lineStyle(width, color, 1);
       g.strokeCircle(at.x, at.y - u * 0.1, radius);
     };
-    ring(this.current.active?.unitId, 0xffe14d, 4, u * 0.37);
-    if (this.hoverUnit) ring(this.hoverUnit, 0xffffff, 3, u * 0.44);
+    // DEC-077: anillo dorado en la activa.
+    ring(this.current.active?.unitId, ANILLO_ACTIVA, 4, u * 0.4);
+    if (this.hoverUnit) ring(this.hoverUnit, 0xffffff, 3, u * 0.46);
+    // DEC-077: insignia de preparación sobre quien tiene un ataque preparado en curso.
+    const icon = artById("ui.tiempo.carga");
+    const preparing = new Set(
+      this.current.stack.filter((a) => a.kind === "preparedAttack").map((a) => a.unitId),
+    );
+    this.preparing = [...preparing];
+    for (const id of preparing) {
+      const at = posOf(id);
+      if (!at) continue;
+      const bx = at.x - u * 0.3;
+      const by = at.y - u * 0.42;
+      g.fillStyle(LINEA_OSCURA, 0.9);
+      g.fillCircle(bx, by, u * 0.15);
+      g.lineStyle(2, CAPAS.alcance.color, 1);
+      g.strokeCircle(bx, by, u * 0.15);
+      if (icon)
+        drawArt(
+          g,
+          icon.ops.map((op) => recolor(op, CAPAS.alcance.color)),
+          bx,
+          by,
+          u * 0.11,
+        );
+    }
   }
+
+  /** Unidades con insignia de preparación (E2E y depuración). */
+  preparing: string[] = [];
 
   // ---- Animaciones de eventos -------------------------------------------------------------------
 
@@ -653,9 +881,19 @@ export class Board {
     });
   }
 
-  /** Sprite de cada unidad del tablero (null = inicial por defecto); para E2E (DEC-039). */
+  /** Sprite que declara cada unidad del tablero (null = el de su unidad o clase); E2E (DEC-039). */
   sprites(): Record<string, string | null> {
     return this.scene.sprites();
+  }
+
+  /** Sprite con el que se pinta cada unidad del tablero (nunca null); E2E (DEC-077). */
+  figuras(): Record<string, string> {
+    return this.scene.figuras();
+  }
+
+  /** Unidades con insignia de preparación; E2E (DEC-077). */
+  preparando(): readonly string[] {
+    return [...this.scene.preparing];
   }
 
   /** Coordenadas de cliente (px de página) del centro de una casilla; útil para E2E y tooltips. */

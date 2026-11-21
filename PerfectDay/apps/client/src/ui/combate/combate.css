@@ -1,1 +1,792 @@
-/* Estilos de la pantalla de combate v2 (carril U; ESP-012 §6.4). */
+/* Estilos de la pantalla de combate v2 (carril U; ESP-012 §6.4). DEC-077; ESP-011 §5.1 y §7. */
+
+/* Tres columnas: panel de unidad | línea de tiempo, tablero y acciones | pronóstico, leyenda y registro.
+   Las laterales miden lo mismo, así que el tablero queda en el centro de la pantalla. */
+.partida.combate {
+  display: grid;
+  grid-template-columns: minmax(250px, 1fr) fit-content(760px) minmax(250px, 1fr);
+  grid-template-areas: "izq centro der";
+  gap: 16px;
+  align-items: start;
+}
+
+.combate-izq,
+.combate-der {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.combate-izq {
+  grid-area: izq;
+}
+
+.combate-der {
+  grid-area: der;
+}
+
+.combate-centro {
+  grid-area: centro;
+  min-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Lo que no es el tablero no ensancha la columna central: la mide el tablero. */
+.combate-centro > :not(.combate-escena) {
+  contain: inline-size;
+}
+
+.combate-centro > .barra-turno {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  margin: 0;
+  font-size: 13px;
+}
+
+.combate-centro > .barra-turno .barra-tablero-vivo {
+  margin-left: auto;
+}
+
+.combate-centro > .barra-turno .conmutador {
+  padding: 1px 6px;
+  font-size: 12px;
+}
+
+/* Por debajo de 1 200 px los paneles pasan debajo del tablero (TC-658). */
+@media (max-width: 1200px) {
+  .combate-centro {
+    min-width: 0;
+  }
+
+  .partida.combate {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "centro centro"
+      "izq der";
+  }
+}
+
+@media (max-width: 720px) {
+  .partida.combate {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "centro"
+      "izq"
+      "der";
+  }
+}
+
+/* Línea de tiempo y tablero: mismo ancho, centrados. */
+.combate-escena {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Marco del tablero: borde oscuro, filete del color de la luz (o el acento) y esquinas doradas. */
+.marco-tablero {
+  --marco-filete: var(--pd-acento);
+  position: relative;
+  max-width: 100%;
+  padding: 5px;
+  border: 7px solid #07080c;
+  border-radius: 6px;
+  background: #07080c;
+  box-shadow:
+    inset 0 0 0 3px var(--marco-filete),
+    0 4px 18px rgb(0 0 0 / 45%);
+}
+
+/* El tablero, la línea de tiempo y la fila de botones caben en la ventana (los clics del tablero no
+   obligan a desplazar la página). */
+.marco-tablero .tablero canvas {
+  width: auto;
+  max-height: max(280px, calc(100vh - 400px));
+  border-radius: 2px;
+}
+
+.marco-esquina {
+  position: absolute;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--pd-acento);
+  pointer-events: none;
+}
+
+.marco-esquina--no {
+  top: -9px;
+  left: -9px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.marco-esquina--ne {
+  top: -9px;
+  right: -9px;
+  border-left: none;
+  border-bottom: none;
+}
+
+.marco-esquina--so {
+  bottom: -9px;
+  left: -9px;
+  border-right: none;
+  border-top: none;
+}
+
+.marco-esquina--se {
+  bottom: -9px;
+  right: -9px;
+  border-left: none;
+  border-top: none;
+}
+
+/* ---- Línea de tiempo ---------------------------------------------------------------------- */
+.tl {
+  position: relative;
+  contain: inline-size;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--pd-panel);
+  border: 2px solid var(--pd-borde);
+  border-radius: 8px;
+  font-family: var(--pd-fuente-texto);
+}
+
+.tl-area {
+  position: absolute;
+  top: 8px;
+}
+
+.tl-carril {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.tl-carril--arriba {
+  top: 0;
+  background: linear-gradient(to top, rgb(91 155 240 / 12%), transparent);
+}
+
+.tl-carril--abajo {
+  background: linear-gradient(to bottom, rgb(238 122 110 / 12%), transparent);
+}
+
+.tl-eje {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--pd-texto-2);
+  border-bottom: 2px solid var(--pd-texto-2);
+  background: var(--pd-fondo);
+}
+
+.tl-marca {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 5px;
+  background: var(--pd-texto-2);
+}
+
+.tl-marca--cifra {
+  height: 9px;
+  width: 2px;
+  background: var(--pd-texto);
+}
+
+.tl-cifra {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  transform: translateX(-30%);
+  font-size: 12px;
+  line-height: 12px;
+  color: var(--pd-texto);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tl-lineas {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tl-tallo,
+.tl-guia {
+  fill: none;
+  stroke: var(--pd-texto-2);
+  stroke-width: 1.5;
+}
+
+.tl-guia {
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+/* Corchete hueco: marco sin relleno alrededor de las fichas de una misma UT. */
+.tl-grupo {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--pd-texto-2);
+  border-radius: 6px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.tl-pos {
+  position: absolute;
+  z-index: 2;
+}
+
+.tl-pos--fantasma {
+  z-index: 3;
+}
+
+.tl-ficha {
+  position: relative;
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+}
+
+.tl-ficha--mini {
+  width: auto;
+  height: 26px;
+  gap: 4px;
+}
+
+.tl-ficha:hover .pd-retrato,
+.pd-ayuda-ancla:focus-visible .tl-ficha .pd-retrato {
+  outline: 2px solid var(--pd-acento);
+  outline-offset: 1px;
+}
+
+.tl-ficha--activa .pd-retrato {
+  box-shadow: 0 0 0 2px var(--pd-acento);
+}
+
+.tl-ficha--ataque-preparado .pd-retrato {
+  box-shadow: 0 0 0 2px var(--pd-atacar);
+}
+
+.tl-orden {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--pd-fondo);
+  border: 1px solid var(--pd-texto-2);
+  color: var(--pd-texto);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tl-ficha--activa .tl-orden {
+  background: var(--pd-acento);
+  color: var(--pd-fondo);
+  border-color: var(--pd-acento);
+}
+
+.tl-ficha--mini .tl-orden {
+  display: none;
+}
+
+.tl-objetivo {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  line-height: 0;
+}
+
+.tl-insignia {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  color: var(--pd-pacto);
+}
+
+.tl-tarde-rel {
+  font-size: 12px;
+  color: var(--pd-texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fantasma de la línea de tiempo predictiva (DEC-048): borde discontinuo. */
+.tl-fantasma {
+  border-radius: 8px;
+  outline: 2px dashed var(--pd-texto);
+  outline-offset: 1px;
+  opacity: 0.85;
+}
+
+/* Texto de la ficha: oculto a la vista (los datos de la pila del núcleo). */
+.tl-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Banda de un ataque preparado: rayada naranja pegada al eje, del inicio al impacto. */
+.tl-banda {
+  position: absolute;
+  z-index: 1;
+  height: 8px;
+  box-sizing: border-box;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--pd-atacar) 0 4px,
+    rgb(255 154 61 / 25%) 4px 8px
+  );
+  border: 1px solid #07080c;
+}
+
+.tl-banda--antes {
+  border-left: 3px double var(--pd-atacar);
+}
+
+.tl-banda--fantasma {
+  background: transparent;
+  border: 2px dashed var(--pd-atacar);
+}
+
+.tl-banda-inicio,
+.tl-banda-impacto {
+  position: absolute;
+  top: 50%;
+  line-height: 0;
+  transform: translate(-50%, -50%);
+}
+
+.tl-banda-inicio {
+  left: 0;
+  color: var(--pd-atacar);
+}
+
+.tl-banda-impacto {
+  left: 100%;
+  color: var(--pd-objetivo);
+}
+
+.tl-mas-tarde {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  box-sizing: border-box;
+  padding: 2px 4px;
+  border-left: 2px dashed var(--pd-borde);
+  overflow-y: auto;
+}
+
+.tl-mas-tarde-titulo {
+  display: block;
+  font-size: 12px;
+  color: var(--pd-texto-2);
+}
+
+.tl-mas-tarde-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tl-aviso {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--pd-panel-alto);
+  color: var(--pd-texto-2);
+}
+
+.tl-ayuda {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ---- Panel de unidad ---------------------------------------------------------------------- */
+.panel-unidad .pu-cabecera {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.pu-nombre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pu-nombre strong {
+  font-family: var(--pd-fuente-titulo);
+  font-size: 16px;
+}
+
+.pu-id,
+.pu-clase {
+  color: var(--pd-texto-2);
+  font-size: 12px;
+}
+
+.pu-barra {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  margin: 3px 0;
+}
+
+.pu-barra-pista {
+  height: 8px;
+  border-radius: 4px;
+  background: #07080c;
+  overflow: hidden;
+}
+
+.pu-barra-relleno {
+  display: block;
+  height: 100%;
+}
+
+.pu-barra--pv .pu-barra-relleno {
+  background: #55d16a;
+}
+
+.pu-barra--pm .pu-barra-relleno {
+  background: var(--pd-pacto);
+}
+
+.pu-barra-texto {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pu-atributos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pu-atributo {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--pd-panel-alto);
+}
+
+.pu-valor {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pu-dif {
+  font-size: 11px;
+}
+
+.pu-dif--mejora {
+  color: var(--pd-mejora);
+}
+
+.pu-dif--empeora {
+  color: var(--pd-empeora);
+}
+
+.pu-armas {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.pu-arma {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  grid-template-areas: "icono nombre ut" "icono detalle ut";
+  gap: 0 6px;
+  align-items: center;
+  padding: 3px 0;
+  border-top: 1px solid var(--pd-borde);
+}
+
+.pu-arma > .pd-icono {
+  grid-area: icono;
+}
+
+.pu-arma-nombre {
+  grid-area: nombre;
+  font-weight: 600;
+}
+
+.pu-arma-detalle {
+  grid-area: detalle;
+  font-size: 12px;
+  color: var(--pd-texto-2);
+}
+
+.pu-arma-ut {
+  grid-area: ut;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pu-estado {
+  font-size: 12px;
+  color: var(--pd-texto-2);
+}
+
+.pu-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+
+.pu-caida {
+  color: var(--pd-empeora);
+}
+
+/* ---- Barra de acciones -------------------------------------------------------------------- */
+.barra-acciones-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.barra-acciones .unidad-activa {
+  margin: 0;
+  font-size: 13px;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.accion {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 150px;
+}
+
+.accion > button {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  grid-template-areas: "icono nombre" "icono ut" "detalle detalle";
+  gap: 0 6px;
+  align-items: center;
+  min-width: 110px;
+  min-height: 40px;
+  text-align: left;
+}
+
+.accion > button > .pd-icono {
+  grid-area: icono;
+}
+
+.accion-nombre {
+  grid-area: nombre;
+  font-weight: 600;
+}
+
+.accion-ut {
+  grid-area: ut;
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.accion-detalle {
+  grid-area: detalle;
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 11px;
+  color: var(--pd-texto-2);
+}
+
+.accion--apagada > button {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+
+.accion--apagada > button[aria-pressed="true"] {
+  opacity: 0.8;
+}
+
+.accion-motivo {
+  font-size: 11px;
+  color: var(--pd-empeora);
+}
+
+.conmutadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  color: var(--tenue);
+}
+
+.conmutadores button {
+  padding: 3px 8px;
+}
+
+.conmutadores .conmutador {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:is(.accion > button, .conmutador, .pu-ficha, .tl .pd-ayuda-ancla):focus-visible {
+  outline: var(--pd-foco);
+  outline-offset: 2px;
+}
+
+/* ---- Columna derecha: pronóstico de alto fijo, leyenda del tablero ------------------------- */
+.combate-der .combate-pronostico {
+  height: 92px;
+}
+
+.leyenda-tablero ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.leyenda-tablero li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.capa-muestra {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border-radius: 3px;
+}
+
+.capa-muestra--mover {
+  background:
+    radial-gradient(circle, #fff 0 1.6px, transparent 2px) 0 0 / 6px 6px,
+    rgb(63 176 255 / 42%);
+  border: 3px solid var(--pd-mover);
+  box-shadow: 0 0 0 1.5px #0b0d13;
+}
+
+.capa-muestra--alcance {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(255 154 61 / 36%) 0 3px,
+    rgb(11 13 19 / 55%) 3px 4.5px
+  );
+  border: 3px dashed var(--pd-atacar);
+}
+
+.capa-muestra--objetivo {
+  background:
+    linear-gradient(var(--pd-objetivo), var(--pd-objetivo)) 0 0 / 7px 3px no-repeat,
+    linear-gradient(var(--pd-objetivo), var(--pd-objetivo)) 0 0 / 3px 7px no-repeat,
+    linear-gradient(var(--pd-objetivo), var(--pd-objetivo)) 100% 0 / 7px 3px no-repeat,
+    linear-gradient(var(--pd-objetivo), var(--pd-objetivo)) 100% 0 / 3px 7px no-repeat,
+    linear-gradient(var(--pd-objetivo), var(--pd-objetivo)) 0 100% / 7px 3px no-repeat,
+    linear-gradient(var(--pd-objetivo), var(--pd-objetivo)) 0 100% / 3px 7px no-repeat,
+    linear-gradient(var(--pd-objetivo), var(--pd-objetivo)) 100% 100% / 7px 3px no-repeat,
+    linear-gradient(var(--pd-objetivo), var(--pd-objetivo)) 100% 100% / 3px 7px no-repeat,
+    rgb(255 77 77 / 22%);
+}
+
+.capa-muestra--peligro {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(224 74 168 / 40%) 0 3px,
+    rgb(11 13 19 / 45%) 3px 4.5px
+  );
+  border: 1.5px solid var(--pd-peligro);
+}
+
+.capa-base {
+  display: inline-block;
+  width: 16px;
+  height: 9px;
+}
+
+.capa-base--ovalo {
+  border-radius: 50%;
+  background: var(--pd-aliado);
+}
+
+.capa-base--rombo {
+  background: var(--pd-rival);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.capa-anillo {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 3px solid var(--pd-acento);
+  border-radius: 50%;
+}
+
+.capa-peligro-detalle {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--pd-texto-2);
+}
+
+.registro-icono {
+  margin-right: 4px;
+  color: var(--pd-texto-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
