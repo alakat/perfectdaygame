@@ -9,6 +9,7 @@ import {
   cauto,
   codicioso,
   legalActions,
+  slotOffer,
   unitMaxPv,
   type OpcionPendiente,
   type Parada,
@@ -226,14 +227,19 @@ describe("TC-531 codicioso con estados a medida", () => {
   });
 
   it("TC-531 en el mercado compra lo más caro que puede pagar hasta que no puede más, y sale", () => {
-    const run = enParada({ ...newRun(ctx, 6, "guardia"), provisiones: 70 }, "mercado");
+    // Sin llegar al precio de la plaza, que «codicioso» compraría primero (R2).
+    const base = newRun(ctx, 6, "guardia");
+    const tope = Math.min(70, (slotOffer(ctx, { ...base, fase: "mercado" }).precio ?? 71) - 1);
+    const run = enParada({ ...base, provisiones: tope }, "mercado");
     const pend = run.pendiente;
     if (pend?.fase !== "mercado") throw new Error("sin mercado");
     const { compradas, precios } = compras(codicioso, run);
     expect(compradas.length).toBeGreaterThan(0);
-    // Cada compra es la más cara entre reclutas y reliquias que se podía pagar en ese momento.
-    let provisiones = 70;
-    const quedan = pend.articulos.filter((x) => x.tipo === "recluta" || x.tipo === "reliquia");
+    // Cada compra es la más cara entre reclutas, reliquias y enseñanzas (R3) que se podía pagar en ese momento.
+    let provisiones = tope;
+    const quedan = pend.articulos.filter((x) =>
+      ["recluta", "reliquia", "ensenanza"].includes(x.tipo),
+    );
     compradas.forEach((id, i) => {
       const pagables = quedan.filter((x) => x.coste.provisiones <= provisiones && x.disponible);
       expect(precios[i]).toBe(Math.max(...pagables.map((x) => x.coste.provisiones)));
@@ -243,9 +249,10 @@ describe("TC-531 codicioso con estados a medida", () => {
         1,
       );
     });
-    expect(compradas.every((id) => id.startsWith("recluta") || id.startsWith("reliquia"))).toBe(
-      true,
-    );
+    const tipoDe = (id: string) => pend.articulos.find((x) => x.id === id)?.tipo;
+    expect(
+      compradas.every((id) => ["recluta", "reliquia", "ensenanza"].includes(tipoDe(id) ?? "")),
+    ).toBe(true);
     registro.mercado = { compradas, precios, provisionesFinales: provisiones };
   });
 

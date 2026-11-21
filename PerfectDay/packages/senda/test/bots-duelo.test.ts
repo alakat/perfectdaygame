@@ -30,9 +30,13 @@ const ctx: SendaCtx = withConfig(base, (c) => {
 });
 const cauto = POLITICAS.cauto as Politica;
 
-/** Primera batalla de La Guardia lista para jugarse (fase "batalla"), contra un rival sin unidades diurnas. */
+/**
+ * Primera batalla de La Guardia lista para jugarse (fase "batalla"), contra un rival sin unidades diurnas, en la que la
+ * luz decide: se gana de día y se pierde de noche (la busca entre semillas para no depender de los números de los
+ * rivales de senda.json, ESP-012 §8.1).
+ */
 function batallaDeGuardia(): RunState {
-  for (let seed = 1; seed <= 60; seed++) {
+  for (let seed = 1; seed <= 200; seed++) {
     let r = newRun(ctx, seed, "guardia");
     const parada = r.paradas
       ? Object.values(r.paradas).find((p) => p.acto === 1 && p.etapa === 1)
@@ -43,7 +47,9 @@ function batallaDeGuardia(): RunState {
     if (p?.fase !== "despliegue") continue;
     const units = p.rival.asaltos.flatMap((a) => a.units);
     if (units.some((u) => unitAffinity(ctx, u.unitId).afinidad === "diurna")) continue;
-    return act(ctx, r, { type: "desplegar", unidades: r.compania.map((u) => u.key) });
+    const lista = act(ctx, r, { type: "desplegar", unidades: r.compania.map((u) => u.key) });
+    const [dia, noche] = dueloDeLuz(ctx, lista, ["dia", "noche"]);
+    if (dia?.ganada && noche && !noche.ganada && !noche.atascada) return lista;
   }
   throw new Error("sin batalla de prueba");
 }
