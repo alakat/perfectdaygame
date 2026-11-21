@@ -23,6 +23,7 @@ import {
 } from "../../game/senda/format";
 import { ATTRS } from "@perfectday/content";
 import { Icono } from "../base/Icono";
+import { Retrato } from "../base/Retrato";
 import { SelloModo } from "./comun";
 import { CronicaVista } from "./Cronica";
 
@@ -274,6 +275,14 @@ const AFINIDAD_TEXTO = {
   neutra: "neutra",
 } as const;
 
+/** Icono de la afinidad de luz de una unidad (ESP-011 §4 y §5.10). */
+const AFINIDAD_ICONO = {
+  diurna: "ui.tiempo.dia",
+  nocturna: "ui.tiempo.noche",
+  crepuscular: "ui.tiempo.ocaso",
+  neutra: "ui.tiempo.neutra",
+} as const;
+
 interface CompaniaProps {
   readonly ctx: SendaCtx;
   readonly arranque: Arranque;
@@ -427,6 +436,39 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
             >
               <h3>{c.name}</h3>
               <p>{c.description}</p>
+              <ul className="senda-retratos" data-testid={`senda-compania-retratos-${c.id}`}>
+                {c.units.map((ref, i) => {
+                  const def = ctx.catalog.units[ref.unitId];
+                  const af = unitAffinity(ctx, ref.unitId);
+                  return (
+                    <li
+                      key={i}
+                      className="senda-retrato-compania"
+                      data-testid={`senda-compania-retrato-${c.id}-${i}`}
+                      data-unidad={ref.unitId}
+                      data-afinidad={af.afinidad}
+                    >
+                      {def && (
+                        <Retrato
+                          unit={def}
+                          unitId={ref.unitId}
+                          bando="compania"
+                          size={48}
+                          etiqueta={def.name}
+                        />
+                      )}
+                      <span
+                        className="senda-afinidad"
+                        title={`Luz ${AFINIDAD_TEXTO[af.afinidad]}`}
+                        aria-label={`Afinidad de luz ${AFINIDAD_TEXTO[af.afinidad]}`}
+                        role="img"
+                      >
+                        <Icono id={AFINIDAD_ICONO[af.afinidad]} size={16} />
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
               {r.ok ? (
                 <>
                   <p

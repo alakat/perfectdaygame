@@ -860,12 +860,39 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
       <section className="senda-tarjeta" data-testid="senda-fin-cronica">
         <h3>Crónica de esta senda</h3>
         {muertes.length > 0 ? (
-          <ul data-testid="senda-fin-epitafios">
-            {muertes.map((m, i) => (
-              <li key={i}>
-                Aquí yace <strong>{m.nombre}</strong>.
-              </li>
-            ))}
+          <ul className="senda-lista" data-testid="senda-fin-epitafios">
+            {muertes.map((m, i) => {
+              const u = run.muertas.find((x) => x.key === m.unidad);
+              const def = u ? ctx.catalog.units[u.unitId] : undefined;
+              const parada = run.paradas[m.paradaId];
+              return (
+                <li
+                  key={i}
+                  className="senda-epitafio"
+                  data-testid={`senda-fin-muerta-${m.unidad}`}
+                  data-unidad={m.unidad}
+                >
+                  {u && def && (
+                    <span className="senda-retrato-gris">
+                      <Retrato
+                        unit={def}
+                        unitId={u.unitId}
+                        bando="compania"
+                        size={40}
+                        etiqueta={m.nombre}
+                      />
+                    </span>
+                  )}{" "}
+                  Aquí yace <strong>{m.nombre}</strong>
+                  {u ? `, ${def?.name ?? u.unitId} de rango ${u.rank}` : ""}
+                  {parada ? `, caída en la etapa ${parada.etapa} del acto ${parada.acto}` : ""}
+                  {u
+                    ? ` tras ${u.historial.batallas} ${u.historial.batallas === 1 ? "batalla" : "batallas"}`
+                    : ""}
+                  .
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="senda-nota">Nadie de la compañía ha muerto.</p>

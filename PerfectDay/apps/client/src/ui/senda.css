@@ -1396,3 +1396,44 @@ button.senda-retrato-boton:focus-visible {
   align-items: center;
   gap: 6px;
 }
+
+/* ── Inicio, fin y crónica (C2-11; ESP-011 §5.10) ──────────────────────────────────────────── */
+.senda-retratos {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.senda-retrato-compania {
+  position: relative;
+  display: inline-flex;
+}
+
+.senda-afinidad {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  background: var(--pd-panel-alto);
+  padding: 2px;
+  line-height: 0;
+}
+
+.senda-bloqueada .senda-retratos {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.senda-epitafio {
+  margin: 4px 0;
+}
+
+.senda-retrato-gris {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+  filter: grayscale(1);
+}
