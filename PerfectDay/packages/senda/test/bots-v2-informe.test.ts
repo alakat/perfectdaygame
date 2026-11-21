@@ -118,6 +118,8 @@ function jugar(
         luz: setup.luz,
         asaltos: setup.asalto,
         desplegadas,
+        metricas: [],
+        conSentencia: false,
       };
       if (sigue) batallas[batallas.length - 1] = jugada;
       else batallas.push(jugada);

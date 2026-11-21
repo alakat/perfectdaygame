@@ -143,6 +143,9 @@ describe("TC-476 informe de balance", () => {
         participantes: ["u1", "u2"],
         desplegadas: [],
         bajas: 1,
+        // Sin runSenda no hay métricas de combate (R2).
+        metricas: [],
+        conSentencia: false,
       },
     ]);
     expect(r.gastos).toEqual({ descanso: 6 });

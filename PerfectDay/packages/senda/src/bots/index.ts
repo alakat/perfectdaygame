@@ -46,7 +46,9 @@ export {
 export {
   INDICADORES,
   construirInforme,
+  costesDeAsalto,
   ganadaSinDia,
+  metricasDeCombate,
   informeMarkdown,
   mediana,
   percentil,
@@ -62,6 +64,7 @@ export {
   type FilaIndicador,
   type GrupoInforme,
   type InformeSenda,
+  type MetricasAsalto,
   type ModoInforme,
   type ResumenSenda,
   type TipoBatalla,

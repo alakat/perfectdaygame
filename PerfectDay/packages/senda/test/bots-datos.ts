@@ -21,6 +21,8 @@ export const batalla = (luz: Luz, o: Partial<BatallaResumida> = {}): BatallaResu
   participantes: ["u1", "u2", "u3"],
   desplegadas: ["u1", "u2", "u3"],
   bajas: 0,
+  metricas: [],
+  conSentencia: false,
   ...o,
 });
 
@@ -71,6 +73,7 @@ export function fabricaResumen(ctx: SendaCtx): (o: Partial<ResumenSenda>) => Res
       sobrantes: 0,
       rangosTitulares: [1, 1, 1],
       conHeroe: false,
+      desbloqueos: [],
       ...o,
     };
   };

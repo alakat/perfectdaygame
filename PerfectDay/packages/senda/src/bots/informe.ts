@@ -6,12 +6,123 @@
  * (descansos), DEC-074 (indicadores v2), DEC-080 (muerte permanente).
  */
 import type { Luz, SendaConfig } from "@perfectday/content";
+import { armyCost } from "@perfectday/protocol";
+import type { DomainEvent } from "@perfectday/rules-core";
+import { rivalCatalog } from "../catalog";
 import { dayLength, deadline, effectiveConfig } from "../clock";
-import { runScore } from "../score";
+import { runScore, runUnlocks } from "../score";
 import type { RunEvent, RunState, SendaCtx } from "../types";
 import { DUELO_DIFERENCIA_MIN } from "./duelo";
 import { LUCES } from "./politicas";
 import type { ResultadoSenda } from "./runSenda";
+
+// ── Métricas de combate (R2, S2-02; ESP-010 §8.3) ──────────────────────────────────────────────
+
+/** Métricas de un asalto jugado, de su planteamiento y de sus eventos de dominio. */
+export interface MetricasAsalto {
+  /** Unidades desplegadas por cada bando y su coste en puntos (`armyCost` sobre `rivalCatalog`). */
+  readonly propias: number;
+  readonly rivales: number;
+  readonly costePropio: number;
+  readonly costeRival: number;
+  /** Unidades eliminadas de los dos bandos (eventos UnitDied). */
+  readonly bajas: number;
+  /** Golpes con daño (ataques, contraataques y hechizos) que recibieron las unidades eliminadas, sumados. */
+  readonly golpesBajas: number;
+  /** Bajas que solo habían recibido un golpe. */
+  readonly bajasUnGolpe: number;
+  /** Bando de la primera unidad eliminada (A, la compañía; B, el rival); null sin bajas. */
+  readonly primeraBaja: "A" | "B" | null;
+  /** La primera baja fue una unidad propia eliminada por «Sentencia». */
+  readonly primeraBajaSentencia: boolean;
+  /** Unidades propias eliminadas por «Sentencia». */
+  readonly muertesSentencia: number;
+}
+
+/**
+ * Métricas de combate de un asalto a partir de sus eventos de dominio. `propios` son los ids de partida de la
+ * compañía (las claves de `BattleSetup.unidades`). Un golpe es un ataque, un contraataque o un hechizo con daño (o con
+ * efecto de muerte); los ticks de un estado no son golpes. Una baja es de «Sentencia» si lo último que la alcanzó fue
+ * ese hechizo con efecto de muerte.
+ */
+export function metricasDeCombate(
+  events: readonly DomainEvent[],
+  propios: ReadonlySet<string>,
+  sentenciaId: string,
+): Pick<
+  MetricasAsalto,
+  | "bajas"
+  | "golpesBajas"
+  | "bajasUnGolpe"
+  | "primeraBaja"
+  | "primeraBajaSentencia"
+  | "muertesSentencia"
+> {
+  const golpes = new Map<string, number>();
+  const porSentencia = new Set<string>();
+  const golpe = (id: string) => golpes.set(id, (golpes.get(id) ?? 0) + 1);
+  let bajas = 0;
+  let golpesBajas = 0;
+  let bajasUnGolpe = 0;
+  let primeraBaja: "A" | "B" | null = null;
+  let primeraBajaSentencia = false;
+  let muertesSentencia = 0;
+  for (const e of events) {
+    if (e.type === "AttackResolved" || e.type === "CounterAttackResolved") {
+      if (e.damage > 0) {
+        golpe(e.defenderId);
+        porSentencia.delete(e.defenderId);
+      }
+    } else if (e.type === "SpellEffectResolved") {
+      const muerte = e.effect === "death" && !e.failure;
+      if (e.damageDelta > 0 || muerte) {
+        golpe(e.targetId);
+        if (muerte && e.spellId === sentenciaId) porSentencia.add(e.targetId);
+        else porSentencia.delete(e.targetId);
+      }
+    } else if (e.type === "UnitDied") {
+      const g = golpes.get(e.unitId) ?? 0;
+      const propia = propios.has(e.unitId);
+      const sentencia = propia && porSentencia.has(e.unitId);
+      bajas += 1;
+      golpesBajas += g;
+      if (g === 1) bajasUnGolpe += 1;
+      if (sentencia) muertesSentencia += 1;
+      if (primeraBaja === null) {
+        primeraBaja = propia ? "A" : "B";
+        primeraBajaSentencia = sentencia;
+      }
+    }
+  }
+  return { bajas, golpesBajas, bajasUnGolpe, primeraBaja, primeraBajaSentencia, muertesSentencia };
+}
+
+/**
+ * Unidades y coste en puntos de cada bando del asalto en curso (fase "batalla"): las desplegadas de la compañía y
+ * las rivales del asalto, con `armyCost` sobre `rivalCatalog` (la variante de «Sentencia» cuesta como su arquetipo).
+ */
+export function costesDeAsalto(
+  ctx: SendaCtx,
+  run: RunState,
+): Pick<MetricasAsalto, "propias" | "rivales" | "costePropio" | "costeRival"> {
+  const p = run.pendiente;
+  if (p?.fase !== "batalla") return { propias: 0, rivales: 0, costePropio: 0, costeRival: 0 };
+  const catalog = rivalCatalog(ctx);
+  const propias = p.desplegadas.flatMap((k) => {
+    const u = run.compania.find((x) => x.key === k);
+    return u ? [{ unitId: u.unitId, rank: u.rank }] : [];
+  });
+  const rivales = (p.rival.asaltos[p.asalto - 1]?.units ?? []).map((u) => ({
+    unitId: u.unitId,
+    rank: u.rank,
+  }));
+  return {
+    propias: propias.length,
+    rivales: rivales.length,
+    costePropio: armyCost(catalog, { units: propias } as never),
+    costeRival: armyCost(catalog, { units: rivales } as never),
+  };
+}
 
 /** Tipo de una parada de combate para el informe: el jefe del último acto es el jefe final. */
 export type TipoBatalla = "batalla" | "elite" | "jefe" | "jefeFinal";
@@ -38,6 +149,10 @@ export interface BatallaResumida {
   readonly desplegadas: readonly string[];
   /** Bajas propias: muertes con muerte permanente, caídas en el modo clásico. */
   readonly bajas: number;
+  /** Métricas de combate de cada asalto (R2, de runSenda; [] si no se conocen). */
+  readonly metricas: readonly MetricasAsalto[];
+  /** Algún asalto llevaba una portadora de «Sentencia» (R2; false si no se conoce). */
+  readonly conSentencia: boolean;
 }
 
 /** Un ascenso: la unidad, el rango y cuántas batallas se habían ganado (la «batalla del ascenso») y en qué acto. */
@@ -124,6 +239,8 @@ export interface ResumenSenda {
   readonly rangosTitulares: readonly number[];
   /** Alguna unidad viva al terminar es héroe (rango de `compania.rangoHeroe` o más). */
   readonly conHeroe: boolean;
+  /** Desbloqueos que consigue la senda (`runUnlocks`; R2, para el hito de Los Noctámbulos). */
+  readonly desbloqueos: readonly string[];
 }
 
 export interface Elecciones {
@@ -260,6 +377,8 @@ export function resumirSenda(
           participantes: e.participantes,
           desplegadas: jugada?.paradaId === e.paradaId ? jugada.desplegadas : [],
           bajas: 0,
+          metricas: jugada?.paradaId === e.paradaId ? jugada.metricas : [],
+          conSentencia: jugada?.paradaId === e.paradaId ? jugada.conSentencia : false,
         };
         batallas.push(b);
         ultima = b;
@@ -388,6 +507,7 @@ export function resumirSenda(
     sobrantes: run?.provisiones ?? 0,
     rangosTitulares,
     conHeroe: vivas.some((u) => u.rank >= config.compania.rangoHeroe),
+    desbloqueos: run ? runUnlocks(ctx, run) : [],
   };
 }
 
