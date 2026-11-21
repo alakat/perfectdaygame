@@ -117,9 +117,12 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     await esperarMiTurno(page);
     // Sin unidad señalada, la ficha es la de la unidad activa.
     const activa = (await page.getByTestId("unidad-activa").getAttribute("data-unidad")) ?? "";
+    await page.getByTestId("accion-ficha-completa").click();
     await expect(ficha(page)).toHaveAttribute("data-unidad", activa);
     // El arquero A2 (1,0) está junto al soldado A1 (+2 ATQ) y al lancero A3 (+2 DEF).
+    await page.keyboard.press("Escape");
     await clicCelda(page, [1, 0]);
+    await page.getByTestId("accion-ficha-completa").click();
     await expect(ficha(page)).toHaveAttribute("data-unidad", "A2");
     const atq = page.getByTestId("ficha-ATQ");
     expect(await num(atq, "data-efectivo")).toBe((await num(atq, "data-base")) + 2);
@@ -129,7 +132,9 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     await expect(page.getByTestId("ficha-pv")).toHaveText(/^PV \d+\/\d+$/);
     await evidencia(page, "ficha-aliado-con-apoyos");
     // Una unidad rival.
+    await page.keyboard.press("Escape");
     await clicCelda(page, [9, 9]);
+    await page.getByTestId("accion-ficha-completa").click();
     await expect(ficha(page)).toHaveAttribute("data-unidad", /^B\d$/);
     await expect(ficha(page)).toContainText("bando B");
     await evidencia(page, "ficha-rival");
@@ -146,11 +151,12 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     await esperarMiTurno(page);
     // Con la semilla 11 gana el bando B: se señala el arquero A2 (1,0), que muere durante la partida.
     await clicCelda(page, [1, 0]);
+    await page.getByTestId("accion-ficha-completa").click();
     const id = (await ficha(page).getAttribute("data-unidad")) ?? "";
     expect(id).toBe("A2");
     await expect(ficha(page)).toHaveAttribute("data-estado", "viva");
     await evidencia(page, "ficha-antes");
-    await page.getByTestId("ia-por-mi").check();
+    await page.getByTestId("ia-por-mi").dispatchEvent("click");
     await expect(
       page.getByTestId("ficha-muerta").or(page.getByTestId("fin-partida")).first(),
     ).toBeVisible({

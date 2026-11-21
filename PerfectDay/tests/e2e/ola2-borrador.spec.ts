@@ -292,14 +292,14 @@ test.describe("DEC-048 pulido del pronóstico", () => {
     await page.goto("/?modo=practica&semilla=7&ia=40&anim=0&ejercito=soldier,lancer");
     const objetivo = await buscarObjetivo(page);
     await page.mouse.move(2, 2);
-    const fichaAntes = await caja(page, "ficha");
+    const fichaAntes = await caja(page, "accion-ficha-completa");
     const pilaAntes = await caja(page, "pila");
     const registroAntes = await caja(page, "registro-combate");
     const p = await puntoDe(page, objetivo);
     await page.mouse.move(p.x, p.y);
     await expect(page.getByTestId("pronostico")).toBeVisible();
     await expect(page.getByTestId("pila-fantasma")).toHaveCount(1);
-    expect(await caja(page, "ficha")).toEqual(fichaAntes);
+    expect(await caja(page, "accion-ficha-completa")).toEqual(fichaAntes);
     expect(await caja(page, "pila")).toEqual(pilaAntes);
     expect(await caja(page, "registro-combate")).toEqual(registroAntes);
     await evidencia(page, "pronostico-superpuesto-sin-desplazar");
