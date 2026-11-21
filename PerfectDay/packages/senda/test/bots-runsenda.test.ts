@@ -18,7 +18,14 @@ describe("TC-474 jugadores automáticos y runSenda", () => {
       expect(a.acciones.length).toBeGreaterThan(0);
       hashes[nombre] = stableHash(a);
     }
-    expect(Object.keys(hashes).sort()).toEqual(["aleatorio", "cauto", "codicioso"]);
+    expect(Object.keys(hashes).sort()).toEqual([
+      "aleatorio",
+      "alto",
+      "ancho",
+      "cauto",
+      "codicioso",
+      "nocturno",
+    ]);
     evidence("TC-474", "determinismo.json", hashes);
   });
 
@@ -44,15 +51,18 @@ describe("TC-474 jugadores automáticos y runSenda", () => {
       }
     }
     evidence("TC-474", "sendas.json", resumen);
-  }, 120_000);
+  }, 400_000);
 });
 
-/** Descansos por tramo: entre dos llegadas a una parada no hay más de un descanso. */
+/**
+ * Descansos al raso por tramo: entre dos llegadas a una parada no hay más de un descanso en el mapa (el del campamento
+ * es de la parada y no cuenta).
+ */
 function descansosPorTramo(cronica: readonly RunEvent[]): number[] {
   const tramos = [0];
   for (const e of cronica) {
     if (e.tipo === "paradaVisitada") tramos.push(0);
-    if (e.tipo === "descansoHecho")
+    if (e.tipo === "descansoHecho" && e.lugar === "raso")
       tramos[tramos.length - 1] = (tramos[tramos.length - 1] ?? 0) + 1;
   }
   return tramos;

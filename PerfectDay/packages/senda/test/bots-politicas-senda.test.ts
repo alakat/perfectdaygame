@@ -9,6 +9,7 @@ import {
   cauto,
   codicioso,
   legalActions,
+  slotOffer,
   unitMaxPv,
   type OpcionPendiente,
   type Parada,
@@ -18,7 +19,7 @@ import {
   type SendaCtx,
 } from "../src";
 import { enterStop } from "../src/stops";
-import { newRun, toBattle, winFake } from "./helpers";
+import { newRun, toBattle, winFake, withConfig } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
@@ -226,14 +227,19 @@ describe("TC-531 codicioso con estados a medida", () => {
   });
 
   it("TC-531 en el mercado compra lo más caro que puede pagar hasta que no puede más, y sale", () => {
-    const run = enParada({ ...newRun(ctx, 6, "guardia"), provisiones: 70 }, "mercado");
+    // Sin llegar al precio de la plaza, que «codicioso» compraría primero (R2).
+    const base = newRun(ctx, 6, "guardia");
+    const tope = Math.min(70, (slotOffer(ctx, { ...base, fase: "mercado" }).precio ?? 71) - 1);
+    const run = enParada({ ...base, provisiones: tope }, "mercado");
     const pend = run.pendiente;
     if (pend?.fase !== "mercado") throw new Error("sin mercado");
     const { compradas, precios } = compras(codicioso, run);
     expect(compradas.length).toBeGreaterThan(0);
-    // Cada compra es la más cara entre reclutas y reliquias que se podía pagar en ese momento.
-    let provisiones = 70;
-    const quedan = pend.articulos.filter((x) => x.tipo === "recluta" || x.tipo === "reliquia");
+    // Cada compra es la más cara entre reclutas, reliquias y enseñanzas (R3) que se podía pagar en ese momento.
+    let provisiones = tope;
+    const quedan = pend.articulos.filter((x) =>
+      ["recluta", "reliquia", "ensenanza"].includes(x.tipo),
+    );
     compradas.forEach((id, i) => {
       const pagables = quedan.filter((x) => x.coste.provisiones <= provisiones && x.disponible);
       expect(precios[i]).toBe(Math.max(...pagables.map((x) => x.coste.provisiones)));
@@ -243,9 +249,10 @@ describe("TC-531 codicioso con estados a medida", () => {
         1,
       );
     });
-    expect(compradas.every((id) => id.startsWith("recluta") || id.startsWith("reliquia"))).toBe(
-      true,
-    );
+    const tipoDe = (id: string) => pend.articulos.find((x) => x.id === id)?.tipo;
+    expect(
+      compradas.every((id) => ["recluta", "reliquia", "ensenanza"].includes(tipoDe(id) ?? "")),
+    ).toBe(true);
     registro.mercado = { compradas, precios, provisionesFinales: provisiones };
   });
 
@@ -305,9 +312,15 @@ describe("TC-532 cauto en la senda completa con estados a medida", () => {
     const { run, ids } = mapaCon("guardia", [{ tipo: "elite" }, { tipo: "batalla" }], {
       reloj: MEDIODIA,
     });
-    expect(elige(cauto, run)).toEqual({ type: "elegirParada", paradaId: ids[0] });
+    // Sin reglas de afinidad todas las llegadas valen lo mismo (luz v2: la de la compañía menos la del rival) y gana la
+    // primera: la élite.
+    const neutro = withConfig(ctx, (c) => {
+      c.luz.reglas = { diurna: [], nocturna: [], crepuscular: [], neutra: [] };
+    });
+    const eligeNeutro = (r: RunState) => cauto(neutro, r, legalActions(neutro, r));
+    expect(eligeNeutro(run)).toEqual({ type: "elegirParada", paradaId: ids[0] });
     const malherida = conPv(ctx, run, { u1: ctx.config.caidas.umbralMalherida / 2 });
-    expect(elige(cauto, { ...malherida, descansoUsado: true })).toEqual({
+    expect(eligeNeutro({ ...malherida, descansoUsado: true })).toEqual({
       type: "elegirParada",
       paradaId: ids[1],
     });
