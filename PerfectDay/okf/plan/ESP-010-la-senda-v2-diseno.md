@@ -1287,6 +1287,8 @@ Respecto a la primera redacción cambian los indicadores 1, 2, 5, 6, 8, 9, 10, 1
 | 24 | Rango medio final de las titulares; sendas ganadas con héroe | 1,96–2,45; 7–21 % | 2,8–3,5; 10–30 % |
 | 30 | Días que dura una senda ganada; ganadas antes del plazo | 2,5–3,5; 50–80 % | 2,5–3,5; 50–70 % |
 
+**Indicador 35 ([[DEC-083]], 2026-11-21), en los dos modos:** golpes por baja propia (mediana) 2 o más; bajas propias de un solo golpe, 35 % como máximo (v1: 59 %).
+
 ### 8.2 Orden de calibración
 
 ```mermaid

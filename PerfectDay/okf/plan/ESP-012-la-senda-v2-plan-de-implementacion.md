@@ -860,6 +860,8 @@ Orden de ejecución, de uno en uno: A, U, N, S y C (§6.3). La tabla va agrupada
 
 ### 7.3 Ronda 3 — Calibración, enseñanzas de rival y pulido
 
+> **Cambio por [[DEC-083]] (decisión de Miki del 2026-11-21, tras el cierre de R2).** Se añade **N3-01b**: supervivencia de la compañía solo en La Senda (catálogo derivado y números de `senda.json`, sin tocar `catalog.json` ni `rules-core`), plantillas con núcleo mínimo y relleno por presupuesto, y AM de La Estratega suficiente para Sentencia; casos en el rango de N de R3 (TC-770..779). El carril S añade el indicador 35 (golpes por baja propia: mediana 2 o más; bajas propias de un solo golpe, 35 % como máximo), calibra el mínimo del hito de Los Noctámbulos hasta que el 34 cumpla y puede ampliar `--set` para claves con punto. Orden de R3: N (N3-01, N3-01b, N3-02 y N3-03) y U en el mismo mensaje; después C, A y S (partes 1 y 2 seguidas, en la misma rama); fusión U, N, A, S e integración de C.
+
 | Tarea | Qué | Casos |
 |---|---|---|
 | S3-01 | Calibración completa: pasos 6 y 7 y confirmación con 1 000 sendas en los dos modos | TC-800, 801 |
