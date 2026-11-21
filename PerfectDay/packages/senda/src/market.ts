@@ -130,6 +130,25 @@ export function majorityAffinity(ctx: SendaCtx, run: RunState): string | null {
   return mejor;
 }
 
+/** Precio en el mercado de un recluta de esa unidad y ese rango: su coste por el multiplicador de precio, hacia arriba. */
+export function recruitPrice(ctx: SendaCtx, run: RunState, unitId: string, rank: number): number {
+  const m = effectiveConfig(ctx, run.ascension).mercado;
+  return ceilPrice((unitCost(ctx.catalog, unitId, rank) ?? 0) * m.multPrecio);
+}
+
+/**
+ * Recluta tipo (petición de C para «¿potenciar o añadir?», N3-01): la unidad del rival tipo (`rivales.rivalTipo`, un
+ * soldado) a rango 1, con el precio que tendría en el mercado de esta senda (`recruitPrice`). Informativo: no es una
+ * oferta y no depende de la parada.
+ */
+export function typicalRecruit(
+  ctx: SendaCtx,
+  run: RunState,
+): { readonly unitId: string; readonly rank: number; readonly precio: number } {
+  const unitId = effectiveConfig(ctx, run.ascension).rivales.rivalTipo;
+  return { unitId, rank: 1, precio: recruitPrice(ctx, run, unitId, 1) };
+}
+
 export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pendiente {
   const config = effectiveConfig(ctx, run.ascension);
   const m = config.mercado;
@@ -166,7 +185,7 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
         `recluta.${i}`,
         `${def?.name ?? unitId} · rango ${rank}`,
         "",
-        precio(unitCost(ctx.catalog, unitId, rank) ?? 0),
+        recruitPrice(ctx, run, unitId, rank),
         { unidad: { unitId, rank } },
       ),
     );

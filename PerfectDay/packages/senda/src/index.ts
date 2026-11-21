@@ -86,7 +86,7 @@ export {
   restOptions,
 } from "./run";
 export { deploySlots } from "./core";
-export { slotOffer } from "./market";
+export { recruitPrice, slotOffer, typicalRecruit } from "./market";
 export {
   applyInitialPv,
   battleSetup,
@@ -94,6 +94,7 @@ export {
   participants,
   playBattle,
   resolveBattle,
+  rivalDeployment,
 } from "./battle";
 export { parseRun, runScore, runUnlocks, serializeRun, shareText } from "./score";
 export { rivalCatalog, runCatalog, validateRunCatalog } from "./catalog";
