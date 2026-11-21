@@ -116,6 +116,12 @@ export interface SendaConfig {
     readonly maxHeroes: number;
     readonly rangoHeroe: number;
     readonly provisionesBase: number;
+    /**
+     * Supervivencia de la compañía, solo en La Senda (DEC-083; ampliación del contrato en R3): la VIT de partida de
+     * las unidades de la compañía es `min(10, max(vitMin, ceil(VIT × vitFactor)))` sobre la VIT base de su unidad del
+     * catálogo (`companyCatalog`). Neutro: 1 y 1. No toca catalog.json, rules-core ni a los rivales.
+     */
+    readonly supervivencia: { readonly vitMin: number; readonly vitFactor: number };
   };
   readonly companias: readonly {
     readonly id: string;
@@ -746,6 +752,7 @@ export const sendaConfigSchema = z.strictObject({
     maxHeroes: int.min(0),
     rangoHeroe: int.min(1).max(6),
     provisionesBase: int.min(0),
+    supervivencia: z.strictObject({ vitMin: int.min(1).max(10), vitFactor: pos }),
   }),
   companias: z
     .array(

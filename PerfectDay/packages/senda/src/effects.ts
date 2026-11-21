@@ -6,6 +6,7 @@
 import type { ClaseReliquia, Efecto, TipoEnsenanza, UnidadRef } from "@perfectday/content";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { unitMaxPv } from "./attrs";
+import { companyCatalog } from "./catalog";
 import { effectiveConfig } from "./clock";
 import {
   addExperiencia,
@@ -288,8 +289,9 @@ export function recruit(
   for (let k = 0; k < nombres.length && usados.has(nombres[n] ?? ""); k++) {
     n = (n + 1) % nombres.length;
   }
+  // DEC-083: la VIT de partida sale del catálogo de la compañía (supervivencia solo en La Senda).
   const attrs = rollRankAttrs(
-    ctx.catalog,
+    companyCatalog(ctx, run.ascension),
     unitId,
     ref.rank,
     createRng(subSeed(run.seed, "atributos", key)),

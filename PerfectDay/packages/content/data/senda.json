@@ -258,7 +258,11 @@
     "maxPorClase": 2,
     "maxHeroes": 1,
     "rangoHeroe": 5,
-    "provisionesBase": 70
+    "provisionesBase": 70,
+    "supervivencia": {
+      "vitMin": 1,
+      "vitFactor": 1
+    }
   },
   "companias": [
     {
@@ -511,7 +515,7 @@
             "RES": 2,
             "INI": 1,
             "VIT": 5,
-            "AM": 1,
+            "AM": 3,
             "MOV": 2
           },
           "actions": [
@@ -519,7 +523,7 @@
             "weapon.rival_maza_rompescudos"
           ],
           "supportId": "support.rival_egida",
-          "baseCost": 14,
+          "baseCost": 15,
           "spriteId": "sprite.soldier.2",
           "description": "Mini jefe con Égida: castiga dispersarse lejos del objetivo principal."
         },
@@ -2597,18 +2601,6 @@
             "fraccion": 1,
             "nucleo": [
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_tirador",
                 "rank": 1
               },
@@ -2618,6 +2610,8 @@
               }
             ],
             "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_tirador",
               "unit.rival_hondero"
             ],
             "despliegue": "zona",
@@ -2651,19 +2645,14 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_bruto",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_chaman",
                 "rank": 1
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_bruto"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
           }
@@ -2691,10 +2680,6 @@
             "nombre": "Cacería",
             "fraccion": 1,
             "nucleo": [
-              {
-                "unitId": "unit.rival_acechador",
-                "rank": 1
-              },
               {
                 "unitId": "unit.rival_acechador",
                 "rank": 1
@@ -2740,13 +2725,10 @@
               {
                 "unitId": "unit.rival_escudero",
                 "rank": 1
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
               }
             ],
             "cantera": [
+              "unit.rival_escudero",
               "unit.rival_morralla"
             ],
             "despliegue": "zona",
@@ -2780,19 +2762,14 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_hechicero",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_portaestandarte_foco",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_bruto",
                 "rank": 1
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_hechicero",
+              "unit.rival_bruto"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
           }
@@ -3106,10 +3083,6 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_portaestandarte_piel",
                 "rank": 1
               }
@@ -3146,10 +3119,6 @@
             "nombre": "La Cazadora",
             "fraccion": 1,
             "nucleo": [
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
               {
                 "unitId": "unit.rival_tirador",
                 "rank": 1
@@ -3196,15 +3165,12 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_hechicero",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_portaestandarte_custodia",
                 "rank": 1
               }
             ],
             "cantera": [
+              "unit.rival_hechicero",
               "unit.rival_bruto"
             ],
             "despliegue": "zona",
@@ -3238,20 +3204,13 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_acechador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_tirador_sombras",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_portaestandarte_manto",
                 "rank": 1
               }
             ],
             "cantera": [
-              "unit.rival_acechador"
+              "unit.rival_acechador",
+              "unit.rival_portaestandarte_manto"
             ],
             "despliegue": "zona",
             "arrastraSupervivientes": false
@@ -3281,14 +3240,6 @@
             "nucleo": [
               {
                 "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_tirador",
                 "rank": 1
               },
               {
@@ -3352,7 +3303,9 @@
                 "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_bruto"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3385,10 +3338,6 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_portaestandarte_piel",
                 "rank": 1
               }
@@ -3409,7 +3358,9 @@
                 "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_escudero"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3442,10 +3393,6 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_portaestandarte_halcon",
                 "rank": 1
               }
@@ -3466,7 +3413,9 @@
                 "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_tirador"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3519,7 +3468,9 @@
                 "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_hechicero"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3566,17 +3517,11 @@
               {
                 "unitId": "unit.rival_campeon",
                 "rank": 0
-              },
-              {
-                "unitId": "unit.rival_bruto",
-                "rank": 0
-              },
-              {
-                "unitId": "unit.rival_bruto",
-                "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_bruto"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3605,18 +3550,6 @@
             "fraccion": 0.5,
             "nucleo": [
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_tirador",
                 "rank": 1
               },
@@ -3626,6 +3559,8 @@
               }
             ],
             "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_tirador",
               "unit.rival_hondero"
             ],
             "despliegue": "zona",
@@ -3638,17 +3573,11 @@
               {
                 "unitId": "unit.rival_campeon",
                 "rank": 0
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 0
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_escudero"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3677,18 +3606,6 @@
             "fraccion": 0.5,
             "nucleo": [
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_tirador",
                 "rank": 1
               },
@@ -3698,6 +3615,8 @@
               }
             ],
             "cantera": [
+              "unit.rival_escudero",
+              "unit.rival_tirador",
               "unit.rival_hondero"
             ],
             "despliegue": "zona",
@@ -3710,17 +3629,11 @@
               {
                 "unitId": "unit.rival_campeon",
                 "rank": 0
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 0
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_tirador"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3767,17 +3680,11 @@
               {
                 "unitId": "unit.rival_campeon",
                 "rank": 0
-              },
-              {
-                "unitId": "unit.rival_hechicero",
-                "rank": 0
-              },
-              {
-                "unitId": "unit.rival_hechicero",
-                "rank": 0
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_hechicero"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           }
@@ -3809,14 +3716,6 @@
                 "rank": 1
               },
               {
-                "unitId": "unit.rival_escudero",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_tirador",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_tirador",
                 "rank": 1
               },
@@ -3842,18 +3741,6 @@
                 "rank": 5
               },
               {
-                "unitId": "unit.rival_portaestandarte_tambor",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_portaestandarte_piel",
-                "rank": 1
-              },
-              {
-                "unitId": "unit.rival_portaestandarte_custodia",
-                "rank": 1
-              },
-              {
                 "unitId": "unit.rival_verdugo",
                 "rank": 3,
                 "guardia": true
@@ -3864,7 +3751,11 @@
                 "guardia": true
               }
             ],
-            "cantera": [],
+            "cantera": [
+              "unit.rival_portaestandarte_tambor",
+              "unit.rival_portaestandarte_piel",
+              "unit.rival_portaestandarte_custodia"
+            ],
             "despliegue": "zona",
             "arrastraSupervivientes": true
           },
