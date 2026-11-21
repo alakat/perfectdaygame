@@ -7,7 +7,7 @@ tags: [decision, roguelite, balance, nivel-media]
 relations:
   traces_to: [ESP-010, ESP-012, REQ-082]
   implemented_by: [packages/content/data/senda.json, packages/senda/src/bots, apps/sim/src/senda.ts]
-  related: [DEC-064]
+  related: [DEC-064, DEC-082]
 ---
 
 # DEC-074 — La Senda: indicadores de calibración v2
@@ -33,6 +33,8 @@ Estado:        propuesta (pasa a vigente al cerrar la calibración de la ronda 3
 ```
 
 ## Objetivos de calibración (ESP-010 §8.1)
+
+> En el modo de muerte permanente rigen los objetivos rebajados de [[DEC-082]] (2026-11-21) para los indicadores 1, 2, 3, 22, 23, 24 y 30.
 
 Copia de los objetivos de [[ESP-010]] §8.1 en el momento de registrar la decisión. Se miden en la ascensión 0 con las compañías iniciales, 1 000 sendas por jugador automático y compañía. El objetivo se exige en el modo de muerte permanente; la última columna da el del modo clásico cuando difiere. Al cerrar la ronda 3 se completan con los números finales del carril S.
 

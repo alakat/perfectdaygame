@@ -8,7 +8,7 @@ relations:
   refines: [ESP-008]
   traces_to: [REQ-075]
   depends_on: [DEC-054, DEC-057, DEC-058]
-  related: [ESP-009, ESP-011, ESP-012, DEC-027, DEC-028, DEC-038, DEC-045, DEC-055, DEC-056, DEC-059, DEC-060, DEC-061, DEC-063, DEC-064]
+  related: [DEC-082, ESP-009, ESP-011, ESP-012, DEC-027, DEC-028, DEC-038, DEC-045, DEC-055, DEC-056, DEC-059, DEC-060, DEC-061, DEC-063, DEC-064]
 ---
 
 # ESP-010 — La Senda v2: diseño tras la primera partida
@@ -1274,6 +1274,18 @@ Se miden en la ascensión 0 con las compañías iniciales, 1 000 sendas por juga
 Se mantienen sin cambio de objetivo: malos encuentros por senda (1–3), opción de botín más y menos elegida por «codicioso» (ninguna por encima del 45 % ni por debajo del 8 %) y batallas atascadas (menos del 1 %). Se vigila además «Sentencia» con los tres topes de §4.3. Días perfectos por senda ganada pasa a 0,5–1,2. Ninguna plantilla de encuentro debe superar el 30 % de las batallas de su acto ni quedar por debajo del 3 %.
 
 Respecto a la primera redacción cambian los indicadores 1, 2, 5, 6, 8, 9, 10, 11, 12, 14, 18, 19, 20, 31 y 32: no hay retirada, los rivales cuestan menos y las cuatro franjas duran lo mismo.
+
+**Objetivos rebajados en muerte permanente ([[DEC-082]], decisión de Miki del 2026-11-21).** Tras el cierre de R1, los objetivos de la tabla anterior para el modo de muerte permanente quedan así; el modo clásico conserva los suyos y el resto de indicadores no cambia:
+
+| N.º | Indicador | Objetivo en muerte permanente (DEC-082) | Modo clásico (sin cambios) |
+|---|---|---|---|
+| 1 | Sendas ganadas por «cauto» | 7,5–15 % | 20–35 % |
+| 2 | Sendas ganadas por «codicioso» | 7,5–17,5 % | 20–40 % |
+| 3 | Sendas ganadas por «aleatorio» | Menos del 1 % | Menos del 2 % |
+| 22 | Ascensos en el primer acto | 1,4–2,8 | 2–4 |
+| 23 | Ascensos por senda ganada | 4,2–6,3 | 6–9 |
+| 24 | Rango medio final de las titulares; sendas ganadas con héroe | 1,96–2,45; 7–21 % | 2,8–3,5; 10–30 % |
+| 30 | Días que dura una senda ganada; ganadas antes del plazo | 2,5–3,5; 50–80 % | 2,5–3,5; 50–70 % |
 
 ### 8.2 Orden de calibración
 

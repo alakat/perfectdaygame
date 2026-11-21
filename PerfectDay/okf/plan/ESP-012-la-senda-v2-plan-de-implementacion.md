@@ -959,6 +959,8 @@ La hace el carril S con el simulador; ningún otro carril cambia números para �
 
 Prioridad si no se puede cumplir todo: el indicador 1 (sendas ganadas por «cauto» con muerte permanente, 15–30 %) manda sobre los de número de rivales (10, 11, 12); los de letalidad (15, 16, 17) mandan sobre la duración (13).
 
+**Objetivos del modo de muerte permanente** ([[DEC-082]], 2026-11-21): los de la tabla de ESP-010 §8.1 tras su nota de DEC-082 (victorias de los indicadores 1 a 3 a la mitad; 22, 23 y 24 al 70 % de los del clásico; 30 con «ganadas antes del plazo» 50–80 %). El paso 1 se repite en R2, tras los pasos 2 a 4, contra esos objetivos.
+
 **Si no converge.** Un paso «no converge» si tras 6 iteraciones de 200 sendas algún indicador suyo sigue fuera de objetivo. Entonces el carril S no sigue ajustando: fija la mejor configuración encontrada y entrega a la sesión orquestadora, que lo escala a Miki con estos datos:
 
 | Dato | Para qué |
