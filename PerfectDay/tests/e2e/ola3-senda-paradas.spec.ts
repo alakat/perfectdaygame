@@ -1,6 +1,6 @@
 // Ola 3, carril C (R2, parte 1): mapa ramificado de tres actos, campamento, varios días, mercado y encrucijada
-// (DEC-054, DEC-055, DEC-060, DEC-061; HU-042, HU-044, HU-045). Lo esperado se lee del núcleo y de la
-// configuración: ningún número de balance escrito aquí.
+// (DEC-054, DEC-065, DEC-060, DEC-061; HU-042, HU-044, HU-045). Lo esperado se lee del núcleo y de la
+// configuración: ningún número de balance escrito aquí. v2 (ESP-012): reloj en franjas y tramos.
 import {
   arrivals,
   clockParts,
@@ -21,22 +21,23 @@ import {
   enMapaA,
   enParada,
   herida,
-  inicioFranja,
   inyectar,
   leerGuardado,
   nueva,
   reemplazar,
+  relojDe,
   sendaCtx,
   sinDesplazamientoHorizontal,
 } from "./senda-fixtures";
 
-/** La cabecera muestra el día y la hora de `reloj` según clockParts. */
+/** La cabecera muestra el día, la franja y el tramo de `reloj` según clockParts. */
 async function cabeceraEn(page: Page, reloj: number): Promise<void> {
-  const { dia, hora, minuto } = clockParts(reloj);
+  const { dia, franja, tramo } = clockParts(sendaCtx().config, reloj);
   const r = page.getByTestId("senda-reloj");
+  await expect(r).toHaveAttribute("data-reloj", String(reloj));
   await expect(r).toHaveAttribute("data-dia", String(dia));
-  await expect(r).toHaveAttribute("data-hora", String(hora));
-  await expect(r).toHaveAttribute("data-minuto", String(minuto));
+  await expect(r).toHaveAttribute("data-franja", franja);
+  await expect(r).toHaveAttribute("data-tramo", String(tramo));
 }
 
 /** Senda al inicio con al menos dos paradas elegibles de llegada distinta (se busca la semilla). */
@@ -79,8 +80,8 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     for (const p of acto1)
       for (const c of p.siguientes)
         await expect(page.getByTestId(`senda-camino-${p.id}-${c.a}`)).toHaveAttribute(
-          "data-minutos",
-          String(c.minutos),
+          "data-tramos",
+          String(c.tramos),
         );
     // Dos elegibles con llegadas distintas: cada una enseña la suya.
     const [a, b] = llegadas;
@@ -166,7 +167,7 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     await evidencia(page, "senda-sin-cambios");
   });
 
-  test("TC-508 campamento: acampar muestra su coste y su cura, avanza la hora y quita una aflicción", async ({
+  test("TC-508 campamento: acampar muestra su coste y su cura, avanza el reloj y quita una aflicción", async ({
     page,
     evidencia,
   }) => {
@@ -183,6 +184,7 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     await expect(ficha).toHaveAttribute("data-coste", String(acampada.coste.provisiones));
     await expect(ficha).toHaveAttribute("data-hasta", String(acampada.hasta));
     await expect(ficha).toHaveAttribute("data-cura", String(acampada.cura));
+    await expect(ficha).toHaveAttribute("data-tramos", String(acampada.coste.tramos));
     await expect(ficha).toHaveAttribute("data-riesgo", "0");
     await expect(page.getByTestId(`senda-campamento-quita-${acampada.descanso}`)).toBeVisible();
     await expect(page.getByTestId("senda-aflicciones-u1")).toBeVisible();
@@ -209,7 +211,7 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     await evidencia(page, "tras-acampar-sin-afliccion");
   });
 
-  test("TC-509 [alternativo] entrenar exige elegir unidad y «Seguir de largo» no gasta horas ni provisiones", async ({
+  test("TC-509 [alternativo] entrenar exige elegir unidad y «Seguir de largo» no gasta tramos ni provisiones", async ({
     page,
     evidencia,
   }) => {
@@ -228,10 +230,10 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     await page.getByTestId("senda-campamento-entrenar-unidad-u1").click();
     await expect.poll(async () => (await leerGuardado(page)).fase).not.toBe("campamento");
     const g = await leerGuardado(page);
-    expect(g.compania.find((u) => u.key === "u1")?.galones).toBe(
-      esperado.compania.find((u) => u.key === "u1")?.galones,
+    expect(g.compania.find((u) => u.key === "u1")?.experiencia).toBe(
+      esperado.compania.find((u) => u.key === "u1")?.experiencia,
     );
-    expect(g.reloj).toBe(run.reloj + p.entrenar.coste.minutos);
+    expect(g.reloj).toBe(run.reloj + p.entrenar.coste.tramos);
     expect(g.provisiones).toBe(run.provisiones - p.entrenar.coste.provisiones);
     await evidencia(page, "tras-entrenar");
 
@@ -254,8 +256,9 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     const franjas: readonly Franja[] = ["alba", "dia", "noche"];
     let primera = true;
     for (const f of franjas) {
-      const run = enMapaA(1440 + inicioFranja(f) + 30);
-      expect(clockParts(run.reloj).dia).toBe(2);
+      // El segundo tramo de la franja `f` del día 2.
+      const run = enMapaA(relojDe(f, 2, 2));
+      expect(clockParts(ctx.config, run.reloj).dia).toBe(2);
       if (primera) await inyectar(page, run);
       else await reemplazar(page, run);
       primera = false;
@@ -268,12 +271,16 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
       await expect(page.getByTestId("senda-mapa")).toHaveAttribute("data-franja", franja);
       await expect(page.getByTestId("senda-mapa-dia")).toHaveAttribute("data-dia", "2");
       await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
-        "data-minutos",
+        "data-tramos",
         String(deadline(ctx, run) - run.reloj),
       );
-      await expect(page.getByTestId("senda-arco")).toHaveAttribute(
-        "data-astro",
-        f === "noche" ? "luna" : "sol",
+      // v2: sin arco de 24 horas; el reloj de tramos marca la franja actual.
+      await expect(
+        page.getByTestId("senda-cabecera").getByTestId(`reloj-franja-${f}`),
+      ).toHaveAttribute("data-estado", "actual");
+      await expect(page.getByTestId("senda-cabecera").getByTestId("reloj-tramo-2")).toHaveAttribute(
+        "data-estado",
+        "actual",
       );
       await evidencia(page, `dia-2-${f}`);
     }
