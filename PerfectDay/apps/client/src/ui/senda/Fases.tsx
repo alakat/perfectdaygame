@@ -35,6 +35,7 @@ import { cambiosAscenso } from "../../game/senda/ficha";
 import { Icono } from "../base/Icono";
 import { Retrato } from "../base/Retrato";
 import { SelloModo } from "./comun";
+import { PopupReliquia } from "./Reliquias";
 import { DetallePacto } from "./Compania";
 import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
 import { nombreDesbloqueo } from "./Cronica";
@@ -298,8 +299,13 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
   const [elegida, setElegida] = useState<string | null>(null);
   const [unidad, setUnidad] = useState<string | null>(null);
   const [vista, setVista] = useState<string | null>(null);
+  const [detalle, setDetalle] = useState<string | null>(null);
   const p = run.pendiente;
   if (p?.fase !== "botin") return null;
+  const reliquiaDe = (o: OpcionPendiente): string | null => {
+    const e = o.efectos.find((x) => x.kind === "reliquia" || x.kind === "pacto");
+    return e?.kind === "reliquia" || e?.kind === "pacto" ? e.id : null;
+  };
   const claseDe = (o: OpcionPendiente): ClaseReliquia | null => {
     const e = o.efectos.find((x) => x.kind === "reliquia" || x.kind === "pacto");
     return e?.kind === "pacto" ? "pacto" : e?.kind === "reliquia" ? "reliquia" : null;
@@ -398,6 +404,16 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
                 />
               )}
               <p className="senda-nota">Coste: {describirCoste(o)}</p>
+              {reliquiaDe(o) !== null && (
+                <button
+                  type="button"
+                  className="senda-enlace"
+                  data-testid={`senda-botin-detalle-${i}`}
+                  onClick={() => setDetalle(reliquiaDe(o))}
+                >
+                  Ver detalle
+                </button>
+              )}
               <button
                 type="button"
                 data-testid={`senda-botin-${i}`}
@@ -449,6 +465,9 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
           );
         })}
       </ul>
+      {detalle && (
+        <PopupReliquia ctx={ctx} run={run} id={detalle} onCerrar={() => setDetalle(null)} />
+      )}
       {qp ? (
         <QuePasariaVista ctx={ctx} run={run} qp={qp} testid="senda-botin-que-pasaria" />
       ) : (

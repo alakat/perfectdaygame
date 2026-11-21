@@ -56,7 +56,16 @@ const COMO_QUITAR: Readonly<Record<ClaseReliquia, string>> = {
 };
 
 /** Reliquias, pactos y maldiciones que lleva la compañía, por clase, con su descripción. */
-export function ReliquiasCabecera({ ctx, run }: { ctx: SendaCtx; run: RunState }) {
+export function ReliquiasCabecera({
+  ctx,
+  run,
+  onDetalle,
+}: {
+  ctx: SendaCtx;
+  run: RunState;
+  /** Abre el detalle de una reliquia (C2-09). */
+  onDetalle?: (id: string) => void;
+}) {
   const config = effectiveConfig(ctx, run.ascension);
   const grupos = (["reliquia", "pacto", "maldicion"] as const).map((clase) => ({
     clase,
@@ -95,7 +104,18 @@ export function ReliquiasCabecera({ ctx, run }: { ctx: SendaCtx; run: RunState }
                 const def = reliquiaDef(config, id);
                 return (
                   <li key={id} data-testid={`senda-reliquia-${id}`} data-clase={g.clase}>
-                    <span className="senda-reliquia-nombre">{def?.name ?? id}</span>
+                    {onDetalle ? (
+                      <button
+                        type="button"
+                        className="senda-enlace senda-reliquia-nombre"
+                        data-testid={`senda-reliquia-abrir-${id}`}
+                        onClick={() => onDetalle(id)}
+                      >
+                        {def?.name ?? id}
+                      </button>
+                    ) : (
+                      <span className="senda-reliquia-nombre">{def?.name ?? id}</span>
+                    )}
                     {def && <span className="senda-nota"> · {def.description}</span>}
                     {COMO_QUITAR[g.clase] && (
                       <span className="senda-nota" data-testid={`senda-reliquia-quitar-${id}`}>

@@ -21,7 +21,7 @@ import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
 import { TarjetaDescanso } from "./Mapa";
 import { Retrato } from "../base/Retrato";
-import { DetalleReliquia, FichaReliquia } from "./Reliquias";
+import { FichaReliquia, PopupReliquia } from "./Reliquias";
 import type { Paso } from "../../game/senda/session";
 import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
 
@@ -906,14 +906,13 @@ export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoPr
         </aside>
       </div>
       {detalle && (
-        <Popup
-          titulo="Detalle"
-          abierto
+        <PopupReliquia
+          ctx={ctx}
+          run={run}
+          id={detalle}
+          vistas={vistas}
           onCerrar={() => setDetalle(null)}
-          testId="senda-reliquia-popup"
-        >
-          <DetalleReliquia ctx={ctx} run={run} vistas={[...vistas, detalle]} id={detalle} />
-        </Popup>
+        />
       )}
       <button
         type="button"

@@ -310,3 +310,35 @@ export function DetalleReliquia({
     </aside>
   );
 }
+
+/**
+ * El detalle de una reliquia, pacto o maldición como popup (BRIEF-C, C2-09; ESP-011 §5.4): se abre al pulsarla en el
+ * botín, el mercado o la cabecera. La que se ofrece o se lleva ya está descubierta por el hecho de verse, así que se
+ * pasa como vista.
+ */
+export function PopupReliquia({
+  ctx,
+  run,
+  id,
+  vistas = [],
+  onCerrar,
+}: {
+  readonly ctx: SendaCtx;
+  readonly run: RunState;
+  readonly id: string;
+  readonly vistas?: readonly string[];
+  readonly onCerrar: () => void;
+}) {
+  const def = effectiveConfig(ctx, run.ascension).reliquias.lista.find((r) => r.id === id);
+  return (
+    <Popup
+      titulo={def?.name ?? id}
+      abierto
+      onCerrar={onCerrar}
+      ancho={520}
+      testId="senda-reliquia-popup"
+    >
+      <DetalleReliquia ctx={ctx} run={run} vistas={[...vistas, id]} id={id} />
+    </Popup>
+  );
+}

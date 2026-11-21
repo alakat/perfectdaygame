@@ -23,6 +23,7 @@ import { Icono } from "../base/Icono";
 import { BotonLeyenda, Leyenda, useLeyenda } from "../base/Leyenda";
 import { IconoLuz, RelojTramos, SelloModo } from "./comun";
 import { ReliquiasCabecera } from "./Compania";
+import { PopupReliquia } from "./Reliquias";
 
 /** Tramos sin acampar a partir de los que la vela de la vigilia avisa (aviso de interfaz, no regla). */
 export const AVISO_VIGILIA = 5;
@@ -63,6 +64,8 @@ export function Cabecera({
   const leyenda = useLeyenda();
   const afl = config.aflicciones.lista.find((a) => a.id === config.reloj.vigilia.afliccion);
   const [copiada, setCopiada] = useState<boolean | null>(null);
+  // C2-09: la reliquia pulsada en la cabecera abre su detalle.
+  const [detalle, setDetalle] = useState<string | null>(null);
 
   const copiar = () => {
     try {
@@ -226,7 +229,10 @@ export function Cabecera({
           </li>
         ))}
       </ul>
-      <ReliquiasCabecera ctx={ctx} run={run} />
+      <ReliquiasCabecera ctx={ctx} run={run} onDetalle={setDetalle} />
+      {detalle && (
+        <PopupReliquia ctx={ctx} run={run} id={detalle} onCerrar={() => setDetalle(null)} />
+      )}
       <div className="senda-cabecera-acciones">
         {onInventario && (
           <button type="button" data-testid="senda-abrir-inventario" onClick={onInventario}>
