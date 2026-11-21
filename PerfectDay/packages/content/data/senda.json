@@ -407,7 +407,7 @@
       "campamento": 12,
       "mercado": 13
     },
-    "probModificador": 0.2
+    "probModificador": 0.3
   },
   "rivales": {
     "presupuestoBase": 22,
@@ -5358,7 +5358,7 @@
       "id": "enemigo_exhausto",
       "name": "Enemigo exhausto",
       "description": "Las unidades rivales empiezan con un 25 % menos de PV.",
-      "peso": 1,
+      "peso": 0,
       "efectos": [
         {
           "kind": "pvInicial",
@@ -5370,7 +5370,7 @@
     {
       "id": "refuerzos",
       "name": "Refuerzos",
-      "description": "El rival lleva una unidad más: la más barata del catálogo, a rango 1.",
+      "description": "El rival lleva una unidad más: morralla de rango 1.",
       "peso": 1,
       "efectos": [
         {

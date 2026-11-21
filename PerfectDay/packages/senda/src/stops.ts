@@ -125,20 +125,13 @@ export function stopRival(
   const config = effectiveConfig(ctx, run.ascension);
   const modificador = battleModifier(ctx, run, parada);
   const base = generateRival(ctx, run, parada, reloj);
-  // «Refuerzos» (v1 hasta N2-10): la unidad de menor unitCost a ese rango (en empate, el menor id).
+  // «Refuerzos» (ESP-010 §6.2): unidades de reloj.recargo.unidad (la morralla del catálogo de rivales) a su rango.
   const mod = config.modificadores.find((m) => m.id === modificador);
   const extra: UnidadRival[] = [];
   for (const e of mod?.efectos ?? []) {
     if (e.kind !== "refuerzo") continue;
-    const ids = Object.keys(ctx.catalog.units).sort(
-      (a, b) =>
-        (unitCost(ctx.catalog, a, e.rank) ?? Infinity) -
-          (unitCost(ctx.catalog, b, e.rank) ?? Infinity) || a.localeCompare(b),
-    );
-    const id = ids[0];
-    if (id !== undefined)
-      for (let k = 0; k < e.unidades; k++)
-        extra.push({ unitId: id, rank: e.rank, sentencia: false });
+    for (let k = 0; k < e.unidades; k++)
+      extra.push({ unitId: config.reloj.recargo.unidad, rank: e.rank, sentencia: false });
   }
   const [primero, ...resto] = base.asaltos;
   const asaltos = primero ? [{ ...primero, units: [...primero.units, ...extra] }, ...resto] : [];

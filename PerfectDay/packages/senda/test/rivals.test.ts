@@ -308,21 +308,16 @@ describe("TC-500 modificadores de batalla", () => {
     }
   });
 
-  it("TC-500 refuerzo: el rival suma la unidad más barata del catálogo a ese rango", () => {
+  it("TC-500 refuerzo: el rival suma la unidad del recargo (morralla) a ese rango", () => {
     const m = mod("refuerzo", () => true);
     const e = m.efectos.find((x) => x.kind === "refuerzo");
     if (e?.kind !== "refuerzo") throw new Error("sin refuerzo");
     const sin = dep(inBattle(ctx, "", (r) => (r.modificadorSiguiente = null)));
     const con = dep(inBattle(ctx, m.id));
-    const barata = Object.keys(ctx.catalog.units).sort(
-      (a, b) =>
-        (unitCost(ctx.catalog, a, e.rank) ?? 0) - (unitCost(ctx.catalog, b, e.rank) ?? 0) ||
-        a.localeCompare(b),
-    )[0];
     expect(con.rival.asaltos[0]?.units).toEqual([
       ...(sin.rival.asaltos[0]?.units ?? []),
       ...Array.from({ length: e.unidades }, () => ({
-        unitId: barata,
+        unitId: cfg.reloj.recargo.unidad,
         rank: e.rank,
         sentencia: false,
       })),
