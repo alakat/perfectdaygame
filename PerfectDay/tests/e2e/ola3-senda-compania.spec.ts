@@ -37,7 +37,9 @@ test.describe("La Senda R2: reliquias, pactos y ficha de unidad", () => {
     await inyectar(page, run);
     await continuar(page);
     await expect(page.getByTestId("senda-botin")).toHaveAttribute("data-origen", "elite");
-    await expect(page.getByTestId("senda-reliquias")).toHaveCount(0);
+    // v2: sin reliquias, la cabecera lo dice («Sin reliquias»).
+    await expect(page.getByTestId("senda-reliquias")).toHaveAttribute("data-cantidad", "0");
+    await expect(page.getByTestId("senda-reliquias-vacia")).toHaveText("Sin reliquias");
     const i = opciones.findIndex((o) => o.id === elegida.id);
     await expect(page.getByTestId(`senda-botin-ficha-${i}`)).toHaveAttribute(
       "data-clase",
@@ -52,6 +54,7 @@ test.describe("La Senda R2: reliquias, pactos y ficha de unidad", () => {
       sendaCtx().config.reliquias.lista.find((r) => r.id === elegida.id)?.name ?? "",
     );
     await expect(page.getByTestId("senda-reliquias-pacto")).toHaveCount(0);
+    await expect(page.getByTestId("senda-reliquias-vacia")).toHaveCount(0);
     await evidencia(page, "reliquia-en-la-cabecera");
   });
 

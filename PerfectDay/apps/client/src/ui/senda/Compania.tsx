@@ -23,7 +23,8 @@ import {
   ensenanzasEnBatalla,
   numerosEntrada,
 } from "../../game/senda/ensenanzas";
-import { ATTR_TEXTO, LUZ_ICONO, LUZ_TEXTO } from "../../game/senda/format";
+import { ATTR_TEXTO, LUZ_TEXTO } from "../../game/senda/format";
+import { IconoLuz } from "./comun";
 
 const AFINIDAD_TEXTO = {
   diurna: "diurna",
@@ -48,7 +49,14 @@ export function ReliquiasCabecera({ ctx, run }: { ctx: SendaCtx; run: RunState }
     clase,
     ids: run.reliquias.filter((id) => reliquiaDef(config, id)?.clase === clase),
   }));
-  if (run.reliquias.length === 0) return null;
+  if (run.reliquias.length === 0)
+    return (
+      <section className="senda-reliquias" data-testid="senda-reliquias" data-cantidad={0}>
+        <span className="senda-nota" data-testid="senda-reliquias-vacia">
+          Sin reliquias
+        </span>
+      </section>
+    );
   const titulo: Readonly<Record<ClaseReliquia, string>> = {
     reliquia: "Reliquias",
     pacto: "Pactos",
@@ -117,7 +125,7 @@ interface FichaProps {
   readonly onCerrar: () => void;
 }
 
-/** Ficha de una unidad: atributos, luz, PV, galones, cicatrices, aflicciones con lo que les queda e historial. */
+/** Ficha de una unidad: atributos, luz, PV, Experiencia, cicatrices, aflicciones con lo que les queda e historial. */
 export function FichaUnidad({ ctx, run, unidad, onCerrar }: FichaProps) {
   const u = run.compania.find((x) => x.key === unidad);
   if (!u) return null;
@@ -127,7 +135,7 @@ export function FichaUnidad({ ctx, run, unidad, onCerrar }: FichaProps) {
   const actuales = unitAttrs(ctx, run, u.key);
   const porLuz = Object.fromEntries(LUCES.map((l) => [l, unitAttrs(ctx, run, u.key, l)]));
   const max = unitMaxPv(ctx, run, u.key);
-  const siguiente = config.galones.umbrales[String(u.rank + 1)];
+  const siguiente = config.experiencia.umbrales[String(u.rank + 1)];
   const vigilia = inVigil(ctx, run);
   const agotamiento = config.aflicciones.lista.find((a) => a.id === config.reloj.vigilia.afliccion);
   return (
@@ -142,7 +150,7 @@ export function FichaUnidad({ ctx, run, unidad, onCerrar }: FichaProps) {
         {u.nombre} · {def?.name ?? u.unitId} · rango {u.rank}
       </h3>
       <p data-testid="senda-ficha-pv" data-pv={u.pv} data-pv-max={max}>
-        PV {u.pv}/{max} · {u.galones} {u.galones === 1 ? "galón" : "galones"}
+        PV {u.pv}/{max} · {u.experiencia} de Experiencia
         {siguiente !== undefined && ` (rango ${u.rank + 1} con ${siguiente})`}
       </p>
       <p
@@ -162,7 +170,7 @@ export function FichaUnidad({ ctx, run, unidad, onCerrar }: FichaProps) {
               <th scope="col">Ahora</th>
               {LUCES.map((l) => (
                 <th key={l} scope="col">
-                  {LUZ_ICONO[l]} {LUZ_TEXTO[l]}
+                  <IconoLuz luz={l} /> {LUZ_TEXTO[l]}
                 </th>
               ))}
             </tr>
@@ -225,7 +233,7 @@ export function FichaUnidad({ ctx, run, unidad, onCerrar }: FichaProps) {
                       data-testid={`senda-ficha-ensenanza-${i}-${l}`}
                       data-numeros={texto}
                     >
-                      {LUZ_ICONO[l]} {LUZ_TEXTO[l]}: {texto}
+                      <IconoLuz luz={l} /> {LUZ_TEXTO[l]}: {texto}
                     </li>
                   ))}
                 </ul>

@@ -5,7 +5,8 @@
  */
 import type { SendaCtx } from "@perfectday/senda";
 import type { LecturaCronica } from "../../game/senda/cronica";
-import { formatReloj } from "../../game/senda/format";
+import { formatMomento } from "../../game/senda/format";
+import { SelloModo } from "./comun";
 
 const RESULTADO = { victoria: "victoria", derrota: "derrota", abandono: "abandono" } as const;
 
@@ -62,10 +63,17 @@ export function CronicaVista({ ctx, lectura }: { ctx: SendaCtx; lectura: Lectura
                 data-seed={e.seed}
               >
                 <strong>{e.puntos} puntos</strong> · {compania(e.companyId)} ·{" "}
-                {RESULTADO[e.resultado]} · {formatReloj(e.reloj).toLowerCase()} ·{" "}
-                {e.dia ? `senda del día ${e.dia}` : `semilla ${e.seed}`}
+                {RESULTADO[e.resultado]} ·{" "}
+                {e.reloj === null
+                  ? "de una versión anterior"
+                  : formatMomento(ctx.config, e.reloj).toLowerCase()}{" "}
+                · {e.dia ? `senda del día ${e.dia}` : `semilla ${e.seed}`}
                 {e.ascension > 0 ? ` · ascensión ${e.ascension}` : ""}
-                {e.sendaPerfecta ? " · senda perfecta" : ""}
+                {e.sendaPerfecta ? " · senda perfecta" : ""}{" "}
+                <SelloModo
+                  muertePermanente={e.modo === "permanente"}
+                  testId={`senda-cronica-mejor-${i}-modo`}
+                />
               </li>
             ))}
           </ol>
@@ -79,7 +87,11 @@ export function CronicaVista({ ctx, lectura }: { ctx: SendaCtx; lectura: Lectura
               <li key={i} data-testid={`senda-epitafio-${i}`}>
                 Aquí yace <strong>{e.nombre}</strong>,{" "}
                 {ctx.catalog.units[e.unitId]?.name ?? e.unitId} de rango {e.rank}, de{" "}
-                {compania(e.companyId)} (semilla {e.seed}).
+                {compania(e.companyId)} (semilla {e.seed}).{" "}
+                <SelloModo
+                  muertePermanente={e.modo === "permanente"}
+                  testId={`senda-epitafio-${i}-modo`}
+                />
               </li>
             ))}
           </ul>

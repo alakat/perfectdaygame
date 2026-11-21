@@ -4,8 +4,18 @@
  * puntuación local de cada senda del día. Se guarda en `perfectday.senda.cronica.v1`; toda lectura y escritura va
  * en try/catch y una crónica dañada se lee como vacía. Lo que se conserva es variedad, no fuerza: los desbloqueos
  * solo abren compañías, ascensiones y estandartes. DEC-054.
+ *
+ * v2 (BRIEF-C, regla cerrada 7): la misma clave con `version: 2`; cada entrada y cada epitafio llevan el modo de su
+ * senda y la crónica gana `reliquiasVistas`. Una crónica de la versión 1 se lee y se convierte: sus entradas pasan
+ * a modo «clasico» y su reloj (en la unidad de v1) se descarta. DEC-080.
  */
-import { runScore, runUnlocks, type RunState, type SendaCtx } from "@perfectday/senda";
+import {
+  runScore,
+  runUnlocks,
+  type ModoSenda,
+  type RunState,
+  type SendaCtx,
+} from "@perfectday/senda";
 import type { StorageLike } from "../dailyChallenge";
 
 export const SENDA_CRONICA_KEY = "perfectday.senda.cronica.v1";
@@ -26,8 +36,9 @@ export interface EntradaSenda {
   readonly puntos: number;
   readonly diasPerfectos: number;
   readonly sendaPerfecta: boolean;
-  /** Reloj de la senda al terminar. */
-  readonly reloj: number;
+  /** Reloj de la senda al terminar, en tramos; null en las entradas de la versión 1 (estaba en otra unidad). */
+  readonly reloj: number | null;
+  readonly modo: ModoSenda;
 }
 
 export interface Epitafio {
@@ -37,10 +48,11 @@ export interface Epitafio {
   readonly paradaId: string;
   readonly companyId: string;
   readonly seed: number;
+  readonly modo: ModoSenda;
 }
 
 export interface Cronica {
-  readonly version: 1;
+  readonly version: 2;
   /** Sendas terminadas (con cualquier resultado). */
   readonly sendas: number;
   readonly victorias: number;
@@ -56,10 +68,12 @@ export interface Cronica {
   readonly mejoresDelDia: Readonly<Record<string, number>>;
   /** Firmas de las sendas ya registradas (para que registrar dos veces la misma no cuente doble). */
   readonly firmas: readonly string[];
+  /** Ids de reliquias, pactos y maldiciones que el jugador ha visto alguna vez (BRIEF-C, regla cerrada 16). */
+  readonly reliquiasVistas: readonly string[];
 }
 
 export const CRONICA_VACIA: Cronica = {
-  version: 1,
+  version: 2,
   sendas: 0,
   victorias: 0,
   diasPerfectos: 0,
@@ -69,6 +83,7 @@ export const CRONICA_VACIA: Cronica = {
   desbloqueos: [],
   mejoresDelDia: {},
   firmas: [],
+  reliquiasVistas: [],
 };
 
 /** Estado de la lectura: `danada` si había algo que no se pudo leer; `sinAlmacenamiento` si no hay o lanza. */
@@ -81,8 +96,10 @@ export type LecturaCronica =
 const esEntero = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x);
 const esTexto = (x: unknown): x is string => typeof x === "string";
 const RESULTADOS = new Set(["victoria", "derrota", "abandono"]);
+const esModo = (x: unknown): x is ModoSenda => x === "permanente" || x === "clasico";
 
-function leerEntrada(v: unknown): EntradaSenda | null {
+/** Entrada de la crónica; en una de la versión 1 el modo es «clasico» y el reloj (de otra unidad) se descarta. */
+function leerEntrada(v: unknown, version: 1 | 2): EntradaSenda | null {
   if (typeof v !== "object" || v === null) return null;
   const e = v as Record<string, unknown>;
   if (
@@ -95,13 +112,26 @@ function leerEntrada(v: unknown): EntradaSenda | null {
     !esEntero(e.puntos) ||
     !esEntero(e.diasPerfectos) ||
     typeof e.sendaPerfecta !== "boolean" ||
-    !esEntero(e.reloj)
+    (version === 2 && !(e.reloj === null || esEntero(e.reloj))) ||
+    (version === 1 && !esEntero(e.reloj)) ||
+    (version === 2 && !esModo(e.modo))
   )
     return null;
-  return e as unknown as EntradaSenda;
+  return {
+    seed: e.seed,
+    companyId: e.companyId,
+    ascension: e.ascension,
+    dia: e.dia,
+    resultado: e.resultado as EntradaSenda["resultado"],
+    puntos: e.puntos,
+    diasPerfectos: e.diasPerfectos,
+    sendaPerfecta: e.sendaPerfecta,
+    reloj: version === 1 ? null : (e.reloj as number | null),
+    modo: version === 1 ? "clasico" : (e.modo as ModoSenda),
+  };
 }
 
-function leerEpitafio(v: unknown): Epitafio | null {
+function leerEpitafio(v: unknown, version: 1 | 2): Epitafio | null {
   if (typeof v !== "object" || v === null) return null;
   const e = v as Record<string, unknown>;
   if (
@@ -110,13 +140,25 @@ function leerEpitafio(v: unknown): Epitafio | null {
     !esEntero(e.rank) ||
     !esTexto(e.paradaId) ||
     !esTexto(e.companyId) ||
-    !esEntero(e.seed)
+    !esEntero(e.seed) ||
+    (version === 2 && !esModo(e.modo))
   )
     return null;
-  return e as unknown as Epitafio;
+  return {
+    nombre: e.nombre,
+    unitId: e.unitId,
+    rank: e.rank,
+    paradaId: e.paradaId,
+    companyId: e.companyId,
+    seed: e.seed,
+    modo: version === 1 ? "clasico" : (e.modo as ModoSenda),
+  };
 }
 
-/** Interpreta el texto guardado; null si no es una crónica de la versión 1. Lo que no encaja se descarta. */
+/**
+ * Interpreta el texto guardado; null si no es una crónica de la versión 1 o 2. Una de la versión 1 se convierte a
+ * la 2. Lo que no encaja se descarta.
+ */
 export function parseCronica(texto: string): Cronica | null {
   let v: unknown;
   try {
@@ -126,7 +168,8 @@ export function parseCronica(texto: string): Cronica | null {
   }
   if (typeof v !== "object" || v === null) return null;
   const c = v as Record<string, unknown>;
-  if (c.version !== 1) return null;
+  if (c.version !== 1 && c.version !== 2) return null;
+  const version = c.version;
   const n = (x: unknown) => (esEntero(x) && x >= 0 ? x : 0);
   const lista = <T>(x: unknown, f: (y: unknown) => T | null): T[] =>
     Array.isArray(x) ? x.map(f).filter((y): y is T => y !== null) : [];
@@ -134,17 +177,19 @@ export function parseCronica(texto: string): Cronica | null {
   if (typeof c.mejoresDelDia === "object" && c.mejoresDelDia !== null)
     for (const [k, p] of Object.entries(c.mejoresDelDia as Record<string, unknown>))
       if (esEntero(p)) delDia[k] = p;
+  const cadena = (x: unknown) => (esTexto(x) ? x : null);
   return {
-    version: 1,
+    version: 2,
     sendas: n(c.sendas),
     victorias: n(c.victorias),
     diasPerfectos: n(c.diasPerfectos),
     sendasPerfectas: n(c.sendasPerfectas),
-    mejores: lista(c.mejores, leerEntrada).slice(0, MAX_MEJORES),
-    epitafios: lista(c.epitafios, leerEpitafio).slice(0, MAX_EPITAFIOS),
-    desbloqueos: [...new Set(lista(c.desbloqueos, (x) => (esTexto(x) ? x : null)))],
+    mejores: lista(c.mejores, (x) => leerEntrada(x, version)).slice(0, MAX_MEJORES),
+    epitafios: lista(c.epitafios, (x) => leerEpitafio(x, version)).slice(0, MAX_EPITAFIOS),
+    desbloqueos: [...new Set(lista(c.desbloqueos, cadena))],
     mejoresDelDia: delDia,
-    firmas: lista(c.firmas, (x) => (esTexto(x) ? x : null)).slice(-MAX_FIRMAS),
+    firmas: lista(c.firmas, cadena).slice(-MAX_FIRMAS),
+    reliquiasVistas: [...new Set(lista(c.reliquiasVistas, cadena))],
   };
 }
 
@@ -173,12 +218,17 @@ export function saveCronica(storage: StorageLike | null, cronica: Cronica): bool
   }
 }
 
+/** Modo de una senda, tal como lo guarda la crónica. */
+export const modoDe = (run: RunState): ModoSenda =>
+  run.muertePermanente ? "permanente" : "clasico";
+
 /**
- * Firma de una senda terminada: la misma senda (semilla, compañía, ascensión, día y lo ocurrido) da la misma
+ * Firma de una senda terminada: la misma senda (semilla, compañía, ascensión, día, modo y lo ocurrido) da la misma
  * firma, de modo que registrarla dos veces (StrictMode, recarga en la pantalla de fin) no cuenta doble.
  */
 export function firmaSenda(run: RunState): string {
   return [
+    modoDe(run),
     run.seed,
     run.companyId,
     run.ascension,
@@ -214,6 +264,7 @@ export function registrarSenda(
     diasPerfectos: score.diasPerfectos,
     sendaPerfecta: score.sendaPerfecta,
     reloj: run.reloj,
+    modo: modoDe(run),
   };
   const muertes = run.cronica.flatMap((e) => (e.tipo === "unidadMuerta" ? [e] : []));
   const epitafios: Epitafio[] = muertes
@@ -226,6 +277,7 @@ export function registrarSenda(
         paradaId: e.paradaId,
         companyId: run.companyId,
         seed: run.seed,
+        modo: modoDe(run),
       };
     })
     .reverse();
@@ -237,7 +289,8 @@ export function registrarSenda(
     nuevos,
     cambiada: true,
     cronica: {
-      version: 1,
+      ...cronica,
+      version: 2,
       sendas: cronica.sendas + 1,
       victorias: cronica.victorias + (run.resultado === "victoria" ? 1 : 0),
       diasPerfectos: cronica.diasPerfectos + score.diasPerfectos,

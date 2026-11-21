@@ -19,7 +19,8 @@ import {
   type SendaCtx,
 } from "@perfectday/senda";
 import { CLASE_TEXTO, describirCoste } from "../../game/senda/efectos";
-import { ATTR_TEXTO, formatDuracion, formatReloj, motivoTexto } from "../../game/senda/format";
+import { ATTR_TEXTO, formatMomento, formatTramos, motivoTexto } from "../../game/senda/format";
+import { SelloModo } from "./comun";
 import { DetallePacto } from "./Compania";
 import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
 import { nombreDesbloqueo } from "./Cronica";
@@ -101,7 +102,7 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
                 type="button"
                 data-testid={`senda-botin-${i}`}
                 data-opcion={o.id}
-                disabled={!o.disponible}
+                disabled={!o.disponible || (o.pideUnidad && validas(o.id).length === 0)}
                 onClick={() => (o.pideUnidad ? setPidiendo(o.id) : onElegir(o.id))}
               >
                 {o.pideUnidad
@@ -111,6 +112,13 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
                     : "Elegir"}
               </button>
               {!o.disponible && <p className="senda-nota">{motivoTexto(o.motivo)}</p>}
+              {o.disponible && o.pideUnidad && validas(o.id).length === 0 && (
+                <p className="senda-nota" data-testid={`senda-botin-sin-unidades-${i}`}>
+                  {o.efectos.some((e) => e.kind === "experiencia")
+                    ? "Ninguna unidad que participó en la batalla puede recibirla: solo la gana quien participa."
+                    : "Ninguna unidad puede recibirla."}
+                </p>
+              )}
               {pidiendo === o.id && ens && (
                 <ElegirAprendiz
                   ctx={ctx}
@@ -199,7 +207,8 @@ const CONCEPTO_TEXTO: Readonly<Record<string, string>> = {
   elite: "Élites vencidas",
   jefe: "Jefes vencidos",
   diaPerfecto: "Días perfectos",
-  horaDeMargen: "Horas de margen antes del plazo",
+  tramoDeMargen: "Tramos de margen antes del plazo",
+  plazaSinComprar: "Plazas sin comprar",
   unidadViva: "Unidades vivas",
   cicatriz: "Cicatrices",
   maldicion: "Maldiciones",
@@ -258,18 +267,22 @@ function Compartir({ texto }: { texto: string }) {
 
 export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   const score = runScore(ctx, run);
+  const config = effectiveConfig(ctx, run.ascension);
   const margen = deadline(ctx, run) - run.reloj;
   const desbloqueos = runUnlocks(ctx, run);
   const muertes = run.cronica.flatMap((e) => (e.tipo === "unidadMuerta" ? [e] : []));
   return (
     <main className="senda-fin" data-testid="senda-fin" data-resultado={run.resultado}>
       <h2 data-testid="senda-fin-resultado">{RESULTADO_TEXTO[run.resultado]}</h2>
+      <p>
+        <SelloModo muertePermanente={run.muertePermanente} />
+      </p>
       <p data-testid="senda-fin-reloj" data-reloj={run.reloj}>
-        Terminó el {formatReloj(run.reloj).toLowerCase()} ·{" "}
+        Terminó el {formatMomento(config, run.reloj).toLowerCase()} ·{" "}
         {margen >= 0
-          ? `${formatDuracion(margen)} antes del plazo`
-          : `${formatDuracion(-margen)} después del plazo`}{" "}
-        · horas de margen que puntúan: {score.horasDeMargen}
+          ? `${formatTramos(margen)} antes del plazo`
+          : `${formatTramos(-margen)} después del plazo`}{" "}
+        · tramos de margen que puntúan: {score.tramosDeMargen}
       </p>
       <table className="senda-puntos" data-testid="senda-puntuacion">
         <thead>
@@ -294,6 +307,13 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
           ))}
         </tbody>
         <tfoot>
+          {score.multiplicador !== 1 && (
+            <tr data-testid="senda-puntos-multiplicador" data-multiplicador={score.multiplicador}>
+              <th scope="row">Multiplicador del modo</th>
+              <td />
+              <td>× {String(score.multiplicador).replace(".", ",")}</td>
+            </tr>
+          )}
           <tr>
             <th scope="row">Total</th>
             <td />
@@ -370,6 +390,10 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   );
 }
 
+/** «ninguna baja», «1 baja como mucho», «2 bajas como mucho». */
+export const bajasTexto = (max: number): string =>
+  max === 0 ? "ninguna baja" : `${max} ${max === 1 ? "baja" : "bajas"} como mucho`;
+
 interface AvisoDiaProps {
   readonly ctx: SendaCtx;
   /** Eventos de la última acción: los `diaCerrado` y las provisiones del día perfecto. */
@@ -386,6 +410,7 @@ export function AvisoDia({ ctx, eventos, onCerrar }: AvisoDiaProps) {
     0,
   );
   const necesarias = ctx.config.reloj.diaPerfecto.batallas;
+  const maxBajas = ctx.config.reloj.diaPerfecto.maxBajas;
   return (
     <section
       className="senda-dialogo"
@@ -398,11 +423,11 @@ export function AvisoDia({ ctx, eventos, onCerrar }: AvisoDiaProps) {
         {dias.map((d) => (
           <li key={d.dia} data-testid={`senda-dia-cerrado-${d.dia}`} data-perfecto={d.perfecto}>
             Amanece. {d.perfecto ? <strong>¡Día perfecto!</strong> : null} El día {d.dia} terminó
-            con {d.batallas} {d.batallas === 1 ? "batalla ganada" : "batallas ganadas"} y {d.caidas}{" "}
-            {d.caidas === 1 ? "caída" : "caídas"}
+            con {d.batallas} {d.batallas === 1 ? "batalla ganada" : "batallas ganadas"} y {d.bajas}{" "}
+            {d.bajas === 1 ? "baja" : "bajas"}
             {d.perfecto
               ? "."
-              : ` (un día perfecto pide ${necesarias} batallas ganadas sin ninguna caída).`}
+              : ` (un día perfecto pide ${necesarias} batallas ganadas con ${bajasTexto(maxBajas)}).`}
           </li>
         ))}
       </ul>

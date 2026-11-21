@@ -1,14 +1,17 @@
 /**
- * Mapa ramificado del acto y pantalla de descansar (ESP-008 §7, §8.3 y §11.1). Las llegadas salen de
- * `arrivals()` y los descansos de `restOptions()`: el cliente no calcula horas, costes ni curas. DEC-055, DEC-060.
+ * Mapa ramificado del acto y pantalla de descansar (ESP-008 §7, §8.3 y §11.1; ESP-011 §5.5 y §5.8). Las llegadas
+ * salen de `arrivals()` y los descansos de `restOptions()`: el cliente no calcula tramos, costes ni curas. Al
+ * pasar por una parada elegible o por un descanso, la cabecera marca dónde se acabaría (`llegada`). DEC-060,
+ * DEC-065, DEC-079.
  */
-import type { KeyboardEvent, ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   arrivals,
   clockParts,
   effectiveConfig,
   restOptions,
   slotAt,
+  type Llegada,
   type OpcionDescanso,
   type Parada,
   type RunState,
@@ -16,16 +19,18 @@ import {
   type TipoDescanso,
   type TipoParada,
 } from "@perfectday/senda";
+import { ICONO_PARADA } from "../../game/ayuda";
 import {
   FRANJA_TEXTO,
-  formatDuracion,
-  formatHora,
-  formatReloj,
-  LUZ_ICONO,
+  formatFranja,
+  formatMomento,
+  formatTramos,
   LUZ_TEXTO,
   motivoTexto,
   pct,
 } from "../../game/senda/format";
+import { Icono } from "../base/Icono";
+import { IconoLuz } from "./comun";
 
 export const TIPO_TEXTO: Readonly<Record<TipoParada, string>> = {
   batalla: "Batalla",
@@ -35,14 +40,8 @@ export const TIPO_TEXTO: Readonly<Record<TipoParada, string>> = {
   campamento: "Campamento",
   mercado: "Mercado",
 };
-export const TIPO_ICONO: Readonly<Record<TipoParada, string>> = {
-  batalla: "⚔",
-  elite: "★",
-  jefe: "♛",
-  encrucijada: "?",
-  campamento: "⛺",
-  mercado: "⚖",
-};
+/** Icono de cada tipo de parada (id `ui.*` de la biblioteca de arte; BRIEF-C, C1-01). */
+export const TIPO_ICONO: Readonly<Record<TipoParada, string>> = ICONO_PARADA;
 
 type EstadoParada = "visitada" | "actual" | "elegible" | "futura";
 
@@ -63,6 +62,8 @@ interface MapaProps {
   readonly run: RunState;
   readonly onElegir: (paradaId: string) => void;
   readonly onDescansar: () => void;
+  /** Reloj de llegada que se previsualiza en la cabecera (undefined: ninguno). */
+  readonly onPrevisualizar?: (reloj: number | undefined) => void;
 }
 
 interface Punto {
@@ -73,7 +74,7 @@ interface Camino {
   readonly id: string;
   readonly de: Punto;
   readonly a: Punto;
-  readonly minutos: number;
+  readonly tramos: number;
   readonly abierto: boolean;
 }
 
@@ -82,8 +83,17 @@ const FILA = 64;
 const ALTO = 3 * FILA + 56;
 
 /** Mapa ramificado del acto en curso (ESP-008 §5): paradas por etapa, caminos con su marcha y llegadas. */
-export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
+export function Mapa({ ctx, run, onElegir, onDescansar, onPrevisualizar }: MapaProps) {
   const llegadas = arrivals(ctx, run);
+  const config = effectiveConfig(ctx, run.ascension);
+  // Marcha que empieza de noche (con riesgo de mal encuentro): se confirma antes de marchar.
+  const [nocturna, setNocturna] = useState<Llegada | null>(null);
+  const marchar = (paradaId: string) => {
+    const l = llegadas.find((x) => x.paradaId === paradaId);
+    if (l && l.riesgo > 0) setNocturna(l);
+    else onElegir(paradaId);
+  };
+  const ver = (l: Llegada | undefined) => onPrevisualizar?.(l?.reloj);
   const porId = new Map(llegadas.map((l) => [l.paradaId, l]));
   const actualId = run.visitadas[run.visitadas.length - 1] ?? null;
   const actual = actualId ? (run.paradas[actualId] ?? null) : null;
@@ -125,7 +135,7 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
         id: `entrada-${p.id}`,
         de: entrada,
         a,
-        minutos: p.entrada,
+        tramos: p.entrada,
         abierto: porId.has(p.id) && !actualEnActo,
       });
     for (const c of p.siguientes) {
@@ -135,13 +145,13 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
           id: `${p.id}-${c.a}`,
           de: a,
           a: b,
-          minutos: c.minutos,
+          tramos: c.tramos,
           abierto: p.id === actualId && porId.has(c.a),
         });
     }
   }
-  const franja = slotAt(ctx.config, run.reloj);
-  const reloj = clockParts(run.reloj);
+  const franja = slotAt(config, run.reloj);
+  const reloj = clockParts(config, run.reloj);
 
   return (
     <main className="senda-mapa" data-testid="senda-mapa" data-franja={franja} data-acto={actoNum}>
@@ -161,7 +171,7 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
           aria-label={`Mapa de ${acto?.name ?? "la senda"}`}
         >
           {caminos.map((c) => (
-            <g key={`c-${c.id}`} data-testid={`senda-camino-${c.id}`} data-minutos={c.minutos}>
+            <g key={`c-${c.id}`} data-testid={`senda-camino-${c.id}`} data-tramos={c.tramos}>
               <line
                 x1={c.de.x}
                 y1={c.de.y}
@@ -174,7 +184,7 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
                 y={(c.de.y + c.a.y) / 2 - 4}
                 className="senda-camino-texto"
               >
-                {formatDuracion(c.minutos)}
+                {formatTramos(c.tramos)}
               </text>
             </g>
           ))}
@@ -199,26 +209,30 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
                       role: "button",
                       tabIndex: 0,
                       "aria-label": `Marchar a ${TIPO_TEXTO[p.tipo]} (etapa ${p.etapa})`,
-                      onClick: () => onElegir(p.id),
+                      onClick: () => marchar(p.id),
+                      onMouseEnter: () => ver(l),
+                      onMouseLeave: () => ver(undefined),
+                      onFocus: () => ver(l),
+                      onBlur: () => ver(undefined),
                       onKeyDown: (ev: KeyboardEvent<SVGGElement>) => {
                         if (ev.key === "Enter" || ev.key === " ") {
                           ev.preventDefault();
-                          onElegir(p.id);
+                          marchar(p.id);
                         }
                       },
                     }
                   : {})}
               >
                 <circle cx={q.x} cy={q.y} r={14} />
-                <text x={q.x} y={q.y + 5} className="senda-nodo-icono">
-                  {TIPO_ICONO[p.tipo]}
-                </text>
+                <foreignObject x={q.x - 10} y={q.y - 10} width={20} height={20}>
+                  <Icono id={TIPO_ICONO[p.tipo]} size={20} className="senda-nodo-icono" />
+                </foreignObject>
                 <text x={q.x} y={q.y + 27} className="senda-nodo-texto">
                   {TIPO_TEXTO[p.tipo]}
                 </text>
                 {l && (
                   <text x={q.x} y={q.y - 19} className="senda-nodo-llegada">
-                    {formatHora(l.reloj)} {LUZ_ICONO[l.luz]}
+                    {formatFranja(config, l.reloj)}
                   </text>
                 )}
               </g>
@@ -239,9 +253,13 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
                 data-estado={e}
                 data-tipo={p.tipo}
                 disabled={e !== "elegible"}
-                onClick={() => onElegir(p.id)}
+                onClick={() => marchar(p.id)}
+                onMouseEnter={() => ver(l)}
+                onMouseLeave={() => ver(undefined)}
+                onFocus={() => ver(l)}
+                onBlur={() => ver(undefined)}
               >
-                {TIPO_ICONO[p.tipo]} Etapa {p.etapa}: {TIPO_TEXTO[p.tipo]}
+                <Icono id={TIPO_ICONO[p.tipo]} size={18} /> Etapa {p.etapa}: {TIPO_TEXTO[p.tipo]}
                 {e === "actual" && " (aquí estás)"}
                 {e === "visitada" && " (superada)"}
               </button>
@@ -255,19 +273,24 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
                 <p
                   className="senda-llegada"
                   data-testid={`senda-llegada-${p.id}`}
-                  data-minutos={l.minutos}
+                  data-tramos={l.tramos}
                   data-reloj={l.reloj}
                   data-franja={l.franja}
                   data-luz={l.luz}
                   data-riesgo={l.riesgo}
                 >
-                  Marcha de {formatDuracion(l.minutos)} · llegarías el{" "}
-                  {formatReloj(l.reloj).toLowerCase()} · franja {FRANJA_TEXTO[l.franja]} ·{" "}
-                  {LUZ_ICONO[l.luz]} luz de {LUZ_TEXTO[l.luz]}
-                  {l.recargoPlazo > 0 && (
-                    <span className="senda-aviso" data-testid={`senda-llegada-recargo-${p.id}`}>
+                  Marcha de {formatTramos(l.tramos)} · llegarías el{" "}
+                  {formatFranja(config, l.reloj).toLowerCase()} · <IconoLuz luz={l.luz} /> luz de{" "}
+                  {LUZ_TEXTO[l.luz]}
+                  {l.refuerzosPlazo > 0 && (
+                    <span
+                      className="senda-aviso"
+                      data-testid={`senda-llegada-recargo-${p.id}`}
+                      data-refuerzos={l.refuerzosPlazo}
+                    >
                       {" "}
-                      · recargo del plazo +{pct(l.recargoPlazo)}
+                      · plazo vencido: el rival trae {l.refuerzosPlazo}{" "}
+                      {l.refuerzosPlazo === 1 ? "refuerzo" : "refuerzos"}
                     </span>
                   )}
                   {l.riesgo > 0 && (
@@ -286,6 +309,42 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
           );
         })}
       </ol>
+      {nocturna && (
+        <div
+          className="senda-dialogo"
+          role="alertdialog"
+          aria-label="Marchar de noche"
+          data-testid="senda-marcha-noche"
+          data-parada={nocturna.paradaId}
+          data-riesgo={nocturna.riesgo}
+        >
+          <p>
+            <IconoLuz luz="noche" /> La marcha empieza de noche: riesgo de mal encuentro{" "}
+            {pct(nocturna.riesgo)}. Llegarías el{" "}
+            {formatFranja(config, nocturna.reloj).toLowerCase()}.
+          </p>
+          <div className="botones">
+            <button
+              type="button"
+              className="senda-principal"
+              data-testid="senda-marcha-noche-confirmar"
+              onClick={() => {
+                setNocturna(null);
+                onElegir(nocturna.paradaId);
+              }}
+            >
+              Marchar igualmente
+            </button>
+            <button
+              type="button"
+              data-testid="senda-marcha-noche-cancelar"
+              onClick={() => setNocturna(null)}
+            >
+              Esperar
+            </button>
+          </div>
+        </div>
+      )}
       <button
         type="button"
         data-testid="senda-descansar"
@@ -303,12 +362,11 @@ export function Mapa({ ctx, run, onElegir, onDescansar }: MapaProps) {
   );
 }
 
-/** Qué es cada descanso, con las horas de la configuración efectiva (no hay números escritos aquí). */
+/** Qué es cada descanso, con los tramos de la configuración efectiva (no hay números escritos aquí). */
 function descansoEfecto(ctx: SendaCtx, run: RunState, d: TipoDescanso): string {
   const c = effectiveConfig(ctx, run.ascension).descansos;
-  if (d === "alto") return `Un alto de ${formatDuracion(c.alto.minutos)}`;
-  const h = d === "acamparAlba" ? c.acampar.hastaAlba : c.acampar.hastaOcaso;
-  return `Acampar hasta las ${formatHora(h)} siguientes`;
+  if (d === "alto") return `Un alto de ${formatTramos(c.alto.tramos)}`;
+  return `Acampar hasta el siguiente ${d === "acamparAlba" ? "alba" : "ocaso"}`;
 }
 
 interface TarjetaDescansoProps {
@@ -320,16 +378,32 @@ interface TarjetaDescansoProps {
   /** Líneas propias del lugar (en un campamento: qué aflicciones quita). */
   readonly extra?: ReactNode;
   readonly onElegir: (descanso: TipoDescanso) => void;
+  /** Reloj al que se llegaría, para la cabecera (undefined: ninguno). */
+  readonly onPrevisualizar?: ((reloj: number | undefined) => void) | undefined;
 }
 
-/** Un descanso con su coste, la hora a la que termina, lo que cura, la vigilia y el riesgo (ESP-008 §8.3). */
-export function TarjetaDescanso({ ctx, run, o, prefijo, extra, onElegir }: TarjetaDescansoProps) {
+/** Un descanso con su coste, el tramo en que termina, lo que cura, la vigilia y el riesgo (ESP-008 §8.3). */
+export function TarjetaDescanso({
+  ctx,
+  run,
+  o,
+  prefijo,
+  extra,
+  onElegir,
+  onPrevisualizar,
+}: TarjetaDescansoProps) {
+  const config = effectiveConfig(ctx, run.ascension);
   return (
     <li
       className="senda-tarjeta"
+      onMouseEnter={() => onPrevisualizar?.(o.hasta)}
+      onMouseLeave={() => onPrevisualizar?.(undefined)}
+      onFocus={() => onPrevisualizar?.(o.hasta)}
+      onBlur={() => onPrevisualizar?.(undefined)}
       data-testid={`${prefijo}-ficha-${o.descanso}`}
       data-coste={o.coste.provisiones}
       data-hasta={o.hasta}
+      data-tramos={o.coste.tramos}
       data-cura={o.cura}
       data-pagado={o.pagado ? "true" : "false"}
       data-riesgo={o.riesgo}
@@ -347,8 +421,9 @@ export function TarjetaDescanso({ ctx, run, o, prefijo, extra, onElegir }: Tarje
             </strong>
           )}
         </li>
-        <li>
-          Termina el {formatReloj(o.hasta).toLowerCase()} (dura {formatDuracion(o.coste.minutos)})
+        <li data-testid={`${prefijo}-hasta-${o.descanso}`}>
+          <Icono id="ui.tiempo.descanso" size={16} /> Dura {formatTramos(o.coste.tramos)}: hasta el{" "}
+          {formatMomento(config, o.hasta).toLowerCase()}
         </li>
         <li>Cura: {o.cura > 0 ? `${pct(o.cura)} de los PV de cada unidad` : "nada"}</li>
         {o.comoAlto && (
@@ -384,17 +459,15 @@ interface DescansarProps {
   readonly run: RunState;
   readonly onElegir: (descanso: TipoDescanso) => void;
   readonly onVolver: () => void;
+  readonly onPrevisualizar?: (reloj: number | undefined) => void;
 }
 
-export function Descansar({ ctx, run, onElegir, onVolver }: DescansarProps) {
+export function Descansar({ ctx, run, onElegir, onVolver, onPrevisualizar }: DescansarProps) {
   const opciones = restOptions(ctx, run);
   return (
     <main className="senda-descansar" data-testid="senda-descansar-pantalla">
       <h2>Descansar</h2>
-      <p>
-        Un descanso por tramo, antes de emprender la marcha. Acampar cura más y termina la vigilia;
-        un alto no.
-      </p>
+      <p>Un descanso antes de cada marcha. Acampar cura más y termina la vigilia; un alto no.</p>
       <ul className="senda-lista">
         {opciones.map((o) => (
           <TarjetaDescanso
@@ -404,6 +477,7 @@ export function Descansar({ ctx, run, onElegir, onVolver }: DescansarProps) {
             o={o}
             prefijo="senda-descanso"
             onElegir={onElegir}
+            onPrevisualizar={onPrevisualizar}
           />
         ))}
       </ul>
