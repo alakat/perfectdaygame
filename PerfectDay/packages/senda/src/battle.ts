@@ -38,7 +38,7 @@ import {
 import { curses, loseRelic, removeAffliction } from "./effects";
 import { assaultDef } from "./rival";
 import { deployPending, lootOffer } from "./stops";
-import { battleUnitId, runCatalog, validateOnce } from "./catalog";
+import { battleUnitId, runCatalog, sentenceVariantId, validateOnce, withSentence } from "./catalog";
 import { subSeed } from "./rng";
 import {
   fail,
@@ -147,7 +147,15 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   const config = effectiveConfig(ctx, run.ascension);
   const map = ctx.maps.find((m) => m.id === p.mapId);
   if (!map) throw new Error(`battleSetup: mapa desconocido ${p.mapId}`);
-  const catalog = runCatalog(ctx, run, p.luz);
+  const asaltoP = p.rival.asaltos[p.asalto - 1];
+  const asaltoRival = asaltoP?.units ?? [];
+  // Las portadoras de «Sentencia» usan una variante con el hechizo (ESP-012 §4.4, regla 11).
+  const conSentencia = asaltoRival.filter((x) => x.sentencia).map((x) => x.unitId);
+  const catalog = withSentence(
+    runCatalog(ctx, run, p.luz),
+    config.rivales.sentencia.spellId,
+    conSentencia,
+  );
   // DEC-057: el catálogo derivado se valida antes de usarse; si no vale es un error de datos o de programación.
   // El catálogo de rivales sin derivar se valida una vez por contexto (también en createRun).
   const v = validateOnce(catalog);
@@ -173,8 +181,6 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     if (!pos) throw new Error(`battleSetup: falta la casilla de ${key}`);
     return { unitId: battleUnitId(u), rank: u.rank, pos, attrs };
   });
-  const asaltoP = p.rival.asaltos[p.asalto - 1];
-  const asaltoRival = asaltoP?.units ?? [];
   const posB = rivalDeployment(catalog, map, asaltoP?.despliegue ?? "zona", asaltoRival.length);
   const asaltoDef = assaultDef(config, p.rival.plantillaId, p.asalto);
   const mod = p.modificador ? config.modificadores.find((m) => m.id === p.modificador) : undefined;
@@ -201,7 +207,15 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     // Supervivientes del asalto anterior (arrastraSupervivientes): entran con sus PV (ESP-012 §4.4, regla 8).
     const arrastrado = p.pvRival?.[String(i)];
     pvIniciales[`B${i + 1}`] = arrastrado !== undefined ? Math.min(pv, arrastrado) : pv;
-    return { unitId: x.unitId, rank: x.rank, pos: posB[i] as readonly [number, number], attrs };
+    return {
+      unitId:
+        x.sentencia && catalog.units[sentenceVariantId(x.unitId)]
+          ? sentenceVariantId(x.unitId)
+          : x.unitId,
+      rank: x.rank,
+      pos: posB[i] as readonly [number, number],
+      attrs,
+    };
   });
   const armies: ArmyInput[] = [
     { side: "A", units: unitsA },

@@ -176,6 +176,13 @@ export interface SendaConfig {
       readonly maxJefeFinal: number;
       readonly probElite: number;
       readonly probBatalla: number;
+      /**
+       * Dónde puede salir (ESP-010 §4.3, «Reglas de Sentencia»; ampliación de R2, N2-08): élites y jefes de acto
+       * desde `actoMinElite`; batallas solo desde `actoMinBatalla` y solo en las plantillas `plantillasBatalla`.
+       */
+      readonly actoMinElite: number;
+      readonly actoMinBatalla: number;
+      readonly plantillasBatalla: readonly string[];
     };
     /** Enseñanzas de rival (R3): piezas de `catalogo` que la compañía puede aprender. */
     readonly ensenables: readonly {
@@ -800,6 +807,9 @@ export const sendaConfigSchema = z.strictObject({
       maxJefeFinal: int.min(0),
       probElite: fraccion,
       probBatalla: fraccion,
+      actoMinElite: int.min(1),
+      actoMinBatalla: int.min(1),
+      plantillasBatalla: z.array(id),
     }),
     ensenables: z.array(
       z.strictObject({ id, tipo: z.enum(["arma", "hechizo", "apoyo"]), recargo: int.min(0) }),
@@ -1411,6 +1421,10 @@ function v2Errors(c: SendaConfig): string[] {
   ) {
     err(["rivales", "sentencia"], `sin ${st.spellId} en el catálogo de rivales todo vale 0`);
   }
+  st.plantillasBatalla.forEach((pid, i) => {
+    if (!rv.plantillas.some((t) => t.id === pid && t.tipo === "batalla"))
+      err(["rivales", "sentencia", "plantillasBatalla", i], `no es una plantilla batalla: ${pid}`);
+  });
 
   // La experiencia fuera de una batalla se compra (ESP-012 §4.4, regla 5; DEC-066).
   const conExperiencia = (xs: readonly Efecto[]): boolean =>

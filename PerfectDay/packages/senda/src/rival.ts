@@ -2,11 +2,11 @@
  * Rivales de la senda por plantilla (ESP-012 §4.4, reglas 9, 15, 16 y 18; DEC-068, DEC-072): sorteo de la
  * plantilla por tipo, acto y luz, jefes por familia, presupuesto con escalado por día, núcleo, relleno de la cantera,
  * unidades extra, asalto extra y guardia del jefe final, refuerzos del plazo y rival tipo. Subsemillas (DEC-058):
- * "plantilla", "jefes", "relleno" (por asalto) y "extra".
+ * "plantilla", "jefes", "relleno" (por asalto), "extra" y "sentencia".
  */
 import type { AsaltoDef, Catalog, Luz, PlantillaDef, SendaConfig } from "@perfectday/content";
 import { armyCost, unitCost } from "@perfectday/protocol";
-import { createRng, rollRankAttrs } from "@perfectday/rules-core";
+import { createRng, PM_PER_AM, rollRankAttrs } from "@perfectday/rules-core";
 import { rivalCatalog } from "./catalog";
 import { clockParts, deadlineReinforcements, effectiveConfig, lightAt } from "./clock";
 import { deploySlots } from "./core";
@@ -174,6 +174,60 @@ export function playedAssaults(config: SendaConfig, plantilla: PlantillaDef): As
   return plantilla.asaltos.filter((x) => x.extra !== true || extras-- > 0);
 }
 
+/**
+ * «Sentencia» (ESP-012 §4.4, regla 11; ESP-010 §4.3): en el jefe final siempre, hasta `maxJefeFinal` portadores en
+ * total; en élites y jefes de acto desde `actoMinElite` con `probElite`; en batallas desde `actoMinBatalla` y solo en
+ * `plantillasBatalla`, con `probBatalla`; en esos dos casos, hasta `maxPorBatalla`. Solo unidades de núcleo o relleno
+ * cuyo arquetipo tenga AM para lanzarla. Subsemilla «sentencia». Marca las unidades en `asaltos` (in situ).
+ */
+function sentence(
+  ctx: SendaCtx,
+  run: RunState,
+  config: SendaConfig,
+  catalog: Catalog,
+  parada: Parada,
+  plantilla: PlantillaDef,
+  tipo: PlantillaDef["tipo"],
+  asaltos: AsaltoPendiente[],
+): void {
+  const st = config.rivales.sentencia;
+  const spell = catalog.spells[st.spellId];
+  if (!spell) return;
+  const rand = rngFor(run.seed, "sentencia", parada.id);
+  let max = 0;
+  if (tipo === "jefeFinal") max = st.maxJefeFinal;
+  else if ((tipo === "elite" || tipo === "jefe") && parada.acto >= st.actoMinElite) {
+    if (rand() < st.probElite) max = st.maxPorBatalla;
+  } else if (
+    tipo === "batalla" &&
+    parada.acto >= st.actoMinBatalla &&
+    st.plantillasBatalla.includes(plantilla.id)
+  ) {
+    if (rand() < st.probBatalla) max = st.maxPorBatalla;
+  }
+  if (max <= 0) return;
+  const puede = (id: string) =>
+    Math.round((catalog.units[id]?.baseAttrs.AM ?? 0) * PM_PER_AM) >= spell.pmCost;
+  const cands: [number, number][] = [];
+  asaltos.forEach((a, i) =>
+    a.units.forEach((u, k) => {
+      if (puede(u.unitId)) cands.push([i, k]);
+    }),
+  );
+  for (let n = 0; n < max && cands.length > 0; n++) {
+    const [i, k] = cands.splice(Math.floor(rand() * cands.length) % cands.length, 1)[0] as [
+      number,
+      number,
+    ];
+    const a = asaltos[i];
+    if (!a) continue;
+    asaltos[i] = {
+      ...a,
+      units: a.units.map((u, j) => (j === k ? { ...u, sentencia: true } : u)),
+    };
+  }
+}
+
 /** Definición del asalto `asalto` (desde 1) de una plantilla, entre los que se juegan (ESP-012 §4.4, regla 18 d). */
 export function assaultDef(
   config: SendaConfig,
@@ -241,6 +295,7 @@ export function generateRival(
       units: units.map((u): UnidadRival => ({ ...u, sentencia: false })),
     };
   });
+  sentence(ctx, run, config, catalog, parada, plantilla, tipo, asaltos);
   const primero = asaltos[0];
   const def = jugados[0];
   if (primero && def) {

@@ -3912,10 +3912,15 @@
     "rivalTipo": "unit.soldier",
     "sentencia": {
       "spellId": "spell.rival_sentencia",
-      "maxPorBatalla": 0,
-      "maxJefeFinal": 0,
-      "probElite": 0,
-      "probBatalla": 0
+      "maxPorBatalla": 1,
+      "maxJefeFinal": 2,
+      "probElite": 0.25,
+      "probBatalla": 0.15,
+      "actoMinElite": 2,
+      "actoMinBatalla": 3,
+      "plantillasBatalla": [
+        "aquelarre"
+      ]
     },
     "ensenables": [],
     "ensenanzaDeRival": {

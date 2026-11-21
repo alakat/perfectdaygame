@@ -39,6 +39,41 @@ export const lightTeachingId = (def: Pick<EnsenanzaLuzDef, "id" | "tipo">): stri
 /** Id de la variante de una unidad enseñada: "u3" → "unit.senda_u3". */
 export const variantId = (key: string): string => `unit.senda_${key}`;
 
+/** Id de la variante de una unidad rival que lleva «Sentencia»: "unit.rival_chaman" → "unit.senda_sentencia_rival_chaman". */
+export const sentenceVariantId = (unitId: string): string =>
+  `unit.senda_sentencia_${unitId.slice(unitId.indexOf(".") + 1)}`;
+
+/**
+ * Catálogo de una batalla con las variantes de «Sentencia» de esas unidades: copia de la unidad con el hechizo añadido
+ * a sus acciones, como las enseñanzas (ESP-012 §4.4, regla 11; DEC-057). Sin unidades, el mismo catálogo.
+ */
+export function withSentence(
+  catalog: Catalog,
+  spellId: string,
+  unitIds: readonly string[],
+): Catalog {
+  if (unitIds.length === 0 || !catalog.spells[spellId]) return catalog;
+  const ids = [...new Set(unitIds)].sort();
+  // Memorizado por catálogo y unidades: así se valida una sola vez (validateOnce).
+  const clave = `${spellId}|${ids.join(",")}`;
+  let porIds = conSentencia.get(catalog);
+  if (!porIds) conSentencia.set(catalog, (porIds = new Map()));
+  const hecho = porIds.get(clave);
+  if (hecho) return hecho;
+  const units: Record<string, Unit> = { ...catalog.units };
+  for (const id of ids) {
+    const def = catalog.units[id];
+    if (!def) continue;
+    const vid = sentenceVariantId(id);
+    units[vid] = { ...def, id: vid, actions: [...def.actions, spellId] };
+  }
+  const out = { ...catalog, units };
+  porIds.set(clave, out);
+  return out;
+}
+
+const conSentencia = new WeakMap<Catalog, Map<string, Catalog>>();
+
 /** Id con el que una enseñanza entra en el catálogo de la batalla (el del catálogo base o el de su versión de luz). */
 function catalogIdOf(ctx: SendaCtx, run: RunState, id: string): string {
   if (!id.startsWith(PREFIJO_LUZ)) return id;

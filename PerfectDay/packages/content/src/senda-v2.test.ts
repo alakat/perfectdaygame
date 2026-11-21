@@ -375,6 +375,23 @@ describe("TC-581 [alternativo] validaciones nuevas del esquema v2", () => {
     );
   });
 
+  it("TC-581 [alternativo] Sentencia en una plantilla que no es de batalla; apoyo de luz inexistente", () => {
+    rechaza(
+      "sentenciaPlantilla",
+      (c) => (c.rivales.sentencia.plantillasBatalla = ["elite_furia"]),
+      "rivales.sentencia.plantillasBatalla.0",
+    );
+    rechaza(
+      "apoyoDeLuz",
+      (c) =>
+        (c.luz.apoyosDeLuz["support.rival_fantasma"] = {
+          luces: ["dia"],
+          inactivo: "support.rival_guardia_del_alba_inactiva",
+        }),
+      "luz.apoyosDeLuz",
+    );
+  });
+
   it("TC-581 [alternativo] un encuentro o mal encuentro que da experiencia sin costar provisiones", () => {
     rechaza(
       "encuentroGratis",
