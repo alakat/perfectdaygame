@@ -103,17 +103,23 @@ function lightSupport(base: Support, def: EnsenanzaLuzDef, luz: Luz): Support {
 const rivales = new WeakMap<SendaCtx, Catalog>();
 
 /**
- * Catálogo base más el catálogo de rivales (`rivales.catalogo`, DEC-067), sin enseñanzas ni noche. Forma mínima de
- * R1 (N1-08): N2-03 le añade los sprites, las afinidades y la validación en createRun. Memorizado por `ctx`.
+ * Catálogo base más el catálogo de rivales (`rivales.catalogo`, DEC-067), sin enseñanzas ni noche (ESP-012 §4.3).
+ * Las unidades del catálogo base que no declaran `spriteId` reciben el de `config.sprites` (ESP-012 §4.5, punto 2;
+ * regla cerrada 25), y así lo heredan sus variantes `unit.senda_<clave>`. Lo valida createRun. Memorizado por `ctx`.
  */
 export function rivalCatalog(ctx: SendaCtx): Catalog {
   const hecho = rivales.get(ctx);
   if (hecho) return hecho;
   const base = ctx.catalog;
   const rv = ctx.config.rivales.catalogo;
+  const conSprite: Record<string, Unit> = { ...base.units };
+  for (const [id, spriteId] of Object.entries(ctx.config.sprites)) {
+    const u = conSprite[id];
+    if (u && u.spriteId === undefined) conSprite[id] = { ...u, spriteId };
+  }
   const out: Catalog = {
     ...base,
-    units: { ...base.units, ...rv.units },
+    units: { ...conSprite, ...rv.units },
     weapons: { ...base.weapons, ...rv.weapons },
     spells: { ...base.spells, ...rv.spells },
     supports: { ...base.supports, ...rv.supports },

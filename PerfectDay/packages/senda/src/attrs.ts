@@ -12,17 +12,21 @@ import {
   type FiltroUnidad,
   type Luz,
 } from "@perfectday/content";
+import { rivalCatalog } from "./catalog";
 import { effectiveConfig, inVigil, relicEffects } from "./clock";
 import type { AjusteAtributo, RunState, RunUnit, SendaCtx } from "./types";
 
 const NEUTRA: AfinidadDef = { afinidad: "neutra", attr: null };
 
-/** Afinidad de luz de una unidad del catálogo: la de la unidad, la de su clase o neutra. */
+/**
+ * Afinidad de luz de una unidad del catálogo de rivales (base más arquetipos, N2-03): la de la unidad, la de su
+ * clase o neutra.
+ */
 export function unitAffinity(ctx: SendaCtx, unitId: string): AfinidadDef {
   const luz = ctx.config.luz;
   const own = luz.porUnidad[unitId];
   if (own) return own;
-  const classId = ctx.catalog.units[unitId]?.classId;
+  const classId = rivalCatalog(ctx).units[unitId]?.classId;
   return (classId !== undefined ? luz.porClase[classId] : undefined) ?? NEUTRA;
 }
 

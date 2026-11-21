@@ -3,12 +3,16 @@
  * [alternativo] (una entrada inválida se rechaza con CONFIG_INVALIDA) y TC-677 (tanda 2: cuentas y piezas).
  */
 import { describe, expect, it } from "vitest";
-import { ATTRS, checkUnitBalance, minUnitCost } from "@perfectday/content";
+import { ATTRS, checkUnitBalance, minUnitCost, stableHash } from "@perfectday/content";
 import { unitCost } from "@perfectday/protocol";
-import { rivalCatalog, runCatalog, validateRunCatalog } from "../src/catalog";
-import { createRun } from "../src/run";
-import { newRun, withConfig } from "./helpers";
-import { evidence, sendaCtx } from "./support";
+import { unitAffinity } from "../src/attrs";
+import { battleSetup } from "../src/battle";
+import { rivalCatalog, runCatalog, validateRunCatalog, variantId } from "../src/catalog";
+import { mulberry32 } from "../src/rng";
+import { createRun, legalActions } from "../src/run";
+import type { SendaCtx } from "../src/types";
+import { act, newRun, winFake, withConfig } from "./helpers";
+import { clone, evidence, sendaCtx } from "./support";
 
 const base = sendaCtx();
 const rv = () => base.config.rivales.catalogo;
@@ -217,5 +221,101 @@ describe("TC-677 catálogo de rivales, tanda 2", () => {
       }
     }
     evidence("TC-677", "apoyos-de-luz.json", filas);
+  });
+});
+
+/** Catálogos de las 200 primeras batallas de sendas al azar (ganadas con un resultado fabricado). */
+function catalogosDeBatalla(ctx: SendaCtx, n: number): { hashes: string[]; invalidos: string[] } {
+  const hashes: string[] = [];
+  const invalidos: string[] = [];
+  for (let seed = 1; hashes.length < n && seed <= 200; seed++) {
+    const rand = mulberry32(seed * 31 + 5);
+    let run = newRun(ctx, seed, ["guardia", "cazadores", "circulo"][seed % 3] ?? "guardia");
+    for (let g = 0; g < 2000 && run.fase !== "fin" && hashes.length < n; g++) {
+      if (run.fase === "batalla") {
+        const setup = battleSetup(ctx, run);
+        const v = validateRunCatalog(setup.catalog);
+        if (!v.ok) invalidos.push(`${seed}: ${v.errors.join("; ")}`);
+        hashes.push(stableHash(setup.catalog));
+        run = winFake(ctx, run, 40 + Math.floor(rand() * 60));
+        continue;
+      }
+      const legales = legalActions(ctx, run).filter((a) => a.type !== "abandonar");
+      const a = legales[Math.floor(rand() * legales.length)];
+      if (!a) break;
+      run = act(ctx, run, a);
+    }
+  }
+  return { hashes, invalidos };
+}
+
+describe("TC-678 catálogo derivado con rivales", () => {
+  it("TC-678 el catálogo derivado de 200 batallas de sendas al azar valida y su stableHash es estable entre dos ejecuciones", () => {
+    const a = catalogosDeBatalla(base, 200);
+    const b = catalogosDeBatalla(base, 200);
+    expect(a.hashes.length).toBe(200);
+    expect(a.invalidos).toEqual([]);
+    expect(b.hashes).toEqual(a.hashes);
+    evidence("TC-678", "catalogos.json", {
+      batallas: a.hashes.length,
+      distintos: new Set(a.hashes).size,
+      invalidos: a.invalidos,
+    });
+  }, 120_000);
+
+  it("TC-678 el druida y su variante con una enseñanza llevan el spriteId de config.sprites; los arquetipos, el suyo", () => {
+    const cat = rivalCatalog(base);
+    const sprite = base.config.sprites["unit.druid"];
+    expect(base.catalog.units["unit.druid"]?.spriteId).toBeUndefined();
+    expect(cat.units["unit.druid"]?.spriteId).toBe(sprite);
+    // Una senda con un druida enseñado: su variante unit.senda_<clave> hereda el sprite.
+    const run = clone(newRun(base, 3, "cazadores"));
+    const druida = run.compania.find((u: { unitId: string }) => u.unitId === "unit.druid");
+    expect(druida).toBeDefined();
+    druida.ensenanzas = [{ tipo: "arma", id: "weapon.blade" }];
+    const derivado = runCatalog(base, run, "dia");
+    const variante = derivado.units[variantId(druida.key)];
+    expect(variante?.spriteId).toBe(sprite);
+    expect(validateRunCatalog(derivado)).toEqual({ ok: true });
+    expect(cat.units["unit.rival_morralla"]?.spriteId).toBe(
+      base.config.rivales.catalogo.units["unit.rival_morralla"]?.spriteId,
+    );
+    evidence("TC-678", "sprites.json", {
+      druida: cat.units["unit.druid"]?.spriteId,
+      variante: { id: variante?.id, spriteId: variante?.spriteId },
+    });
+  });
+
+  it("TC-678 unitAffinity conoce los arquetipos de rival", () => {
+    for (const id of Object.keys(base.config.rivales.catalogo.units)) {
+      expect(unitAffinity(base, id)).toEqual(base.config.luz.porUnidad[id]);
+    }
+    // Sin entrada propia, la de su clase en el catálogo de rivales.
+    const ctx = withConfig(base, (c) => {
+      delete c.luz.porUnidad["unit.rival_bruto"];
+      c.luz.porClase = { "class.soldier": { afinidad: "nocturna", attr: "FUE" } };
+    });
+    expect(unitAffinity(ctx, "unit.rival_bruto")).toEqual({ afinidad: "nocturna", attr: "FUE" });
+  });
+});
+
+describe("TC-679 unidad de plantilla inexistente", () => {
+  it("TC-679 [alternativo] una plantilla con una unidad que no está en el catálogo de rivales → CONFIG_INVALIDA", () => {
+    const ctx = withConfig(base, (c) => {
+      c.rivales.plantillas[0].asaltos[0].cantera = ["unit.rival_fantasma"];
+    });
+    const r = createRun(ctx, { seed: 1, companyId: "guardia" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.code).toBe("CONFIG_INVALIDA");
+      expect(r.message).toContain("unit.rival_fantasma");
+    }
+    const n = withConfig(base, (c) => {
+      c.rivales.plantillas[0].asaltos[0].nucleo = [{ unitId: "unit.rival_fantasma", rank: 1 }];
+    });
+    const r2 = createRun(n, { seed: 1, companyId: "guardia" });
+    expect(r2.ok).toBe(false);
+    if (!r2.ok) expect(r2.code).toBe("CONFIG_INVALIDA");
+    evidence("TC-679", "unidad-inexistente.json", { cantera: r, nucleo: r2 });
   });
 });

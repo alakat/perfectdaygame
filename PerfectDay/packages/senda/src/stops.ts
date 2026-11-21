@@ -7,6 +7,7 @@ import { ATTRS, type Attr, type Luz, type TipoDescanso } from "@perfectday/conte
 import { autoDeploy, deployableCells, unitCost } from "@perfectday/protocol";
 import type { Llegada } from "./types";
 import { companyAttrs, rivalAttrs, unitMaxPv } from "./attrs";
+import { rivalCatalog } from "./catalog";
 import {
   deadlineReinforcements,
   effectiveConfig,
@@ -208,9 +209,10 @@ function combatStop(ctx: SendaCtx, run: RunState, parada: Parada): RunState {
       malheridas.push(u.key);
     }
   }
+  const rcat = rivalCatalog(ctx);
   const ajustesRival = (rival.asaltos[0]?.units ?? []).map(
     (x) =>
-      rivalAttrs(ctx, r, x.unitId, ctx.catalog.units[x.unitId]?.baseAttrs ?? UNOS, luz, modificador)
+      rivalAttrs(ctx, r, x.unitId, rcat.units[x.unitId]?.baseAttrs ?? UNOS, luz, modificador)
         .batalla,
   );
   const pendiente: Pendiente = {

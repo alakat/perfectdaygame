@@ -171,8 +171,14 @@ describe("TC-603 rival tipo: el soldado de rango 1", () => {
 
   it("TC-603 rivalCatalog contiene el catálogo base y el de rivales, y es el mismo objeto en dos llamadas", () => {
     const cat = rivalCatalog(base);
-    for (const id of Object.keys(base.catalog.units))
-      expect(cat.units[id]).toBe(base.catalog.units[id]);
+    // Las del catálogo base, iguales salvo el spriteId de config.sprites (N2-03, TC-678).
+    for (const id of Object.keys(base.catalog.units)) {
+      const sprite = base.config.sprites[id] ?? base.catalog.units[id]?.spriteId;
+      expect(cat.units[id]?.spriteId).toBe(sprite);
+      expect({ ...cat.units[id], spriteId: base.catalog.units[id]?.spriteId }).toEqual(
+        base.catalog.units[id],
+      );
+    }
     for (const id of Object.keys(base.config.rivales.catalogo.units))
       expect(cat.units[id]).toBeDefined();
     expect(cat.units["unit.rival_morralla"]).toBeDefined();
