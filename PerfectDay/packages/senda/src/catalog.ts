@@ -100,14 +100,48 @@ function lightSupport(base: Support, def: EnsenanzaLuzDef, luz: Luz): Support {
   };
 }
 
+const rivales = new WeakMap<SendaCtx, Catalog>();
+
 /**
- * Catálogo con el que se libra una batalla de esta senda con esa luz (ESP-009 §4.4). Sin enseñanzas y sin noche
- * es el catálogo base; si no, una copia con: 1) las enseñanzas de luz de la compañía con los números de esa luz,
+ * Catálogo base más el catálogo de rivales (`rivales.catalogo`, DEC-067), sin enseñanzas ni noche. Forma mínima de
+ * R1 (N1-08): N2-03 le añade los sprites, las afinidades y la validación en createRun. Memorizado por `ctx`.
+ */
+export function rivalCatalog(ctx: SendaCtx): Catalog {
+  const hecho = rivales.get(ctx);
+  if (hecho) return hecho;
+  const base = ctx.catalog;
+  const rv = ctx.config.rivales.catalogo;
+  const out: Catalog = {
+    ...base,
+    units: { ...base.units, ...rv.units },
+    weapons: { ...base.weapons, ...rv.weapons },
+    spells: { ...base.spells, ...rv.spells },
+    supports: { ...base.supports, ...rv.supports },
+    states: { ...base.states, ...rv.states },
+  };
+  rivales.set(ctx, out);
+  return out;
+}
+
+const validados = new WeakMap<Catalog, ReturnType<typeof validateRunCatalog>>();
+
+/** validateRunCatalog memorizado por catálogo (el catálogo de rivales se valida una vez por contexto). */
+export function validateOnce(catalog: Catalog): ReturnType<typeof validateRunCatalog> {
+  const hecho = validados.get(catalog);
+  if (hecho) return hecho;
+  const v = validateRunCatalog(catalog);
+  validados.set(catalog, v);
+  return v;
+}
+
+/**
+ * Catálogo con el que se libra una batalla de esta senda con esa luz (ESP-009 §4.4). Parte de rivalCatalog
+ * (ESP-012 §4.3): sin enseñanzas y sin noche es ese mismo objeto; si no, una copia con: 1) las enseñanzas de luz de la compañía con los números de esa luz,
  * 2) una variante por unidad enseñada y 3) de noche, el alcance reducido de las armas largas, para los dos bandos.
  */
 export function runCatalog(ctx: SendaCtx, run: RunState, luz: Luz): Catalog {
   const config = effectiveConfig(ctx, run.ascension);
-  const base = ctx.catalog;
+  const base = rivalCatalog(ctx);
   const taught = run.compania
     .filter((u) => u.ensenanzas.length > 0)
     .sort((a, b) => Number(a.key.slice(1)) - Number(b.key.slice(1)));

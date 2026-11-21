@@ -1,21 +1,21 @@
 /**
  * Vocabulario cerrado de efectos (ESP-009 §3.1, reglas 1 a 9 de los efectos): disponibilidad de las opciones,
  * sorteos visibles y ocultos, y aplicación. Reliquias, pactos, maldiciones, aflicciones, cicatrices, reclutas y
- * enseñanzas. DEC-057, DEC-058, DEC-061.
+ * enseñanzas. DEC-057, DEC-058, DEC-061, DEC-066 (experiencia), DEC-080 (`soloModo`).
  */
 import type { ClaseReliquia, Efecto, TipoEnsenanza, UnidadRef } from "@perfectday/content";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { unitMaxPv } from "./attrs";
 import { effectiveConfig } from "./clock";
 import {
-  addGalones,
+  addExperiencia,
   addProvisiones,
   addScar,
   advanceClock,
   byKey,
   clampAll,
   healFraction,
-  sinGalones,
+  sinExperiencia,
   unitOf,
   updateUnit,
 } from "./core";
@@ -27,10 +27,19 @@ import type { OpcionPendiente, RunEvent, RunState, RunUnit, SendaCtx } from "./t
 export const relicClass = (ctx: SendaCtx, run: RunState, id: string): ClaseReliquia | undefined =>
   effectiveConfig(ctx, run.ascension).reliquias.lista.find((r) => r.id === id)?.clase;
 
-/** Ids que aún se pueden conseguir de una clase: reliquias y pactos no conseguidos; maldiciones que no se llevan. */
+/**
+ * Ids que aún se pueden conseguir de una clase: reliquias y pactos no conseguidos; maldiciones que no se llevan.
+ * Solo las del modo de la senda (`soloModo`, DEC-080).
+ */
 export function availableRelics(ctx: SendaCtx, run: RunState, clase: ClaseReliquia): string[] {
+  const modo = run.muertePermanente ? "permanente" : "clasico";
   return effectiveConfig(ctx, run.ascension)
-    .reliquias.lista.filter((r) => r.clase === clase && !run.reliquias.includes(r.id))
+    .reliquias.lista.filter(
+      (r) =>
+        r.clase === clase &&
+        !run.reliquias.includes(r.id) &&
+        (r.soloModo === undefined || r.soloModo === modo),
+    )
     .map((r) => r.id);
 }
 
@@ -204,11 +213,12 @@ export function teach(
   key: string,
   tipo: TipoEnsenanza,
   id: string,
+  origen: Extract<RunEvent, { tipo: "ensenanzaAprendida" }>["origen"],
   ev: RunEvent[],
 ): RunState {
   const u = unitOf(run, key);
   if (!u || teachBlock(ctx, run, u, tipo) !== null) return run;
-  ev.push({ tipo: "ensenanzaAprendida", unidad: key, tipoEnsenanza: tipo, id });
+  ev.push({ tipo: "ensenanzaAprendida", unidad: key, tipoEnsenanza: tipo, id, origen });
   return updateUnit(run, key, (x) => ({
     ...x,
     ensenanzas: [
@@ -291,7 +301,7 @@ export function recruit(
     rank: ref.rank,
     attrs,
     pv: 1,
-    galones: 0,
+    experiencia: 0,
     cicatrices: [],
     aflicciones: [],
     ensenanzas: [],
@@ -338,15 +348,21 @@ const onlyRemovals = (efectos: readonly Efecto[]): boolean => {
   return xs.length > 0 && xs.every(isRemoval);
 };
 
-/** Unidades válidas como `unidad` de unos efectos (las que no se rechazarían con OBJETIVO_INVALIDO). */
+/**
+ * Unidades válidas como `unidad` de unos efectos (las que no se rechazarían con OBJETIVO_INVALIDO). En el botín, la
+ * experiencia solo va a las que participaron en la batalla recién ganada (ESP-012 §4.4, regla 5).
+ */
 export function targetsFor(ctx: SendaCtx, run: RunState, efectos: readonly Efecto[]): RunUnit[] {
   const solo = onlyRemovals(efectos);
+  const p = run.pendiente;
+  const participantes = p?.fase === "botin" ? p.participantes : null;
   return [...run.compania].sort(byKey).filter((u) =>
     flatEffects(efectos).every((e) => {
       if (!toChosen(e)) return true;
       if (e.kind === "ensenanza")
         return !efectos.includes(e) || teachBlock(ctx, run, u, e.tipo) === null;
-      if (e.kind === "galones") return !sinGalones(ctx, run, u);
+      if (e.kind === "experiencia")
+        return !sinExperiencia(ctx, run, u) && (participantes?.includes(u.key) ?? true);
       if (isRemoval(e) && solo) return canRemove(ctx, run, e, u);
       return true;
     }),
@@ -392,14 +408,14 @@ export function buildOption(
   provisiones = 0,
   descripcion = "",
 ): OpcionPendiente {
-  const minutos = efectos.reduce((s, e) => s + (e.kind === "reloj" ? e.minutos : 0), 0);
+  const tramos = efectos.reduce((s, e) => s + (e.kind === "reloj" ? e.tramos : 0), 0);
   const pideUnidad = flatEffects(efectos).some(toChosen);
   const motivo = optionBlock(ctx, run, efectos, provisiones);
   return {
     id,
     texto,
     descripcion,
-    coste: { provisiones, minutos },
+    coste: { provisiones, tramos },
     efectos,
     pideUnidad,
     disponible: motivo === null,
@@ -462,7 +478,7 @@ export function applyEffects(
   const config = effectiveConfig(ctx, run.ascension);
   let r = run;
   let sinCura = false;
-  const causaGal = o.causa === "botin" ? "botin" : "encuentro";
+  const causaExp = o.causa === "botin" ? "botin" : "encuentro";
   const causaProv = o.causa;
   const causaReloj = o.causa === "malEncuentro" ? "malEncuentro" : "encuentro";
   const apply = (lista: readonly Efecto[], prefijo: string) => {
@@ -491,7 +507,7 @@ export function applyEffects(
           r = addProvisiones(r, e.cantidad, causaProv, ev);
           break;
         case "reloj":
-          r = advanceClock(ctx, r, e.minutos, causaReloj, ev);
+          r = advanceClock(ctx, r, e.tramos, causaReloj, ev);
           break;
         case "curar":
           for (const k of targets(e.a)) r = healFraction(ctx, r, k, e.fraccion, "cura", ev);
@@ -499,8 +515,8 @@ export function applyEffects(
         case "herir":
           for (const k of targets(e.a)) r = healFraction(ctx, r, k, -e.fraccion, "herida", ev);
           break;
-        case "galones":
-          for (const k of targets(e.a)) r = addGalones(ctx, r, k, e.cantidad, causaGal, ev);
+        case "experiencia":
+          for (const k of targets(e.a)) r = addExperiencia(ctx, r, k, e.cantidad, causaExp, ev);
           break;
         case "cicatriz":
           if (e.accion === "quitar") {
@@ -562,7 +578,7 @@ export function applyEffects(
           // Dentro de un `azar` el tipo y el id se sortean al aplicar; sin hueco de acción no hace nada.
           const t = resolveTeaching(ctx, r, e, rand);
           const [k] = targets("elegida");
-          if (t && k !== undefined) r = teach(ctx, r, k, t.tipo, t.id, ev);
+          if (t && k !== undefined) r = teach(ctx, r, k, t.tipo, t.id, causaExp, ev);
           break;
         }
       }

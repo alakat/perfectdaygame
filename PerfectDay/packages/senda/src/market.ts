@@ -1,6 +1,7 @@
 /**
  * Mercado de La Senda (ESP-008 §8.1, ESP-009 §4.6): reclutas, reliquias, enseñanzas, curar y quitar aflicción,
- * maldición y cicatriz. Todo precio con multiplicador redondea hacia arriba. DEC-057, DEC-060.
+ * maldición y cicatriz; plazas de despliegue (DEC-069) y reclutas mínimos con muerte permanente (DEC-080). Todo
+ * precio con multiplicador redondea hacia arriba. DEC-057, DEC-060.
  */
 import { unitCost } from "@perfectday/protocol";
 import { unitMaxPv } from "./attrs";
@@ -25,6 +26,7 @@ import { pick, rngFor } from "./rng";
 import {
   fail,
   type ArticuloMercado,
+  type OfertaPlaza,
   type Parada,
   type Pendiente,
   type RunAction,
@@ -54,7 +56,7 @@ function article(
     id,
     texto,
     descripcion,
-    coste: { provisiones: precio, minutos: 0 },
+    coste: { provisiones: precio, tramos: 0 },
     efectos: [],
     pideUnidad:
       tipo === "curar" ||
@@ -84,7 +86,9 @@ export function marketTargets(ctx: SendaCtx, run: RunState, a: ArticuloMercado):
   return [];
 }
 
-function availability(ctx: SendaCtx, run: RunState, a: ArticuloMercado): string | null {
+/** Motivo por el que no se puede comprar un artículo ahora, o null. */
+export function availability(ctx: SendaCtx, run: RunState, a: ArticuloMercado): string | null {
+  if (a.tipo === "plaza") return slotOffer(ctx, run).motivo;
   if (a.vendido) return "ARTICULO_VENDIDO";
   if (run.provisiones < a.coste.provisiones) return "PROVISIONES_INSUFICIENTES";
   if (a.tipo === "recluta" && a.unidad) return recruitBlock(ctx, run, a.unidad.unitId);
@@ -118,7 +122,11 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
   const out: ArticuloMercado[] = [];
   const acto = config.actos[parada.acto - 1]?.id ?? "marca";
   const ids = Object.keys(ctx.catalog.units).sort();
-  for (let i = 0; i < m.reclutas.ofertas && ids.length > 0; i++) {
+  // Con muerte permanente, al menos `reclutasMinMercado` reclutas (DEC-080).
+  const reclutas = run.muertePermanente
+    ? Math.max(m.reclutas.ofertas, config.modos.muertePermanente.reclutasMinMercado)
+    : m.reclutas.ofertas;
+  for (let i = 0; i < reclutas && ids.length > 0; i++) {
     const unitId = pick(ids, rand);
     const rangos = m.reclutas.rangos[acto];
     const rank = rangos && rangos.length > 0 ? pick(rangos, rand) : 1;
@@ -192,7 +200,83 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
       precio(m.quitarCicatriz),
     ),
   );
-  return { fase: "mercado", paradaId: parada.id, articulos: refreshMarket(ctx, run, out) };
+  return {
+    fase: "mercado",
+    paradaId: parada.id,
+    articulos: refreshMarket(ctx, run, withSlot(ctx, run, out)),
+  };
+}
+
+// ── Plazas de despliegue (DEC-069, ESP-012 §4.4 regla 6) ────────────────────────────────────────
+
+/** Oferta de la siguiente plaza: número, precio y si se puede comprar ahora (fase, tope y provisiones). */
+export function slotOffer(ctx: SendaCtx, run: RunState): OfertaPlaza {
+  const c = effectiveConfig(ctx, run.ascension).compania;
+  const base = c.preciosPlaza[run.plazas - c.plazasIniciales];
+  const siguiente = run.plazas < c.plazasMax && base !== undefined ? run.plazas + 1 : null;
+  const precio = siguiente === null ? null : ceilPrice((base ?? 0) * c.multPrecioPlaza);
+  const motivo =
+    run.fase !== "mercado" && run.fase !== "campamento"
+      ? "FASE_INCORRECTA"
+      : siguiente === null || precio === null
+        ? "PLAZAS_MAXIMAS"
+        : run.provisiones < precio
+          ? "PROVISIONES_INSUFICIENTES"
+          : null;
+  return { siguiente, precio, disponible: motivo === null, motivo };
+}
+
+/** Artículo «plaza» del mercado (id "plaza"; no se marca vendido: se regenera con el precio siguiente). */
+function slotArticle(ctx: SendaCtx, run: RunState): ArticuloMercado | null {
+  const o = slotOffer(ctx, run);
+  if (o.siguiente === null || o.precio === null) return null;
+  return article("plaza", "plaza", `Plaza de despliegue ${o.siguiente}`, "", o.precio);
+}
+
+/** Pone, cambia o quita el artículo «plaza» de una lista de artículos. */
+function withSlot(
+  ctx: SendaCtx,
+  run: RunState,
+  articulos: readonly ArticuloMercado[],
+): ArticuloMercado[] {
+  const plaza = slotArticle(ctx, run);
+  const sin = articulos.filter((a) => a.tipo !== "plaza");
+  return plaza ? [...sin, plaza] : sin;
+}
+
+/** Oferta de plaza del campamento como opción (null con el máximo). */
+export function slotOption(ctx: SendaCtx, run: RunState): ArticuloMercado | null {
+  const a = slotArticle(ctx, run);
+  if (!a) return null;
+  const motivo = availability(ctx, run, a);
+  return { ...a, disponible: motivo === null, motivo };
+}
+
+/** Compra la siguiente plaza en el mercado o el campamento (ESP-012 §4.4, regla 6). Solo cambia el estado. */
+export function buySlot(
+  ctx: SendaCtx,
+  run: RunState,
+  ev: RunEvent[],
+): { readonly ok: true; readonly run: RunState } | { readonly ok: false; readonly code: string } {
+  const o = slotOffer(ctx, run);
+  if (!o.disponible || o.precio === null || o.siguiente === null) {
+    return { ok: false, code: o.motivo ?? "FASE_INCORRECTA" };
+  }
+  let r = addProvisiones(run, -o.precio, "plaza", ev);
+  r = { ...r, plazas: o.siguiente };
+  const lugar = run.fase === "mercado" ? "mercado" : "campamento";
+  ev.push({ tipo: "plazaComprada", plazas: r.plazas, precio: o.precio, lugar });
+  const p = r.pendiente;
+  if (p?.fase === "mercado") {
+    r = {
+      ...r,
+      pendiente: { ...p, articulos: refreshMarket(ctx, r, withSlot(ctx, r, p.articulos)) },
+    };
+  } else if (p?.fase === "campamento") {
+    const recluta = p.recluta ? (refreshMarket(ctx, r, [p.recluta])[0] ?? null) : null;
+    r = { ...r, pendiente: { ...p, plaza: slotOption(ctx, r), recluta } };
+  }
+  return { ok: true, run: r };
 }
 
 /** Acciones legales del mercado: una por combinación de artículo, unidad y objetivo. */
@@ -202,7 +286,9 @@ export function marketActions(ctx: SendaCtx, run: RunState): RunAction[] {
   const out: RunAction[] = [];
   for (const a of p.articulos) {
     if (!a.disponible) continue;
-    if (a.tipo === "quitarMaldicion") {
+    // La plaza solo se ofrece como `comprarPlaza` (regla cerrada 14 del carril N).
+    if (a.tipo === "plaza") out.push({ type: "comprarPlaza" });
+    else if (a.tipo === "quitarMaldicion") {
       for (const id of [...new Set(curses(ctx, run))])
         out.push({ type: "comprar", articuloId: a.id, objetivo: id });
     } else if (a.tipo === "quitarAfliccion") {
@@ -228,6 +314,14 @@ export function buy(
   if (p?.fase !== "mercado") return fail("FASE_INCORRECTA", "no hay mercado");
   const a = p.articulos.find((x) => x.id === action.articuloId);
   if (!a) return fail("OPCION_DESCONOCIDA", `artículo desconocido: ${action.articuloId}`);
+  if (a.tipo === "plaza") {
+    if (action.unidad !== undefined) return fail("UNIDAD_DESCONOCIDA", "la plaza no pide unidad");
+    if (action.objetivo !== undefined)
+      return fail("OBJETIVO_INVALIDO", "la plaza no lleva objetivo");
+    const ev: RunEvent[] = [];
+    const r = buySlot(ctx, run, ev);
+    return r.ok ? finish(r.run, ev) : fail(r.code, "no se puede comprar la plaza");
+  }
   if (!a.disponible) return fail(a.motivo ?? "OPCION_DESCONOCIDA", `${a.id} no está disponible`);
   const { unidad, objetivo } = action;
   if (a.pideUnidad) {
@@ -283,7 +377,8 @@ export function buy(
       r = removeScar(ctx, r, unidad as string, ev);
       break;
     case "ensenanza":
-      if (a.ensenanza) r = teach(ctx, r, unidad as string, a.ensenanza.tipo, a.ensenanza.id, ev);
+      if (a.ensenanza)
+        r = teach(ctx, r, unidad as string, a.ensenanza.tipo, a.ensenanza.id, "mercado", ev);
       break;
     default:
       break;
@@ -292,5 +387,8 @@ export function buy(
   const articulos = p.articulos.map((x) =>
     x.id === a.id ? { ...x, vendido: x.vendido || vendido } : x,
   );
-  return finish({ ...r, pendiente: { ...p, articulos: refreshMarket(ctx, r, articulos) } }, ev);
+  return finish(
+    { ...r, pendiente: { ...p, articulos: refreshMarket(ctx, r, withSlot(ctx, r, articulos)) } },
+    ev,
+  );
 }

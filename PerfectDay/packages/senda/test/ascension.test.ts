@@ -13,25 +13,30 @@ const todas = cfg.desbloqueos.map((d) => d.id);
 const leer = (obj: unknown, ruta: string): number =>
   ruta.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], obj) as number;
 
-function run(ascension: number): RunState {
-  const r = createRun(ctx, { seed: 3, companyId: "guardia", ascension, desbloqueos: todas });
+function run(ascension: number, muertePermanente = true): RunState {
+  const r = createRun(ctx, {
+    seed: 3,
+    companyId: "guardia",
+    ascension,
+    desbloqueos: todas,
+    muertePermanente,
+  });
   if (!r.ok) throw new Error(r.code);
   return r.run;
 }
 
 describe("TC-547 ascensiones", () => {
-  it("TC-547 senda.json trae las 5 ascensiones de ESP-008 §10.2 con rutas distintas", () => {
-    expect(cfg.ascensiones.map((a) => a.nivel)).toEqual([1, 2, 3, 4, 5]);
+  it("TC-547 senda.json trae las ascensiones con niveles consecutivos desde 1 y rutas distintas a números de la configuración", () => {
+    expect(cfg.ascensiones.length).toBeGreaterThan(0);
+    expect(cfg.ascensiones.map((a) => a.nivel)).toEqual(cfg.ascensiones.map((_, i) => i + 1));
     const rutas = cfg.ascensiones.flatMap((a) => a.ajustes.map((x) => x.ruta));
     expect(new Set(rutas).size).toBe(rutas.length);
-    expect(rutas).toEqual([
-      "reloj.plazo",
-      "rivales.multElite",
-      "caidas.pvRetorno",
-      "mercado.multPrecio",
-      "descansos.multPrecio",
-      "rivales.jefeFinal.mult",
-    ]);
+    for (const ruta of rutas) expect(Number.isFinite(leer(cfg, ruta)), ruta).toBe(true);
+    // Las rutas a plantillas de rivales apuntan a plantillas que existen.
+    for (const ruta of rutas.filter((r) => r.startsWith("rivales.plantillas."))) {
+      expect(cfg.rivales.plantillas[Number(ruta.split(".")[2])], ruta).toBeDefined();
+    }
+    evidence("TC-547", "rutas.json", rutas);
   });
 
   it("TC-547 con la ascensión n se aplican los ajustes de los niveles 1 a n, y solo esos", () => {
@@ -74,9 +79,9 @@ describe("TC-547 ascensiones", () => {
     for (const n of [0, 1, 3, 5]) expect(run(n).configHash).toBe(stableHash(cfg));
   });
 
-  it("TC-547 una caída con ascensión 3 vuelve con el pvRetorno de la ascensión", () => {
+  it("TC-547 una caída con ascensión 3 (modo clásico) vuelve con el pvRetorno de la ascensión", () => {
     const eff = effectiveConfig(ctx, 3);
-    const enBatalla = toBattle(ctx, run(3));
+    const enBatalla = toBattle(ctx, run(3, false));
     const tras = resolve(
       ctx,
       enBatalla,

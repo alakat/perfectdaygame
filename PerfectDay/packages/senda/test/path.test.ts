@@ -9,7 +9,7 @@ import {
   type RunAction,
   type RunState,
 } from "../src";
-import { act, newRun, randomRun, toBattle, winFake, lineal } from "./helpers";
+import { act, newRun, randomRun, resolverAscensos, toBattle, winFake, lineal } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = lineal(sendaCtx());
@@ -27,7 +27,7 @@ function candidates(run: RunState, rand: () => number): RunAction[] {
     { type: "desplegar", unidades: [] },
     { type: "desplegar", unidades: [k(), k()] },
     { type: "desplegar", unidades: ["u99"] },
-    { type: "elegirBotin", opcionId: "galon", unidad: k() },
+    { type: "elegirBotin", opcionId: "experiencia", unidad: k() },
     { type: "elegirBotin", opcionId: "vendas" },
     { type: "elegirBotin", opcionId: "provisiones" },
     { type: "elegirBotin", opcionId: "nada" },
@@ -77,9 +77,9 @@ describe("TC-442 recorrer la senda lineal", () => {
   });
 
   it("TC-442 independencia entre paradas: botín y marcha no dependen de la historia previa", () => {
-    // Historia 1: marcha directa. Historia 2: alto antes de marchar y otra unidad desplegada.
+    // Historia 1: marcha directa con todas las plazas. Historia 2: alto antes de marchar y solo u2 desplegada.
     const base = newRun(ctx, 11, "guardia");
-    const h1 = winFake(ctx, toBattle(ctx, base, ["u1", "u2", "u3"]), 50);
+    const h1 = winFake(ctx, toBattle(ctx, base), 50);
     const h2 = winFake(
       ctx,
       toBattle(ctx, act(ctx, base, { type: "descansar", descanso: "alto" }), ["u2"]),
@@ -88,14 +88,19 @@ describe("TC-442 recorrer la senda lineal", () => {
     const ofertas = (r: RunState) =>
       r.pendiente?.fase === "botin" ? r.pendiente.opciones.map((o) => o.id) : [];
     expect(ofertas(h1)).toEqual(ofertas(h2));
+    // Tras el botín se resuelven los ascensos que haya dado la experiencia de la batalla.
     const sigue = (r: RunState) =>
-      act(
+      resolverAscensos(
         ctx,
-        r,
-        legalActions(ctx, r).find((a) => a.type === "elegirBotin" && !a.unidad) as RunAction,
+        act(
+          ctx,
+          r,
+          legalActions(ctx, r).find((a) => a.type === "elegirBotin" && !a.unidad) as RunAction,
+        ),
       );
-    const m1 = arrivals(ctx, sigue(h1)).map((l) => l.minutos);
-    const m2 = arrivals(ctx, sigue(h2)).map((l) => l.minutos);
+    const m1 = arrivals(ctx, sigue(h1)).map((l) => l.tramos);
+    const m2 = arrivals(ctx, sigue(h2)).map((l) => l.tramos);
+    expect(m1.length).toBeGreaterThan(0);
     expect(m1).toEqual(m2);
     evidence("TC-442", "independencia.json", { botin: ofertas(h1), marcha: m1 });
   });
@@ -155,7 +160,7 @@ describe("TC-443 [alternativo] acciones no válidas al recorrer la senda", () =>
     expect(code("desplegarEnMapa", run, { type: "desplegar", unidades: ["u1"] })).toBe(
       "FASE_INCORRECTA",
     );
-    expect(code("botinEnMapa", run, { type: "elegirBotin", opcionId: "galon" })).toBe(
+    expect(code("botinEnMapa", run, { type: "elegirBotin", opcionId: "experiencia" })).toBe(
       "FASE_INCORRECTA",
     );
     const enBatalla = toBattle(ctx, run);
@@ -165,19 +170,27 @@ describe("TC-443 [alternativo] acciones no válidas al recorrer la senda", () =>
     expect(legalActions(ctx, enBatalla)).toEqual([{ type: "abandonar" }]);
   });
 
-  it("TC-443 [alternativo] DESPLIEGUE_INVALIDO: ninguna, repetidas, desconocidas o demasiadas", () => {
+  it("TC-443 [alternativo] DESPLIEGUE_VACIO, DESPLIEGUE_INVALIDO (repetidas o desconocidas) y DESPLIEGUE_EXCEDIDO", () => {
     const run = act(ctx, newRun(ctx, 4, "guardia"), { type: "elegirParada", paradaId: "a1e1p0" });
-    expect(code("ninguna", run, { type: "desplegar", unidades: [] })).toBe("DESPLIEGUE_INVALIDO");
+    expect(code("ninguna", run, { type: "desplegar", unidades: [] })).toBe("DESPLIEGUE_VACIO");
     expect(code("repetidas", run, { type: "desplegar", unidades: ["u1", "u1"] })).toBe(
       "DESPLIEGUE_INVALIDO",
     );
     expect(code("desconocida", run, { type: "desplegar", unidades: ["u9"] })).toBe(
       "DESPLIEGUE_INVALIDO",
     );
-    const max = ctx.config.compania.despliegueMax;
-    const muchas = Array.from({ length: max + 1 }, (_, i) => `u${i + 1}`);
-    expect(code("demasiadas", run, { type: "desplegar", unidades: muchas })).toBe(
-      "DESPLIEGUE_INVALIDO",
+    // Demasiadas: con una plaza menos que unidades, desplegar toda la compañía excede pendiente.maximo.
+    const todas = run.compania.map((u) => u.key);
+    expect(todas.length).toBeGreaterThanOrEqual(2);
+    const corta = act(ctx, newRun(ctx, 4, "guardia", { plazas: todas.length - 1 }), {
+      type: "elegirParada",
+      paradaId: "a1e1p0",
+    });
+    const p = corta.pendiente;
+    if (p?.fase !== "despliegue") throw new Error("sin despliegue");
+    expect(p.maximo).toBe(todas.length - 1);
+    expect(code("demasiadas", corta, { type: "desplegar", unidades: todas })).toBe(
+      "DESPLIEGUE_EXCEDIDO",
     );
     expect(code("otroOrden", run, { type: "desplegar", unidades: ["u3", "u1"] })).toBe("ok");
   });

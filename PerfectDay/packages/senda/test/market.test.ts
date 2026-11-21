@@ -185,18 +185,25 @@ describe("TC-487 [alternativo] errores del mercado y límites de la compañía",
     expect(code(limite, { type: "comprar", articuloId: recluta.id })).toBe("LIMITE_DE_CLASE");
   });
 
-  it("TC-487 [alternativo] una unidad con galones de sobra no asciende a héroe si ya hay uno", () => {
+  it("TC-487 [alternativo] una unidad con experiencia de sobra no asciende a héroe si ya hay uno", () => {
     const heroe = cfg.compania.rangoHeroe;
     const r = clone(newRun(ctx, 9, "guardia"));
-    r.visitadas = ["a1e1p0", "a1e2p0", "a1e3p0"];
+    // Mapa lineal: el campamento de la última etapa del acto 1, tras visitar las anteriores.
+    const p1 = Object.values(r.paradas as RunState["paradas"]).filter((p) => p.acto === 1);
+    const camp = p1.find((p) => p.tipo === "campamento");
+    if (!camp) throw new Error("acto 1 sin campamento");
+    r.visitadas = p1
+      .filter((p) => p.etapa < camp.etapa)
+      .sort((a, b) => a.etapa - b.etapa)
+      .map((p) => p.id);
     r.compania[0].rank = heroe;
     r.compania[1].rank = heroe - 1;
-    r.compania[1].galones = 999;
-    let run = act(ctx, r as RunState, { type: "elegirParada", paradaId: "a1e4p0" });
+    r.compania[1].experiencia = 999;
+    let run = act(ctx, r as RunState, { type: "elegirParada", paradaId: camp.id });
     expect(run.fase).toBe("campamento");
     run = act(ctx, run, { type: "campamento", accion: "seguir" });
     expect(run.fase).toBe("mapa");
     expect(run.compania[1]?.rank).toBe(heroe - 1);
-    expect(run.compania[1]?.galones).toBe(999);
+    expect(run.compania[1]?.experiencia).toBe(999);
   });
 });

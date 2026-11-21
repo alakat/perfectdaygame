@@ -1,12 +1,10 @@
 /**
- * Reloj de la senda, franjas, plazo y vigilia (DEC-055, ESP-009 §3.3 regla 9). El reloj de la senda es un número
- * del estado (`RunState.reloj`), nunca el reloj del sistema. 1440 y 60 son aritmética del reloj, no balance.
+ * Reloj de la senda por tramos (DEC-065, ESP-012 §4.3 y §4.4 reglas 1 y 2): franjas, plazo y sus refuerzos,
+ * vigilia, marchas y tramos de batalla. El reloj de la senda es un número del estado (`RunState.reloj`, tramos desde
+ * el alba del día 1), nunca el reloj del sistema; el tramo es su única unidad.
  */
 import type { EfectoReliquia, Franja, Luz, SendaConfig } from "@perfectday/content";
 import type { RunState, SendaCtx } from "./types";
-
-const DIA = 1440;
-const HORA = 60;
 
 /** Configuraciones efectivas ya calculadas, por configuración base y ascensión (no cambia el resultado). */
 const efectivas = new WeakMap<SendaConfig, Map<number, SendaConfig>>();
@@ -45,16 +43,19 @@ export function effectiveConfig(ctx: SendaCtx, ascension: number): SendaConfig {
   return out;
 }
 
+/** Tramos de un día: 4 × tramosPorFranja. */
+export const dayLength = (config: SendaConfig): number => 4 * config.reloj.tramosPorFranja;
+
 const franjaDe = (config: SendaConfig, reloj: number) => {
-  const m = ((reloj % DIA) + DIA) % DIA;
-  const franjas = config.reloj.franjas;
-  let f = franjas[franjas.length - 1];
-  for (const x of franjas) if (x.desde <= m) f = x;
+  const T = config.reloj.tramosPorFranja;
+  const D = dayLength(config);
+  const m = ((reloj % D) + D) % D;
+  const f = config.reloj.franjas[Math.floor(m / T)];
   if (!f) throw new Error("configuración sin franjas");
   return f;
 };
 
-/** Franja del minuto del día reloj % 1440; antes de la primera, la última de la lista. */
+/** Franja del tramo: franjas[floor((reloj mod D) / T)]. */
 export function slotAt(config: SendaConfig, reloj: number): Franja {
   return franjaDe(config, reloj).id;
 }
@@ -63,14 +64,33 @@ export function lightAt(config: SendaConfig, reloj: number): Luz {
   return franjaDe(config, reloj).luz;
 }
 
-/** Día de calendario (cambia a las 00:00), hora y minuto: 360 → día 1, 06:00. */
-export function clockParts(reloj: number): {
+/** Día (desde 1, empieza en el alba), franja y tramo dentro de la franja (desde 1). */
+export function clockParts(
+  config: SendaConfig,
+  reloj: number,
+): {
   readonly dia: number;
-  readonly hora: number;
-  readonly minuto: number;
+  readonly franja: Franja;
+  readonly tramo: number;
+  readonly tramosFranja: number;
 } {
-  const m = reloj % DIA;
-  return { dia: Math.floor(reloj / DIA) + 1, hora: Math.floor(m / HORA), minuto: m % HORA };
+  const T = config.reloj.tramosPorFranja;
+  const D = dayLength(config);
+  return {
+    dia: Math.floor(reloj / D) + 1,
+    franja: slotAt(config, reloj),
+    tramo: ((((reloj % D) + D) % D) % T) + 1,
+    tramosFranja: T,
+  };
+}
+
+/** Primer reloj posterior a `reloj` en que empieza esa franja. */
+export function nextSlotStart(config: SendaConfig, reloj: number, franja: Franja): number {
+  const T = config.reloj.tramosPorFranja;
+  const D = dayLength(config);
+  const idx = config.reloj.franjas.findIndex((f) => f.id === franja);
+  const base = Math.floor(reloj / D) * D + Math.max(0, idx) * T;
+  return base > reloj ? base : base + D;
 }
 
 /** Efectos de las reliquias, pactos y maldiciones que lleva la compañía, en orden de llegada. */
@@ -85,7 +105,7 @@ export function relicEffects(ctx: SendaCtx, run: RunState): readonly EfectoReliq
 export function relicFactor(
   ctx: SendaCtx,
   run: RunState,
-  kind: "costeDescanso" | "curaDescanso" | "costeCurar" | "minutosPorUT",
+  kind: "costeDescanso" | "curaDescanso" | "costeCurar" | "provisionesBatallaFactor",
 ): number {
   return relicEffects(ctx, run).reduce(
     (acc, e) => (e.kind === kind && "factor" in e ? acc * e.factor : acc),
@@ -98,57 +118,71 @@ export function deadline(ctx: SendaCtx, run: RunState): number {
   return effectiveConfig(ctx, run.ascension).reloj.plazo;
 }
 
-/** Minutos por UT vigentes: reloj.minutosPorUT por el producto de los efectos `minutosPorUT` de las reliquias. */
-export function minutesPerUt(ctx: SendaCtx, run: RunState): number {
-  const config = effectiveConfig(ctx, run.ascension);
-  return config.reloj.minutosPorUT * relicFactor(ctx, run, "minutosPorUT");
-}
-
-/** Minutos del reloj de la senda que consume una batalla de `ut` UT (DEC-055). Única conversión de UT a minutos. */
-export function battleMinutes(ctx: SendaCtx, run: RunState, ut: number): number {
-  return Math.max(1, Math.round(ut * minutesPerUt(ctx, run)));
-}
-
-/** Recargo del plazo: 0 hasta el plazo incluido; después, recargoPorHora por hora empezada, con tope. */
-export function deadlineSurcharge(ctx: SendaCtx, run: RunState, reloj: number = run.reloj): number {
-  const config = effectiveConfig(ctx, run.ascension);
+/** Refuerzos del plazo: 0 hasta el plazo incluido; después, min(maxUnidades, ceil(retraso / tramosPorUnidad)). */
+export function deadlineReinforcements(
+  ctx: SendaCtx,
+  run: RunState,
+  reloj: number = run.reloj,
+): number {
+  const r = effectiveConfig(ctx, run.ascension).reloj.recargo;
   const plazo = deadline(ctx, run);
   if (reloj <= plazo) return 0;
-  const horas = Math.ceil((reloj - plazo) / HORA);
-  // Redondeo a 6 decimales para que 0.1 × 3 no dé 0.30000000000000004.
-  return Math.min(
-    config.reloj.recargoMax,
-    Math.round(config.reloj.recargoPorHora * horas * 1e6) / 1e6,
-  );
+  return Math.min(r.maxUnidades, Math.ceil((reloj - plazo) / r.tramosPorUnidad));
 }
 
-/** Minutos desde la última acampada que cuenta. */
-export function awakeMinutes(run: RunState): number {
+/** Tramos desde la última acampada que cuenta. */
+export function awakeStretches(run: RunState): number {
   return run.reloj - run.ultimaAcampada;
 }
 
-/** Vigilia: más de reloj.vigilia.horas sin acampar. */
+/** Vigilia: más de reloj.vigilia.tramos sin acampar. */
 export function inVigil(ctx: SendaCtx, run: RunState, reloj: number = run.reloj): boolean {
   const config = effectiveConfig(ctx, run.ascension);
-  return reloj - run.ultimaAcampada > config.reloj.vigilia.horas * HORA;
+  return reloj - run.ultimaAcampada > config.reloj.vigilia.tramos;
 }
 
-/** Duración efectiva de una marcha (ESP-009 §3.3 regla 9). */
-export function marchMinutes(ctx: SendaCtx, run: RunState, base: number): number {
+/** UT por tramo vigentes: reloj.utPorTramo más los efectos `utPorTramo`, con suelo utPorTramoMin. */
+export function utPerStretch(ctx: SendaCtx, run: RunState): number {
+  const r = effectiveConfig(ctx, run.ascension).reloj;
+  const delta = relicEffects(ctx, run).reduce(
+    (s, e) => s + (e.kind === "utPorTramo" ? e.delta : 0),
+    0,
+  );
+  return Math.max(r.utPorTramoMin, r.utPorTramo + delta);
+}
+
+/**
+ * Tramos que gasta una batalla (o una parada con varios asaltos) de `ut` UT en total:
+ * max(tramosMinBatalla, floor(ut / utPerStretch)) − gratis + extra, nunca menos de 0. Única conversión de UT a
+ * tramos (DEC-065).
+ */
+export function battleStretches(ctx: SendaCtx, run: RunState, ut: number): number {
+  const r = effectiveConfig(ctx, run.ascension).reloj;
+  let gratis = 0;
+  let extra = 0;
+  for (const e of relicEffects(ctx, run)) {
+    if (e.kind === "tramosBatalla") {
+      gratis += e.gratis;
+      extra += e.extra;
+    }
+  }
+  const base = Math.max(r.tramosMinBatalla, Math.floor(Math.max(0, ut) / utPerStretch(ctx, run)));
+  return Math.max(0, base - gratis + extra);
+}
+
+/** Tramos de una marcha: max(marchaMin, ceil((base + Σ tramos) × Π factor × marchaSiguiente)). */
+export function marchStretches(ctx: SendaCtx, run: RunState, base: number): number {
   const config = effectiveConfig(ctx, run.ascension);
   let suma = 0;
   let factor = 1;
   for (const e of relicEffects(ctx, run)) {
     if (e.kind === "marcha") {
-      suma += e.minutos;
+      suma += e.tramos;
       factor *= e.factor;
     }
   }
-  return Math.max(config.reloj.marchaMin, Math.round((base + suma) * factor * run.marchaSiguiente));
-}
-
-/** Primer minuto posterior a `reloj` cuyo minuto del día es `minutoDelDia`. */
-export function nextMinuteOfDay(reloj: number, minutoDelDia: number): number {
-  const base = reloj - (reloj % DIA) + minutoDelDia;
-  return base > reloj ? base : base + DIA;
+  return Math.max(
+    config.reloj.marchaMin,
+    Math.ceil((base + suma) * factor * run.marchaSiguiente - 1e-9),
+  );
 }

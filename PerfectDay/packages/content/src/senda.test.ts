@@ -53,14 +53,25 @@ describe("TC-441 [alternativo] parseSendaConfig rechaza datos no válidos", () =
     }
   });
 
-  it("TC-441 [alternativo] unas franjas desordenadas se rechazan nombrando reloj.franjas", () => {
-    const c = raw();
-    c.reloj.franjas.reverse();
-    const r = parseSendaConfig(c);
-    expect(r.ok).toBe(false);
-    if (!r.ok) {
-      casos.franjas = [...r.errors];
-      expect(r.errors.some((e) => e.startsWith("reloj.franjas"))).toBe(true);
+  it("TC-441 [alternativo] unas franjas que no son exactamente alba, dia, ocaso y noche en ese orden se rechazan nombrando reloj.franjas", () => {
+    const franjas: Record<string, (f: { id: string; luz: string }[]) => unknown> = {
+      desordenadas: (f) => f.reverse(),
+      unaDeMenos: (f) => f.pop(),
+      unaDeMas: (f) => f.push({ id: "alba", luz: "crepusculo" }),
+    };
+    for (const [nombre, mutar] of Object.entries(franjas)) {
+      const c = raw();
+      mutar(c.reloj.franjas);
+      const r = parseSendaConfig(c);
+      expect(r.ok).toBe(false);
+      if (!r.ok) {
+        casos[`franjas.${nombre}`] = [...r.errors];
+        expect(
+          r.errors.some(
+            (e) => e.startsWith("reloj.franjas") && e.includes("alba, dia, ocaso y noche"),
+          ),
+        ).toBe(true);
+      }
     }
   });
 

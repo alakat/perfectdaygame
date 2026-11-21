@@ -17,7 +17,7 @@ describe("TC-440 crear una senda", () => {
     expect(stableHash(newRun(ctx, 43, "guardia"))).not.toBe(stableHash(a));
   });
 
-  it("TC-440 la senda lineal de un acto: batallas, el campamento de la última etapa y el jefe, con sus 5 marchas", () => {
+  it("TC-440 la senda lineal de un acto: batallas, el campamento de la última etapa y el jefe, con una marcha por parada", () => {
     const run = newRun(ctx, 7, "cazadores");
     const ids = Object.keys(run.paradas).sort();
     const etapas = ctx.config.actos[0]?.etapas ?? 0;
@@ -30,7 +30,7 @@ describe("TC-440 crear una senda", () => {
         p?.etapa === etapas + 1 ? "jefe" : p?.etapa === etapas ? "campamento" : "batalla",
       );
       if (p?.entrada !== null && p?.entrada !== undefined) marchas.push(p.entrada);
-      for (const c of p?.siguientes ?? []) marchas.push(c.minutos);
+      for (const c of p?.siguientes ?? []) marchas.push(c.tramos);
     }
     expect(marchas).toHaveLength(etapas + 1);
     for (const m of marchas) expect(ctx.config.reloj.marchas).toContain(m);
@@ -58,7 +58,7 @@ describe("TC-440 crear una senda", () => {
     }
   });
 
-  it("TC-440 provisiones = provisionesBase − coste; reloj al alba del día 1; configHash", () => {
+  it("TC-440 provisiones = provisionesBase − coste; reloj en el tramo 0 (alba del día 1); configHash", () => {
     const resumen: Record<string, unknown> = {};
     for (const company of ctx.config.companias.filter((c) => c.desbloqueo === undefined)) {
       const run = newRun(ctx, 5, company.id);
@@ -67,13 +67,24 @@ describe("TC-440 crear una senda", () => {
         0,
       );
       expect(run.provisiones).toBe(Math.max(0, ctx.config.compania.provisionesBase - coste));
-      expect(run.reloj).toBe(ctx.config.reloj.inicio);
-      expect(run.ultimaAcampada).toBe(ctx.config.reloj.inicio);
+      expect(run.reloj).toBe(0);
+      expect(run.ultimaAcampada).toBe(0);
       expect(run.configHash).toBe(stableHash(ctx.config));
       expect(run.fase).toBe("mapa");
-      resumen[company.id] = { provisiones: run.provisiones, coste, reloj: clockParts(run.reloj) };
+      resumen[company.id] = {
+        provisiones: run.provisiones,
+        coste,
+        reloj: clockParts(ctx.config, run.reloj),
+      };
     }
-    expect(clockParts(360)).toEqual({ dia: 1, hora: 6, minuto: 0 });
+    // Con 10 tramos por franja fijados en el test: el tramo 0 es el primero del alba del día 1.
+    const c10 = withConfig(ctx, (c) => (c.reloj.tramosPorFranja = 10));
+    expect(clockParts(c10.config, 0)).toEqual({
+      dia: 1,
+      franja: "alba",
+      tramo: 1,
+      tramosFranja: 10,
+    });
     evidence("TC-440", "companias.json", resumen);
   });
 

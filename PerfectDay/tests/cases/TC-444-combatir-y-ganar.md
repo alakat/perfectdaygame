@@ -14,7 +14,7 @@ relations:
 - **Tipo:** camino feliz
 - **Nivel:** unitario (vitest)
 - **Historia de usuario:** [[HU-043]]
-- **Datos de prueba:** senda.json real; semillas 1 a 40; resultados de batalla reales (playBattle) y fabricados sobre la partida de battleSetup; copias de la configuración con minutosPorUT 1 y 5.
-- **Pasos:** generar el rival de cada parada; preparar y jugar batallas; cortar una con maxEvents 50; resolver victorias.
-- **Resultado esperado:** el rival pasa validateArmy con su presupuesto y el tope de rango (salvo el núcleo del jefe final); nombres y perfiles de la configuración; playBattle termina o se atasca sin lanzar; PV iniciales = RunUnit.pv; reloj, heridas, galones y provisiones calculados desde la configuración.
+- **Datos de prueba:** senda.json real; semillas 1 a 40; resultados de batalla reales (playBattle) y fabricados sobre la partida de battleSetup (participan todas las desplegadas).
+- **Pasos:** generar el rival de cada parada; preparar y jugar batallas; cortar una a mitad de sus eventos con maxEvents; resolver victorias y los ascensos.
+- **Resultado esperado:** el rival sale de una plantilla `v1_*` del tipo de la parada (nombre, perfil, asaltos y presupuesto de la plantilla), con su núcleo, el relleno de su cantera dentro del tope de rango y de unidadesMin/unidadesMax, y pasa validateArmy (los refuerzos del plazo van aparte); playBattle termina o se atasca sin lanzar; PV iniciales = RunUnit.pv; tramos del reloj (`battleStretches`), heridas, experiencia de las participantes y provisiones calculados desde la configuración; tras resolver los ascensos, fase botín.
 - **Evidencia:** `tests/evidence/<fecha>/TC-444/rivales.json`, `tests/evidence/<fecha>/TC-444/batalla.json`, `tests/evidence/<fecha>/TC-444/victoria-real.json`.
