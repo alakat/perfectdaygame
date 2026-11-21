@@ -152,7 +152,7 @@ describe("TC-476 informe de balance", () => {
     expect(r.relojFinal).toBe(batallaEn + 3);
   });
 
-  it("TC-476 con resultados de prueba el informe trae los apartados 1 a 13 y la tabla de los 34 indicadores", () => {
+  it("TC-476 con resultados de prueba el informe trae los apartados 1 a 13 y la tabla de los 34 indicadores (y el 35 de DEC-083)", () => {
     const resumenes: ResumenSenda[] = [
       // cauto · guardia: 3 de 4 (75 %); 2 victorias antes del plazo y 1 después.
       resumen({ seed: 1 }),
@@ -215,7 +215,7 @@ describe("TC-476 informe de balance", () => {
     // cumplen); batallas normales 7 de 9; días 2,59 de media y 2 de 4 antes del plazo (cumple); luz 1/4/4 de 9.
     const fila = (n: number) => informe.tablaFinal.find((f) => f.numero === n);
     expect(informe.tablaFinal.map((f) => f.numero)).toEqual(
-      Array.from({ length: 34 }, (_, i) => i + 1),
+      Array.from({ length: 35 }, (_, i) => i + 1),
     );
     expect(fila(1)).toMatchObject({ valor: 62.5, cumple: false, medido: true });
     expect(fila(3)).toMatchObject({ valor: 50, cumple: false });
@@ -444,7 +444,7 @@ describe("TC-534 informe completo de la senda completa", () => {
     evidence("TC-534", "informe-r2.md", md);
   });
 
-  it("TC-534 la tabla final lleva los 34 indicadores de ESP-010 §8.1 con el objetivo de cada modo", () => {
+  it("TC-534 la tabla final lleva los 34 indicadores de ESP-010 §8.1 (y el 35 de DEC-083) con el objetivo de cada modo", () => {
     const rs = [resumen({}), derrota({ numeroParada: 7 })];
     const permanente = construirInforme(rs, { ronda: 2, fecha: "2026-11-20", config: ctx.config });
     const clasico = construirInforme(
@@ -453,7 +453,7 @@ describe("TC-534 informe completo de la senda completa", () => {
     );
     for (const inf of [permanente, clasico]) {
       expect(inf.tablaFinal.map((f) => f.numero)).toEqual(
-        Array.from({ length: 34 }, (_, i) => i + 1),
+        Array.from({ length: 35 }, (_, i) => i + 1),
       );
     }
     // Solo cambian los objetivos que ESP-010 §8.1 da distintos para el modo clásico y los que DEC-082 rebaja en el de

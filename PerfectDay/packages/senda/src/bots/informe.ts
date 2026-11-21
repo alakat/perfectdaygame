@@ -223,6 +223,14 @@ export interface ResumenSenda {
   readonly duelos: readonly DueloResumido[];
   /** Enseñanzas aprendidas (R3, eventos `ensenanzaAprendida`), por id; las de luz empiezan por «luz.». */
   readonly ensenanzas: Readonly<Record<string, number>>;
+  /**
+   * Enseñanzas de rival (R3, S3-04 (c)): veces que se ofreció cada una (de runSenda: una por botín o visita al
+   * mercado) y veces que se eligió (eventos `ensenanzaAprendida` con un id de `rivales.ensenables`).
+   */
+  readonly ensenanzasDeRival: {
+    readonly ofrecidas: Readonly<Record<string, number>>;
+    readonly elegidas: Readonly<Record<string, number>>;
+  };
   // ── v2 (ESP-010 §8.3) ──
   /** Paradas visitadas. */
   readonly paradas: number;
@@ -423,6 +431,8 @@ export function resumirSenda(
     campamento: {} as Record<string, number>,
   };
   const ensenanzas: Record<string, number> = {};
+  const elegidasDeRival: Record<string, number> = {};
+  const ensenables = new Set(config.rivales.ensenables.map((e) => e.id));
   const ascensos: AscensoResumido[] = [];
   const plazas: { reloj: number; precio: number; lugar: "mercado" | "campamento" }[] = [];
   const muertesDetalle: ResumenSenda["muertesDetalle"][number][] = [];
@@ -547,6 +557,7 @@ export function resumirSenda(
         break;
       case "ensenanzaAprendida":
         contar(ensenanzas, e.id);
+        if (ensenables.has(e.id)) contar(elegidasDeRival, e.id);
         break;
       case "sendaTerminada":
         if (e.resultado === "derrota") perdida = e.paradaId;
@@ -598,6 +609,7 @@ export function resumirSenda(
     elecciones,
     duelos,
     ensenanzas,
+    ensenanzasDeRival: { ofrecidas: { ...(res.ofertasDeRival ?? {}) }, elegidas: elegidasDeRival },
     paradas,
     actoMaximo: acto,
     ascensos,
@@ -1617,6 +1629,20 @@ function vigiladosR2(
   const primeraSentencia = derrotas.filter(
     (b) => b.metricas.find((m) => m.primeraBaja !== null)?.primeraBajaSentencia === true,
   ).length;
+  // Enseñanzas de rival (R3, S3-04 (c); ESP-010 §4.9): uso por pieza ofrecida y ventaja de las sendas con alguna.
+  const er = metricasEnsenanzasDeRival(rc, config);
+  const ofrecidas = er.porPieza.filter((x) => x.pct !== null);
+  const pieza = (x: (typeof ofrecidas)[number] | undefined) =>
+    x ? `${x.id} ${v(x.pct, " %")} (${x.elegidas} de ${x.ofrecidas})` : "—";
+  const masUsada = ofrecidas.reduce<(typeof ofrecidas)[number] | undefined>(
+    (m, x) => (m === undefined || (x.pct ?? 0) > (m.pct ?? 0) ? x : m),
+    undefined,
+  );
+  const menosUsada = ofrecidas.reduce<(typeof ofrecidas)[number] | undefined>(
+    (m, x) => (m === undefined || (x.pct ?? 0) < (m.pct ?? 0) ? x : m),
+    undefined,
+  );
+  const sinOfertas = er.porPieza.filter((x) => x.pct === null).length;
   return [
     {
       nombre: "Reparto de plantillas de encuentro por acto y tipo (máx.; mín.)",
@@ -1647,7 +1673,67 @@ function vigiladosR2(
       "5 % como máximo",
       r(undefined, 5),
     ),
+    {
+      nombre: "Enseñanzas de rival: elegidas sobre ofrecidas, por pieza (máx.; mín.)",
+      objetivo: "Ninguna por encima del 35 % ni por debajo del 5 %",
+      valor: masUsada?.pct ?? null,
+      unidad: " %",
+      texto: masUsada
+        ? `máx. ${pieza(masUsada)} · mín. ${pieza(menosUsada)}${sinOfertas > 0 ? ` · ${sinOfertas} sin ofertas` : ""}`
+        : "sin datos",
+      cumple:
+        ofrecidas.length > 0 && ofrecidas.every((x) => (x.pct ?? 0) >= 5 && (x.pct ?? 0) <= 35),
+    },
+    dato(
+      "Ventaja de las sendas con alguna enseñanza de rival (puntos de sendas ganadas)",
+      er.ventaja,
+      " puntos",
+      "8 puntos como máximo",
+      r(undefined, 8),
+      er.ventaja === null
+        ? null
+        : `${v(er.ventaja, " puntos")} (con: ${v(er.ganadasCon, " %")}; sin: ${v(er.ganadasSin, " %")})`,
+    ),
   ];
+}
+
+/** Métrica de enseñanzas de rival (R3, S3-04 (c); ESP-010 §4.9). */
+export interface MetricasEnsenanzasDeRival {
+  /** Por pieza de `rivales.ensenables`, en su orden: veces ofrecida y elegida, y % elegidas (null sin ofertas). */
+  readonly porPieza: readonly {
+    readonly id: string;
+    readonly ofrecidas: number;
+    readonly elegidas: number;
+    readonly pct: number | null;
+  }[];
+  /** % de sendas ganadas con alguna enseñanza de rival elegida y sin ninguna; ventaja en puntos (null sin datos). */
+  readonly ganadasCon: number | null;
+  readonly ganadasSin: number | null;
+  readonly ventaja: number | null;
+}
+
+export function metricasEnsenanzasDeRival(
+  rs: readonly ResumenSenda[],
+  config: SendaConfig,
+): MetricasEnsenanzasDeRival {
+  const porPieza = config.rivales.ensenables.map(({ id }) => {
+    const ofrecidas = suma(rs.map((x) => x.ensenanzasDeRival.ofrecidas[id] ?? 0));
+    const elegidas = suma(rs.map((x) => x.ensenanzasDeRival.elegidas[id] ?? 0));
+    return { id, ofrecidas, elegidas, pct: porcentaje(elegidas, ofrecidas) };
+  });
+  const alguna = (x: ResumenSenda) =>
+    Object.values(x.ensenanzasDeRival.elegidas).some((n) => n > 0);
+  const ganadas = (xs: readonly ResumenSenda[]) =>
+    porcentaje(xs.filter((x) => x.resultado === "victoria").length, xs.length);
+  const con = rs.filter(alguna);
+  const ganadasCon = ganadas(con);
+  const ganadasSin = ganadas(rs.filter((x) => !alguna(x)));
+  return {
+    porPieza,
+    ganadasCon,
+    ganadasSin,
+    ventaja: ganadasCon === null || ganadasSin === null ? null : redondear(ganadasCon - ganadasSin),
+  };
 }
 
 /**
@@ -1699,6 +1785,8 @@ export interface InformeSenda {
   readonly botinOpciones: readonly string[];
   /** Compañías iniciales (sin desbloqueo), con las que se miden los indicadores en R3. */
   readonly companiasIniciales: readonly string[];
+  /** Enseñanzas de rival por política (R3, S3-04 (c)), con las sendas de la base de los indicadores. */
+  readonly ensenanzasDeRival: Readonly<Record<string, MetricasEnsenanzasDeRival>>;
 }
 
 /** Construye el informe de balance a partir de los resúmenes de las sendas, agrupados por política y compañía. */
@@ -1746,6 +1834,15 @@ export function construirInforme(
     vigilados: vigilados(opts.ronda, grupos, resumenes, opts.config),
     botinOpciones: opcionesDeBotin(c),
     companiasIniciales: c.companias.filter((x) => x.desbloqueo === undefined).map((x) => x.id),
+    ensenanzasDeRival: Object.fromEntries(
+      [...new Set(grupos.map((g) => g.politica))].map((p) => [
+        p,
+        metricasEnsenanzasDeRival(
+          base(opts.ronda, grupos, resumenes, c).resumenes.filter((x) => x.politica === p),
+          c,
+        ),
+      ]),
+    ),
   };
 }
 
@@ -2196,6 +2293,23 @@ function apartado14(informe: InformeSenda): string[] {
         v(x.ensenanzasPorSenda),
         v(x.ensenanzasDeLuzPorSenda),
         top(x.ensenanzas),
+      ]),
+    ),
+    "### Enseñanzas de rival",
+    "Veces que se ofreció (una por botín o visita al mercado) y se eligió cada pieza de `rivales.ensenables`, por política, en la ascensión 0 con las compañías iniciales; y sendas ganadas con alguna elegida y sin ninguna.",
+    tabla(
+      ["Política", "Pieza", "Ofrecida", "Elegida", "%"],
+      Object.entries(informe.ensenanzasDeRival).flatMap(([p, m]) =>
+        m.porPieza.map((x) => [p, x.id, String(x.ofrecidas), String(x.elegidas), v(x.pct, " %")]),
+      ),
+    ),
+    tabla(
+      ["Política", "Ganadas con alguna", "Ganadas sin ninguna", "Ventaja"],
+      Object.entries(informe.ensenanzasDeRival).map(([p, m]) => [
+        p,
+        v(m.ganadasCon, " %"),
+        v(m.ganadasSin, " %"),
+        v(m.ventaja, " puntos"),
       ]),
     ),
     "### Hito de «Los Noctámbulos»",
