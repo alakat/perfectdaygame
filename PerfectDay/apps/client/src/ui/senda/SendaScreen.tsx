@@ -202,7 +202,8 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
     (setup: BattleSetup, runAntes: RunState, fin: FinBatalla): DatosTras | null => {
       const p = resolverBatalla(setup.paradaId, fin);
       if (!p?.ok) return null;
-      clearBattleLog(storage); // ESP-009 §4.5: la batalla resuelta ya no se retoma.
+      // El registro de la batalla se borra al pulsar «Continuar», no aquí: en desarrollo React monta la batalla dos
+      // veces y la segunda debe poder retomar el mismo registro ya terminado (ESP-009 §4.5).
       notarDia(p.eventos);
       return {
         eventos: p.eventos,
@@ -211,7 +212,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         runAntes,
       };
     },
-    [resolverBatalla, storage, notarDia],
+    [resolverBatalla, notarDia],
   );
 
   // Estable mientras dure la batalla (depende solo de su preparación): si cambiara, la conexión se volvería a
@@ -260,6 +261,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         onTerminada={onTerminada}
         onContinuar={(fin) => {
           const datos = batalla.tras ?? resolver(batalla.setup, batalla.runAntes, fin);
+          clearBattleLog(storage); // ESP-009 §4.5: la batalla resuelta ya no se retoma.
           setBatalla(null);
           setTras(datos);
         }}
