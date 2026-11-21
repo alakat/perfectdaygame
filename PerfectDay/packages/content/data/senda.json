@@ -3829,37 +3829,12 @@
         "recargo": 10
       },
       {
-        "id": "weapon.rival_alabarda",
-        "tipo": "arma",
-        "recargo": 10
-      },
-      {
-        "id": "weapon.rival_latigo",
-        "tipo": "arma",
-        "recargo": 10
-      },
-      {
         "id": "weapon.rival_red_y_tridente",
         "tipo": "arma",
         "recargo": 10
       },
       {
-        "id": "weapon.rival_jabalina",
-        "tipo": "arma",
-        "recargo": 10
-      },
-      {
-        "id": "weapon.rival_arco_largo",
-        "tipo": "arma",
-        "recargo": 10
-      },
-      {
         "id": "spell.rival_marchitar",
-        "tipo": "hechizo",
-        "recargo": 10
-      },
-      {
-        "id": "spell.rival_plomo_en_las_botas",
         "tipo": "hechizo",
         "recargo": 10
       },
@@ -3871,15 +3846,10 @@
       {
         "id": "support.rival_tambor_de_guerra",
         "tipo": "apoyo",
-        "recargo": 10
+        "recargo": 20
       },
       {
         "id": "support.rival_falange",
-        "tipo": "apoyo",
-        "recargo": 10
-      },
-      {
-        "id": "support.rival_piel_de_piedra",
         "tipo": "apoyo",
         "recargo": 10
       }
