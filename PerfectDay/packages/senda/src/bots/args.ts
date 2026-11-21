@@ -59,12 +59,20 @@ function fechaReal(s: string): boolean {
   return dias !== undefined && d >= 1 && d <= dias;
 }
 
+/**
+ * Partes de una ruta de `--set`: separadas por puntos; «\.» es un punto dentro de una clave (ampliación de R3 para
+ * las claves con punto, como `rivales.catalogo.units.unit\.rival_bruto.baseAttrs.VIT`).
+ */
+export function partesDeRuta(ruta: string): readonly string[] {
+  return ruta.split(/(?<!\\)\./).map((k) => k.replaceAll("\\.", "."));
+}
+
 /** Un `ruta=valor` de `--set`. */
 function ajuste(s: string): AjusteSim | string {
   const i = s.indexOf("=");
   const ruta = i > 0 ? s.slice(0, i) : "";
   const texto = i > 0 ? s.slice(i + 1) : "";
-  if (ruta === "" || ruta.split(".").some((k) => k === ""))
+  if (ruta === "" || partesDeRuta(ruta).some((k) => k === ""))
     return `--set necesita ruta=valor: ${s}`;
   const valor = numero(texto);
   if (valor === null) return `--set ${ruta}: el valor debe ser un número: ${texto}`;
@@ -126,7 +134,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgsResult {
 /**
  * Aplica los `--set` sobre una copia de la configuración en bruto (el JSON de senda.json, antes de
  * `parseSendaConfig`). Cada ruta debe llevar a un número que ya existe, con la sintaxis de ruta de las ascensiones
- * (claves y posiciones de lista separadas por puntos). No cambia la entrada.
+ * (claves y posiciones de lista separadas por puntos; «\.» para un punto dentro de una clave). No cambia la entrada.
  */
 export function aplicarSets(
   config: unknown,
@@ -134,7 +142,7 @@ export function aplicarSets(
 ): { readonly ok: true; readonly config: unknown } | ReturnType<typeof invalido> {
   const copia: unknown = JSON.parse(JSON.stringify(config));
   for (const { ruta, valor } of sets) {
-    const partes = ruta.split(".");
+    const partes = [...partesDeRuta(ruta)];
     const campo = partes.pop() as string;
     let obj: unknown = copia;
     for (const k of partes) {

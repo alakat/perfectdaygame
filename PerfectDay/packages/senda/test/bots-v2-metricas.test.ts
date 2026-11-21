@@ -63,6 +63,7 @@ describe("TC-754 métricas de batalla", () => {
       bajas: 3,
       golpesBajas: 3,
       bajasUnGolpe: 1,
+      golpesBajasPropias: [2],
       primeraBaja: "B",
       primeraBajaSentencia: false,
       muertesSentencia: 0,
