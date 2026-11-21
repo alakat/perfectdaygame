@@ -10,6 +10,7 @@ import { autoDeploy, deployableCells } from "@perfectday/protocol";
 import {
   advance,
   applyAll,
+  aurasAt,
   createRng,
   initMatch,
   rollRankAttrs,
@@ -238,6 +239,7 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     luz: p.luz,
     pvIniciales,
     unidades,
+    participaApoyo: config.experiencia.participaApoyo,
   };
 }
 
@@ -402,16 +404,71 @@ export function participants(
     const k = keyOf(id);
     if (k !== undefined) out.add(k);
   };
+  const apoyos = setup.participaApoyo === true ? supportTracker(setup) : null;
   for (const e of events) {
     if (e.type === "AttackResolved" || e.type === "CounterAttackResolved") {
       add(e.attackerId);
-      if (esB(e.attackerId)) add(e.defenderId);
+      if (esB(e.attackerId)) {
+        add(e.defenderId);
+        apoyos?.cubren(e.defenderId).forEach(add);
+      }
     } else if (e.type === "SpellEffectResolved") {
       add(e.casterId);
-      if (esB(e.casterId)) add(e.targetId);
+      if (esB(e.casterId)) {
+        add(e.targetId);
+        if (e.effect === "damage") apoyos?.cubren(e.targetId).forEach(add);
+      }
     }
+    apoyos?.aplica(e);
   }
   return [...out].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
+/**
+ * Posiciones y bajas del bando A reconstruidas con los eventos (N3-02; ESP-012 §4.4, regla 4): solo `UnitDeployed`,
+ * `UnitMoved` y `UnitDied`, sin aplicar el resto. `cubren(id)` da los ids de partida de las aliadas vivas cuyo apoyo
+ * defensivo cubre la casilla de `id` en ese momento, con `aurasAt` de rules-core (solo lectura); la atacada no se
+ * cubre a sí misma. Si ninguna unidad del bando A lleva un apoyo defensivo, no reconstruye nada.
+ */
+function supportTracker(setup: BattleSetup): {
+  readonly cubren: (id: string) => readonly string[];
+  readonly aplica: (e: DomainEvent) => void;
+} | null {
+  const { catalog } = setup;
+  const conApoyo = (setup.armies.find((a) => a.side === "A")?.units ?? []).some((u) => {
+    const sid = catalog.units[u.unitId]?.supportId;
+    return sid !== undefined && catalog.supports[sid]?.order === "defensive";
+  });
+  if (!conApoyo) return null;
+  const units: Record<string, UnitState> = {};
+  const unitOrder: string[] = [];
+  // aurasAt solo lee `unitOrder`, `units` (id, bando, unidad, casilla y si vive) y `map`.
+  const estado = { units, unitOrder, map: setup.map } as unknown as MatchState;
+  return {
+    cubren: (id) => {
+      const u = units[id];
+      if (!u || u.side !== "A") return [];
+      return aurasAt(estado, catalog, u.pos, "A", "defense", id).map((a) => a.providerId);
+    },
+    aplica: (e) => {
+      if (e.type === "UnitDeployed") {
+        if (!units[e.unit.id]) unitOrder.push(e.unit.id);
+        units[e.unit.id] = {
+          id: e.unit.id,
+          side: e.unit.side,
+          unitId: e.unit.unitId,
+          pos: e.unit.pos,
+          alive: true,
+        } as unknown as UnitState;
+      } else if (e.type === "UnitMoved") {
+        const u = units[e.unitId];
+        if (u) units[e.unitId] = { ...u, pos: e.to };
+      } else if (e.type === "UnitDied") {
+        const u = units[e.unitId];
+        if (u) units[e.unitId] = { ...u, alive: false };
+      }
+    },
+  };
 }
 
 /** Resuelve la batalla de la fase "batalla" con el resultado de la partida (ESP-009 §4.6, ESP-012 §4.4). */
