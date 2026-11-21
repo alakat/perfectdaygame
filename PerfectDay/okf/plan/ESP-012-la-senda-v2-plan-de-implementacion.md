@@ -1134,6 +1134,13 @@ Reglas cerradas por los carriles en R2 (anotadas en el cierre, 2026-11-21):
 43. (S) `onBatalla` se llama una vez por asalto. `actos[0].rangoMaxRival` no baja de 2 (si no, la ascensión 7 y `rangoMin` quedan sin efecto). `baseCost` de los arquetipos es siempre el mínimo de point-buy. Relevo de las políticas: siguen las no caídas, se llenan primero las plazas de las caídas, se releva por debajo del 30 % de PV (50 % para «cauto» con muerte permanente). Los indicadores 10 a 17 se miden con «cauto» según el informe de R2.
 44. (C) En el mapa, pulsar una parada selecciona y «Marchar» confirma; el ascenso se aplica con «Confirmar»; en el relevo no hay «Tras la batalla»; el botín se elige en dos pasos (carta, unidad si la pide, «Continuar»); la plaza del mercado se compra desde la cesta; un descanso que haría vencer el plazo pide confirmación; los ids de partida de las rivales son `B<n>` en el orden de `pendiente.rival.asaltos[asalto−1].units`.
 
+Reglas cerradas por los carriles en R3 (anotadas el 2026-11-21, con la rama de ronda en verde y antes de la fusión de cierre):
+
+45. (U) Combate con teclado: atajos H, F, P, Z, Intro y 1–6, inactivos con un popup abierto, en un campo de texto, con modificadores o con repetición; las flechas mueven el cursor de casilla e Intro elige la casilla si hay acción elegida y cursor puesto (si no, termina). La línea de tiempo es una `<ol>` en orden de actuación; la unidad del bando no local lleva «rival».
+46. (N) Supervivencia de la compañía (DEC-083): VIT de partida `min(10, max(vitMin, ceil(VIT × vitFactor)))` por `companyCatalog`, persistida en `RunUnit.attrs`; núcleo de 3 unidades como mucho por asalto y cantera nunca vacía; la participación por apoyo cuenta solo apoyos defensivos cuando la aliada es atacada por el rival; el recluta tipo es `rivales.rivalTipo` a rango 1; la oferta de enseñanza de rival del mercado ocupa una de las `ofertas`; el trofeo va al final de la recompensa.
+47. (S) `--set` escapa con `\.` un punto dentro de una clave. En R3, las ascensiones distintas de la 0 y las compañías desbloqueables juegan min(sendas, 300). El duelo de enseñanzas se juega en la primera élite o jefe de La Guardia con «cauto»; «rendimiento» es la media de PV restantes (0 en derrota).
+48. (A y C) Los glifos `ui.reliquia.*` llevan como primera capa la ficha de su clase. Mapa y mercado pasan los paneles debajo por debajo de 1 200 px (estricto); la leyenda va sobre cualquier popup (`z-index` 110); la carta trofeo se reconoce por `opcion.id === "trofeo"` y una enseñanza es de rival si su id está en `rivales.ensenables`.
+
 ## 13. Restricciones de seguridad
 
 Valen para la sesión orquestadora y para todos los agentes; están copiadas en BRIEF-COMUN §4.
