@@ -27,7 +27,7 @@ import {
 } from "@perfectday/senda";
 import { CLASE_TEXTO, describirCoste, iconoOpcion, reliquiaDef } from "../../game/senda/efectos";
 import { quePasaria, type QuePasaria } from "../../game/senda/botin";
-import { nombreEnsenanza } from "../../game/senda/ensenanzas";
+import { esEnsenanzaDeRival, nombreEnsenanza } from "../../game/senda/ensenanzas";
 import { ATTR_TEXTO, formatMomento, formatTramos, motivoTexto } from "../../game/senda/format";
 import { ayudaDe, ICONO_ATRIBUTO } from "../../game/ayuda";
 import { unidadEnBatalla } from "../../game/senda/ensenanzas";
@@ -367,7 +367,10 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
           const clase = claseDe(o);
           const ens = ensenanzaDe(o);
           const def = ctx.config.botin.tabla.find((t) => t.id === o.id);
-          const descripcion = o.descripcion || def?.description || "";
+          // Trofeo y enseñanza de rival (BRIEF-C, C3-05): «Lo llevaba: …» sale de `descripcion` y va en su detalle.
+          const trofeo = o.id === "trofeo";
+          const deRival = ens !== null && esEnsenanzaDeRival(config, ens.id);
+          const descripcion = deRival ? "" : o.descripcion || def?.description || "";
           const sinUnidades = o.disponible && o.pideUnidad && validas(o.id).length === 0;
           return (
             <li
@@ -376,6 +379,7 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
               data-testid={`senda-botin-ficha-${i}`}
               data-opcion={o.id}
               data-clase={clase ?? ""}
+              data-trofeo={trofeo ? "true" : "false"}
               onMouseEnter={() => setVista(o.id)}
               onMouseLeave={() => setVista(null)}
             >
@@ -384,7 +388,12 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
               </span>
               <h3>
                 {clase && <span className="senda-clase">{CLASE_TEXTO[clase]}: </span>}
-                {o.texto}
+                {trofeo && (
+                  <span className="senda-clase" data-testid={`senda-botin-trofeo-${i}`}>
+                    Trofeo:{" "}
+                  </span>
+                )}
+                {trofeo && ens ? nombreEnsenanza(ctx, config, ens.id) : o.texto}
               </h3>
               {clase === "pacto" ? (
                 <>
@@ -401,6 +410,7 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
                   tipo={ens.tipo}
                   id={ens.id}
                   testid={`senda-botin-ensenanza-${i}`}
+                  {...(deRival && o.descripcion ? { llevaba: o.descripcion } : {})}
                 />
               )}
               <p className="senda-nota">Coste: {describirCoste(o)}</p>
@@ -426,12 +436,24 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
               >
                 {elegida === o.id ? "Elegida" : clase === "pacto" ? "Aceptar el pacto" : "Elegir"}
               </button>
-              {!o.disponible && <p className="senda-nota">{motivoTexto(o.motivo)}</p>}
+              {!o.disponible && (
+                <p
+                  className="senda-nota"
+                  data-testid={`senda-botin-motivo-${i}`}
+                  data-motivo={o.motivo ?? ""}
+                >
+                  {o.motivo === "ACCIONES_MAXIMAS"
+                    ? `Ninguna unidad tiene un hueco de acción libre (máximo ${config.ensenanzas.accionesMax}): nadie puede aprenderla.`
+                    : motivoTexto(o.motivo)}
+                </p>
+              )}
               {sinUnidades && (
                 <p className="senda-nota" data-testid={`senda-botin-sin-unidades-${i}`}>
                   {o.efectos.some((e) => e.kind === "experiencia")
                     ? "Ninguna unidad que participó en la batalla puede recibirla: solo la gana quien participa."
-                    : "Ninguna unidad puede recibirla."}
+                    : ens && ens.tipo !== "apoyo"
+                      ? `Ninguna unidad tiene un hueco de acción libre (máximo ${config.ensenanzas.accionesMax}): nadie puede aprenderla.`
+                      : "Ninguna unidad puede recibirla."}
                 </p>
               )}
               {elegida === o.id && o.pideUnidad && ens && (
