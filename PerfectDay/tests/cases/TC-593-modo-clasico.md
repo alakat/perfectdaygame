@@ -18,4 +18,4 @@ relations:
 - **Datos de prueba:** Senda lineal sin muerte permanente.
 - **Pasos:** Resolver una victoria con una caída; entrar en un campamento.
 - **Resultado esperado:** La caída vuelve con pvRetorno, suma historial.caidas, hay unidadCaida y cobra experiencia si participó; no hay muertes; el campamento no ofrece recluta.
-- **Evidencia:** —
+- **Evidencia:** `tests/evidence/<fecha>/TC-593/` (modo-clasico.json)

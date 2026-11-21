@@ -65,6 +65,10 @@ describe("TC-593 modo clásico: las caídas vuelven", () => {
     expect(fin.cronica.find((e) => e.tipo === "unidadCaida")).toMatchObject({ unidad: "u2" });
     expect(fin.cronica.some((e) => e.tipo === "experienciaGanada" && e.unidad === "u2")).toBe(true);
     expect(fin.cronica.some((e) => e.tipo === "unidadMuerta")).toBe(false);
+    evidence("TC-593", "modo-clasico.json", {
+      u2,
+      caida: fin.cronica.find((e) => e.tipo === "unidadCaida"),
+    });
   });
 
   it("TC-593 en el modo clásico el campamento no ofrece recluta", () => {
