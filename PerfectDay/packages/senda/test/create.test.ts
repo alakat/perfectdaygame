@@ -4,6 +4,7 @@ import { unitCost } from "@perfectday/protocol";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { describe, expect, it } from "vitest";
 import { clockParts, createRun, subSeed, unitMaxPv } from "../src";
+import { companyCatalog, companyVit } from "../src/catalog";
 import { newRun, withConfig, lineal } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
@@ -50,8 +51,14 @@ describe("TC-440 crear una senda", () => {
       run.compania.forEach((u, i) => {
         const ref = company.units[i];
         expect(u.unitId).toBe(ref?.unitId);
+        // DEC-083: la VIT de partida sale del catálogo de la compañía (compania.supervivencia, número de S).
+        const cat = companyCatalog(ctx, run.ascension);
+        const base = ctx.catalog.units[u.unitId]?.baseAttrs.VIT ?? 0;
+        expect(cat.units[u.unitId]?.baseAttrs.VIT).toBe(
+          companyVit(ctx.config.compania.supervivencia, base),
+        );
         const esperado = rollRankAttrs(
-          ctx.catalog,
+          cat,
           u.unitId,
           u.rank,
           createRng(subSeed(run.seed, "atributos", u.key)),

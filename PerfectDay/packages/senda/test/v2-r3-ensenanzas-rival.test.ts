@@ -138,17 +138,18 @@ describe("TC-776 enseñanzas de rival: mercado y uso en batalla", () => {
 
   it("TC-776 desde el acto actoMercado una oferta de enseñanza sale de las vistas, al precio de su tipo más el recargo; en el acto 1, ninguna", () => {
     const c = withConfig(ctx, (cfg) => (cfg.mercado.multPrecio = 1.25));
-    const run = conVistas(enFase(c, "mapa"), ["weapon.rival_alabarda"]);
+    // La pieza sale de la lista de la configuración (la calibra el carril S, §8.1), no de un id fijo.
+    const e0 = c.config.rivales.ensenables[0];
+    if (!e0) throw new Error("sin enseñanzas de rival");
+    const run = conVistas(enFase(c, "mapa"), [e0.id]);
     const m = c.config.mercado;
     const acto = c.config.rivales.ensenanzaDeRival.actoMercado;
     const p2 = marketPending(c, run, paradaDe(run, acto));
     const arts = p2.fase === "mercado" ? p2.articulos : [];
-    const a = arts.find(
-      (x) => x.tipo === "ensenanza" && x.ensenanza?.id === "weapon.rival_alabarda",
+    const a = arts.find((x) => x.tipo === "ensenanza" && x.ensenanza?.id === e0.id);
+    expect(a?.coste.provisiones).toBe(
+      Math.ceil((m.ensenanzas[e0.tipo] + e0.recargo) * 1.25 - 1e-9),
     );
-    const recargo =
-      c.config.rivales.ensenables.find((e) => e.id === "weapon.rival_alabarda")?.recargo ?? 0;
-    expect(a?.coste.provisiones).toBe(Math.ceil((m.ensenanzas.arma + recargo) * 1.25 - 1e-9));
     expect(arts.filter((x) => x.tipo === "ensenanza")).toHaveLength(m.ensenanzas.ofertas);
     for (let acto1 = 1; acto1 < acto; acto1++) {
       const p1 = marketPending(c, run, paradaDe(run, acto1));
