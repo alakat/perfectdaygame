@@ -1,6 +1,6 @@
 /**
  * TC-572 (feliz): los jugadores automáticos usan las enseñanzas (R3) con estados a medida. «codicioso» las compra y
- * las elige en el botín; «cauto» solo las acepta del botín; la destinataria es la unidad con más galones que pueda
+ * las elige en el botín; «cauto» solo las acepta del botín; la destinataria es la unidad con más experiencia que pueda
  * aprenderla; una enseñanza de luz suma +1 al valor de las luces en las que mejora a su base y −1 en las que la
  * empeora. REQ-075, ESP-009 §6, BRIEF-S §7 (R3).
  */
@@ -31,20 +31,20 @@ const opcion = (id: string, efectos: readonly Efecto[], pideUnidad = false): Opc
   id,
   texto: id,
   descripcion: "",
-  coste: { provisiones: 0, minutos: 0 },
+  coste: { provisiones: 0, tramos: 0 },
   efectos,
   pideUnidad,
   disponible: true,
   motivo: null,
 });
-const GALON: Efecto = { kind: "galones", cantidad: 1, a: "elegida" };
+const EXPERIENCIA: Efecto = { kind: "experiencia", cantidad: 10, a: "elegida" };
 const VENDAS: Efecto = { kind: "curar", fraccion: 0.4, a: "todas" };
 const BASE = newRun(ctx, 1, "guardia");
 const ARCO: Efecto = { kind: "ensenanza", tipo: "arma", id: "weapon.bow" };
 
-/** La Guardia con estos galones por unidad y, opcionalmente, enseñanzas ya aprendidas. */
+/** La Guardia con esta experiencia por unidad y, opcionalmente, enseñanzas ya aprendidas. */
 function guardia(
-  galones: Readonly<Record<string, number>>,
+  experiencia: Readonly<Record<string, number>>,
   ensenanzas: Readonly<Record<string, RunUnit["ensenanzas"]>> = {},
   seed = 1,
 ): RunState {
@@ -53,7 +53,7 @@ function guardia(
     ...r,
     compania: r.compania.map((u) => ({
       ...u,
-      galones: galones[u.key] ?? 0,
+      experiencia: experiencia[u.key] ?? 0,
       ensenanzas: ensenanzas[u.key] ?? u.ensenanzas,
     })),
   };
@@ -63,10 +63,10 @@ function guardia(
 function botinCon(run: RunState, opciones: readonly OpcionPendiente[]): RunState {
   const r = winFake(ctx, toBattle(ctx, run));
   if (r.pendiente?.fase !== "botin") throw new Error("sin botín");
-  // winFake da galones por la batalla: se restauran los de la senda a medida.
+  // winFake da experiencia por la batalla: se restaura la de la senda a medida.
   const compania = r.compania.map((u) => ({
     ...u,
-    galones: run.compania.find((x) => x.key === u.key)?.galones ?? u.galones,
+    experiencia: run.compania.find((x) => x.key === u.key)?.experiencia ?? u.experiencia,
     pv: run.compania.find((x) => x.key === u.key)?.pv ?? u.pv,
   }));
   return { ...r, compania, pendiente: { ...r.pendiente, opciones } };
@@ -102,9 +102,9 @@ const LLENA: RunUnit["ensenanzas"] = [
 describe("TC-572 los jugadores automáticos usan las enseñanzas", () => {
   const registro: Record<string, unknown> = {};
 
-  it("TC-572 en el botín, codicioso y cauto eligen la enseñanza para la unidad con más galones que pueda aprenderla", () => {
+  it("TC-572 en el botín, codicioso y cauto eligen la enseñanza para la unidad con más experiencia que pueda aprenderla", () => {
     const opciones = [
-      opcion("galon", [GALON], true),
+      opcion("experiencia", [EXPERIENCIA], true),
       opcion("ensenanza", [ARCO], true),
       opcion("vendas", [VENDAS]),
     ];
@@ -112,7 +112,7 @@ describe("TC-572 los jugadores automáticos usan las enseñanzas", () => {
     const esperado = { type: "elegirBotin", opcionId: "ensenanza", unidad: "u2" };
     expect(elige(codicioso, run)).toEqual(esperado);
     expect(elige(cauto, run)).toEqual(esperado);
-    // La de más galones ya tiene 4 acciones: la enseñanza va a la siguiente.
+    // La de más experiencia ya tiene 4 acciones: la enseñanza va a la siguiente.
     const llena = botinCon(guardia({ u1: 1, u2: 4, u3: 2 }, { u2: LLENA }), opciones);
     expect(elige(codicioso, llena)).toEqual({ ...esperado, unidad: "u3" });
     expect(elige(cauto, llena)).toEqual({ ...esperado, unidad: "u3" });
@@ -135,7 +135,7 @@ describe("TC-572 los jugadores automáticos usan las enseñanzas", () => {
     registro.prioridades = { cautoHerido: "vendas", codiciosoConPacto: "pacto" };
   });
 
-  it("TC-572 en el mercado codicioso compra la enseñanza para la unidad con más galones que pueda aprenderla; cauto no la compra", () => {
+  it("TC-572 en el mercado codicioso compra la enseñanza para la unidad con más experiencia que pueda aprenderla; cauto no la compra", () => {
     const run = mercadoCon(
       { ...guardia({ u1: 0, u2: 3, u3: 1 }, { u2: LLENA }), provisiones: 200 },
       (t) => t === "ensenanza",
@@ -148,7 +148,7 @@ describe("TC-572 los jugadores automáticos usan las enseñanzas", () => {
     if (a.type !== "comprar") return;
     const art = p.articulos.find((x) => x.id === a.articuloId);
     expect(art?.tipo).toBe("ensenanza");
-    // u2 (3 galones) no puede aprender un arma: un arma va a u3 (1 galón); otra enseñanza, a u2.
+    // u2 (3 de experiencia) no puede aprender un arma: un arma va a u3 (1); otra enseñanza, a u2.
     expect(a.unidad).toBe(art?.ensenanza?.tipo === "arma" ? "u3" : "u2");
     expect(elige(cauto, run)).toEqual({ type: "salirDelMercado" });
     registro.mercado = { compra: a, articulo: art?.ensenanza, armasOfrecidas: armas.length };

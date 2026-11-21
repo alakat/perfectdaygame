@@ -41,7 +41,8 @@ function batallaDeGuardia(): RunState {
     r = act(ctx, r, { type: "elegirParada", paradaId: parada.id });
     const p = r.pendiente;
     if (p?.fase !== "despliegue") continue;
-    if (p.rival.units.some((u) => unitAffinity(ctx, u.unitId).afinidad === "diurna")) continue;
+    const units = p.rival.asaltos.flatMap((a) => a.units);
+    if (units.some((u) => unitAffinity(ctx, u.unitId).afinidad === "diurna")) continue;
     return act(ctx, r, { type: "desplegar", unidades: r.compania.map((u) => u.key) });
   }
   throw new Error("sin batalla de prueba");
@@ -71,7 +72,7 @@ describe("TC-536 duelo de luz", () => {
     expect(dueloDeLuz(ctx, { ...run, fase: "mapa" }, ["dia"])).toEqual([]);
     evidence("TC-536", "duelo.json", {
       paradaId: p.paradaId,
-      rival: p.rival.units,
+      rival: p.rival.asaltos.map((a) => a.units),
       luces,
       duelo,
       semilla: setups[0]?.seed,
