@@ -5,6 +5,7 @@
  * DEC-059.
  */
 import type { Catalog } from "@perfectday/content";
+import { rivalCatalog } from "@perfectday/senda";
 import type {
   AjusteEnsenanza,
   EnsenanzaLuzDef,
@@ -28,13 +29,24 @@ export const TIPO_ENSENANZA_TEXTO: Readonly<Record<TipoEnsenanza, string>> = {
 export const ensenanzaDeLuz = (config: SendaConfig, id: string): EnsenanzaLuzDef | undefined =>
   config.ensenanzas.deLuz.find((d) => d.id === id);
 
-/** Nombre del arma, hechizo o apoyo del catálogo (o de la enseñanza de luz). */
+/**
+ * Enseñanza de rival (ESP-012 §4.4, regla 13; BRIEF-C, C3-05): su id está en `rivales.ensenables` y se resuelve
+ * contra `rivalCatalog`.
+ */
+export const esEnsenanzaDeRival = (config: SendaConfig, id: string): boolean =>
+  config.rivales.ensenables.some((e) => e.id === id);
+
+/**
+ * Nombre del arma, hechizo o apoyo (o de la enseñanza de luz). `rivalCatalog` contiene el catálogo base y las piezas
+ * de los rivales, así que resuelve también las enseñanzas de rival.
+ */
 export function nombreEnsenanza(ctx: SendaCtx, config: SendaConfig, id: string): string {
+  const cat = rivalCatalog(ctx);
   return (
     ensenanzaDeLuz(config, id)?.name ??
-    ctx.catalog.weapons[id]?.name ??
-    ctx.catalog.spells[id]?.name ??
-    ctx.catalog.supports[id]?.name ??
+    cat.weapons[id]?.name ??
+    cat.spells[id]?.name ??
+    cat.supports[id]?.name ??
     id
   );
 }
@@ -47,6 +59,8 @@ export function describirEnsenanza(
   id: string,
 ): string {
   const luz = ensenanzaDeLuz(config, id);
+  if (!luz && esEnsenanzaDeRival(config, id))
+    return `${nombreEnsenanza(ctx, config, id)} (${TIPO_ENSENANZA_TEXTO[tipo]} de rival)`;
   if (!luz) return `${nombreEnsenanza(ctx, config, id)} (${TIPO_ENSENANZA_TEXTO[tipo]})`;
   const base = nombreEnsenanza(ctx, config, luz.baseId);
   return `${luz.name} (${TIPO_ENSENANZA_TEXTO[tipo]} de luz, versión de ${base})`;
@@ -107,6 +121,13 @@ export function numerosEntrada(cat: Catalog, id: string): string {
       .join(" · ");
   return "";
 }
+
+/**
+ * Números de una enseñanza ofrecida, antes de aprenderla (sin luz): los de su pieza en `rivalCatalog`, que resuelve
+ * las del catálogo base y las de rival (BRIEF-C, C3-05). Vacío si el id no existe.
+ */
+export const numerosEnsenanza = (ctx: SendaCtx, id: string): string =>
+  numerosEntrada(rivalCatalog(ctx), id);
 
 /**
  * Enseñanzas de una unidad con el id con el que entran en el catálogo de la batalla `cat` (el de `runCatalog`). La

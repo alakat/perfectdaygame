@@ -35,6 +35,7 @@ import { ElegirCompania, InicioSenda, type Arranque } from "./Inicio";
 import { Descansar, Mapa } from "./Mapa";
 import { Campamento, Encrucijada, MalEncuentro, Mercado } from "./Paradas";
 import { InventarioReliquias } from "./Reliquias";
+import { Icono } from "../base/Icono";
 
 interface Props {
   readonly options: MatchOptions;
@@ -479,7 +480,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         <p className="senda-aviso" role="status" data-testid="senda-ficha-muerta">
           {avisoFicha}{" "}
           <button type="button" onClick={() => setAvisoFicha(null)} aria-label="Cerrar aviso">
-            ×
+            <Icono id="ui.accion.cerrar" size={14} />
           </button>
         </p>
       )}
@@ -509,7 +510,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         <p className="aviso-error" role="alert" data-testid="senda-error">
           {sesion.error}{" "}
           <button type="button" onClick={sesion.cerrarError} aria-label="Cerrar aviso">
-            ×
+            <Icono id="ui.accion.cerrar" size={14} />
           </button>
         </p>
       )}
