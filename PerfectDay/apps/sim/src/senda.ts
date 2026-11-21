@@ -4,8 +4,9 @@
 //     [--modo=permanente|clasico|ambos] [--set ruta=valor]… [--hilos=N]
 // Escribe tests/results/senda-balance/<fecha>-v2-r<ronda>-<modo>.json y .md (uno por modo; por defecto los dos) y
 // muestra la tabla final por consola. Los `--set` sobrescriben en memoria números de senda.json antes de validarlo.
-// En R1 y R2 juega las compañías iniciales en la ascensión 0. En R3, las seis compañías (con todos los desbloqueos) en
-// las ascensiones 0, 1, 3 y 5: `sendas` en la ascensión 0 y min(sendas, 200) en las demás (BRIEF-S §7, R3).
+// En R1 y R2 juega las compañías iniciales en la ascensión 0. En R3 (BRIEF-S §6, S3-02), las seis compañías (con todos
+// los desbloqueos) en la ascensión 0 con `sendas`, y «cauto» con las compañías iniciales en cada ascensión de
+// `ascensiones` (de la 1 a la 7) con min(sendas, 300): es lo que mide el indicador 33.
 // En R2 y R3, «cauto» juega además el duelo de luz en élites y jefes (DEC-071).
 // Reparte los grupos (política, compañía, ascensión y modo) entre hilos (`--hilos`, por defecto los núcleos menos
 // uno); el informe no depende del reparto: es idéntico byte a byte con cualquier número de hilos.
@@ -41,9 +42,8 @@ import {
 
 const PROJECT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const DATA = join(PROJECT, "packages/content/data");
-/** Ascensiones que mide R3 y sendas máximas por grupo en las que no son la 0 (BRIEF-S §7, R3). */
-const ASCENSIONES_R3 = [0, 1, 3, 5] as const;
-const SENDAS_ASCENSION_MAX = 200;
+/** Sendas máximas por grupo en las ascensiones que no son la 0 (R3, S3-02; ESP-012 §9: 300 por ascensión). */
+const SENDAS_ASCENSION_MAX = 300;
 
 /** Un grupo de sendas: misma política, compañía y ascensión, semillas consecutivas. */
 interface Tarea {
@@ -180,12 +180,20 @@ async function principal(): Promise<void> {
     .filter((c) => r3 || c.desbloqueo === undefined)
     .map((c) => c.id);
   const desbloqueos = r3 ? ctx.config.desbloqueos.map((d) => d.id) : [];
-  const ascensiones = r3 ? ASCENSIONES_R3 : [0];
+  const ascensiones = r3
+    ? [0, ...ctx.config.ascensiones.map((a) => a.nivel).sort((a, b) => a - b)]
+    : [0];
+  const iniciales = new Set(
+    ctx.config.companias.filter((c) => c.desbloqueo === undefined).map((c) => c.id),
+  );
   const tareas: Tarea[] = [];
   for (const modo of modos) {
     for (const ascension of ascensiones) {
       for (const politica of politicas) {
+        // Fuera de la ascensión 0, solo «cauto» con las compañías iniciales (indicador 33).
+        if (ascension > 0 && politica !== "cauto") continue;
         for (const companyId of companias) {
+          if (ascension > 0 && !iniciales.has(companyId)) continue;
           tareas.push({
             politica,
             companyId,
