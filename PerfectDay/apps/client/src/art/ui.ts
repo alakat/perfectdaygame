@@ -561,12 +561,294 @@ const RECETAS: Readonly<Record<string, readonly DrawOp[]>> = {
   "ui.accion.menos": [rect(-0.75, -0.12, 1.5, 0.24)],
 };
 
+// ---------------------------------------------------------------------------------------------
+// Glifos de reliquias, pactos y maldiciones (ESP-011 §3.3; BRIEF-V2-A, A3-01). Lista cerrada: los
+// `iconId` (`ui.reliquia.<id>`) de `packages/content/data/senda.json`. Cada glifo va dentro de la
+// ficha de su clase (ESP-011 §3.1): cuadrada (reliquia), redonda (pacto) o en rombo (maldición), la
+// misma capa de volumen que el icono genérico de la clase. El motivo se dibuja en [-1, 1] y se
+// escala para caber en la ficha.
+
+type ClaseGlifo = "reliquia" | "pacto" | "maldicion";
+
+const FICHA: Readonly<Record<ClaseGlifo, DrawOp>> = {
+  reliquia: path("M-0.95 -0.95 L0.95 -0.95 L0.95 0.95 L-0.95 0.95 Z", VOL),
+  pacto: path(circlePath(0, 0, 0.98), VOL),
+  maldicion: path("M0 -1 L1 0 L0 1 L-1 0 Z", VOL),
+};
+/** Escala del motivo para que quepa en la ficha (el rombo deja menos sitio). */
+const ESCALA_FICHA: Readonly<Record<ClaseGlifo, number>> = {
+  reliquia: 0.74,
+  pacto: 0.68,
+  maldicion: 0.52,
+};
+
+/** Escala un trazado respecto al origen (solo coordenadas absolutas, como todos los de aquí). */
+const escalarTrazado = (d: string, s: number): string =>
+  d.replace(/-?\d*\.?\d+/g, (n) => String(r2(Number(n) * s)));
+
+const glifo = (clase: ClaseGlifo, motivo: readonly DrawOp[]): readonly DrawOp[] => {
+  const s = ESCALA_FICHA[clase];
+  return [
+    FICHA[clase],
+    ...motivo.map((op) =>
+      op.op === "path" ? { ...op, d: escalarTrazado(op.d, s) } : (xf([op], { s })[0] ?? op),
+    ),
+  ];
+};
+
+/** Polígono como subtrazado; `hueco` invierte el sentido para recortarlo de la forma anterior. */
+const polyD = (pts: readonly Pt[], hueco = false): string => {
+  const q = hueco ? [...pts].reverse() : pts;
+  return `${q.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x} ${y}`).join(" ")} Z`;
+};
+
+/** Corazón como polígono (para poder escalarlo; `HEART` es un trazado). */
+const corazon = (s: number, dy = 0): Pt[] => [
+  ...arc(-0.45 * s, -0.3 * s + dy, 0.47 * s, 150, 340, 10),
+  ...arc(0.45 * s, -0.3 * s + dy, 0.47 * s, 200, 390, 10),
+  pt(0, 0.88 * s + dy),
+];
+
+/** Reloj de arena: dos triángulos entre dos barras. */
+const RELOJ_ARENA: DrawOp[] = [
+  rect(-0.7, -0.95, 1.4, 0.18),
+  rect(-0.7, 0.77, 1.4, 0.18),
+  poly([-0.55, -0.77], [0.55, -0.77], [0.08, 0], [-0.08, 0]),
+  poly([-0.08, 0], [0.08, 0], [0.55, 0.77], [-0.55, 0.77]),
+];
+
+/** Cuerno curvo: estrecho a la izquierda (boquilla) y ancho a la derecha (pabellón). */
+function cuernoPts(): Pt[] {
+  const n = 14;
+  const fuera: Pt[] = [];
+  const dentro: Pt[] = [];
+  for (let k = 0; k <= n; k++) {
+    const t = k / n;
+    const a = ((200 + 140 * t) * Math.PI) / 180;
+    const ri = 0.82 - 0.42 * t;
+    fuera.push(pt(0.95 * Math.cos(a), 0.8 + 0.95 * Math.sin(a)));
+    dentro.push(pt(ri * Math.cos(a), 0.8 + ri * Math.sin(a)));
+  }
+  return [...fuera, ...dentro.reverse()];
+}
+const CUERNO: DrawOp[] = [poly(...cuernoPts()), circle(-0.86, 0.42, 0.1)];
+
+/** Estandarte: mástil y bandera con cola en punta. */
+const ESTANDARTE: DrawOp[] = [
+  rect(-0.7, -0.95, 0.16, 1.9),
+  circle(-0.62, -0.95, 0.12),
+  poly([-0.54, -0.82], [0.85, -0.82], [0.5, -0.4], [0.85, 0.02], [-0.54, 0.02]),
+];
+
+/** Saco atado. */
+const SACO: DrawOp[] = [
+  poly([-0.25, -0.55], [0.25, -0.55], [0.75, 0.15], [0.7, 0.75], [-0.7, 0.75], [-0.75, 0.15]),
+  rect(-0.32, -0.7, 0.64, 0.14),
+  poly([-0.3, -0.7], [-0.45, -0.95], [0, -0.82], [0.45, -0.95], [0.3, -0.7]),
+];
+
+/** Media luna (creciente) abierta a la derecha. */
+const LUNA = (r: number): Pt[] => [
+  ...arc(0, 0, r, 60, 300, 20),
+  ...arc(0.42 * r, 0, 0.8 * r, 238, 122, 20),
+];
+
+const GLIFOS: Readonly<Record<string, readonly DrawOp[]>> = {
+  // Reliquias (ficha cuadrada)
+  "ui.reliquia.piedra_de_afilar": glifo("reliquia", [
+    ...xf([poly([-0.85, -0.2], [0.85, -0.2], [0.75, 0.25], [-0.75, 0.25])], { dy: 0.55 }),
+    ...xf(DAGGER, { rot: 45, s: 0.9, dy: -0.15 }),
+  ]),
+  "ui.reliquia.botas_de_marcha": glifo("reliquia", [
+    ...xf(BOOT, { s: 0.9, dx: 0.1 }),
+    rect(-0.98, -0.3, 0.32, 0.1),
+    rect(-0.98, 0.0, 0.42, 0.1),
+    rect(-0.98, 0.3, 0.32, 0.1),
+  ]),
+  "ui.reliquia.reloj_de_arena": glifo("reliquia", RELOJ_ARENA),
+  "ui.reliquia.estandarte": glifo("reliquia", ESTANDARTE),
+  "ui.reliquia.amuleto_del_novato": glifo("reliquia", [
+    line(-0.5, -0.95, 0, 0.0, 0.1),
+    line(0.5, -0.95, 0, 0.0, 0.1),
+    path(`${circlePath(0, 0.4, 0.5)} ${polyD(star(5, 0.32, 0.13, 0, 0.42), true)}`),
+  ]),
+  "ui.reliquia.grimorio": glifo("reliquia", [
+    path(`${polyD(box(-0.75, -0.9, 1.4, 1.8))} ${polyD(star(4, 0.45, 0.14, -0.05, -0.05), true)}`),
+    rect(0.72, -0.8, 0.15, 1.6),
+  ]),
+  "ui.reliquia.cantimplora": glifo("reliquia", [
+    circle(0, 0.2, 0.72),
+    rect(-0.18, -0.75, 0.36, 0.3),
+    rect(-0.26, -0.95, 0.52, 0.2),
+    line(-0.7, -0.35, -0.2, -0.85, 0.1),
+  ]),
+  "ui.reliquia.vendajes_de_campana": glifo("reliquia", [
+    ...xf([rect(-0.95, -0.3, 1.9, 0.6)], { rot: -45 }),
+    ...xf([rect(-0.95, -0.3, 1.9, 0.6)], { rot: 45 }),
+    circle(0, 0, 0.12),
+  ]),
+  "ui.reliquia.bolsa_del_intendente": glifo("reliquia", [...SACO, circle(0, 0.25, 0.18)]),
+  "ui.reliquia.olla_de_campana": glifo("reliquia", [
+    poly(...arc(0, -0.1, 0.8, 0, 180, 16)),
+    rect(-0.95, -0.15, 1.9, 0.14),
+    rect(-0.06, -0.5, 0.12, 0.32),
+    circle(-0.3, -0.75, 0.1),
+    circle(0.25, -0.85, 0.1),
+  ]),
+  "ui.reliquia.cuerno_de_guerra": glifo("reliquia", CUERNO),
+  "ui.reliquia.farol": glifo("reliquia", [
+    rect(-0.12, -0.98, 0.24, 0.16),
+    poly([-0.5, -0.82], [0.5, -0.82], [0.62, -0.6], [-0.62, -0.6]),
+    rect(-0.5, -0.6, 0.12, 1.2),
+    rect(0.38, -0.6, 0.12, 1.2),
+    poly([0, -0.4], [0.24, 0.1], [0, 0.45], [-0.24, 0.1]),
+    rect(-0.65, 0.6, 1.3, 0.3),
+  ]),
+  "ui.reliquia.capa_de_medianoche": glifo("reliquia", [
+    path(
+      `${polyD([pt(-0.3, -0.75), pt(0.3, -0.75), pt(0.85, 0.9), pt(-0.85, 0.9)])} ` +
+        polyD(
+          LUNA(0.3).map(([x, y]) => pt(x, y + 0.25)),
+          true,
+        ),
+    ),
+    rect(-0.4, -0.85, 0.8, 0.18),
+  ]),
+  "ui.reliquia.gallo_de_la_compania": glifo("reliquia", [
+    circle(-0.05, 0.2, 0.5),
+    circle(-0.35, -0.4, 0.28),
+    poly([-0.6, -0.4], [-0.95, -0.3], [-0.6, -0.22]),
+    poly([-0.55, -0.6], [-0.45, -0.95], [-0.3, -0.68], [-0.15, -0.92], [-0.1, -0.6]),
+    poly([0.35, 0.0], [0.95, -0.7], [0.75, 0.1], [0.95, 0.3], [0.4, 0.45]),
+    rect(-0.2, 0.68, 0.1, 0.27),
+    rect(0.05, 0.68, 0.1, 0.27),
+  ]),
+  "ui.reliquia.reloj_de_sol": glifo("reliquia", [
+    poly(...arc(0, 0.3, 0.95, 180, 360, 16)),
+    poly([-0.1, 0.3], [0.1, 0.3], [0.1, -0.8], [-0.1, -0.4]),
+    rect(-0.95, 0.4, 1.9, 0.18),
+    rect(-0.6, 0.66, 1.2, 0.18),
+  ]),
+  "ui.reliquia.brasero": glifo("reliquia", [
+    poly([-0.75, 0.0], [0.75, 0.0], [0.45, 0.4], [-0.45, 0.4]),
+    line(-0.35, 0.4, -0.6, 0.95, 0.12),
+    line(0.35, 0.4, 0.6, 0.95, 0.12),
+    poly(
+      [-0.5, 0.0],
+      [-0.35, -0.55],
+      [-0.15, -0.25],
+      [0, -0.95],
+      [0.18, -0.3],
+      [0.35, -0.6],
+      [0.5, 0.0],
+    ),
+  ]),
+  "ui.reliquia.clepsidra": glifo("reliquia", [
+    poly([-0.6, -0.95], [0.6, -0.95], [0.35, -0.2], [-0.35, -0.2]),
+    poly([0, -0.1], [0.12, 0.08], [0, 0.2], [-0.12, 0.08]),
+    poly([-0.6, 0.3], [0.6, 0.3], [0.6, 0.95], [-0.6, 0.95]),
+  ]),
+  "ui.reliquia.cuerno_de_llamada": glifo("reliquia", [
+    ...xf(CUERNO, { s: 0.8, dx: -0.15, dy: 0.1 }),
+    rect(0.72, -0.55, 0.1, 0.5),
+    rect(0.88, -0.7, 0.1, 0.8),
+  ]),
+  "ui.reliquia.ultimo_aliento": glifo("reliquia", [
+    path(`${polyD(corazon(1))} ${polyD(box(-0.08, -0.45, 0.16, 0.85), true)}`),
+  ]),
+
+  // Pactos (ficha redonda)
+  "ui.reliquia.corona_del_eclipse": glifo("pacto", [
+    poly(
+      [-0.8, 0.0],
+      [-0.8, -0.7],
+      [-0.4, -0.35],
+      [0, -0.85],
+      [0.4, -0.35],
+      [0.8, -0.7],
+      [0.8, 0.0],
+    ),
+    rect(-0.8, 0.05, 1.6, 0.2),
+    ...xf([poly(...LUNA(0.32))], { dy: 0.62 }),
+  ]),
+  "ui.reliquia.tambor_de_marcha_forzada": glifo("pacto", [
+    rect(-0.7, -0.25, 1.4, 0.95),
+    rect(-0.8, -0.4, 1.6, 0.18),
+    rect(-0.8, 0.65, 1.6, 0.18),
+    line(-0.75, -0.95, -0.15, -0.45, 0.12),
+    line(0.75, -0.95, 0.15, -0.45, 0.12),
+  ]),
+  "ui.reliquia.caliz_del_usurero": glifo("pacto", [
+    poly(...arc(0, -0.45, 0.65, 0, 180, 14)),
+    rect(-0.7, -0.6, 1.4, 0.15),
+    rect(-0.09, 0.15, 0.18, 0.5),
+    rect(-0.5, 0.65, 1.0, 0.18),
+    circle(0, -0.85, 0.12),
+  ]),
+  "ui.reliquia.reloj_del_coloso": glifo("pacto", [
+    ...xf(RELOJ_ARENA, { s: 0.85 }),
+    rect(-0.95, -0.85, 0.16, 1.7),
+    rect(0.79, -0.85, 0.16, 1.7),
+  ]),
+  "ui.reliquia.leva_forzosa": glifo("pacto", [
+    ...xf([circle(0, -0.42, 0.26)], { s: 0.9, dx: -0.4, dy: 0.05 }),
+    ...xf([rect(-0.42, -0.08, 0.84, 0.6)], { s: 0.9, dx: -0.4, dy: 0.05 }),
+    ring(0.45, 0.25, 0.32, 0.18),
+    ring(0.45, -0.25, 0.32, 0.18),
+  ]),
+
+  // Maldiciones (ficha en rombo)
+  "ui.reliquia.bolsa_agujereada": glifo("maldicion", [
+    ...SACO,
+    poly([0.35, 0.75], [0.48, 0.95], [0.22, 0.95]),
+    circle(0.35, 0.95, 0.08),
+  ]),
+  "ui.reliquia.estandarte_roto": glifo("maldicion", [
+    rect(-0.7, -0.1, 0.16, 1.05),
+    ...xf([rect(-0.08, -0.5, 0.16, 0.8)], { rot: 30, dx: -0.4, dy: -0.55 }),
+    poly([-0.54, 0.0], [0.6, 0.15], [0.3, 0.45], [0.6, 0.8], [-0.54, 0.65]),
+  ]),
+  "ui.reliquia.reloj_maldito": glifo("maldicion", xf(RELOJ_ARENA, { rot: 25 })),
+  "ui.reliquia.arena_espesa": glifo("maldicion", [
+    poly(...arc(0, 0.95, 0.95, 180, 360, 16)),
+    circle(-0.4, -0.55, 0.12),
+    circle(0.1, -0.75, 0.12),
+    circle(0.5, -0.4, 0.12),
+  ]),
+  "ui.reliquia.raciones_podridas": glifo("maldicion", [
+    path(
+      `${polyD([...arc(0, 0.15, 0.85, 180, 360, 16), pt(0.85, 0.5), pt(-0.85, 0.5)])} ` +
+        `${circlePath(-0.35, -0.1, 0.15, true)} ${circlePath(0.25, -0.35, 0.12, true)} ` +
+        circlePath(0.42, 0.18, 0.13, true),
+    ),
+  ]),
+  "ui.reliquia.luna_de_sangre": glifo("maldicion", [
+    poly(...LUNA(0.8)),
+    poly([0.35, 0.15], [0.55, 0.5], [0.35, 0.7], [0.15, 0.5]),
+  ]),
+  "ui.reliquia.mal_de_ojo": glifo("maldicion", [
+    path(
+      `${polyD([...arc(0, 0.75, 1.15, 220, 320, 12), ...arc(0, -0.75, 1.15, 40, 140, 12)])} ` +
+        circlePath(0, 0, 0.34, true),
+    ),
+    circle(0, 0, 0.18),
+  ]),
+  "ui.reliquia.filas_rotas": glifo("maldicion", [
+    rect(-0.9, -0.7, 1.8, 0.3),
+    rect(-0.9, -0.15, 0.7, 0.3),
+    rect(0.2, -0.15, 0.7, 0.3),
+    rect(-0.9, 0.4, 1.8, 0.3),
+  ]),
+};
+
 /** Entradas `ui.*` de la biblioteca: `classKey: ""` y `variant: 0` (BRIEF-V2-A, regla cerrada 6). */
-export const UI_ENTRIES: readonly ArtEntry[] = Object.entries(RECETAS).map(([id, ops]) => ({
-  id,
-  kind: "ui",
-  classKey: "",
-  variant: 0,
-  name: AYUDA[id]?.nombre ?? id,
-  ops,
-}));
+export const UI_ENTRIES: readonly ArtEntry[] = Object.entries({ ...RECETAS, ...GLIFOS }).map(
+  ([id, ops]) => ({
+    id,
+    kind: "ui",
+    classKey: "",
+    variant: 0,
+    name: AYUDA[id]?.nombre ?? id,
+    ops,
+  }),
+);
