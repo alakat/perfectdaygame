@@ -5,9 +5,9 @@
  * tramo; al terminar se llama una vez a `resolveBattle` y se enseñan los tramos gastados, la Experiencia por unidad
  * y las muertes o caídas. DEC-054, DEC-059, DEC-065, DEC-066, DEC-069, DEC-079, DEC-080.
  */
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { profileById } from "@perfectday/ai";
-import type { GameMap } from "@perfectday/content";
+import type { Attrs, GameMap } from "@perfectday/content";
 import { deployableCells } from "@perfectday/protocol";
 import type { Cell, DomainEvent, MatchState } from "@perfectday/rules-core";
 import {
@@ -752,6 +752,8 @@ function CabeceraBatalla({
   const tramos = battleStretches(ctx, run, total);
   const resto = total % porTramo;
   const unidadesRival = setup.armies.find((a) => a.side === "B")?.units.length ?? 0;
+  const fueraDeZona =
+    run.pendiente?.fase === "batalla" && run.pendiente.rival.avisos.includes("fueraDeZona");
   return (
     <div
       className="senda-batalla-cabecera"
@@ -762,8 +764,17 @@ function CabeceraBatalla({
       <RelojTramos config={config} reloj={setup.reloj} compacto />
       <span data-testid="senda-batalla-rival" data-unidades={unidadesRival}>
         {setup.rival.name} · {unidadesRival} {unidadesRival === 1 ? "unidad" : "unidades"}
-        {setup.asaltos > 1 ? ` · asalto ${setup.asalto} de ${setup.asaltos}` : ""}
       </span>
+      {setup.asaltos > 1 && (
+        <span className="senda-asalto" data-testid={`asalto-${setup.asalto}`}>
+          <Icono id="ui.senda.asalto" size={16} /> Asalto {setup.asalto} de {setup.asaltos}
+        </span>
+      )}
+      {fueraDeZona && (
+        <span className="senda-aviso" data-testid="senda-batalla-fuera-de-zona">
+          <Icono id="ui.combate.peligro" size={16} /> Despliega fuera de su zona
+        </span>
+      )}
       <span data-testid="senda-batalla-luz-actual" data-luz={setup.luz}>
         <IconoLuz luz={setup.luz} /> luz de {LUZ_TEXTO[setup.luz]}
       </span>
@@ -816,6 +827,25 @@ interface BatallaProps {
   readonly onTerminada: (fin: FinBatalla) => void;
   /** «Continuar» en la pantalla de fin de la partida. */
   readonly onContinuar: (fin: FinBatalla) => void;
+  /** C2-12: «Ficha completa» de una unidad propia abre su ficha (clave de la compañía). */
+  readonly onFicha?: (key: string) => void;
+  /** C2-12: «Ficha completa» de una rival abre su ficha con los atributos con los que combate. */
+  readonly onFichaRival?: (unitId: string, rank: number, attrs?: Attrs) => void;
+}
+
+/** Texto de la insignia de la rival que lleva Sentencia (ESP-011 §5.1; BRIEF-C, C2-12). */
+export const AVISO_SENTENCIA = "Lleva Sentencia";
+
+/**
+ * Avisos de `MatchScreen` para el asalto en curso: cada rival con Sentencia, por su id de la partida (`B<n>`, el
+ * mismo orden que `battleSetup` da a las unidades del asalto). DEC-077.
+ */
+export function avisosAsalto(run: RunState, setup: BattleSetup): Readonly<Record<string, string>> {
+  const p = run.pendiente;
+  const units = p?.fase === "batalla" ? (p.rival.asaltos[setup.asalto - 1]?.units ?? []) : [];
+  return Object.fromEntries(
+    units.flatMap((u, i) => (u.sentencia ? [[`B${i + 1}`, AVISO_SENTENCIA] as const] : [])),
+  );
 }
 
 /**
@@ -831,7 +861,27 @@ export function BatallaSenda({
   storage,
   onTerminada,
   onContinuar,
+  onFicha,
+  onFichaRival,
 }: BatallaProps) {
+  const avisos = useMemo(() => avisosAsalto(run, setup), [run, setup]);
+  // «Ficha completa» (C2-12): la unidad de la partida se traduce a la de la compañía o a la rival del asalto.
+  const onUnitInfo = useCallback(
+    (mid: string) => {
+      const key = setup.unidades[mid];
+      if (key) {
+        onFicha?.(key);
+        return;
+      }
+      const p = run.pendiente;
+      const units = p?.fase === "batalla" ? (p.rival.asaltos[setup.asalto - 1]?.units ?? []) : [];
+      const i = mid.startsWith("B") ? Number(mid.slice(1)) - 1 : -1;
+      const x = units[i];
+      const attrs = setup.armies.find((a) => a.side === "B")?.units[i]?.attrs;
+      if (x) onFichaRival?.(x.unitId, x.rank, attrs);
+    },
+    [run, setup, onFicha, onFichaRival],
+  );
   const [conn, setConn] = useState<LocalConnection | null>(null);
   const [retomada, setRetomada] = useState(false);
   // Bytes del último registro guardado; null si la última escritura falló o no hay almacenamiento.
@@ -890,6 +940,8 @@ export function BatallaSenda({
             options={matchOptions}
             exitLabel="Continuar"
             frameColor={COLOR_FRANJA[slotAt(effectiveConfig(ctx, run.ascension), setup.reloj)]}
+            avisos={avisos}
+            {...(onFicha || onFichaRival ? { onUnitInfo } : {})}
             header={<CabeceraBatalla ctx={ctx} run={run} setup={setup} conn={conn} />}
             onExit={() => onContinuar({ state: conn.getState(), events: conn.eventLog() })}
           />

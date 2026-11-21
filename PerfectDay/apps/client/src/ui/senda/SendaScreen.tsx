@@ -3,7 +3,7 @@
  * interfaz pregunta al núcleo y pinta el RunState; no pone reglas. DEC-054.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Attr } from "@perfectday/content";
+import type { Attr, Attrs } from "@perfectday/content";
 import type { BattleSetup, RunEvent, RunState, SendaCtx, TipoDescanso } from "@perfectday/senda";
 import { battleReport } from "../../game/battleReport";
 import { browserStorage, utcDay, type StorageLike } from "../../game/dailyChallenge";
@@ -205,7 +205,8 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   }
   const abrirFicha = useCallback((key: string) => setFicha({ kind: "propia", key }), []);
   const abrirFichaRival = useCallback(
-    (unitId: string, rank: number) => setFicha({ kind: "rival", unitId, rank }),
+    (unitId: string, rank: number, attrs?: Attrs) =>
+      setFicha(attrs ? { kind: "rival", unitId, rank, attrs } : { kind: "rival", unitId, rank }),
     [],
   );
   // Reloj de llegada que se previsualiza en la cabecera (marcha o descanso); se borra al cambiar de fase.
@@ -284,6 +285,8 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         setup={batalla.setup}
         options={options}
         onTerminada={onTerminada}
+        onFicha={abrirFicha}
+        onFichaRival={abrirFichaRival}
         onContinuar={(fin) => {
           const datos = batalla.tras ?? resolver(batalla.setup, batalla.runAntes, fin);
           clearBattleLog(storage); // ESP-009 §4.5: la batalla resuelta ya no se retoma.

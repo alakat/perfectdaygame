@@ -69,7 +69,7 @@ test.describe("La Senda v2: relevo y batalla retomable por asalto", () => {
     await continuar(page);
     await expect(page.getByTestId("senda-despliegue")).toHaveAttribute("data-asalto", "2");
     await page.getByTestId("senda-desplegar").click();
-    await expect(page.getByTestId("senda-batalla-rival")).toContainText("asalto 2 de 2", CARGA);
+    await expect(page.getByTestId("asalto-2")).toHaveText("Asalto 2 de 2", CARGA);
     const turno = page.getByTestId("turno");
     await expect(turno).toHaveAttribute("data-mi-turno", "true", CARGA);
     await page.getByTestId("accion-terminar").click();
@@ -80,7 +80,7 @@ test.describe("La Senda v2: relevo y batalla retomable por asalto", () => {
     await page.reload();
     await page.getByTestId("senda-continuar").click();
     await expect(page.getByTestId("senda-batalla")).toHaveAttribute("data-retomada", "true", CARGA);
-    await expect(page.getByTestId("senda-batalla-rival")).toContainText("asalto 2 de 2");
+    await expect(page.getByTestId("asalto-2")).toHaveText("Asalto 2 de 2");
     await expect(page.getByTestId("reloj")).toHaveText(reloj ?? "");
     await evidencia(page, "asalto-2-retomado");
   });
