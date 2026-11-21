@@ -25,7 +25,9 @@ import {
   relicClass,
   removeAffliction,
   resolveVisible,
+  teachingName,
   withExit,
+  type EnsenanzaDeRival,
 } from "./effects";
 import { availability, marketPending, slotOption } from "./market";
 import { assaultDef, generateRival, rivalWarnings, templateType } from "./rival";
@@ -476,12 +478,22 @@ export function trainOption(ctx: SendaCtx, run: RunState): OpcionPendiente {
 
 // ── Botín ───────────────────────────────────────────────────────────────────────────────────────
 
-/** Oferta de botín tras una victoria (ESP-009 §4.6, paso 11). */
+/** «Lo llevaba: <nombre de la unidad rival>» (ESP-010 §4.9). */
+const llevaba = (ctx: SendaCtx, e: EnsenanzaDeRival): string =>
+  `Lo llevaba: ${rivalCatalog(ctx).units[e.portador]?.name ?? e.portador}`;
+
+/**
+ * Oferta de botín tras una victoria (ESP-009 §4.6, paso 11). `candidatas` son las enseñanzas de rival de la parada
+ * (`rivalTeachings`; ESP-012 §4.4, regla 13): la opción de enseñanza del botín es una de ellas con probabilidad
+ * `ensenanzaDeRival.probBotin`, y la recompensa de élite y jefe añade la opción `trofeo` (subsemilla «trofeo»). Sin
+ * candidatas, como en R2.
+ */
 export function lootOffer(
   ctx: SendaCtx,
   run: RunState,
   paradaId: string,
   origen: "batalla" | "elite" | "jefe",
+  candidatas: readonly EnsenanzaDeRival[] = [],
 ): OpcionPendiente[] {
   const config = effectiveConfig(ctx, run.ascension);
   const rand = rngFor(run.seed, "botin", paradaId);
@@ -496,6 +508,18 @@ export function lootOffer(
       const t = idx >= 0 ? tabla[idx] : undefined;
       if (!t) return;
       tabla.splice(idx, 1);
+      const deRival =
+        candidatas.length > 0 &&
+        t.efectos.some((e) => e.kind === "ensenanza") &&
+        rand() < config.rivales.ensenanzaDeRival.probBotin
+          ? pick(candidatas, rand)
+          : undefined;
+      if (deRival) {
+        const efecto = { kind: "ensenanza" as const, tipo: deRival.tipo, id: deRival.id };
+        const nombre = `${t.name}: ${teachingName(ctx, run, deRival.id)}`;
+        out.push(buildOption(ctx, run, t.id, nombre, [efecto], 0, llevaba(ctx, deRival)));
+        continue;
+      }
       const efectos = resolveVisible(ctx, run, t.efectos, rand);
       out.push(buildOption(ctx, run, t.id, t.name, efectos, 0, t.description));
     }
@@ -526,6 +550,13 @@ export function lootOffer(
   }
   fromTabla(faltan);
   if (out.length > 0 && out.every((o) => relicClass(ctx, run, o.id) === "pacto")) fromTabla(1);
+  // Trofeo (ESP-012 §4.4, regla 13): una enseñanza de rival de esta parada; sin candidatas, no hay.
+  if (candidatas.length > 0) {
+    const e = pick(candidatas, rngFor(run.seed, "trofeo", paradaId));
+    const efecto = { kind: "ensenanza" as const, tipo: e.tipo, id: e.id };
+    const texto = `Trofeo: ${teachingName(ctx, run, e.id)}`;
+    out.push(buildOption(ctx, run, "trofeo", texto, [efecto], 0, llevaba(ctx, e)));
+  }
   return out;
 }
 

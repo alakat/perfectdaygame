@@ -6,6 +6,7 @@
 import type { ClaseReliquia, Efecto, TipoEnsenanza, UnidadRef } from "@perfectday/content";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { unitMaxPv } from "./attrs";
+import { companyCatalog, rivalCatalog } from "./catalog";
 import { effectiveConfig } from "./clock";
 import {
   addExperiencia,
@@ -20,7 +21,14 @@ import {
   updateUnit,
 } from "./core";
 import { pick, rngFor, subSeed } from "./rng";
-import type { OpcionPendiente, RunEvent, RunState, RunUnit, SendaCtx } from "./types";
+import type {
+  OpcionPendiente,
+  RivalPendiente,
+  RunEvent,
+  RunState,
+  RunUnit,
+  SendaCtx,
+} from "./types";
 
 // ── Reliquias, pactos y maldiciones ─────────────────────────────────────────────────────────────
 
@@ -139,10 +147,57 @@ export function removeScar(ctx: SendaCtx, run: RunState, key: string, ev: RunEve
 
 export const TIPOS_ENSENANZA: readonly TipoEnsenanza[] = ["arma", "hechizo", "apoyo"];
 
-/** Tipo de una enseñanza por su id: del catálogo o de `ensenanzas.deLuz`; undefined si no existe. */
+/** Enseñanza de rival (ESP-012 §4.4, regla 13): la entrada de `rivales.ensenables` con ese id, o undefined. */
+export function rivalTeaching(
+  ctx: SendaCtx,
+  run: RunState,
+  id: string,
+): { readonly id: string; readonly tipo: TipoEnsenanza; readonly recargo: number } | undefined {
+  return effectiveConfig(ctx, run.ascension).rivales.ensenables.find((e) => e.id === id);
+}
+
+/** Pieza enseñable que llevaba una unidad rival de una parada, con la unidad que la llevaba. */
+export interface EnsenanzaDeRival {
+  readonly id: string;
+  readonly tipo: TipoEnsenanza;
+  /** Id de la unidad rival que la llevaba (la primera, en orden de asalto y de unidad). */
+  readonly portador: string;
+}
+
+/**
+ * Enseñanzas de rival de una parada (ESP-012 §4.4, regla 13): los ids de `rivales.ensenables` que lleva alguna unidad
+ * de cualquiera de sus asaltos (armas y hechizos de sus acciones y su apoyo, en `rivalCatalog`), sin repetir y en
+ * orden de aparición. «Sentencia» no se enseña nunca.
+ */
+export function rivalTeachings(
+  ctx: SendaCtx,
+  run: RunState,
+  rival: Pick<RivalPendiente, "asaltos">,
+): EnsenanzaDeRival[] {
+  const config = effectiveConfig(ctx, run.ascension);
+  const cat = rivalCatalog(ctx);
+  const out: EnsenanzaDeRival[] = [];
+  for (const a of rival.asaltos) {
+    for (const u of a.units) {
+      const def = cat.units[u.unitId];
+      if (!def) continue;
+      const piezas = [...def.actions, ...(def.supportId !== undefined ? [def.supportId] : [])];
+      for (const id of piezas) {
+        if (id === config.rivales.sentencia.spellId || out.some((x) => x.id === id)) continue;
+        const e = config.rivales.ensenables.find((x) => x.id === id);
+        if (e) out.push({ id, tipo: e.tipo, portador: u.unitId });
+      }
+    }
+  }
+  return out;
+}
+
+/** Tipo de una enseñanza por su id: del catálogo, de `ensenanzas.deLuz` o de `rivales.ensenables`; undefined si no existe. */
 export function teachingType(ctx: SendaCtx, run: RunState, id: string): TipoEnsenanza | undefined {
   const luz = effectiveConfig(ctx, run.ascension).ensenanzas.deLuz.find((d) => d.id === id);
   if (luz) return luz.tipo;
+  const deRival = rivalTeaching(ctx, run, id);
+  if (deRival) return deRival.tipo;
   if (ctx.catalog.weapons[id]) return "arma";
   if (ctx.catalog.spells[id]) return "hechizo";
   if (ctx.catalog.supports[id]) return "apoyo";
@@ -152,8 +207,12 @@ export function teachingType(ctx: SendaCtx, run: RunState, id: string): TipoEnse
 /** Nombre visible de una enseñanza. */
 export function teachingName(ctx: SendaCtx, run: RunState, id: string): string {
   const luz = effectiveConfig(ctx, run.ascension).ensenanzas.deLuz.find((d) => d.id === id);
+  const cat = rivalTeaching(ctx, run, id) ? rivalCatalog(ctx) : ctx.catalog;
   return (
     luz?.name ??
+    cat.weapons[id]?.name ??
+    cat.spells[id]?.name ??
+    cat.supports[id]?.name ??
     ctx.catalog.weapons[id]?.name ??
     ctx.catalog.spells[id]?.name ??
     ctx.catalog.supports[id]?.name ??
@@ -288,8 +347,9 @@ export function recruit(
   for (let k = 0; k < nombres.length && usados.has(nombres[n] ?? ""); k++) {
     n = (n + 1) % nombres.length;
   }
+  // DEC-083: la VIT de partida sale del catálogo de la compañía (supervivencia solo en La Senda).
   const attrs = rollRankAttrs(
-    ctx.catalog,
+    companyCatalog(ctx, run.ascension),
     unitId,
     ref.rank,
     createRng(subSeed(run.seed, "atributos", key)),
@@ -578,7 +638,9 @@ export function applyEffects(
           // Dentro de un `azar` el tipo y el id se sortean al aplicar; sin hueco de acción no hace nada.
           const t = resolveTeaching(ctx, r, e, rand);
           const [k] = targets("elegida");
-          if (t && k !== undefined) r = teach(ctx, r, k, t.tipo, t.id, causaExp, ev);
+          // El trofeo de élite y jefe se aprende con origen «trofeo» (ESP-012 §4.4, regla 13).
+          const origen = o.causa === "botin" && o.opcionId === "trofeo" ? "trofeo" : causaExp;
+          if (t && k !== undefined) r = teach(ctx, r, k, t.tipo, t.id, origen, ev);
           break;
         }
       }

@@ -16,7 +16,7 @@ import { isProfileId } from "@perfectday/ai";
 import { unitCost, validateDeployment } from "@perfectday/protocol";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { unitAttrs, unitMaxPv } from "./attrs";
-import { rivalCatalog, validateOnce } from "./catalog";
+import { companyCatalog, rivalCatalog, validateOnce } from "./catalog";
 import { effectiveConfig, inVigil, marchStretches, relicEffects, slotAt } from "./clock";
 import {
   addExperiencia,
@@ -241,8 +241,9 @@ export function createRun(
       n = (n + 1) % nombres.length;
     const nombre = nombres[n] ?? key;
     usados.add(nombre);
+    // DEC-083: la VIT de partida sale del catálogo de la compañía (supervivencia solo en La Senda).
     const attrs = rollRankAttrs(
-      ctx.catalog,
+      companyCatalog(ctx, ascension),
       unitId,
       ref.rank,
       createRng(subSeed(seed, "atributos", key)),

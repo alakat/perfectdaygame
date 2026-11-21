@@ -202,7 +202,14 @@ describe("TC-707 asalto extra y guardia del jefe final", () => {
       expect(a.asaltos).toHaveLength(2);
       expect(b.asaltos).toHaveLength(3);
       expect(b.presupuesto).toBe(a.presupuesto);
-      expect(b.asaltos.slice(0, 2)).toEqual(a.asaltos);
+      // Los dos primeros asaltos traen las mismas unidades; la portadora de «Sentencia» puede cambiar, porque el
+      // asalto extra añade candidatas (DEC-083: el campeón tiene AM para lanzarla). El tope no cambia.
+      const sinMarca = (x: RivalPendiente["asaltos"]) =>
+        x.map((as) => ({ ...as, units: as.units.map((u) => ({ ...u, sentencia: false })) }));
+      expect(sinMarca(b.asaltos.slice(0, 2))).toEqual(sinMarca(a.asaltos));
+      expect(
+        b.asaltos.flatMap((as) => as.units).filter((u) => u.sentencia).length,
+      ).toBeLessThanOrEqual(tres.config.rivales.sentencia.maxJefeFinal);
       const t = plantilla(ctx, a.plantillaId);
       expect(b.asaltos[2]?.nombre).toBe(t?.asaltos[2]?.nombre);
     }
