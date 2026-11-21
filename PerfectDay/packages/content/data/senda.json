@@ -117,6 +117,66 @@
       "unit.goliath": {
         "afinidad": "neutra",
         "attr": null
+      },
+      "unit.rival_bruto": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_chaman": {
+        "afinidad": "crepuscular",
+        "attr": "AM"
+      },
+      "unit.rival_escudero": {
+        "afinidad": "diurna",
+        "attr": "DEF"
+      },
+      "unit.rival_hondero": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_morralla": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_alba": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_custodia": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_foco": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_halcon": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_manada": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_manto": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_piel": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_sangre": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_portaestandarte_tambor": {
+        "afinidad": "neutra",
+        "attr": null
+      },
+      "unit.rival_tirador": {
+        "afinidad": "diurna",
+        "attr": "ATQ"
       }
     },
     "porClase": {},
@@ -316,10 +376,33 @@
     "maxPorClase": 2,
     "catalogo": {
       "units": {
-        "unit.rival_morralla": {
-          "id": "unit.rival_morralla",
+        "unit.rival_bruto": {
+          "id": "unit.rival_bruto",
           "version": 1,
-          "name": "Morralla",
+          "name": "Bruto",
+          "classId": "class.soldier",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 1,
+            "FUE": 3,
+            "RES": 3,
+            "INI": 1,
+            "VIT": 4,
+            "AM": 1,
+            "MOV": 2
+          },
+          "actions": [
+            "weapon.rival_martillo_de_guerra",
+            "weapon.rival_garrote"
+          ],
+          "baseCost": 14,
+          "spriteId": "sprite.soldier.2",
+          "description": "Aguante y golpe con aviso: castiga quedarse quieto ante un golpe preparado."
+        },
+        "unit.rival_chaman": {
+          "id": "unit.rival_chaman",
+          "version": 1,
+          "name": "Chamán",
           "classId": "class.healer",
           "baseAttrs": {
             "ATQ": 1,
@@ -327,22 +410,737 @@
             "FUE": 1,
             "RES": 2,
             "INI": 1,
-            "VIT": 1,
-            "AM": 2,
+            "VIT": 2,
+            "AM": 4,
             "MOV": 3
           },
           "actions": [
-            "spell.heal",
+            "spell.rival_cura_mayor",
+            "spell.rival_marchitar"
+          ],
+          "baseCost": 25,
+          "spriteId": "sprite.healer.2",
+          "description": "Curación y debilitar: castiga no rematar."
+        },
+        "unit.rival_escudero": {
+          "id": "unit.rival_escudero",
+          "version": 1,
+          "name": "Escudero",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 4,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 3,
+            "AM": 1,
+            "MOV": 2
+          },
+          "actions": [
+            "weapon.rival_alabarda"
+          ],
+          "supportId": "support.rival_falange",
+          "baseCost": 12,
+          "spriteId": "sprite.lancer.2",
+          "description": "Muro con Falange: castiga atacar de frente e ignorar los apoyos."
+        },
+        "unit.rival_hondero": {
+          "id": "unit.rival_hondero",
+          "version": 1,
+          "name": "Hondero",
+          "classId": "class.archer",
+          "baseAttrs": {
+            "ATQ": 2,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 1,
+            "INI": 1,
+            "VIT": 1,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_honda",
             "weapon.knife"
           ],
+          "baseCost": 14,
+          "spriteId": "sprite.archer.2",
+          "description": "Número a distancia: castiga avanzar despacio."
+        },
+        "unit.rival_morralla": {
+          "id": "unit.rival_morralla",
+          "version": 1,
+          "name": "Morralla",
+          "classId": "class.soldier",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 1,
+            "FUE": 1,
+            "RES": 1,
+            "INI": 1,
+            "VIT": 1,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "baseCost": 7,
+          "spriteId": "sprite.soldier.2",
+          "description": "Rival barato que da número: castiga a las compañías de pocas unidades y sin áreas."
+        },
+        "unit.rival_portaestandarte_alba": {
+          "id": "unit.rival_portaestandarte_alba",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_guardia_del_alba",
           "baseCost": 10,
-          "description": "Rival barato que rellena filas: refuerzos del plazo y de los modificadores."
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Guardia del alba: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_custodia": {
+          "id": "unit.rival_portaestandarte_custodia",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_custodia_arcana",
+          "baseCost": 10,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Custodia arcana: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_foco": {
+          "id": "unit.rival_portaestandarte_foco",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_foco_arcano",
+          "baseCost": 9,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Foco arcano: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_halcon": {
+          "id": "unit.rival_portaestandarte_halcon",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_ojo_del_halcon",
+          "baseCost": 10,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Ojo del halcón: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_manada": {
+          "id": "unit.rival_portaestandarte_manada",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_furia_de_la_manada",
+          "baseCost": 9,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Furia de la manada: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_manto": {
+          "id": "unit.rival_portaestandarte_manto",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_manto_nocturno",
+          "baseCost": 10,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Manto nocturno: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_piel": {
+          "id": "unit.rival_portaestandarte_piel",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_piel_de_piedra",
+          "baseCost": 10,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Piel de piedra: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_sangre": {
+          "id": "unit.rival_portaestandarte_sangre",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_estandarte_de_sangre",
+          "baseCost": 9,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Estandarte de sangre: castiga no priorizar objetivos."
+        },
+        "unit.rival_portaestandarte_tambor": {
+          "id": "unit.rival_portaestandarte_tambor",
+          "version": 1,
+          "name": "Portaestandarte",
+          "classId": "class.lancer",
+          "baseAttrs": {
+            "ATQ": 1,
+            "DEF": 2,
+            "FUE": 1,
+            "RES": 2,
+            "INI": 1,
+            "VIT": 2,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_garrote"
+          ],
+          "supportId": "support.rival_tambor_de_guerra",
+          "baseCost": 10,
+          "spriteId": "sprite.lancer.2",
+          "description": "Apoyo con Tambor de guerra: castiga no priorizar objetivos."
+        },
+        "unit.rival_tirador": {
+          "id": "unit.rival_tirador",
+          "version": 1,
+          "name": "Tirador",
+          "classId": "class.archer",
+          "baseAttrs": {
+            "ATQ": 3,
+            "DEF": 1,
+            "FUE": 2,
+            "RES": 1,
+            "INI": 2,
+            "VIT": 1,
+            "AM": 1,
+            "MOV": 3
+          },
+          "actions": [
+            "weapon.rival_arco_largo",
+            "weapon.knife"
+          ],
+          "baseCost": 21,
+          "spriteId": "sprite.archer.2",
+          "description": "Daño a distancia con arco largo: castiga dejar atrás unidades frágiles."
         }
       },
-      "weapons": {},
-      "spells": {},
-      "supports": {},
-      "states": {}
+      "weapons": {
+        "weapon.rival_alabarda": {
+          "id": "weapon.rival_alabarda",
+          "name": "Alabarda",
+          "strength": 3,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 2
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_arco_largo": {
+          "id": "weapon.rival_arco_largo",
+          "name": "Arco largo",
+          "strength": 1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 3,
+            "max": 4
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_garrote": {
+          "id": "weapon.rival_garrote",
+          "name": "Garrote",
+          "strength": 2,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_honda": {
+          "id": "weapon.rival_honda",
+          "name": "Honda",
+          "strength": 0,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 1,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 2,
+            "weakAt": 0.1,
+            "weakMult": 0.5,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 0
+        },
+        "weapon.rival_martillo_de_guerra": {
+          "id": "weapon.rival_martillo_de_guerra",
+          "name": "Martillo de guerra",
+          "strength": 5,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "hit": {
+            "base": 1,
+            "attrCoef": 0.1,
+            "attack": "ATQ",
+            "defense": "DEF",
+            "luck": 1,
+            "min": 0.1,
+            "distanceFalloff": 0
+          },
+          "damage": {
+            "source": "FUE",
+            "sourceCoef": 2,
+            "defense": "RES",
+            "min": 1,
+            "critAt": 0.9,
+            "critMult": 4,
+            "weakAt": 0.1,
+            "weakMult": 0.1,
+            "distanceFalloff": 0
+          },
+          "preparationUt": 10
+        }
+      },
+      "spells": {
+        "spell.rival_cura_mayor": {
+          "id": "spell.rival_cura_mayor",
+          "name": "Cura mayor",
+          "pmCost": 100,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "cross",
+            "min": 1,
+            "max": 2
+          },
+          "effect": {
+            "kind": "heal",
+            "attr": "AM",
+            "coef": 2
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        },
+        "spell.rival_marchitar": {
+          "id": "spell.rival_marchitar",
+          "name": "Marchitar",
+          "pmCost": 100,
+          "failChance": 0.1,
+          "reach": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3,
+            "exclude": [
+              [
+                -1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ],
+              [
+                1,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "effect": {
+            "kind": "applyState",
+            "target": "target",
+            "stateId": "state.senda_marchito"
+          },
+          "failEffect": {
+            "kind": "none"
+          }
+        }
+      },
+      "supports": {
+        "support.rival_custodia_arcana": {
+          "id": "support.rival_custodia_arcana",
+          "name": "Custodia arcana",
+          "order": "defensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "AM",
+              "add": 3
+            }
+          ]
+        },
+        "support.rival_estandarte_de_sangre": {
+          "id": "support.rival_estandarte_de_sangre",
+          "name": "Estandarte de sangre",
+          "order": "offensive",
+          "influence": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "modifiers": [
+            {
+              "attr": "FUE",
+              "add": 3
+            }
+          ]
+        },
+        "support.rival_falange": {
+          "id": "support.rival_falange",
+          "name": "Falange",
+          "order": "defensive",
+          "influence": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 3
+            }
+          ]
+        },
+        "support.rival_foco_arcano": {
+          "id": "support.rival_foco_arcano",
+          "name": "Foco arcano",
+          "order": "offensive",
+          "influence": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "modifiers": [
+            {
+              "attr": "AM",
+              "add": 2
+            }
+          ]
+        },
+        "support.rival_furia_de_la_manada": {
+          "id": "support.rival_furia_de_la_manada",
+          "name": "Furia de la manada",
+          "order": "offensive",
+          "influence": {
+            "kind": "cross",
+            "min": 1,
+            "max": 1
+          },
+          "modifiers": [
+            {
+              "attr": "FUE",
+              "mult": 1.5
+            }
+          ]
+        },
+        "support.rival_guardia_del_alba": {
+          "id": "support.rival_guardia_del_alba",
+          "name": "Guardia del alba",
+          "order": "defensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "DEF",
+              "add": 2
+            }
+          ]
+        },
+        "support.rival_manto_nocturno": {
+          "id": "support.rival_manto_nocturno",
+          "name": "Manto nocturno",
+          "order": "offensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "ATQ",
+              "add": 2
+            },
+            {
+              "attr": "FUE",
+              "add": 1
+            }
+          ]
+        },
+        "support.rival_ojo_del_halcon": {
+          "id": "support.rival_ojo_del_halcon",
+          "name": "Ojo del halcón",
+          "order": "offensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 2,
+            "max": 3
+          },
+          "modifiers": [
+            {
+              "attr": "ATQ",
+              "add": 3
+            }
+          ]
+        },
+        "support.rival_piel_de_piedra": {
+          "id": "support.rival_piel_de_piedra",
+          "name": "Piel de piedra",
+          "order": "defensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "RES",
+              "add": 2
+            }
+          ]
+        },
+        "support.rival_tambor_de_guerra": {
+          "id": "support.rival_tambor_de_guerra",
+          "name": "Tambor de guerra",
+          "order": "offensive",
+          "influence": {
+            "kind": "manhattan",
+            "min": 1,
+            "max": 2
+          },
+          "modifiers": [
+            {
+              "attr": "ATQ",
+              "add": 1
+            },
+            {
+              "attr": "FUE",
+              "add": 1
+            }
+          ]
+        }
+      },
+      "states": {
+        "state.senda_marchito": {
+          "id": "state.senda_marchito",
+          "name": "Marchito",
+          "modifiers": [
+            {
+              "attr": "FUE",
+              "add": -2
+            },
+            {
+              "attr": "ATQ",
+              "add": -1
+            }
+          ],
+          "durationUt": 30
+        }
+      }
     },
     "plantillas": [
       {
