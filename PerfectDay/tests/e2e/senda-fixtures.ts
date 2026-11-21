@@ -980,16 +980,17 @@ export function enMercadoDeRival(vistas: readonly string[]): {
   throw new Error("ningún mercado ofrece una enseñanza de rival");
 }
 
-/** Mapa ante el jefe final: la primera parada elegible convertida en el jefe del último acto. */
+/**
+ * Mapa ante el jefe final: tras el jefe del penúltimo acto, la primera parada de entrada del último acto convertida
+ * en jefe (las paradas son datos planos; el acto de una parada decide si es el jefe final).
+ */
 export function anteJefeFinal(base: RunState = nueva()): RunState {
   const ctx = sendaCtx();
-  const id = arrivals(ctx, base)[0]?.paradaId;
-  const p = id ? base.paradas[id] : undefined;
-  if (!id || !p) throw new Error("sin parada elegible");
-  return {
-    ...base,
-    paradas: { ...base.paradas, [id]: { ...p, tipo: "jefe", acto: ctx.config.actos.length } },
-  };
+  const ultimo = ctx.config.actos.length;
+  const previo = Object.values(base.paradas).find(
+    (p) => p.tipo === "jefe" && p.acto === ultimo - 1,
+  );
+  return conPrimeraParada("jefe", { ...base, visitadas: previo ? [previo.id] : base.visitadas });
 }
 
 /**
