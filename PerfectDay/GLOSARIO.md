@@ -1017,6 +1017,16 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** —
 - **No confundir con:** ataque preparado (se ve como uno en la línea de tiempo, pero es un hechizo).
 
+### Portadora de Sentencia
+- **Definición:** unidad rival que lleva «Sentencia» en una batalla concreta. Se elige con la subsemilla `"sentencia"` entre las unidades de núcleo y relleno del asalto (nunca entre las unidades extra ni los refuerzos del plazo) y en la batalla es una variante de su unidad con el hechizo (`unit.senda_sentencia_<id>`). La pantalla previa y el combate la señalan con un aviso.
+- **Sinónimos detectados:** —
+- **No confundir con:** Sentencia (el hechizo).
+
+### Figura (de un jefe)
+- **Definición:** segundo asalto de un jefe de acto: arrastra a las supervivientes del primero y no tiene relleno ([[ESP-010]] §4.4).
+- **Sinónimos detectados:** —
+- **No confundir con:** familia de jefe (la élite de la que deriva el jefe).
+
 ### Enseñanza de rival
 - **Definición:** pieza del catálogo de rivales marcada como enseñable en datos (`rivales.ensenables`) que la compañía puede aprender como cualquier enseñanza: como trofeo al vencer a una élite o un jefe que la llevaba, en el botín o en el mercado ([[ESP-010]] §4.9). Entra en la ronda 3 de La Senda v2.
 - **Sinónimos detectados:** trofeo (la opción de recompensa de élite o jefe que la ofrece), enseñanza vista.
