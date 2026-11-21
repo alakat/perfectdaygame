@@ -236,10 +236,10 @@ describe("TC-476 informe de balance", () => {
     expect(md).not.toContain("## 14. ");
     expect(md).not.toContain("### Duelo de luz");
     expect(md).toContain(
-      "| 1 | Sendas ganadas por «cauto» (media de las compañías) | 15–30 % | 62,5 % | no cumple |",
+      "| 1 | Sendas ganadas por «cauto» (media de las compañías) | 7,5–15 % | 62,5 % | no cumple |",
     );
     expect(md).toContain(
-      "| 30 | Días que dura una senda ganada; ganadas antes del plazo | 2,5–3,5 días; 50–70 % | 2,59 días; 50 % | cumple |",
+      "| 30 | Días que dura una senda ganada; ganadas antes del plazo | 2,5–3,5 días; 50–80 % | 2,59 días; 50 % | cumple |",
     );
     expect(md).toContain(
       "| 10 | Unidades rivales por batalla, actos 1 / 2 / 3 | 3–4 / 4–5 / 5–6 | no medido en R1 | no medido |",
@@ -456,11 +456,31 @@ describe("TC-534 informe completo de la senda completa", () => {
         Array.from({ length: 34 }, (_, i) => i + 1),
       );
     }
-    // Solo cambian los objetivos que ESP-010 §8.1 da distintos para el modo clásico.
+    // Solo cambian los objetivos que ESP-010 §8.1 da distintos para el modo clásico y los que DEC-082 rebaja en el de
+    // muerte permanente (1, 2, 3, 22, 23, 24 y 30).
     const distintos = permanente.tablaFinal
       .filter((f, i) => f.objetivo !== clasico.tablaFinal[i]?.objetivo)
       .map((f) => f.numero);
-    expect(distintos).toEqual([1, 2, 8, 9, 18, 19, 20]);
+    expect(distintos).toEqual([1, 2, 3, 8, 9, 18, 19, 20, 22, 23, 24, 30]);
+    const objetivo = (inf: typeof permanente, n: number) => inf.tablaFinal[n - 1]?.objetivo;
+    expect([1, 2, 3, 22, 23, 24, 30].map((n) => objetivo(permanente, n))).toEqual([
+      "7,5–15 %",
+      "7,5–17,5 %",
+      "Menos del 1 %",
+      "1,4–2,8",
+      "4,2–6,3",
+      "1,96–2,45; 7–21 %",
+      "2,5–3,5 días; 50–80 %",
+    ]);
+    expect([1, 2, 3, 22, 23, 24, 30].map((n) => objetivo(clasico, n))).toEqual([
+      "20–35 %",
+      "20–40 %",
+      "Menos del 2 %",
+      "2–4",
+      "6–9",
+      "2,8–3,5; 10–30 %",
+      "2,5–3,5 días; 50–70 %",
+    ]);
     expect(permanente.tablaFinal[18]).toMatchObject({
       objetivo: "No aplica (solo por encuentros)",
       cumple: null,
