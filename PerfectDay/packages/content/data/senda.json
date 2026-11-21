@@ -20,16 +20,16 @@
         "luz": "noche"
       }
     ],
-    "utPorTramo": 10,
+    "utPorTramo": 15,
     "utPorTramoMin": 3,
     "tramosMinBatalla": 1,
     "marchas": [
       2,
       3,
-      4
+      3
     ],
     "marchaMin": 1,
-    "plazo": 130,
+    "plazo": 140,
     "recargo": {
       "tramosPorUnidad": 6,
       "maxUnidades": 3,
@@ -51,31 +51,31 @@
         {
           "luz": "dia",
           "attr": "propio",
-          "delta": 2
+          "delta": 3
         },
         {
           "luz": "noche",
           "attr": "propio",
-          "delta": -1
+          "delta": -2
         }
       ],
       "nocturna": [
         {
           "luz": "noche",
           "attr": "propio",
-          "delta": 2
+          "delta": 3
         },
         {
           "luz": "dia",
           "attr": "propio",
-          "delta": -1
+          "delta": -2
         }
       ],
       "crepuscular": [
         {
           "luz": "crepusculo",
           "attr": "propio",
-          "delta": 1
+          "delta": 3
         },
         {
           "luz": "dia",
@@ -250,9 +250,9 @@
     "plazasMax": 6,
     "plazasMin": 2,
     "preciosPlaza": [
-      60,
       100,
-      160
+      160,
+      240
     ],
     "multPrecioPlaza": 1,
     "maxPorClase": 2,
@@ -260,7 +260,7 @@
     "rangoHeroe": 5,
     "provisionesBase": 70,
     "supervivencia": {
-      "vitMin": 1,
+      "vitMin": 2,
       "vitFactor": 1
     }
   },
@@ -418,8 +418,8 @@
     "probModificador": 0.3
   },
   "rivales": {
-    "presupuestoBase": 14,
-    "presupuestoPorParada": 1.5,
+    "presupuestoBase": 35,
+    "presupuestoPorParada": 3.4,
     "escaladoPorDia": 0.05,
     "unidadesMin": [
       2,
@@ -431,7 +431,7 @@
       6,
       7
     ],
-    "maxPorClase": 2,
+    "maxPorClase": 4,
     "catalogo": {
       "units": {
         "unit.rival_acechador": {
@@ -3926,10 +3926,10 @@
     "elite": 5,
     "jefe": 10,
     "umbrales": {
-      "2": 30,
-      "3": 90,
-      "4": 170,
-      "5": 230
+      "2": 40,
+      "3": 145,
+      "4": 165,
+      "5": 175
     },
     "participaApoyo": true
   },
@@ -3944,14 +3944,14 @@
   "descansos": {
     "multPrecio": 1,
     "alto": {
-      "tramos": 3,
+      "tramos": 2,
       "cura": 0.35,
       "costePorUnidad": 2
     },
     "acampar": {
       "cura": 0.75,
-      "costePorUnidad": 3,
-      "minimoTramos": 10
+      "costePorUnidad": 4,
+      "minimoTramos": 8
     },
     "campamento": {
       "factorCoste": 0.5,
@@ -5668,7 +5668,7 @@
             "noche",
             "crepusculo"
           ],
-          "minimo": 6
+          "minimo": 11
         }
       },
       "otorga": {
