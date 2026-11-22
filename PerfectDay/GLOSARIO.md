@@ -96,7 +96,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** need_preparation, OffensiveAction.
 
 ### Apoyo
-- **Definición:** aura posicional que una unidad proyecta sobre su zona de influencia; da bonificaciones (ATQ, DEF, FUE...) en combate a su bando (`Support`).
+- **Definición:** aura posicional que una unidad proyecta sobre su zona de influencia; da bonificaciones (ATQ, DEF, FUE...) en combate a su bando (`Support`). El ofensivo se aplica a los aliados que atacan desde su zona; el defensivo, a los que son atacados en ella; nunca a quien lo lleva. En la interfaz se explica siempre con qué da, a quién y cuándo; una unidad cubierta ahora por un apoyo aliado lleva la insignia de apoyo en el tablero y «Con apoyo» en su panel, y en cada golpe las que apoyan laten con un halo y una línea hasta la apoyada ([[DEC-084]]).
 - **Sinónimos detectados:** support, aura.
 
 ### Estado alterado
@@ -184,6 +184,11 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Mapa Tiled
 - **Definición:** fichero JSON del editor Tiled con capas de terreno, objetos y zonas de despliegue; formato de campo de batalla de la nueva versión ([[DEC-010]]).
 - **Sinónimos detectados:** TMX, mapa multicapa, Mappy (formato equivalente del original).
+
+### Asesino
+- **Definición:** unidad del catálogo (`unit.assassin`) de la clase asesino (`class.assassin`): rápida (sube INI y ATQ), de cuchillos, nocturna en La Senda. Los arquetipos de rival hostigador y acechador de La Senda usan su clase.
+- **Sinónimos detectados:** assassin, ASSASAIN (original), «asesiones» (errata de Miki, 2026-11-21).
+- **No confundir con:** clase de unidad (el asesino es una de ellas).
 
 ### Clase sanador
 - **Definición:** clase de unidad nueva creada al migrar el contenido para el druida y el curandero, que en el original subían de rango como soldado o mago ([[DEC-018]]).
@@ -286,8 +291,8 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** barra de tiempo, DummyGraphicsUnitTimeComponent.
 
 ### Registro de combate
-- **Definición:** lista desplazable de resultados de combate (tiradas, impacto, daño, crítico/roce, contraataque) que no bloquea la partida ([[REQ-064]]).
-- **Sinónimos detectados:** log de combate, informe de combate, Journalist/CombatInformationDialog (original, modal).
+- **Definición:** lista desplazable de resultados de combate (tiradas, impacto, daño, crítico/roce, contraataque) que no bloquea la partida ([[REQ-064]]). Desde [[DEC-084]] va bajo el tablero, a todo el ancho, con icono por categoría, nombres en el color de su bando y PV en negrita.
+- **Sinónimos detectados:** log de combate, Log (Miki), informe de combate, Journalist/CombatInformationDialog (original, modal).
 - **No confundir con:** registro de eventos de partida.
 
 ### Cola de animaciones
@@ -1067,8 +1072,8 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** ficha (en la línea de tiempo), miniatura.
 
 ### Línea de tiempo de combate
-- **Definición:** franja horizontal encima del tablero, con su mismo ancho, que dibuja las activaciones pendientes como retratos en su UT relativa a «ahora» (+0, +5…), numerados por orden de actuación, en dos carriles (compañía y rival); los ataques preparados son bandas hasta su impacto y las unidades que coinciden en una UT van lado a lado dentro de un corchete ([[DEC-077]], [[ESP-011]] §5.1).
-- **Sinónimos detectados:** línea de tiempo horizontal, corchete «mismo momento».
+- **Definición:** franja horizontal encima del tablero (desde [[DEC-084]], a todo el ancho de la ventana y más baja; antes, con el ancho del tablero), que dibuja las activaciones pendientes como retratos en su UT relativa a «ahora» (+0, +5…), numerados por orden de actuación, en dos carriles (compañía y rival); los ataques preparados son bandas hasta su impacto y las unidades que coinciden en una UT van lado a lado dentro de un corchete ([[DEC-077]], [[ESP-011]] §5.1).
+- **Sinónimos detectados:** línea de tiempo horizontal, corchete «mismo momento», barra de unidad de tiempo (Miki).
 - **No confundir con:** pila de activación (la estructura del núcleo que dibuja) ni línea de tiempo predictiva (el fantasma de la siguiente activación, [[DEC-048]]).
 
 ### Marco del tablero
@@ -1081,8 +1086,23 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** resaltado (cualquier marca del tablero) ni zona de peligro (una de las capas).
 
 ### Cabecera de la senda
-- **Definición:** barra superior de las pantallas de La Senda con el reloj por franjas y tramos (las cuatro franjas y los 10 tramos de la actual), la bandera del plazo, la vela de la vigilia, provisiones, plazas de despliegue, el sello del modo de muerte permanente y las reliquias ([[ESP-011]] §5.3). En combate va compacta, con el medidor del tramo.
-- **Sinónimos detectados:** cabecera, reloj de la cabecera, sello del modo.
+- **Definición:** barra superior de las pantallas de La Senda con el reloj por franjas y tramos (las cuatro franjas y los 10 tramos de la actual), la bandera del plazo, la vela de la vigilia, provisiones, plazas de despliegue, el sello del modo de muerte permanente y las reliquias ([[ESP-011]] §5.3). En combate va compacta, con el medidor del tramo. Desde [[DEC-084]] es una línea fina de iconos y cifras; el texto completo de cada dato va en su tooltip.
+- **Sinónimos detectados:** cabecera, reloj de la cabecera, sello del modo, información de la run (Miki).
+
+### Ajuste de balance de unidad
+- **Definición:** entrada de `ajustesUnidad` en senda.json que suma un entero a un atributo base de una unidad del catálogo base solo en los catálogos de La Senda (compañía y rivales), sin tocar catalog.json ni los demás modos ([[DEC-085]]). Primer uso: el asesino pierde 1 de FUE.
+- **Sinónimos detectados:** ajustesUnidad, nerf del asesino.
+- **No confundir con:** supervivencia de la compañía ([[DEC-083]], que solo cambia la VIT de partida de la compañía).
+
+### Barra de acciones
+- **Definición:** fila de botones de la pantalla de combate, uno por acción de la unidad activa (icono, nombre, coste en UT y motivo si no está disponible), con los conmutadores (zona de peligro, IA) y la barra de coste en UT. Desde [[DEC-084]] va encima del tablero ([[ESP-011]] §5.1).
+- **Sinónimos detectados:** botonera (Miki), panel de acciones.
+- **No confundir con:** barra de coste en UT (parte de ella) ni panel de unidad.
+
+### Mapa de la senda
+- **Definición:** grafo de paradas del acto en curso, con un icono por tipo de parada y los caminos con sus tramos de marcha ([[ESP-011]] §5.5). Desde [[DEC-084]] ocupa todo el ancho y el detalle de la parada va debajo.
+- **Sinónimos detectados:** mapa (en La Senda, fuera del combate).
+- **No confundir con:** tablero (el campo de una batalla, que Miki también llama «mapa») ni mapa Tiled.
 
 ### Medidor del tramo
 - **Definición:** barra de la cabecera de combate que se llena con las UT de la batalla de 0 a `reloj.utPorTramo`; al llenarse se gasta un tramo y sube el contador de tramos gastados ([[ESP-011]] §5.1).

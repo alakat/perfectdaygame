@@ -6,7 +6,7 @@ status: vigente
 tags: [especificacion, plan, interfaz, ux, roguelite, la-senda, cliente]
 relations:
   refines: [ESP-008]
-  related: [ESP-010, ESP-012, DEC-039, DEC-042, DEC-048]
+  related: [ESP-010, ESP-012, DEC-039, DEC-042, DEC-048, DEC-084]
 ---
 
 # ESP-011 — La Senda v2: interfaz
@@ -154,6 +154,11 @@ En todas: la cabecera de la senda arriba (§5.3), salvo en combate, que lleva su
 
 ### 5.1 Combate
 
+> **Disposición vigente desde el 2026-11-21 ([[DEC-084]], ajustes de Miki tras jugar v2).** De arriba abajo: la cabecera del modo (en La Senda, la de la senda en una línea y la compacta de la batalla) y la barra de turno; la **línea de tiempo a todo el ancho de la ventana** y más baja (fichas de 26 px, carriles de 30 px, eje de 14 px; «más tarde» en dos columnas); debajo, tres columnas de igual lateral: **panel de unidad** | **botonera** (acciones y coste en UT, compacta) **encima del tablero** | pronóstico y leyenda del tablero; y el **registro de combate bajo el tablero, a todo el ancho**. La pantalla de combate no está limitada a 1 280 px. El tablero se dibuja con casillas de 72 px y la CSS lo escala a todo el hueco que dejan su columna y la ventana (el alto que ocupan la línea de tiempo y la botonera se mide y se reserva), con la proporción del mapa. **Al empezar la partida la vista se desplaza** para que la línea de tiempo, la botonera y el tablero queden visibles y centrados (si no caben, se centra el tablero). Por debajo de 1 200 px los paneles laterales pasan bajo el tablero. Lo que dicen los apartados siguientes sobre posición («panel derecho … registro», «barra de acciones bajo el tablero», «línea de tiempo con el ancho del tablero») queda sustituido por este párrafo; el resto sigue vigente.
+>
+> - **Registro de combate**: cada línea lleva el icono de su suceso en una pastilla del color de su categoría (golpe naranja, curación verde, muerte roja con fondo, movimiento azul, preparación dorada, hechizo y estado violeta, turno gris, fin dorado y en la tipografía de títulos), un filete del color del bando de quien la protagoniza, los nombres de las unidades en negrita y en el color de su bando (el propio, azul; el otro, rojo) y los PV en negrita; el detalle de tiradas, en letra menor. El texto de cada línea no cambia.
+> - **Apoyos**: toda unidad cubierta ahora por un apoyo de un aliado lleva en el tablero una insignia verde con el icono de apoyo y, en el panel de unidad, el recuadro «Con apoyo: …» (qué apoyo, de quién, qué da y si es al atacar o al defender). En cada golpe, las unidades que apoyan (ofensivas, hacia el atacante; defensivas, hacia el defensor) laten con un halo y una línea hasta la apoyada (verde el ofensivo, turquesa el defensivo). Todo sale de `aurasAt` del núcleo ([[DEC-079]]).
+
 **Qué muestra**
 
 - **Cabecera compacta**: las cuatro franjas con la actual iluminada y los 10 tramos de la franja actual, día y franja, plantilla del rival con su número de unidades y, si hay más de uno, el asalto en curso («asalto 1 de 2»), resumen del efecto de la luz, **medidor del tramo** (las UT de la batalla llenan una barra de 0 a `reloj.utPorTramo`; al llenarse se gasta un tramo y el contador «gastados» sube), sello del modo de muerte permanente, provisiones, reliquias (botón) y leyenda.
@@ -202,7 +207,7 @@ En todas: la cabecera de la senda arriba (§5.3), salvo en combate, que lleva su
 
 1. **Identidad**: retrato grande, nombre, clase, rango con estrellas, barra de Experiencia con lo que falta para el siguiente rango, PV, PM, afinidad de luz como cuatro casillas (una por franja) con su efecto y la franja actual marcada, huecos de cicatrices (2) y aflicciones (2), historial.
 2. **Atributos**: una fila por atributo con icono, nombre, sigla y base, las fichas de cada modificador (reliquia, luz, pacto, maldición, aflicción, apoyo) con su icono y signo, y el valor efectivo en grande, verde o rojo si difiere de la base.
-3. **Acciones**: una tarjeta por arma o hechizo con icono, daño, acierto contra el rival tipo (siempre un soldado de rango 1: una única unidad fija, definida en datos, que da el núcleo: [[ESP-012]] §4.4, regla 16; la ficha lo dice: «contra un Soldado de rango 1»), coste en UT, etiqueta «preparada» con sus UT de preparación y mini rejilla con el alcance; huecos libres hasta el máximo de acciones; el apoyo con su zona de influencia; y lo que le afecta de la compañía.
+3. **Acciones**: una tarjeta por arma o hechizo con icono, daño, acierto contra el rival tipo (siempre un soldado de rango 1: una única unidad fija, definida en datos, que da el núcleo: [[ESP-012]] §4.4, regla 16; la ficha lo dice: «contra un Soldado de rango 1»), coste en UT, etiqueta «preparada» con sus UT de preparación y mini rejilla con el alcance; huecos libres hasta el máximo de acciones; el apoyo con su zona de influencia **y la explicación de su efecto real: qué da (sus modificadores), a quién (los aliados de su zona, nunca a quien lo lleva) y cuándo (al atacar desde esa zona si es ofensivo; al ser atacados en ella si es defensivo)** ([[DEC-084]]; la misma frase sale en el panel de unidad, en la ficha completa y al ofrecer un apoyo como enseñanza); lo que le pasa al defenderse del rival tipo, rotulado «Al defenderse», para que no se lea como explicación del apoyo; y lo que le afecta de la compañía.
 
 **Interacciones**: pasar o enfocar un atributo abre «para qué sirve» y «de dónde sale»; pasar por un arma explica su cálculo; flechas para pasar a la unidad anterior o siguiente de la compañía; Escape o el aspa cierran. En combate la ficha de una unidad rival enseña lo mismo salvo Experiencia e historial.
 
@@ -211,6 +216,8 @@ En todas: la cabecera de la senda arriba (§5.3), salvo en combate, que lleva su
 ### 5.3 Cabecera de la senda
 
 **Qué muestra**: título; **reloj por franjas y tramos**: las cuatro franjas del día (alba, día, ocaso, noche) con su icono, la actual iluminada y con borde claro y las pasadas apagadas; a su lado, los **10 tramos de la franja actual**: los gastados apagados, el actual con borde claro y los que quedan en el color de la franja; etiqueta «Día N · franja · tramo K de 10»; **bandera del plazo** con el texto «Plazo: quedan N tramos»; **vela de la vigilia** con los tramos sin acampar («16 de 40», con aviso cuando falten 5 o menos); provisiones; plazas de despliegue (compradas/máximo); **sello del modo** («Muerte permanente» o «Sin muerte permanente»); fichas de reliquias, pactos y maldiciones; botón de leyenda.
+
+**Disposición compacta ([[DEC-084]])**: la cabecera es una sola línea fina: reloj por franjas y tramos compacto con «Día N · franja · tramo K» y el icono de la luz; plazo, vela de la vigilia, provisiones y plazas como icono y cifra; sello del modo pequeño; la semilla, como botón de copiar; la compañía, una ficha por unidad con su nombre, una barra de PV y el botón de su ficha; las reliquias, solo su glifo; inventario, leyenda y «Abandonar». El texto completo de cada dato («Plazo: quedan N tramos», «Sin acampar: N de 40», la clase, el rango y los PV de cada unidad, el nombre y el efecto de cada reliquia) va en su tooltip y, oculto a la vista, para el lector de pantalla. «Sin reliquias» se sigue viendo.
 
 **Sin minutos ni horas**: ninguna pantalla enseña horas. Las marchas, los descansos y las batallas se expresan en tramos. No se dibujan los 40 tramos del día a la vez: solo los de la franja actual.
 
@@ -228,7 +235,7 @@ En todas: la cabecera de la senda arriba (§5.3), salvo en combate, que lleva su
 
 ### 5.5 Mapa de la senda
 
-**Qué muestra**: el acto como grafo de paradas con un icono grande por tipo; la parada actual con el retrato de la compañía y «Estás aquí»; las elegibles resaltadas y latiendo; los caminos con una pastilla de marcas (una por tramo de marcha: 2, 3 o 4). A la derecha, la parada seleccionada: tipo, tramos de marcha, **día y franja de llegada**, en una parada de combate la **plantilla de encuentro del rival, su número de unidades y sus asaltos**, efecto de esa luz en cada unidad de la compañía, riesgo de mal encuentro y qué ofrece la parada. Abajo, la compañía: una tarjeta por unidad con retrato, PV, Experiencia y estado (desplegada, reserva, aflicción), las plazas de despliegue y los accesos a «Descansar» y «Plazas y despliegue».
+**Qué muestra** ([[DEC-084]]: el grafo ocupa todo el ancho, con el alto justo para las filas que usa el acto, y el panel de la parada seleccionada pasa debajo): el acto como grafo de paradas con un icono grande por tipo; la parada actual con el retrato de la compañía y «Estás aquí»; las elegibles resaltadas y latiendo; los caminos con una pastilla de marcas (una por tramo de marcha: 2, 3 o 4). A la derecha, la parada seleccionada: tipo, tramos de marcha, **día y franja de llegada**, en una parada de combate la **plantilla de encuentro del rival, su número de unidades y sus asaltos**, efecto de esa luz en cada unidad de la compañía, riesgo de mal encuentro y qué ofrece la parada. Abajo, la compañía: una tarjeta por unidad con retrato, PV, Experiencia y estado (desplegada, reserva, aflicción), las plazas de despliegue y los accesos a «Descansar» y «Plazas y despliegue».
 
 **Interacciones**: pulsar una parada elegible la selecciona y marca su tramo o su franja de llegada en la cabecera; «Marchar» confirma; pulsar una tarjeta de unidad abre su ficha; pasar por una parada no elegible explica por qué.
 
