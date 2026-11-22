@@ -3,6 +3,8 @@
  * DEC-077: el tablero va dentro de su marco (borde oscuro, filete `frameColor` y esquinas doradas).
  * DEC-077 (U2-01): capa de avisos: insignia con su texto (`Ayuda`) sobre cada unidad marcada.
  * DEC-077 (U3-01): cursor de casilla del teclado (marco sobre la casilla elegida con las flechas).
+ * DEC-084: tablero más grande: lienzo de casillas de `TESELA_COMBATE` px escalado por la CSS al hueco
+ * disponible, con la proporción del mapa (`--tablero-ratio`).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Cell } from "@perfectday/rules-core";
@@ -26,6 +28,13 @@ declare global {
       cellToClient(x: number, y: number): { x: number; y: number };
       /** DEC-077: pinta unos resaltados dados (E2E de las capas: varias capas en una captura). */
       resaltar?(h: Highlights): void;
+      /** DEC-084: pinta durante un rato el efecto de apoyo de un golpe (E2E: captura del efecto). */
+      apoyo?(a: {
+        atacante: string;
+        defensor: string;
+        ofensivos: readonly string[];
+        defensivos: readonly string[];
+      }): void;
     };
     /** DEC-039: sprite que declara cada unidad (null = el de su unidad o clase; E2E). */
     __pdSprites?: () => Record<string, string | null>;
@@ -33,6 +42,16 @@ declare global {
     __pdFiguras?: () => Record<string, string>;
     /** DEC-077: unidades con insignia de preparación (E2E). */
     __pdPreparando?: () => readonly string[];
+    /** DEC-084: unidades con insignia de apoyo y quién apoyó en cada golpe (E2E). */
+    __pdApoyos?: () => {
+      readonly apoyadas: Readonly<Record<string, number>>;
+      readonly golpes: readonly {
+        readonly atacante: string;
+        readonly defensor: string;
+        readonly ofensivos: readonly string[];
+        readonly defensivos: readonly string[];
+      }[];
+    };
     /** DEC-042: respuestas a golpes mostradas en el tablero (E2E). */
     __pdGolpes?: () => readonly Feedback[];
     /** DEC-042: estado del sonido y sonidos pedidos (E2E; bajo automatización no hay AudioContext). */
@@ -64,6 +83,8 @@ interface Props {
 }
 
 const NO_CELLS: readonly Cell[] = [];
+/** DEC-084: lado de casilla del lienzo del combate (px); la CSS lo escala al hueco del tablero. */
+export const TESELA_COMBATE = 72;
 const SIN_AVISOS: readonly AvisoUnidad[] = [];
 
 /** Caja del lienzo dentro del marco (px); null = aún sin medir (se usa la del CSS). */
@@ -84,7 +105,11 @@ export function BoardView(props: Props) {
     const el = host.current;
     if (!el) return;
     const state = connection.getState();
-    const projection = makeProjection(vista, { cols: state.map.width, rows: state.map.height });
+    const projection = makeProjection(
+      vista,
+      { cols: state.map.width, rows: state.map.height },
+      TESELA_COMBATE,
+    );
     const b = new Board(el, {
       projection,
       catalog: connection.catalog,
@@ -112,10 +137,12 @@ export function BoardView(props: Props) {
     window.__pdTablero = {
       cellToClient: (x, y) => b.cellToClient([x, y]),
       resaltar: (h) => b.setHighlights(h),
+      apoyo: (a) => b.mostrarApoyo(a),
     };
     window.__pdSprites = () => b.sprites();
     window.__pdFiguras = () => b.figuras();
     window.__pdPreparando = () => b.preparando();
+    window.__pdApoyos = () => b.apoyos();
     window.__pdGolpes = () => b.feedbackShown();
     window.__pdSonido = () => ({
       silenciado: sound.muted,
@@ -132,6 +159,7 @@ export function BoardView(props: Props) {
       delete window.__pdSprites;
       delete window.__pdFiguras;
       delete window.__pdPreparando;
+      delete window.__pdApoyos;
       delete window.__pdGolpes;
       delete window.__pdSonido;
       b.destroy();
@@ -188,16 +216,17 @@ export function BoardView(props: Props) {
   }, [hayCapa, connection, vista]);
   const proj = useMemo(() => {
     const st = connection.getState();
-    return makeProjection(vista, { cols: st.map.width, rows: st.map.height });
+    return makeProjection(vista, { cols: st.map.width, rows: st.map.height }, TESELA_COMBATE);
   }, [connection, vista]);
 
   const filete = props.frameColor;
+  // DEC-084: la proporción del lienzo fija el tamaño del marco desde la CSS (sin esperar a Phaser).
+  const estilo = {
+    "--tablero-ratio": (proj.width / proj.height).toFixed(4),
+    ...(filete ? { "--marco-filete": filete } : {}),
+  } as CSSProperties;
   return (
-    <div
-      className="marco-tablero"
-      data-filete={filete ?? "acento"}
-      style={filete ? ({ "--marco-filete": filete } as CSSProperties) : undefined}
-    >
+    <div className="marco-tablero" data-filete={filete ?? "acento"} style={estilo}>
       <span className="marco-esquina marco-esquina--no" aria-hidden="true" />
       <span className="marco-esquina marco-esquina--ne" aria-hidden="true" />
       <span className="marco-esquina marco-esquina--so" aria-hidden="true" />

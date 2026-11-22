@@ -23,6 +23,7 @@ import {
   type SendaCtx,
 } from "@perfectday/senda";
 import { GRID_SIZE, shapeGrid } from "../../editor/preview";
+import { explicarApoyo } from "../../game/apoyos"; // DEC-084
 import { ICONO_ATRIBUTO, ICONO_FRANJA } from "../../game/ayuda";
 import { describirEfectoReliquia, reliquiaDef } from "../../game/senda/efectos";
 import {
@@ -40,6 +41,7 @@ import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
 import { Retrato } from "../base/Retrato";
 import { IconoLuz } from "./comun";
+import { FichaReliquia } from "./Reliquias";
 
 const AFINIDAD_TEXTO = {
   diurna: "diurna",
@@ -103,7 +105,12 @@ export function ReliquiasCabecera({
               {g.ids.map((id) => {
                 const def = reliquiaDef(config, id);
                 return (
-                  <li key={id} data-testid={`senda-reliquia-${id}`} data-clase={g.clase}>
+                  <li
+                    key={id}
+                    data-testid={`senda-reliquia-${id}`}
+                    data-clase={g.clase}
+                    title={def ? `${def.name}: ${def.description}` : id}
+                  >
                     {onDetalle ? (
                       <button
                         type="button"
@@ -111,10 +118,14 @@ export function ReliquiasCabecera({
                         data-testid={`senda-reliquia-abrir-${id}`}
                         onClick={() => onDetalle(id)}
                       >
-                        {def?.name ?? id}
+                        {def && <FichaReliquia def={def} estado="llevada" size={18} />}
+                        <span className="senda-reliquia-texto">{def?.name ?? id}</span>
                       </button>
                     ) : (
-                      <span className="senda-reliquia-nombre">{def?.name ?? id}</span>
+                      <span className="senda-reliquia-nombre">
+                        {def && <FichaReliquia def={def} estado="llevada" size={18} />}
+                        <span className="senda-reliquia-texto">{def?.name ?? id}</span>
+                      </span>
                     )}
                     {def && <span className="senda-nota"> · {def.description}</span>}
                     {COMO_QUITAR[g.clase] && (
@@ -581,10 +592,21 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
             ))}
           </ul>
           {apoyo && (
-            <p className="senda-ficha-apoyo" data-testid="senda-ficha-apoyo">
-              <Icono id="ui.combate.apoyo" size={20} /> Apoyo: <strong>{apoyo.name}</strong>
-              <MiniRejilla forma={apoyo.influence} testid="senda-ficha-influencia" />
-            </p>
+            <div className="senda-ficha-apoyo" data-testid="senda-ficha-apoyo">
+              <p>
+                <Icono id="ui.combate.apoyo" size={20} /> Apoyo: <strong>{apoyo.name}</strong>
+                <MiniRejilla forma={apoyo.influence} testid="senda-ficha-influencia" />
+              </p>
+              {/* DEC-084: qué da el apoyo, a quién y cuándo (antes solo se veía su nombre y su zona). */}
+              <p
+                className="senda-ficha-apoyo-efecto"
+                data-testid="senda-ficha-apoyo-efecto"
+                data-orden={explicarApoyo(apoyo).orden}
+                data-efecto={explicarApoyo(apoyo).efecto}
+              >
+                {explicarApoyo(apoyo).texto}
+              </p>
+            </div>
           )}
           {acertada && (
             <p
@@ -593,9 +615,9 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
               data-acierto={acertada.acierto.toFixed(3)}
               data-danio={acertada.danio.expected.toFixed(2)}
             >
-              Un {rivalTipo.unit.name} de rango {rivalTipo.rank} le acierta un{" "}
-              {pctTexto(acertada.acierto)} de las veces con {acertada.arma.name} y le quita{" "}
-              {pvTexto(acertada.danio.expected)} PV por golpe.
+              <strong>Al defenderse:</strong> un {rivalTipo.unit.name} de rango {rivalTipo.rank} le
+              acierta un {pctTexto(acertada.acierto)} de las veces con {acertada.arma.name} y le
+              quita {pvTexto(acertada.danio.expected)} PV por golpe.
             </p>
           )}
           {propia && (

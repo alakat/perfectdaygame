@@ -186,6 +186,7 @@ const FILAS: readonly (readonly [GrupoAyuda, string, string, string])[] = [
   ["accion", "info", "Información", "Abre el detalle."],
   ["accion", "mas", "Añadir", "Suma uno."],
   ["accion", "menos", "Quitar", "Resta uno."],
+  ["accion", "copiar", "Copiar", "Copia el dato al portapapeles."], // DEC-084
 ];
 
 /** Clave = id `ui.<grupo>.<nombre>`. */

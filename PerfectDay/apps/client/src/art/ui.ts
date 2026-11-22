@@ -559,6 +559,11 @@ const RECETAS: Readonly<Record<string, readonly DrawOp[]>> = {
   ],
   "ui.accion.mas": plus(0.24, 1.5),
   "ui.accion.menos": [rect(-0.75, -0.12, 1.5, 0.24)],
+  // DEC-084: copiar (la semilla en la cabecera compacta): dos hojas superpuestas.
+  "ui.accion.copiar": [
+    path("M-0.9 -0.5 L0.3 -0.5 L0.3 0.95 L-0.9 0.95 Z", VOL),
+    rect(-0.3, -0.95, 1.2, 1.35),
+  ],
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -219,7 +219,8 @@ export function timelineModel(
       const x = Math.max(rel, cursor);
       const anchoGrupo = miembros.length * ancho;
       // El grupo cabe si su última ficha empieza antes del final del eje; si no, entero a «más tarde».
-      if (desbordado || rel > escala || x + anchoGrupo - ancho > escala) {
+      // (Con margen de redondeo: x + n·a − a puede pasar de 30 por coma flotante; DEC-084.)
+      if (desbordado || rel > escala || x + (miembros.length - 1) * ancho > escala + 1e-9) {
         desbordado = true;
         for (const m of miembros) pos.set(m.id, { x: null, desplazada: false });
         continue;

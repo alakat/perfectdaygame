@@ -28,7 +28,7 @@ import { Retrato } from "../src/ui/base/Retrato";
 import { BoardView } from "../src/ui/BoardView";
 import { avisosVisibles, type AvisoUnidad } from "../src/ui/combate/avisos";
 import { abrirFicha } from "../src/ui/combate/ficha";
-import { Timeline } from "../src/ui/combate/Timeline";
+import { ANCHO_INICIAL_TL, geometriaTL, Timeline } from "../src/ui/combate/Timeline";
 import { PanelUnidad } from "../src/ui/combate/PanelUnidad";
 import { evidence, manualScheduler } from "./support";
 
@@ -576,7 +576,9 @@ describe("TC-813 la línea de tiempo expone una lista ordenada accesible que coi
         )
         .sort((a, b) => a.ut - b.ut || a.prio - b.prio || a.seq - b.seq),
     };
-    const m = timelineModel(movida, catalog, null);
+    // DEC-084: con la geometría con la que se pinta la línea de tiempo (fichas de 26 px).
+    const { anchoFicha, separacion } = geometriaTL(ANCHO_INICIAL_TL);
+    const m = timelineModel(movida, catalog, null, { anchoFicha, separacion });
     expect(m.masTarde.length).toBeGreaterThan(1);
     const visibleTardia = m.fichas.find((f) => f.id === unaB.id);
     expect(visibleTardia).toBeDefined();

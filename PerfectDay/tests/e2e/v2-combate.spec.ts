@@ -224,7 +224,7 @@ test.describe("DEC-077 disposición y marco del tablero (U1-01)", () => {
 });
 
 test.describe("DEC-077 línea de tiempo horizontal (U1-02, U1-03)", () => {
-  test("TC-660 la línea de tiempo está encima del tablero, tiene su ancho, rotula +0 a +30 y resalta la unidad al pasar por su ficha", async ({
+  test("TC-660 la línea de tiempo está encima del tablero, a todo el ancho, rotula +0 a +30 y resalta la unidad al pasar por su ficha", async ({
     page,
     evidencia,
   }) => {
@@ -234,8 +234,11 @@ test.describe("DEC-077 línea de tiempo horizontal (U1-02, U1-03)", () => {
     const tl = await caja(linea(page));
     const m = await caja(marco(page));
     expect(tl.y + tl.height).toBeLessThanOrEqual(m.y);
-    expect(Math.abs(tl.width - m.width)).toBeLessThanOrEqual(2);
-    expect(Math.abs(tl.x - m.x)).toBeLessThanOrEqual(2);
+    // DEC-084: a todo el ancho de la ventana (antes, con el ancho del tablero) y por encima de él.
+    const vw = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(tl.width).toBeGreaterThanOrEqual(vw - 2 * 16 - 2);
+    expect(tl.x).toBeLessThanOrEqual(m.x);
+    expect(tl.x + tl.width).toBeGreaterThanOrEqual(m.x + m.width);
     const cifras = await page.locator(".tl-cifra").allTextContents();
     expect(cifras).toEqual(["+0", "+5", "+10", "+15", "+20", "+25", "+30"]);
     // Quien actúa ahora es el número 1, en +0 y en el carril de arriba (bando A en hot-seat).

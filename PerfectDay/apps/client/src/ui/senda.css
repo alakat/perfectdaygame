@@ -616,8 +616,14 @@
   }
 }
 
+/* DEC-084: el mapa de la senda, más grande: ocupa todo el ancho (el detalle de la parada pasa debajo) y lo que
+   permita la ventana bajo la cabecera compacta. */
+.senda-mapa .senda-mapa-cuerpo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .senda-mapa-cuerpo .senda-mapa-svg {
-  max-height: 380px;
+  max-height: min(640px, calc(100vh - 300px));
 }
 
 .senda-nodo {
@@ -1479,4 +1485,135 @@ button.senda-retrato-boton:focus-visible {
 /* La leyenda (tecla H) se abre siempre encima de cualquier otro popup: Escape cierra primero la de arriba. */
 .pd-popup-fondo:has(> [data-testid="leyenda"]) {
   z-index: 110;
+}
+
+/* ---- DEC-084: cabecera compacta de una línea fina, con iconos; el detalle, en tooltips ------- */
+.senda-cabecera--compacta {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 3px 10px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.senda-cabecera--compacta .senda-cabecera-reloj {
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.senda-cabecera--compacta .senda-cabecera-datos,
+.senda-cabecera--compacta .senda-compania-resumen {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+}
+
+.senda-cabecera--compacta .senda-cabecera-datos li {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.senda-cabecera--compacta .senda-sello-modo {
+  padding: 0 3px;
+}
+
+.senda-cabecera--compacta .senda-sello-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.senda-cabecera--compacta .senda-cabecera-semilla button,
+.senda-cabecera--compacta .senda-cabecera-acciones button,
+.senda-cabecera--compacta .senda-resumen-ficha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 6px;
+}
+
+.senda-cabecera--compacta .senda-compania-resumen li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px 0 6px;
+  white-space: nowrap;
+}
+
+.senda-resumen-pv {
+  display: inline-block;
+  width: 34px;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #55d16a 0 var(--pv, 100%), #07080c var(--pv, 100%) 100%);
+  box-shadow: 0 0 0 1px #07080c;
+}
+
+.senda-cabecera--compacta .senda-reliquias {
+  width: auto;
+  gap: 2px 8px;
+}
+
+.senda-cabecera--compacta .senda-reliquias-grupo > strong,
+.senda-cabecera--compacta .senda-reliquias li .senda-nota,
+.senda-cabecera--compacta .senda-reliquia-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.senda-cabecera--compacta .senda-reliquias ul {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-cabecera--compacta .senda-reliquias-vacia {
+  font-size: 12px;
+}
+
+.senda-cabecera--compacta .senda-cabecera-acciones {
+  gap: 4px;
+}
+
+.senda-cabecera--compacta .senda-cabecera-acciones .pd-leyenda-boton,
+.senda-cabecera--compacta .senda-cabecera-acciones button {
+  min-height: 28px;
+}
+
+/* DEC-084: la ficha explica qué da el apoyo, a quién y cuándo. */
+.senda-ficha-apoyo p {
+  margin: 4px 0;
+}
+
+.senda-ficha-apoyo-efecto {
+  font-size: 13px;
+  color: var(--pd-texto);
+  border-left: 3px solid #6fd486;
+  padding-left: 8px;
+}
+
+/* DEC-084: las pantallas de La Senda aprovechan más ancho de ventana (el mapa y el tablero crecen). */
+.app:has(.senda) {
+  max-width: 1600px;
+}
+
+/* DEC-084: «+N» refuerzos del plazo vencido (el signo no forma parte del texto). */
+.senda-plazo-refuerzos::before {
+  content: "+";
 }

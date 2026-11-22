@@ -6,6 +6,7 @@
 import type { Catalog } from "@perfectday/content";
 import type { MatchState } from "@perfectday/rules-core";
 import { fmtNum, unitSheet } from "../game/unitSheet";
+import { explicarApoyoId } from "../game/apoyos"; // DEC-084
 
 interface Props {
   readonly state: MatchState;
@@ -51,6 +52,8 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
       </section>
     );
   }
+  const supId = catalog.units[state.units[s.id]?.unitId ?? ""]?.supportId;
+  const apoyo = supId ? explicarApoyoId(catalog, supId) : null;
   return (
     <section className="panel ficha" data-testid="ficha" data-unidad={s.id} data-estado="viva">
       {header}
@@ -119,6 +122,11 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
       <p>
         <strong>Apoyo que da:</strong> {s.support ?? "ninguno"}
       </p>
+      {apoyo && (
+        <p className="ficha-apoyo-efecto" data-testid="ficha-apoyo-efecto">
+          {apoyo.texto}
+        </p>
+      )}
     </section>
   );
 }

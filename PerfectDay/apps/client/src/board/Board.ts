@@ -7,12 +7,16 @@
  * en la activa e insignia de preparación; las capas de alcance llevan color, trama y borde.
  * DEC-042: capa de zona de peligro y respuesta a los golpes (número flotante, destello, sacudida).
  * DEC-052: capa de guía del tutorial (marco pulsante en las casillas objetivo del paso en curso).
+ * DEC-084: insignia de apoyo en toda unidad con apoyo de un aliado sobre su casilla y, en cada golpe,
+ * halo pulsante y línea desde las unidades que apoyan (ofensivas, hacia el atacante; defensivas, hacia el
+ * defensor).
  */
 import * as Phaser from "phaser";
 import type { Catalog } from "@perfectday/content";
 import type { Cell, DomainEvent, MatchState, UnitState } from "@perfectday/rules-core";
 import { artById, artFor, spriteFor, type DrawOp } from "../art/library";
 import { FEEDBACK_STYLE, feedbackFor, type Feedback } from "../game/feedback";
+import { apoyosDelGolpe, unidadesApoyadas, type ApoyosDelGolpe } from "../game/apoyos"; // DEC-084
 import type { Highlights } from "../game/selection";
 import type { ThreatZone } from "../game/threat";
 import {
@@ -43,6 +47,10 @@ export interface BoardOptions {
   /** DEC-042: aviso en el momento en que cada evento se muestra (lo usa el sonido). */
   readonly onEvent?: (e: DomainEvent) => void;
 }
+
+/** DEC-084: colores del apoyo: verde (mejora) el ofensivo y turquesa el defensivo. */
+const APOYO_OFENSIVO = 0x6fd486;
+const APOYO_DEFENSIVO = 0x4fd1c5;
 
 /** Marco de las casillas objetivo del tutorial (DEC-052): blanco cálido, distinto de los resaltados. */
 const GUIDE_COLOR = 0xfff3b0;
@@ -151,6 +159,11 @@ class BoardScene extends Phaser.Scene {
   private guidePulse: Phaser.Tweens.Tween | null = null;
   /** Respuestas a golpes ya mostradas (E2E y depuración, DEC-042). */
   readonly shown: Feedback[] = [];
+  /** DEC-084: quién apoyó en cada golpe mostrado (E2E y depuración). */
+  readonly apoyosGolpe: ApoyosDelGolpe[] = [];
+  /** DEC-084: unidades con insignia de apoyo y cuántos apoyos reciben (E2E y depuración). */
+  apoyadas: Readonly<Record<string, number>> = {};
+  private apoyoGfx!: Phaser.GameObjects.Graphics;
   private markerGfx!: Phaser.GameObjects.Graphics;
   private readonly tokens = new Map<string, Token>();
   private resolveReady!: () => void;
@@ -170,6 +183,7 @@ class BoardScene extends Phaser.Scene {
     this.reticleGfx = this.add.graphics().setDepth(1.2);
     this.markerGfx = this.add.graphics().setDepth(2);
     this.guideGfx = this.add.graphics().setDepth(1.5); // DEC-052
+    this.apoyoGfx = this.add.graphics().setDepth(50); // DEC-084: insignias de apoyo, sobre las unidades
     this.sync(this.current);
     this.resolveReady();
   }
@@ -592,10 +606,104 @@ class BoardScene extends Phaser.Scene {
           u * 0.11,
         );
     }
+    this.drawSupportBadges(posOf);
   }
 
   /** Unidades con insignia de preparación (E2E y depuración). */
   preparing: string[] = [];
+
+  /** DEC-084: insignia de apoyo (icono de apoyo en verde) a la izquierda de cada unidad apoyada. */
+  private drawSupportBadges(posOf: (id: string) => Point | null): void {
+    const g = this.apoyoGfx;
+    if (!g) return;
+    g.clear();
+    const u = this.opts.projection.unit;
+    this.apoyadas = unidadesApoyadas(this.current, this.opts.catalog);
+    const icon = artById("ui.combate.apoyo");
+    for (const id of Object.keys(this.apoyadas)) {
+      const at = posOf(id);
+      if (!at) continue;
+      const bx = at.x - u * 0.36;
+      const by = at.y + u * 0.04;
+      g.fillStyle(LINEA_OSCURA, 0.9);
+      g.fillCircle(bx, by, u * 0.13);
+      g.lineStyle(2, APOYO_OFENSIVO, 1);
+      g.strokeCircle(bx, by, u * 0.13);
+      if (icon)
+        drawArt(
+          g,
+          icon.ops.map((op) => recolor(op, APOYO_OFENSIVO)),
+          bx,
+          by,
+          u * 0.09,
+        );
+    }
+  }
+
+  /** DEC-084: pares (quien apoya, apoyada, color) de un golpe. */
+  private paresApoyo(a: ApoyosDelGolpe): readonly (readonly [string, string, number])[] {
+    return [
+      ...a.ofensivos.map((p) => [p, a.atacante, APOYO_OFENSIVO] as const),
+      ...a.defensivos.map((p) => [p, a.defensor, APOYO_DEFENSIVO] as const),
+    ];
+  }
+
+  /** DEC-084: pinta el halo y la línea de cada par con la fase `k` (0 = recién empezado, 1 = apagado). */
+  private pintarApoyo(
+    capa: Phaser.GameObjects.Graphics,
+    pares: readonly (readonly [string, string, number])[],
+    k: number,
+  ): void {
+    const u = this.opts.projection.unit;
+    capa.clear();
+    for (const [p, q, color] of pares) {
+      const tp = this.tokens.get(p);
+      const tq = this.tokens.get(q);
+      if (!tp || !tq) continue;
+      const y = -u * 0.1;
+      const [x0, y0, x1, y1] = [
+        tp.container.x,
+        tp.container.y + y,
+        tq.container.x,
+        tq.container.y + y,
+      ];
+      capa.lineStyle(7, LINEA_OSCURA, 0.6 * (1 - k));
+      capa.lineBetween(x0, y0, x1, y1);
+      capa.lineStyle(4, color, 1 - k * 0.7);
+      capa.lineBetween(x0, y0, x1, y1);
+      const r = u * (0.4 + 0.14 * k);
+      capa.lineStyle(6, LINEA_OSCURA, 0.7 * (1 - k));
+      capa.strokeCircle(x0, y0, r);
+      capa.lineStyle(4, color, 1 - k);
+      capa.strokeCircle(x0, y0, r);
+    }
+  }
+
+  /**
+   * DEC-084: efecto del apoyo en un golpe: halo que late en cada unidad que apoya y línea hasta la apoyada
+   * (el atacante para los ofensivos; el defensor para los defensivos). Dura lo que la embestida.
+   */
+  private async showSupport(a: ApoyosDelGolpe): Promise<void> {
+    const pares = this.paresApoyo(a);
+    if (pares.length === 0) return;
+    const capa = this.add.graphics().setDepth(9.5);
+    this.pintarApoyo(capa, pares, 0);
+    const marcador = { k: 0 };
+    await this.tween({
+      targets: marcador,
+      k: 1,
+      duration: 520 * this.opts.animSpeed,
+      onUpdate: () => this.pintarApoyo(capa, pares, marcador.k),
+    });
+    capa.destroy();
+  }
+
+  /** DEC-084 (E2E y depuración): pinta el efecto de un golpe con apoyo, fijo durante `ms`. */
+  apoyoFijo(a: ApoyosDelGolpe, ms: number): void {
+    const capa = this.add.graphics().setDepth(9.5);
+    this.pintarApoyo(capa, this.paresApoyo(a), 0);
+    this.time.delayedCall(ms, () => capa.destroy());
+  }
 
   // ---- Animaciones de eventos -------------------------------------------------------------------
 
@@ -650,6 +758,16 @@ class BoardScene extends Phaser.Scene {
     this.cameras.main.shake(Math.max(60, 180 * this.opts.animSpeed), 0.006);
   }
 
+  /** DEC-084: quién apoya en un golpe (se calcula con el estado mostrado) y se apunta para E2E. */
+  registrarApoyo(
+    e: Extract<DomainEvent, { type: "AttackResolved" | "CounterAttackResolved" }>,
+  ): ApoyosDelGolpe {
+    const a = apoyosDelGolpe(this.current, this.opts.catalog, e);
+    this.apoyosGolpe.push(a);
+    if (this.apoyosGolpe.length > 100) this.apoyosGolpe.shift();
+    return a;
+  }
+
   async animate(e: DomainEvent): Promise<void> {
     const s = this.opts.animSpeed;
     const proj = this.opts.projection;
@@ -677,13 +795,17 @@ class BoardScene extends Phaser.Scene {
           return;
         }
         const from = { x: a.container.x, y: a.container.y };
-        await this.tween({
-          targets: a.container,
-          x: from.x + (d.container.x - from.x) * 0.3,
-          y: from.y + (d.container.y - from.y) * 0.3,
-          duration: 110 * s,
-          yoyo: true,
-        });
+        const apoyo = this.registrarApoyo(e);
+        await Promise.all([
+          this.tween({
+            targets: a.container,
+            x: from.x + (d.container.x - from.x) * 0.3,
+            y: from.y + (d.container.y - from.y) * 0.3,
+            duration: 110 * s,
+            yoyo: true,
+          }),
+          this.showSupport(apoyo),
+        ]);
         this.opts.onEvent?.(e);
         this.setPv(d, e.defenderPv);
         const fb = feedbackFor(e);
@@ -830,8 +952,14 @@ export class Board {
     this.queue.push(() => s.ready);
     if (this.opts.animSpeed > 0) for (const e of events) this.queue.push(() => s.animate(e));
     // Sin animación no hay nada que esperar: los eventos se avisan de golpe (DEC-042, sonido).
-    else if (this.opts.onEvent)
-      this.queue.push(() => events.forEach((e) => this.opts.onEvent?.(e)));
+    else
+      this.queue.push(() =>
+        events.forEach((e) => {
+          if (e.type === "AttackResolved" || e.type === "CounterAttackResolved")
+            s.registrarApoyo(e); // DEC-084: sin animación no hay efecto, pero se apunta
+          this.opts.onEvent?.(e);
+        }),
+      );
     this.queue.push(() => s.sync(state));
   }
 
@@ -889,6 +1017,23 @@ export class Board {
   /** Sprite con el que se pinta cada unidad del tablero (nunca null); E2E (DEC-077). */
   figuras(): Record<string, string> {
     return this.scene.figuras();
+  }
+
+  /** DEC-084: unidades con insignia de apoyo y quién apoyó en cada golpe; E2E. */
+  apoyos(): {
+    readonly apoyadas: Readonly<Record<string, number>>;
+    readonly golpes: readonly ApoyosDelGolpe[];
+  } {
+    return { apoyadas: { ...this.scene.apoyadas }, golpes: [...this.scene.apoyosGolpe] };
+  }
+
+  /** DEC-084 (E2E): pinta el efecto de apoyo de un golpe durante `ms` milisegundos. */
+  mostrarApoyo(a: ApoyosDelGolpe, ms = 1500): void {
+    void this.scene.ready.then(() => {
+      this.scene.apoyoFijo(a, ms);
+      this.kick();
+      setTimeout(() => this.kick(), ms + 50);
+    });
   }
 
   /** Unidades con insignia de preparación; E2E (DEC-077). */
