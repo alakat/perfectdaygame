@@ -296,6 +296,12 @@ export interface SendaConfig {
   readonly ensenanzas: { readonly accionesMax: number; readonly deLuz: readonly EnsenanzaLuzDef[] };
   /** Sprite de las unidades del catálogo base que no declaran `spriteId` (ESP-012 §4.5, punto 2). */
   readonly sprites: Readonly<Record<string, string>>;
+  /**
+   * Ajustes de balance de unidades del catálogo base, solo en La Senda (DEC-085): unidad → atributo → cuánto se suma
+   * a su atributo base (con suelo en 0) en los catálogos de la senda (`companyCatalog` y `rivalCatalog`). No toca
+   * catalog.json, rules-core ni los demás modos. Omitido o vacío: sin ajustes.
+   */
+  readonly ajustesUnidad?: Readonly<Record<string, Readonly<Partial<Record<Attr, number>>>>>;
   readonly puntuacion: Readonly<
     Record<
       | "batalla"
@@ -976,6 +982,7 @@ export const sendaConfigSchema = z.strictObject({
     ),
   }),
   sprites: z.record(id, id),
+  ajustesUnidad: z.record(id, z.partialRecord(attr, int.min(-5).max(5))).optional(), // DEC-085
   puntuacion: z.strictObject({
     batalla: int,
     elite: int,

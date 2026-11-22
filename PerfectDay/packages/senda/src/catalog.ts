@@ -14,6 +14,7 @@ import {
   type Catalog,
   type EnsenanzaLuzDef,
   type Luz,
+  type SendaConfig,
   type Spell,
   type Support,
   type TipoEnsenanza,
@@ -138,6 +139,27 @@ function lightSupport(base: Support, def: EnsenanzaLuzDef, luz: Luz): Support {
 const rivales = new WeakMap<SendaCtx, Catalog>();
 
 /**
+ * DEC-085: unidades del catálogo con los ajustes de balance de La Senda (`config.ajustesUnidad`): a cada atributo
+ * ajustado se le suma su valor, con suelo en 0. Sin ajustes devuelve el mismo objeto.
+ */
+export function withUnitAdjustments(
+  units: Readonly<Record<string, Unit>>,
+  ajustes: SendaConfig["ajustesUnidad"],
+): Readonly<Record<string, Unit>> {
+  const lista = Object.entries(ajustes ?? {}).filter(([id]) => units[id] !== undefined);
+  if (lista.length === 0) return units;
+  const out: Record<string, Unit> = { ...units };
+  for (const [id, delta] of lista) {
+    const u = out[id] as Unit;
+    const baseAttrs = { ...u.baseAttrs };
+    for (const [a, d] of Object.entries(delta) as [keyof typeof baseAttrs, number][])
+      baseAttrs[a] = Math.max(0, baseAttrs[a] + d);
+    out[id] = { ...u, baseAttrs };
+  }
+  return out;
+}
+
+/**
  * Catálogo base más el catálogo de rivales (`rivales.catalogo`, DEC-067), sin enseñanzas ni noche (ESP-012 §4.3).
  * Las unidades del catálogo base que no declaran `spriteId` reciben el de `config.sprites` (ESP-012 §4.5, punto 2;
  * regla cerrada 25), y así lo heredan sus variantes `unit.senda_<clave>`. Lo valida createRun. Memorizado por `ctx`.
@@ -147,7 +169,10 @@ export function rivalCatalog(ctx: SendaCtx): Catalog {
   if (hecho) return hecho;
   const base = ctx.catalog;
   const rv = ctx.config.rivales.catalogo;
-  const conSprite: Record<string, Unit> = { ...base.units };
+  // DEC-085: los ajustes de balance de La Senda se aplican a las unidades del catálogo base.
+  const conSprite: Record<string, Unit> = {
+    ...withUnitAdjustments(base.units, ctx.config.ajustesUnidad),
+  };
   for (const [id, spriteId] of Object.entries(ctx.config.sprites)) {
     const u = conSprite[id];
     if (u && u.spriteId === undefined) conSprite[id] = { ...u, spriteId };
@@ -186,8 +211,11 @@ export function companyCatalog(ctx: SendaCtx, ascension: number): Catalog {
   if (!porAsc) deCompania.set(ctx, (porAsc = new Map()));
   const hecho = porAsc.get(ascension);
   if (hecho) return hecho;
-  const sup = effectiveConfig(ctx, ascension).compania.supervivencia;
-  const base = ctx.catalog;
+  const config = effectiveConfig(ctx, ascension);
+  const sup = config.compania.supervivencia;
+  // DEC-085: primero los ajustes de balance de La Senda; después, la supervivencia (DEC-083).
+  const ajustadas = withUnitAdjustments(ctx.catalog.units, config.ajustesUnidad);
+  const base = ajustadas === ctx.catalog.units ? ctx.catalog : { ...ctx.catalog, units: ajustadas };
   let out = base;
   if (sup.vitMin > 1 || sup.vitFactor !== 1) {
     const units: Record<string, Unit> = {};
