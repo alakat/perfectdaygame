@@ -93,7 +93,10 @@ test.describe("La Senda v2: cabecera", () => {
     await expect(plazo).toHaveText(`Plazo: quedan ${formatTramos(margen)}`);
     const vela = page.getByTestId("senda-despierto");
     await expect(vela).toHaveAttribute("data-tramos", String(despierto));
-    await expect(vela).toContainText(`Sin acampar: ${despierto} de ${c.reloj.vigilia.tramos}`);
+    // Cabecera compacta (DEC-084): el «/» visible va oculto al lector de pantalla, que lee «de».
+    await expect(vela).toContainText(
+      new RegExp(`Sin acampar: ${despierto} de /?${c.reloj.vigilia.tramos}`),
+    );
     await expect(page.getByTestId("senda-vigilia-cerca")).toHaveAttribute("data-faltan", "2");
     await expect(page.getByTestId("senda-plazas")).toHaveText(
       `Plazas: ${run.plazas}/${c.compania.plazasMax}`,
