@@ -1,7 +1,9 @@
 /**
  * Pantalla de partida: tablero Phaser + paneles React (acciones, línea de tiempo, registro, avisos, fin).
- * DEC-077: tres columnas (panel de unidad; línea de tiempo, tablero enmarcado y barra de acciones;
- * pronóstico, leyenda del tablero y registro), común a todos los modos.
+ * DEC-077: común a todos los modos. DEC-084 (sustituye la disposición de DEC-077): la cabecera y la línea de
+ * tiempo ocupan todo el ancho de la ventana; debajo, tres columnas (panel de unidad; botonera encima del
+ * tablero enmarcado; pronóstico y leyenda); el registro de combate, bajo todo, a todo el ancho. Al empezar
+ * la partida la vista se centra en el tablero.
  * DEC-077 (U2-01): `avisos` pinta una insignia con su texto sobre cada unidad marcada, en el tablero y
  * en su ficha de la línea de tiempo.
  * DEC-077 (U2-02): «Ficha completa» abre la ficha de unidad en un popup (sin `onUnitInfo`); ya no hay
@@ -14,6 +16,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -58,6 +61,7 @@ import { preparacionFantasma, type FantasmaEntrada } from "../game/timeline"; //
 import { avisosVisibles } from "./combate/avisos"; // DEC-077
 import { atajoLibre, FLECHAS } from "./combate/atajos"; // DEC-077 (U3-01)
 import { BotonLeyenda, Leyenda, useLeyenda } from "./base/Leyenda"; // DEC-078
+import { centrarCombate, reservarAlto } from "./combate/centrar"; // DEC-084
 
 declare global {
   interface Window {
@@ -394,6 +398,35 @@ export function MatchScreen({
     return () => clearTimeout(id);
   }, [autoplay, myTurn, boardIdle, playAiStep, options.aiDelayMs]);
 
+  // DEC-084: al empezar la partida la vista se desplaza para dejar el tablero (con la línea de tiempo y la
+  // botonera) visible y centrado en la ventana. Una sola vez por conexión.
+  const raiz = useRef<HTMLDivElement>(null);
+  // DEC-084: el tablero ocupa el alto de la ventana que dejan la línea de tiempo y la botonera.
+  useEffect(() => {
+    const el = raiz.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => reservarAlto(el));
+    reservarAlto(el);
+    for (const sel of [".combate-tl", ".combate-botonera"]) {
+      const x = el.querySelector(sel);
+      if (x) ro.observe(x);
+    }
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    let cancelado = false;
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (cancelado || !raiz.current) return;
+        centrarCombate(raiz.current);
+      }),
+    );
+    return () => {
+      cancelado = true;
+      cancelAnimationFrame(id);
+    };
+  }, [connection]);
+
   const turnText = !active
     ? "—"
     : myTurn
@@ -410,18 +443,10 @@ export function MatchScreen({
       data-testid="partida"
       data-modo={options.modo}
       data-semilla={options.seed}
+      ref={raiz}
     >
-      <aside className="combate-izq">
-        <PanelUnidad
-          state={state}
-          catalog={catalog}
-          unitId={panelUnit}
-          esActiva={inspected === null}
-          ladoArriba={ladoArriba}
-          onFicha={openSheet}
-        />
-      </aside>
-      <div className="columna-tablero combate-centro">
+      {/* DEC-084: cabecera (la del modo y la barra de turno) y línea de tiempo a todo el ancho. */}
+      <div className="combate-cabeza">
         {header}
         <div className="barra-turno">
           <span data-testid="turno" data-mi-turno={myTurn ? "true" : "false"}>
@@ -462,16 +487,73 @@ export function MatchScreen({
           </span>
         </div>
         {connection instanceof RemoteConnection && <OnlineStatus connection={connection} />}
-        <div className="combate-escena">
-          <Timeline
+      </div>
+      <div className="combate-tl">
+        <Timeline
+          state={state}
+          catalog={catalog}
+          ladoArriba={ladoArriba}
+          onHover={setHoverUnit}
+          ghost={ghost}
+          ghostLabel={costView?.label ?? forecast?.actionName ?? null}
+          avisos={avisosVis}
+        />
+      </div>
+      <aside className="combate-izq">
+        <PanelUnidad
+          state={state}
+          catalog={catalog}
+          unitId={panelUnit}
+          esActiva={inspected === null}
+          ladoArriba={ladoArriba}
+          onFicha={openSheet}
+        />
+      </aside>
+      <div className="columna-tablero combate-centro">
+        {/* DEC-084: la botonera (acciones y coste en UT) va encima del tablero. */}
+        <div className="combate-botonera" data-testid="combate-botonera">
+          <ActionPanel
             state={state}
             catalog={catalog}
-            ladoArriba={ladoArriba}
-            onHover={setHoverUnit}
-            ghost={ghost}
-            ghostLabel={costView?.label ?? forecast?.actionName ?? null}
-            avisos={avisosVis}
+            myTurn={myTurn}
+            busy={!boardIdle}
+            selection={selection}
+            onSelect={(s) => {
+              setSelection(s);
+              setTouchArmed(null);
+              setCursor(null);
+            }}
+            onIntro={onIntro}
+            onSend={send}
+            sent={sent}
+            confirmed={conn.confirmed}
+            draft={draft !== null}
+            onUndo={() => conn.undo()}
+            autoplay={autoplay}
+            onAutoplay={setAutoplay}
+            onAiStep={playAiStep}
+            onPreview={setPreviewAction}
+            threatOn={showThreat}
+            threatCells={threat ? threat.now.length + threat.afterMove.length : 0}
+            onThreat={() => setShowThreat((v) => !v)}
           />
+          <CostBar view={costView} />
+        </div>
+        <Notifications lines={log} />
+        {rejection && (
+          <div
+            className="aviso-rechazo"
+            role="alert"
+            data-testid="aviso-rechazo"
+            data-motivo={rejection.reason}
+          >
+            <strong>Intención rechazada</strong> ({rejection.reason}): {rejection.message}
+            <button type="button" onClick={dismissRejection} aria-label="Cerrar aviso">
+              ×
+            </button>
+          </div>
+        )}
+        <div className="combate-escena">
           <BoardView
             connection={conn}
             highlights={highlights}
@@ -488,51 +570,11 @@ export function MatchScreen({
             {...(frameColor !== undefined ? { frameColor } : {})}
           />
         </div>
-        <Notifications lines={log} />
-        {rejection && (
-          <div
-            className="aviso-rechazo"
-            role="alert"
-            data-testid="aviso-rechazo"
-            data-motivo={rejection.reason}
-          >
-            <strong>Intención rechazada</strong> ({rejection.reason}): {rejection.message}
-            <button type="button" onClick={dismissRejection} aria-label="Cerrar aviso">
-              ×
-            </button>
-          </div>
-        )}
-        <ActionPanel
-          state={state}
-          catalog={catalog}
-          myTurn={myTurn}
-          busy={!boardIdle}
-          selection={selection}
-          onSelect={(s) => {
-            setSelection(s);
-            setTouchArmed(null);
-            setCursor(null);
-          }}
-          onIntro={onIntro}
-          onSend={send}
-          sent={sent}
-          confirmed={conn.confirmed}
-          draft={draft !== null}
-          onUndo={() => conn.undo()}
-          autoplay={autoplay}
-          onAutoplay={setAutoplay}
-          onAiStep={playAiStep}
-          onPreview={setPreviewAction}
-          threatOn={showThreat}
-          threatCells={threat ? threat.now.length + threat.afterMove.length : 0}
-          onThreat={() => setShowThreat((v) => !v)}
-        />
-        <CostBar view={costView} />
       </div>
       <aside className="combate-der">
         {guide}
         {/* DEC-053: el pronóstico se superpone (no desplaza los paneles de abajo); DEC-077: alto fijo
-            con el estado vacío, para que la leyenda y el registro no se muevan. */}
+            con el estado vacío, para que la leyenda no se mueva. */}
         <div className="pronostico-capa combate-pronostico" data-testid="pronostico-capa">
           {forecast || targeting ? (
             <ForecastPanel
@@ -548,9 +590,12 @@ export function MatchScreen({
           )}
         </div>
         <LeyendaTablero peligro={showThreat} />
-        <CombatLog lines={log} />
         {extraPanel}
       </aside>
+      {/* DEC-084: registro de combate bajo el tablero, a todo el ancho. */}
+      <div className="combate-log">
+        <CombatLog lines={log} ladoPropio={ladoArriba} />
+      </div>
       <Popup
         titulo="Ficha completa"
         abierto={fichaAbierta !== null}

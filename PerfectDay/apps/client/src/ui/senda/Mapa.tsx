@@ -90,7 +90,8 @@ interface Camino {
 
 const COL = 132;
 const FILA = 84;
-const ALTO = 3 * FILA + 80;
+/** DEC-084: alto del mapa según las filas que usa el acto (antes, siempre tres): sin franjas vacías. */
+const altoMapa = (filas: number) => Math.max(2, filas) * FILA + 96;
 const RADIO = 22;
 /** Ancho de la marca de un tramo en la pastilla de un camino. */
 const MARCA = 7;
@@ -166,6 +167,11 @@ export function Mapa({
   // Columnas: entrada al acto y una por etapa (el jefe ocupa la última); filas centradas en cada etapa.
   const etapas = Math.max(1, ...paradas.map((p) => p.etapa));
   const ancho = COL * (etapas + 1) + 60;
+  const filasMax = Math.max(
+    1,
+    ...Array.from({ length: etapas }, (_, k) => paradas.filter((p) => p.etapa === k + 1).length),
+  );
+  const ALTO = altoMapa(filasMax);
   const pos = new Map<string, Punto>();
   for (let e = 1; e <= etapas; e++) {
     const fila = paradas.filter((p) => p.etapa === e);

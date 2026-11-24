@@ -3,6 +3,7 @@
  * de luz, y a qué unidad se enseña. Las unidades válidas salen de `legalActions()`; las demás se ven desactivadas con
  * su motivo (una quinta acción no se puede aprender). DEC-057, DEC-059.
  */
+import { rivalCatalog } from "@perfectday/senda";
 import type { RunState, SendaConfig, SendaCtx, TipoEnsenanza } from "@perfectday/senda";
 import {
   accionesDe,
@@ -13,6 +14,7 @@ import {
   numerosEnsenanza,
 } from "../../game/senda/ensenanzas";
 import { motivoTexto } from "../../game/senda/format";
+import { explicarApoyoId } from "../../game/apoyos"; // DEC-084
 import { Icono } from "../base/Icono";
 import { IconoLuz } from "./comun";
 
@@ -38,6 +40,8 @@ export function DetalleEnsenanza({
   const luz = ensenanzaDeLuz(config, id);
   const deRival = esEnsenanzaDeRival(config, id);
   const numeros = luz ? "" : numerosEnsenanza(ctx, id);
+  // DEC-084: un apoyo explica qué da, a quién y cuándo.
+  const apoyo = tipo === "apoyo" ? explicarApoyoId(rivalCatalog(ctx), luz?.baseId ?? id) : null;
   return (
     <div
       className="senda-ensenanza"
@@ -61,6 +65,11 @@ export function DetalleEnsenanza({
       {numeros && (
         <p className="senda-nota" data-testid={`${testid}-numeros`} data-numeros={numeros}>
           {numeros}
+        </p>
+      )}
+      {tipo === "apoyo" && apoyo && (
+        <p className="senda-nota" data-testid={`${testid}-apoyo-efecto`}>
+          {apoyo.texto}
         </p>
       )}
       {luz && (

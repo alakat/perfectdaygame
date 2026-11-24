@@ -41,12 +41,13 @@ export function SelloModo({
   const texto = muertePermanente ? "Muerte permanente" : "Sin muerte permanente";
   return (
     <span
+      title={texto}
       className={`senda-sello-modo${muertePermanente ? "" : " senda-sello-modo--clasico"}`}
       data-testid={testId}
       data-modo={muertePermanente ? "permanente" : "clasico"}
     >
       <Icono id="ui.recurso.muerte" size={16} />
-      {texto}
+      <span className="senda-sello-texto">{texto}</span>
     </span>
   );
 }

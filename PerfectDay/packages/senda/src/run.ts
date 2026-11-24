@@ -118,6 +118,7 @@ function catalogErrors(ctx: SendaCtx): string[] {
   rivalUnit(c.reloj.recargo.unidad, "reloj.recargo.unidad");
   rivalUnit(c.rivales.rivalTipo, "rivales.rivalTipo");
   Object.keys(c.sprites).forEach((id) => unit(id, "sprites"));
+  Object.keys(c.ajustesUnidad ?? {}).forEach((id) => unit(id, "ajustesUnidad")); // DEC-085
   if (rcat !== cat) {
     const v = validateOnce(rcat);
     if (!v.ok) out.push(`rivales.catalogo: ${v.errors.join("; ")}`);

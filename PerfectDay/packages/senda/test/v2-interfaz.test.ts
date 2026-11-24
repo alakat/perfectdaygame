@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ATTRS, type Attr, type Luz } from "@perfectday/content";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { attrBreakdown, unitAttrs } from "../src/attrs";
-import { rivalCatalog } from "../src/catalog";
+import { rivalCatalog, withUnitAdjustments } from "../src/catalog";
 import { typicalRival } from "../src/rival";
 import { subSeed } from "../src/rng";
 import { previewAscension } from "../src/run";
@@ -171,12 +171,14 @@ describe("TC-603 rival tipo: el soldado de rango 1", () => {
 
   it("TC-603 rivalCatalog contiene el catálogo base y el de rivales, y es el mismo objeto en dos llamadas", () => {
     const cat = rivalCatalog(base);
-    // Las del catálogo base, iguales salvo el spriteId de config.sprites (N2-03, TC-678).
+    // Las del catálogo base, iguales salvo el spriteId de config.sprites (N2-03, TC-678) y los ajustes de balance
+    // de La Senda (DEC-085, `withUnitAdjustments`).
+    const ajustadas = withUnitAdjustments(base.catalog.units, base.config.ajustesUnidad);
     for (const id of Object.keys(base.catalog.units)) {
       const sprite = base.config.sprites[id] ?? base.catalog.units[id]?.spriteId;
       expect(cat.units[id]?.spriteId).toBe(sprite);
       expect({ ...cat.units[id], spriteId: base.catalog.units[id]?.spriteId }).toEqual(
-        base.catalog.units[id],
+        ajustadas[id],
       );
     }
     for (const id of Object.keys(base.config.rivales.catalogo.units))

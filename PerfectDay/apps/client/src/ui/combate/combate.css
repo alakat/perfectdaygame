@@ -1,13 +1,43 @@
 /* Estilos de la pantalla de combate v2 (carril U; ESP-012 §6.4). DEC-077; ESP-011 §5.1 y §7. */
 
-/* Tres columnas: panel de unidad | línea de tiempo, tablero y acciones | pronóstico, leyenda y registro.
-   Las laterales miden lo mismo, así que el tablero queda en el centro de la pantalla. */
+/* DEC-084 (sustituye la disposición de DEC-077): cabecera y línea de tiempo a todo el ancho; debajo, panel
+   de unidad | botonera y tablero | pronóstico y leyenda; el registro, bajo todo, a todo el ancho. Las
+   laterales miden lo mismo, así que el tablero queda en el centro de la ventana. */
+.app:has(.partida.combate) {
+  max-width: none;
+}
+
 .partida.combate {
+  --combate-lateral: 260px;
+  /* Alto que se reserva en la ventana para la línea de tiempo, la botonera y los márgenes del tablero. */
+  --combate-fijo: 250px;
   display: grid;
-  grid-template-columns: minmax(250px, 1fr) fit-content(760px) minmax(250px, 1fr);
-  grid-template-areas: "izq centro der";
-  gap: 16px;
+  grid-template-columns: var(--combate-lateral) minmax(0, 1fr) var(--combate-lateral);
+  grid-template-areas:
+    "cab cab cab"
+    "tl tl tl"
+    "izq centro der"
+    "log log log";
+  gap: 8px 16px;
   align-items: start;
+}
+
+.combate-cabeza {
+  grid-area: cab;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.combate-tl {
+  grid-area: tl;
+  min-width: 0;
+}
+
+.combate-log {
+  grid-area: log;
+  min-width: 0;
 }
 
 .combate-izq,
@@ -28,18 +58,13 @@
 
 .combate-centro {
   grid-area: centro;
-  min-width: 560px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-/* Lo que no es el tablero no ensancha la columna central: la mide el tablero. */
-.combate-centro > :not(.combate-escena) {
-  contain: inline-size;
-}
-
-.combate-centro > .barra-turno {
+.combate-cabeza > .barra-turno {
   flex-wrap: wrap;
   gap: 4px 12px;
   align-items: center;
@@ -47,26 +72,28 @@
   font-size: 13px;
 }
 
-.combate-centro > .barra-turno .barra-tablero-vivo {
+.combate-cabeza > .barra-turno .barra-tablero-vivo {
   margin-left: auto;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
 }
 
-.combate-centro > .barra-turno .conmutador {
+.combate-cabeza > .barra-turno .conmutador {
   padding: 1px 6px;
   font-size: 12px;
 }
 
 /* Por debajo de 1 200 px los paneles pasan debajo del tablero (TC-658). */
 @media (max-width: 1200px) {
-  .combate-centro {
-    min-width: 0;
-  }
-
   .partida.combate {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
+      "cab cab"
+      "tl tl"
       "centro centro"
-      "izq der";
+      "izq der"
+      "log log";
   }
 }
 
@@ -74,27 +101,33 @@
   .partida.combate {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
+      "cab"
+      "tl"
       "centro"
       "izq"
-      "der";
+      "der"
+      "log";
   }
 }
 
-/* Línea de tiempo y tablero: mismo ancho, centrados. */
+/* Tablero centrado en su columna. */
 .combate-escena {
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
+  width: 100%;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  justify-content: center;
 }
 
-/* Marco del tablero: borde oscuro, filete del color de la luz (o el acento) y esquinas doradas. */
+/* Marco del tablero: borde oscuro, filete del color de la luz (o el acento) y esquinas doradas.
+   DEC-084: lo más grande que quepa en la columna y en la ventana, con la proporción del mapa. */
 .marco-tablero {
   --marco-filete: var(--pd-acento);
+  --tablero-ratio: 1.4;
   position: relative;
-  max-width: 100%;
+  box-sizing: border-box;
+  width: min(
+    100%,
+    calc(max(280px, 100vh - var(--combate-fijo, 250px)) * var(--tablero-ratio) + 24px)
+  );
   padding: 5px;
   border: 7px solid #07080c;
   border-radius: 6px;
@@ -104,11 +137,15 @@
     0 4px 18px rgb(0 0 0 / 45%);
 }
 
-/* El tablero, la línea de tiempo y la fila de botones caben en la ventana (los clics del tablero no
-   obligan a desplazar la página). */
+.marco-tablero .tablero {
+  width: 100%;
+  aspect-ratio: var(--tablero-ratio);
+}
+
 .marco-tablero .tablero canvas {
-  width: auto;
-  max-height: max(280px, calc(100vh - 400px));
+  width: 100%;
+  height: 100%;
+  max-width: none;
   border-radius: 2px;
 }
 
@@ -163,7 +200,7 @@
 
 .tl-area {
   position: absolute;
-  top: 8px;
+  top: 4px;
 }
 
 .tl-carril {
@@ -194,23 +231,23 @@
   position: absolute;
   top: 0;
   width: 1px;
-  height: 5px;
+  height: 3px;
   background: var(--pd-texto-2);
 }
 
 .tl-marca--cifra {
-  height: 9px;
+  height: 4px;
   width: 2px;
   background: var(--pd-texto);
 }
 
 .tl-cifra {
   position: absolute;
-  top: 7px;
-  left: 0;
-  transform: translateX(-30%);
-  font-size: 12px;
-  line-height: 12px;
+  top: 1px;
+  left: 3px;
+  font-size: 10px;
+  line-height: 10px;
+  font-weight: 700;
   color: var(--pd-texto);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -257,8 +294,8 @@
 .tl-ficha {
   position: relative;
   display: inline-flex;
-  width: 36px;
-  height: 36px;
+  width: 26px;
+  height: 26px;
   align-items: center;
   justify-content: center;
   cursor: default;
@@ -266,8 +303,8 @@
 
 .tl-ficha--mini {
   width: auto;
-  height: 26px;
-  gap: 4px;
+  height: 22px;
+  gap: 3px;
 }
 
 .tl-ficha:hover .pd-retrato,
@@ -286,18 +323,18 @@
 
 .tl-orden {
   position: absolute;
-  top: -6px;
+  top: -5px;
   left: -6px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 3px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
   box-sizing: border-box;
-  border-radius: 8px;
+  border-radius: 7px;
   background: var(--pd-fondo);
   border: 1px solid var(--pd-texto-2);
   color: var(--pd-texto);
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 10px;
+  line-height: 12px;
   font-weight: 700;
   text-align: center;
 }
@@ -354,7 +391,7 @@
 .tl-banda {
   position: absolute;
   z-index: 1;
-  height: 8px;
+  height: 6px;
   box-sizing: border-box;
   background: repeating-linear-gradient(
     45deg,
@@ -393,7 +430,7 @@
 
 .tl-mas-tarde {
   position: absolute;
-  top: 8px;
+  top: 4px;
   right: 6px;
   box-sizing: border-box;
   padding: 2px 4px;
@@ -402,9 +439,9 @@
 
 .tl-mas-tarde-titulo {
   display: block;
-  height: 16px;
-  font-size: 12px;
-  line-height: 16px;
+  height: 14px;
+  font-size: 11px;
+  line-height: 14px;
   color: var(--pd-texto-2);
 }
 
@@ -914,4 +951,226 @@
   box-shadow:
     0 0 0 2px #07080c,
     inset 0 0 0 1px #07080c;
+}
+
+/* ---- DEC-084: botonera encima del tablero, compacta ---------------------------------------- */
+.combate-botonera {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--pd-borde);
+  border-radius: 8px;
+  background: var(--pd-panel);
+}
+
+.combate-botonera > .panel {
+  border: none;
+  background: transparent;
+  padding: 4px 10px;
+}
+
+.combate-botonera .barra-acciones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "unidad conmutadores"
+    "acciones acciones";
+  gap: 2px 10px;
+  align-items: center;
+}
+
+.combate-botonera .barra-acciones-cabecera {
+  display: contents;
+}
+
+.combate-botonera .barra-acciones .unidad-activa {
+  grid-area: unidad;
+  font-size: 12px;
+  color: var(--pd-texto-2);
+}
+
+.combate-botonera .barra-acciones .conmutadores {
+  grid-area: conmutadores;
+  justify-content: flex-end;
+}
+
+.combate-botonera .barra-acciones .acciones {
+  grid-area: acciones;
+}
+
+.combate-botonera .accion > button {
+  grid-template-areas: "icono nombre" "icono ut";
+  min-height: 40px;
+  padding: 2px 8px;
+}
+
+.combate-botonera .accion-detalle {
+  display: none;
+}
+
+.combate-botonera .barra-ut {
+  display: grid;
+  grid-template-columns: auto minmax(80px, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid var(--pd-borde);
+}
+
+.combate-botonera .barra-ut h2 {
+  margin: 0;
+  font-size: 11px;
+}
+
+.combate-botonera .barra-ut-texto,
+.combate-botonera .barra-ut > p {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* ---- DEC-084: registro de combate bajo el tablero, a todo el ancho ------------------------- */
+.combate-registro .registro {
+  max-height: 200px;
+  font-family: var(--pd-fuente-texto);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.combate-registro h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.registro-linea {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 3px 6px 3px 4px;
+  border-bottom: 1px solid var(--pd-borde);
+  border-left: 3px solid transparent;
+}
+
+.registro-linea[data-bando="compania"] {
+  border-left-color: var(--pd-aliado);
+}
+
+.registro-linea[data-bando="rival"] {
+  border-left-color: var(--pd-rival);
+}
+
+.registro-linea .registro-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 50%;
+  background: #07080c;
+  color: var(--pd-texto-2);
+  box-shadow: inset 0 0 0 1.5px currentcolor;
+}
+
+.registro--golpe .registro-icono {
+  color: var(--pd-atacar);
+}
+
+.registro--cura .registro-icono {
+  color: var(--pd-mejora);
+}
+
+.registro--muerte .registro-icono {
+  color: var(--pd-objetivo);
+}
+
+.registro--mover .registro-icono {
+  color: var(--pd-mover);
+}
+
+.registro--preparar .registro-icono {
+  color: var(--pd-acento);
+}
+
+.registro--hechizo .registro-icono,
+.registro--estado .registro-icono {
+  color: var(--pd-pacto);
+}
+
+.registro--fin .registro-icono {
+  color: var(--pd-acento);
+}
+
+.registro-linea.tono-info {
+  color: var(--pd-texto-2);
+}
+
+.registro-linea.tono-combate {
+  color: var(--pd-texto);
+}
+
+.registro-linea.tono-muerte {
+  color: var(--pd-texto);
+  font-weight: 700;
+  background: rgb(255 77 77 / 14%);
+}
+
+.registro-linea.tono-fin {
+  color: var(--pd-acento);
+  font-weight: 700;
+  font-family: var(--pd-fuente-titulo);
+  font-size: 15px;
+}
+
+.registro-unidad {
+  font-weight: 700;
+}
+
+.registro-unidad--compania {
+  color: var(--pd-aliado);
+}
+
+.registro-unidad--rival {
+  color: var(--pd-rival);
+}
+
+.registro--golpe .registro-pv {
+  color: var(--pd-atacar);
+}
+
+.registro--cura .registro-pv {
+  color: var(--pd-mejora);
+}
+
+.registro-linea .registro-detalle {
+  display: block;
+  color: var(--pd-texto-2);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- DEC-084: apoyo en el panel de unidad ----------------------------------------------------- */
+.pu-apoyado {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 4px 0;
+  padding: 4px 6px;
+  border: 1px solid #6fd486;
+  border-radius: 6px;
+  background: rgb(111 212 134 / 10%);
+  color: var(--pd-texto);
+  font-size: 12px;
+}
+
+.pu-apoyado > .pd-icono {
+  flex: none;
+  color: #6fd486;
+}
+
+/* El tooltip del apoyo envuelve su detalle: ocupa la celda del detalle. */
+.pu-arma > .pd-ayuda-ancla {
+  grid-area: detalle;
+  min-width: 0;
 }

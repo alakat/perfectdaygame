@@ -110,6 +110,7 @@ const IDS_ACCION = [
   "ui.accion.info",
   "ui.accion.mas",
   "ui.accion.menos",
+  "ui.accion.copiar",
 ];
 
 /** Lo que devolvían `ART_CLASSES` y `defaultArtId` antes de v2 (no puede cambiar). */

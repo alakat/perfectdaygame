@@ -21,9 +21,11 @@ const real = sendaCtx();
 const SUP = { vitMin: 3, vitFactor: 2 };
 const fuerte = withConfig(real, (c) => {
   c.compania.supervivencia = SUP;
+  delete c.ajustesUnidad; // DEC-085: aquí solo se prueba la supervivencia
 });
 const neutro = withConfig(real, (c) => {
   c.compania.supervivencia = { vitMin: 1, vitFactor: 1 };
+  delete c.ajustesUnidad; // DEC-085: sin ajustes de balance de unidades
 });
 const TODOS = real.config.desbloqueos.map((d) => d.id);
 const crear = (c: SendaCtx, seed: number, companyId: string): RunState => {

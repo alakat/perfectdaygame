@@ -4,6 +4,7 @@
  * hechizos y apoyo con daño y coste en UT, y el botón «Ficha completa». Muestra la unidad señalada
  * en el tablero o, si no hay ninguna, la activa. Los valores salen de `unitSheet` y de rules-core.
  */
+import { apoyosRecibidos, explicarApoyo } from "../../game/apoyos"; // DEC-084
 import type { Catalog, Side } from "@perfectday/content";
 import type { MatchState } from "@perfectday/rules-core";
 import { ICONO_ATRIBUTO } from "../../game/ayuda";
@@ -100,6 +101,7 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
   const clase = def ? (catalog.classes[def.classId]?.name ?? def.classId) : "";
   const escala = catalog.rules.damageScale;
   const apoyo = def?.supportId ? catalog.supports[def.supportId] : undefined;
+  const recibidos = apoyosRecibidos(state, catalog, u.id);
   return (
     <section
       className={`panel panel-unidad bando-${u.side}`}
@@ -191,18 +193,41 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
           </li>
         ))}
         {apoyo && (
-          <li className="pu-arma" data-accion={apoyo.id}>
+          <li className="pu-arma" data-accion={apoyo.id} data-testid="pu-apoyo">
             <Icono id="ui.combate.apoyo" size={18} />
             <span className="pu-arma-nombre">{apoyo.name}</span>
-            <span className="pu-arma-detalle">{s.support}</span>
+            {/* DEC-084: qué da, a quién y cuándo, no solo el nombre y el modificador. */}
+            <Ayuda titulo={apoyo.name} contenido={<span>{explicarApoyo(apoyo).texto}</span>}>
+              <span className="pu-arma-detalle" data-testid="pu-apoyo-efecto">
+                {s.support} · {explicarApoyo(apoyo).orden}
+              </span>
+            </Ayuda>
           </li>
         )}
       </ul>
-      {(s.states.length > 0 || s.supportsReceived.length > 0) && (
+      {/* DEC-084: indicador claro de que la unidad tiene ahora apoyo de aliados. */}
+      {recibidos.length > 0 && (
+        <p
+          className="pu-apoyado"
+          data-testid="pu-apoyado"
+          data-cantidad={recibidos.length}
+          data-proveedores={recibidos.map((r) => r.providerId).join(",")}
+        >
+          <Icono id="ui.combate.apoyo" size={16} />
+          <span>
+            <strong>Con apoyo:</strong>{" "}
+            {recibidos
+              .map(
+                (r) =>
+                  `${r.nombre} de ${r.providerId} (${r.efecto}, ${r.orden === "ofensivo" ? "al atacar" : "al defender"})`,
+              )
+              .join(" · ")}
+          </span>
+        </p>
+      )}
+      {s.states.length > 0 && (
         <p className="pu-estado">
-          {[...s.states.map((e) => `${e.name} (${e.remainingUt} UT)`), ...s.supportsReceived].join(
-            " · ",
-          )}
+          {s.states.map((e) => `${e.name} (${e.remainingUt} UT)`).join(" · ")}
         </p>
       )}
       {fichaBoton(true)}

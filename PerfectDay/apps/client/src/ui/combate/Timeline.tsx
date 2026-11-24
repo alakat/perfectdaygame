@@ -1,6 +1,6 @@
 /**
- * Línea de tiempo horizontal del combate (DEC-077; ESP-011 §5.1; HU-060): encima del tablero y con su
- * mismo ancho. Eje en UT relativas a «ahora» (+0 a +30), dos carriles (arriba el bando local), fichas
+ * Línea de tiempo horizontal del combate (DEC-077; ESP-011 §5.1; HU-060): encima del tablero; DEC-084: a
+ * todo el ancho de la ventana y más baja. Eje en UT relativas a «ahora» (+0 a +30), dos carriles (arriba el bando local), fichas
  * con retrato y número de orden, grupos de misma UT lado a lado dentro de un corchete, bandas de los
  * ataques preparados y el fantasma de la línea de tiempo predictiva (DEC-048). Sustituye a la pila
  * vertical; conserva sus `data-testid` (`pila`, `pila-activa`, `pila-entrada`, `pila-fantasma`).
@@ -40,16 +40,26 @@ interface Props {
   readonly avisos?: readonly AvisoUnidad[];
 }
 
-/** Medidas en píxeles (la geometría en UT la resuelve el modelo). */
-const FICHA = 36;
-const CARRIL = 42;
-const EJE = 22;
+/**
+ * Medidas en píxeles (la geometría en UT la resuelve el modelo). DEC-084: línea de tiempo más baja (fichas de
+ * 26 px, carriles de 30 y eje de 14) y a todo el ancho de la ventana; «más tarde» en dos columnas.
+ */
+const FICHA = 26;
+const CARRIL = 30;
+const EJE = 14;
 const PAD = 10;
-const TARDE = 92;
+const TARDE = 170;
 const ALTO = CARRIL * 2 + EJE;
-/** «Más tarde»: alto del título y de cada fila (ficha mini de 26 px y 2 de separación). */
-const TITULO_TARDE = 16;
-const FILA_TARDE = 28;
+/** «Más tarde»: alto del título y de cada fila (ficha mini de 22 px y 2 de separación), en dos columnas. */
+const TITULO_TARDE = 14;
+const FILA_TARDE = 24;
+const COLUMNAS_TARDE = 2;
+const COL_TARDE = Math.floor((TARDE - 12) / COLUMNAS_TARDE);
+/** Posición (izquierda relativa a «más tarde» y alto) de la entrada `k` de «más tarde». */
+const enTardeEn = (k: number) => ({
+  dx: (k % COLUMNAS_TARDE) * COL_TARDE,
+  top: TITULO_TARDE + Math.floor(k / COLUMNAS_TARDE) * FILA_TARDE,
+});
 
 const TIPO_TEXTO = {
   activa: "Actúa ahora",
@@ -58,6 +68,19 @@ const TIPO_TEXTO = {
   tick: "Efecto de estado",
   "fin-estado": "Fin de estado",
 } as const;
+
+/** Ancho de la línea de tiempo antes de medirla (render en el servidor y primer pintado). */
+export const ANCHO_INICIAL_TL = 560;
+
+/**
+ * Geometría de la línea de tiempo para un ancho en px: zona del eje, px por UT y ancho de ficha y separación en UT
+ * (las opciones con que se llama a `timelineModel`). El área del eje mide 30 UT más una ficha.
+ */
+export function geometriaTL(ancho: number) {
+  const zona = ancho - PAD * 2 - TARDE;
+  const ppu = Math.max(4, (zona - FICHA) / 30);
+  return { zona, ppu, anchoFicha: FICHA / ppu, separacion: 8 / ppu };
+}
 
 const bandoDe = (lado: Side, arriba: Side) => (lado === arriba ? "compania" : "rival");
 
@@ -71,7 +94,7 @@ export function Timeline({
   avisos,
 }: Props) {
   const caja = useRef<HTMLDivElement>(null);
-  const [ancho, setAncho] = useState(560);
+  const [ancho, setAncho] = useState(ANCHO_INICIAL_TL);
   useLayoutEffect(() => {
     const el = caja.current;
     if (!el) return;
@@ -83,17 +106,10 @@ export function Timeline({
     return () => ro.disconnect();
   }, []);
 
-  const zona = ancho - PAD * 2 - TARDE;
-  // El área del eje mide 30 UT más una ficha (la última puede empezar en +30).
-  const ppu = Math.max(4, (zona - FICHA) / 30);
+  const { zona, ppu, anchoFicha, separacion } = geometriaTL(ancho);
   const m = useMemo(
-    () =>
-      timelineModel(state, catalog, ghost ?? null, {
-        ladoArriba,
-        anchoFicha: FICHA / ppu,
-        separacion: 8 / ppu,
-      }),
-    [state, catalog, ghost, ladoArriba, ppu],
+    () => timelineModel(state, catalog, ghost ?? null, { ladoArriba, anchoFicha, separacion }),
+    [state, catalog, ghost, ladoArriba, anchoFicha, separacion],
   );
   const px = (ut: number) => Math.round(ut * ppu);
   const unidadesPendientes = JSON.stringify([...new Set(state.stack.map((a) => a.unitId))]);
@@ -108,7 +124,10 @@ export function Timeline({
   const textoDe = new Map(listaAccesibleTL(m, state, avisoDe).map((e) => [e.id, e.texto]));
   const tardeIdx = new Map(m.masTarde.map((f, k) => [f.id, k]));
   const filasTarde = m.masTarde.length + (m.fantasma && m.fantasma.x === null ? 1 : 0);
-  const altoTarde = Math.max(ALTO, 4 + TITULO_TARDE + filasTarde * FILA_TARDE);
+  const altoTarde = Math.max(
+    ALTO,
+    4 + TITULO_TARDE + Math.ceil(filasTarde / COLUMNAS_TARDE) * FILA_TARDE,
+  );
 
   return (
     <section
@@ -119,7 +138,7 @@ export function Timeline({
       data-terminada={m.terminada ? "true" : "false"}
       aria-label={`Línea de tiempo: ahora es la UT ${m.ahora}`}
       ref={caja}
-      style={{ height: altoTarde + 18 }}
+      style={{ height: altoTarde + 10 }}
     >
       <div className="tl-area" style={{ left: PAD, width: zona, height: ALTO }}>
         <div className="tl-carril tl-carril--arriba" style={{ height: CARRIL }} />
@@ -217,8 +236,11 @@ export function Timeline({
               data-ficha={f.id}
               style={
                 enTarde
-                  ? { left: `calc(100% - ${TARDE - 6}px)`, top: 10 + TITULO_TARDE + k * FILA_TARDE }
-                  : { left: PAD + px(f.x ?? 0), top: 8 + carrilTop(f.carril) }
+                  ? {
+                      left: `calc(100% - ${TARDE - 6 - enTardeEn(k).dx}px)`,
+                      top: 6 + enTardeEn(k).top,
+                    }
+                  : { left: PAD + px(f.x ?? 0), top: 4 + carrilTop(f.carril) }
               }
               onMouseEnter={() => onHover(f.unitId)}
               onMouseLeave={() => onHover(null)}
@@ -254,7 +276,10 @@ export function Timeline({
         {m.fantasma && m.fantasma.x === null && (
           <div
             className="tl-tarde tl-tarde--fantasma"
-            style={{ top: 2 + TITULO_TARDE + m.masTarde.length * FILA_TARDE }}
+            style={{
+              top: 2 + enTardeEn(m.masTarde.length).top,
+              left: 4 + enTardeEn(m.masTarde.length).dx,
+            }}
           >
             <Fantasma
               m={m}
@@ -308,7 +333,7 @@ function Ficha({
   const banda =
     f.tipo === "ataque-preparado" ? m.bandas.find((b) => b.id === `banda-${f.id}`) : undefined;
   const cuando = f.tipo === "activa" ? "ahora (+0)" : dentroDe(f.rel);
-  const size = mini ? 24 : FICHA - 4;
+  const size = mini ? 20 : FICHA - 4;
   return (
     <Ayuda
       titulo={texto}
@@ -357,7 +382,7 @@ function Ficha({
               unit={objetivo}
               unitId={f.objetivoCatalogId}
               bando={bandoDe(state.units[f.objetivoId]?.side ?? "A", arriba)}
-              size={mini ? 12 : 16}
+              size={mini ? 10 : 13}
             />
           </span>
         )}
@@ -426,7 +451,7 @@ function Fantasma({
         unit={def}
         unitId={g.catalogId}
         bando={bandoDe(g.lado, arriba)}
-        size={mini ? 24 : FICHA - 4}
+        size={mini ? 20 : FICHA - 4}
         apagado
       />
       {mini && <span className="tl-tarde-rel">+{g.rel}</span>}
@@ -443,7 +468,7 @@ function Banda({
   readonly px: (ut: number) => number;
   readonly state: MatchState;
 }) {
-  const top = b.carril === "arriba" ? CARRIL - 9 : CARRIL + EJE + 1;
+  const top = b.carril === "arriba" ? CARRIL - 7 : CARRIL + EJE + 1;
   const ancho = Math.max(4, px(b.hasta) - px(b.desde));
   return (
     <div

@@ -2,7 +2,7 @@
  * Eventos de dominio → líneas del registro de combate (HU-037). PV siempre enteros (DEC-018:
  * 121, nunca 1,21); crítico y roce se informan.
  */
-import type { Catalog } from "@perfectday/content";
+import type { Catalog, Side } from "@perfectday/content";
 import type { DomainEvent, MatchState } from "@perfectday/rules-core";
 
 export type LogTone = "info" | "combate" | "muerte" | "fin";
@@ -12,6 +12,12 @@ export interface LogLine {
   readonly tone: LogTone;
   /** Detalle del combate (tiradas, impacto, multiplicador) en una segunda línea (HU-037). */
   readonly detail?: string;
+  /** DEC-084: tipo de evento de dominio que la origina (icono y color por tipo en el registro). */
+  readonly kind?: DomainEvent["type"];
+  /** DEC-084: quien protagoniza la línea (etiqueta «Nombre id») y su bando, para colorearla. */
+  readonly actor?: { readonly label: string; readonly side: Side };
+  /** DEC-084: la otra unidad de la línea (defensor u objetivo), si la hay. */
+  readonly target?: { readonly label: string; readonly side: Side };
 }
 
 const SIDE_NAME = { A: "A", B: "B" } as const;
@@ -32,8 +38,58 @@ const dec = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).repla
 /** Tirada [0,1) como entero sobre 100 (más fácil de leer que 0,4137). */
 const roll = (r: number) => String(Math.floor(r * 100));
 
-/** Texto de un evento, o null si no merece línea en el registro. `state` aporta los nombres. */
+/** Unidades protagonista y objetivo de un evento (ids), para colorear su línea (DEC-084). */
+function participantes(e: DomainEvent): readonly [string | null, string | null] {
+  switch (e.type) {
+    case "ActivationStarted":
+    case "UnitMoved":
+    case "ChargeAttempted":
+    case "UnitDied":
+    case "ActivationEnded":
+      return [e.unitId, null];
+    case "AttackResolved":
+    case "CounterAttackResolved":
+    case "PreparedAttackQueued":
+    case "PreparedAttackCancelled":
+      return [e.attackerId, e.defenderId];
+    case "StateApplied":
+    case "StateTicked":
+    case "StateCleared":
+      return [e.targetId, null];
+    case "SpellCast":
+    case "SpellFailed":
+      return [e.casterId, null];
+    case "SpellEffectResolved":
+      return [e.targetId, null];
+    default:
+      return [null, null];
+  }
+}
+
+/**
+ * Línea del registro de un evento con su tipo y sus protagonistas (DEC-084: icono, fuente y color por tipo y
+ * bando). El texto es el de `describeEvent`.
+ */
 export function describeEvent(e: DomainEvent, state: MatchState, catalog: Catalog): LogLine | null {
+  const base = textoEvento(e, state, catalog);
+  if (!base) return null;
+  const [a, t] = participantes(e);
+  const quien = (id: string | null) => {
+    const u = id ? state.units[id] : undefined;
+    return u ? { label: unitLabel(state, u.id), side: u.side } : undefined;
+  };
+  const actor = quien(a);
+  const target = quien(t);
+  return {
+    ...base,
+    kind: e.type,
+    ...(actor ? { actor } : {}),
+    ...(target ? { target } : {}),
+  };
+}
+
+/** Texto de un evento, o null si no merece línea en el registro. `state` aporta los nombres. */
+function textoEvento(e: DomainEvent, state: MatchState, catalog: Catalog): LogLine | null {
   const n = (id: string) => unitLabel(state, id);
   switch (e.type) {
     case "MatchStarted":
