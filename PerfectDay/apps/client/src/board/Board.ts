@@ -10,6 +10,10 @@
  * DEC-084: insignia de apoyo en toda unidad con apoyo de un aliado sobre su casilla y, en cada golpe,
  * halo pulsante y línea desde las unidades que apoyan (ofensivas, hacia el atacante; defensivas, hacia el
  * defensor).
+ * EXP-CARTUCHO (DEC-086, DEC-087): lienzo transparente (debajo, el fondo discreto de la página), `pixelArt` (sin
+ * suavizado; la CSS lo escala pixelado), figuras con el sprite rasterizado a pocos píxeles (`art/pixel.ts`),
+ * etiquetas en la fuente pixelada, silueta «rayos X» de la unidad tapada por un árbol (en vez de volver el árbol
+ * translúcido) y clic al soltar sin arrastrar (el arrastre desplaza la cámara de `BoardView`).
  */
 import * as Phaser from "phaser";
 import type { Catalog } from "@perfectday/content";
@@ -29,6 +33,7 @@ import {
 } from "../ui/combate/capas";
 import { AnimationQueue } from "./animationQueue";
 import { drawArt } from "./artPhaser";
+import { rasterizado } from "../art/pixel"; // EXP-CARTUCHO
 import { arbol, cajaArbol, cajaRocas, rocas, semiejes, sueloIso } from "./iso"; // EXP-ISO
 import type { Point, Projection } from "./projection";
 
@@ -57,6 +62,13 @@ const APOYO_DEFENSIVO = 0x4fd1c5;
 const GUIDE_COLOR = 0xfff3b0;
 
 export const SIDE_COLOR = { A: BASE_BANDO.A.color, B: BASE_BANDO.B.color } as const;
+
+/** EXP-CARTUCHO: fuente pixelada empaquetada (tokens.css) para los textos del tablero. */
+const FUENTE = '"Pixelify Sans", system-ui, sans-serif';
+/** EXP-CARTUCHO: píxeles de arte por lado del sprite en el tablero. */
+const RES_SPRITE = 32;
+/** EXP-CARTUCHO: desplazamiento (px de pantalla) a partir del cual pulsar y soltar es un arrastre, no un clic. */
+const UMBRAL_ARRASTRE = 6;
 
 const TERRAIN_COLOR: Record<string, number> = {
   "terrain.grass": 0x7fb256,
@@ -161,6 +173,10 @@ interface Token {
   readonly hud: Phaser.GameObjects.Container | null;
   readonly flash: Phaser.GameObjects.Arc;
   readonly pvText: Phaser.GameObjects.Text;
+  /** EXP-CARTUCHO: etiqueta del id (para refrescarla cuando carga la fuente). */
+  readonly idText: Phaser.GameObjects.Text;
+  /** EXP-CARTUCHO: silueta de la figura en la capa del HUD, visible solo si un árbol o roca la tapa. */
+  readonly silueta: Phaser.GameObjects.Image | null;
   readonly pvBar: Phaser.GameObjects.Rectangle;
   readonly barWidth: number;
   /** Sprite que la unidad declara (`spriteId`, DEC-039), o null si usa el de su unidad o clase. */
@@ -291,19 +307,30 @@ class BoardScene extends Phaser.Scene {
       y1: t.container.y,
       depth: t.container.depth,
     }));
+    const tapadas = new Set<number>();
     for (const d of this.decor) {
-      const tapa = cajas.some(
-        (b) =>
+      let tapa = false;
+      // Las rocas son bajas: solo tapan los pies (no hace falta silueta).
+      const alto = d.caja.y1 - d.caja.y0 > this.opts.projection.unit;
+      cajas.forEach((b, i) => {
+        if (
+          alto &&
           d.obj.depth > b.depth &&
           d.caja.x0 < b.x1 &&
           b.x0 < d.caja.x1 &&
           d.caja.y0 < b.y1 &&
-          b.y0 < d.caja.y1,
-      );
-      // Sobre una casilla con capa (mover, alcance, objetivo, peligro) también se aclara: la capa manda.
+          b.y0 < d.caja.y1
+        ) {
+          tapa = true;
+          tapadas.add(i);
+        }
+      });
+      // EXP-CARTUCHO: el árbol que tapa apenas se aclara (ya no queda «fantasma»): la unidad se ve por su
+      // silueta en la capa del HUD. Sobre una casilla con capa se aclara un poco para que se lea la capa.
       const conCapa = this.celdasConCapa.has(`${d.cell[0]},${d.cell[1]}`);
-      d.obj.setAlpha(tapa ? 0.4 : conCapa ? 0.55 : 1);
+      d.obj.setAlpha(tapa ? 0.82 : conCapa ? 0.78 : 1);
     }
+    [...this.tokens.values()].forEach((t, i) => t.silueta?.setVisible(tapadas.has(i)));
   }
 
   /** EXP-ISO: casillas con alguna capa pintada («x,y»), para aclarar sus árboles y rocas. */
@@ -410,6 +437,29 @@ class BoardScene extends Phaser.Scene {
     this.add.image(0, 0, "terreno").setOrigin(0, 0).setDepth(0);
   }
 
+  /** EXP-CARTUCHO: textura con el sprite rasterizado (una por sprite); null sin DOM de lienzo. */
+  private texturaSprite(art: Parameters<typeof rasterizado>[0]): string | null {
+    const clave = `spr:${art.id}@${RES_SPRITE}`;
+    if (this.textures.exists(clave)) return clave;
+    const lienzo = rasterizado(art, RES_SPRITE);
+    if (!lienzo) return null;
+    // Copia: Phaser se queda con el lienzo y la caché de `rasterizado` lo comparte con React.
+    const copia = document.createElement("canvas");
+    copia.width = lienzo.width;
+    copia.height = lienzo.height;
+    copia.getContext("2d")?.drawImage(lienzo, 0, 0);
+    this.textures.addCanvas(clave, copia);
+    return clave;
+  }
+
+  /** EXP-CARTUCHO: vuelve a pintar las etiquetas cuando termina de cargar la fuente pixelada. */
+  refrescarTextos(): void {
+    for (const t of this.tokens.values()) {
+      t.idText.updateText();
+      t.pvText.updateText();
+    }
+  }
+
   private createToken(unit: UnitState): Token {
     if (this.iso) return this.createTokenIso(unit);
     const u = this.opts.projection.unit;
@@ -448,7 +498,7 @@ class BoardScene extends Phaser.Scene {
     figure.setData("sprite", art.id);
     const idText = this.add
       .text(r * 1.05, cy - r * 0.85, unit.id, {
-        fontFamily: "system-ui, sans-serif",
+        fontFamily: FUENTE,
         fontSize: `${Math.max(9, Math.round(u * 0.17))}px`,
         color: "#ffffff",
         backgroundColor: "#00000099",
@@ -463,7 +513,7 @@ class BoardScene extends Phaser.Scene {
     const pvBar = this.add.rectangle(-barWidth / 2, barY, barWidth, 4, 0x55d16a).setOrigin(0, 0.5);
     const pvText = this.add
       .text(0, u * 0.4, "", {
-        fontFamily: "system-ui, sans-serif",
+        fontFamily: FUENTE,
         fontSize: `${Math.max(9, Math.round(u * 0.17))}px`,
         fontStyle: "bold",
         color: "#ffffff",
@@ -486,6 +536,8 @@ class BoardScene extends Phaser.Scene {
       hud: null,
       flash,
       pvText,
+      idText,
+      silueta: null,
       pvBar,
       barWidth,
       sprite: declared?.id ?? null,
@@ -531,43 +583,68 @@ class BoardScene extends Phaser.Scene {
     const def = this.opts.catalog.units[unit.unitId];
     const declared = def ? artFor(def) : undefined;
     const art = spriteFor(def ?? { classId: "" }, unit.unitId);
-    const figure = this.add.graphics();
-    drawArt(figure, art.ops, 0, cy, size);
+    // EXP-CARTUCHO (DEC-087): el sprite, rasterizado a pocos píxeles (la caja de la receta mide 2,2 radios).
+    const clave = this.texturaSprite(art);
+    const figure: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image = clave
+      ? this.add.image(0, cy, clave).setDisplaySize(size * 2.2, size * 2.2)
+      : this.add.graphics();
+    if (figure instanceof Phaser.GameObjects.Graphics) drawArt(figure, art.ops, 0, cy, size);
+    if (unit.side === "B" && figure instanceof Phaser.GameObjects.Image) figure.setFlipX(true);
     figure.setData("sprite", art.id);
-    const fs = Math.max(10, Math.round(u * 0.17));
+    const silueta = clave
+      ? this.add
+          .image(0, cy, clave)
+          .setDisplaySize(size * 2.2, size * 2.2)
+          .setFlipX(unit.side === "B")
+          .setTint(unit.side === "A" ? 0x9cc8ff : 0xffa49a)
+          .setTintMode(Phaser.TintModes.FILL)
+          .setAlpha(0.42)
+          .setVisible(false)
+      : null;
+    const fs = Math.max(11, Math.round(u * 0.2));
     const idText = this.add
-      .text(0, cy - size - fs * 0.55, unit.id, {
-        fontFamily: "system-ui, sans-serif",
+      .text(0, cy - size - fs * 0.6, unit.id, {
+        fontFamily: FUENTE,
         fontSize: `${fs}px`,
-        fontStyle: "bold",
         color: "#ffffff",
-        backgroundColor: unit.side === "A" ? "#1f4f9acc" : "#9a2626cc",
-        padding: { x: 3, y: 0 },
+        backgroundColor: unit.side === "A" ? "#1f4f9a" : "#9a2626",
+        padding: { x: 4, y: 1 },
       })
       .setOrigin(0.5);
     const barWidth = u * 0.62;
     const barY = r * 0.62;
     const barBg = this.add
-      .rectangle(0, barY, barWidth + 2, 6, LINEA_OSCURA, 0.9)
-      .setStrokeStyle(1, 0x000000, 0.9);
-    const pvBar = this.add.rectangle(-barWidth / 2, barY, barWidth, 4, 0x55d16a).setOrigin(0, 0.5);
+      .rectangle(0, barY, barWidth + 4, 8, LINEA_OSCURA, 0.95)
+      .setStrokeStyle(2, 0x0b1030, 1);
+    const pvBar = this.add.rectangle(-barWidth / 2, barY, barWidth, 5, 0x55d16a).setOrigin(0, 0.5);
     const pvText = this.add
       .text(barWidth / 2 + 3, barY, "", {
-        fontFamily: "system-ui, sans-serif",
+        fontFamily: FUENTE,
         fontSize: `${fs}px`,
         fontStyle: "bold",
         color: "#ffffff",
         stroke: "#000000",
         strokeThickness: 3,
       })
-      .setOrigin(0, 0.5);
+      .setOrigin(0, 0.5)
+      // EXP-CARTUCHO: sin cifra de PV en el tablero (se pisaba con las vecinas); la dan la ventana de la unidad,
+      // el pronóstico y la ficha.
+      .setVisible(false);
     const container = this.add.container(at.x, at.y, [base, figure, flash]);
-    const hud = this.add.container(at.x, at.y, [idText, barBg, pvBar, pvText]);
+    const hud = this.add.container(at.x, at.y, [
+      ...(silueta ? [silueta] : []),
+      idText,
+      barBg,
+      pvBar,
+      pvText,
+    ]);
     const token: Token = {
       container,
       hud,
       flash,
       pvText,
+      idText,
+      silueta,
       pvBar,
       barWidth,
       sprite: declared?.id ?? null,
@@ -985,7 +1062,7 @@ class BoardScene extends Phaser.Scene {
     const y0 = this.iso ? at.y + fig.cy - fig.size : at.y - this.opts.projection.unit * 0.3;
     const t = this.add
       .text(at.x, y0, text, {
-        fontFamily: "system-ui, sans-serif",
+        fontFamily: FUENTE,
         fontSize: `${Math.round(this.opts.projection.unit * 0.3 * scale)}px`,
         fontStyle: "bold",
         color,
@@ -1140,9 +1217,19 @@ export class Board {
   private readonly offIdle: () => void;
   private sleepTimer: ReturnType<typeof setTimeout> | null = null;
   private booted = false;
+  /** EXP-CARTUCHO: dónde se pulsó (px de cliente); el clic se resuelve al soltar si no hubo arrastre. */
+  private pulsado: { x: number; y: number; id: number } | null = null;
   private readonly onPointerDown = (ev: PointerEvent) => {
     const canvas = this.game.canvas as HTMLCanvasElement | undefined;
-    if (!canvas || ev.target !== canvas) return;
+    if (!canvas || ev.target !== canvas || ev.button > 0) return;
+    this.pulsado = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+  };
+  private readonly onPointerUp = (ev: PointerEvent) => {
+    const p = this.pulsado;
+    this.pulsado = null;
+    const canvas = this.game.canvas as HTMLCanvasElement | undefined;
+    if (!canvas || !p || p.id !== ev.pointerId) return;
+    if (Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > UMBRAL_ARRASTRE) return;
     const rect = canvas.getBoundingClientRect();
     const cell = this.scene.pick({
       x: ((ev.clientX - rect.left) * canvas.width) / rect.width,
@@ -1179,6 +1266,9 @@ export class Board {
       width: opts.projection.width,
       height: opts.projection.height,
       backgroundColor: "#1d2430",
+      // EXP-CARTUCHO: en la isométrica el lienzo es transparente (el bloque flota sobre el fondo de la página).
+      transparent: opts.projection.kind === "isometrica",
+      pixelArt: true,
       banner: false,
       scene: this.scene,
       // Conserva el último fotograma: el bucle se duerme en reposo y las capturas E2E lo necesitan.
@@ -1186,6 +1276,7 @@ export class Board {
     });
     // Clic leído del DOM: funciona aunque el bucle de Phaser esté dormido.
     parent.addEventListener("pointerdown", this.onPointerDown);
+    parent.addEventListener("pointerup", this.onPointerUp);
     parent.addEventListener("pointermove", this.onPointerMove);
     parent.addEventListener("pointerleave", this.onPointerMove);
     this.offIdle = this.queue.onIdleChange((idle) => {
@@ -1195,6 +1286,12 @@ export class Board {
     void this.scene.ready.then(() => {
       this.booted = true;
       this.kick();
+      // EXP-CARTUCHO: si la fuente pixelada llega después de crear las etiquetas, se repintan.
+      if (typeof document !== "undefined" && document.fonts)
+        void document.fonts.load(`16px ${FUENTE}`).then(() => {
+          this.scene.refrescarTextos();
+          this.kick();
+        });
     });
   }
 
@@ -1334,6 +1431,7 @@ export class Board {
   destroy(): void {
     if (this.sleepTimer) clearTimeout(this.sleepTimer);
     this.parent.removeEventListener("pointerdown", this.onPointerDown);
+    this.parent.removeEventListener("pointerup", this.onPointerUp);
     this.parent.removeEventListener("pointermove", this.onPointerMove);
     this.parent.removeEventListener("pointerleave", this.onPointerMove);
     this.offIdle();

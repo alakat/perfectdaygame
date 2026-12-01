@@ -128,5 +128,7 @@ export function isometrica(d: Dims, tile: number, opts: IsoOptions = {}): Projec
 export function makeProjection(kind: ProjectionKind, d: Dims, tile = 56): Projection {
   if (kind !== "isometrica") return cenital(d, tile);
   const t = tile * 1.6;
-  return isometrica(d, t, { top: t * 0.55, relief: t * 0.2, unitScale: 0.56 });
+  // EXP-CARTUCHO (DEC-086, regla 2): el canto es un cortado que cae hacia la oscuridad (más alto que el bloque
+  // de EXP-ISO); solo cambia el alto del lienzo, no la rejilla.
+  return isometrica(d, t, { top: t * 0.55, relief: t * 1.1, unitScale: 0.56 });
 }

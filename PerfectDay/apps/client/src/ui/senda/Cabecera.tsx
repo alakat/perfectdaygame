@@ -79,6 +79,10 @@ export function Cabecera({
     }
   };
 
+  const momento = formatMomento(config, run.reloj);
+  const corte = momento.lastIndexOf(" · tramo");
+  const momentoVisible = corte >= 0 ? momento.slice(0, corte) : momento;
+  const momentoTramo = corte >= 0 ? momento.slice(corte) : "";
   const textoPlazo =
     margen >= 0
       ? `Plazo: quedan ${formatTramos(margen)}`
@@ -108,7 +112,10 @@ export function Cabecera({
           data-franja={franja}
           data-tramo={tramo}
         >
-          {formatMomento(config, run.reloj)}
+          {/* EXP-CARTUCHO (DEC-086, regla 4): a la vista, «Día N · franja» y la barra de tramos; «tramo K»,
+              solo para el lector de pantalla. */}
+          {momentoVisible}
+          <span className="pd-sr">{momentoTramo}</span>
         </strong>
         <span className="pd-sr" data-testid="senda-franja" data-franja={franja}>
           Franja: {FRANJA_TEXTO[franja]}

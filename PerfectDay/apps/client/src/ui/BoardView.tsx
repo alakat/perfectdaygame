@@ -5,8 +5,20 @@
  * DEC-077 (U3-01): cursor de casilla del teclado (marco sobre la casilla elegida con las flechas).
  * DEC-084: tablero más grande: lienzo de casillas de `TESELA_COMBATE` px escalado por la CSS al hueco
  * disponible, con la proporción del mapa (`--tablero-ratio`).
+ * EXP-CARTUCHO (DEC-086): el tablero ocupa todo el escenario y se ve a través de una cámara (`camara.ts`): zoom con
+ * la rueda y los botones, desplazamiento arrastrando, encuadre inicial centrado en la acción y seguimiento de la
+ * unidad activa. `superposicion` pinta encima, en coordenadas del escenario, lo que va junto a una casilla (menú
+ * contextual, bocadillo del pronóstico).
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import type { Cell } from "@perfectday/rules-core";
 import { Board } from "../board/Board";
 import { makeProjection, type ProjectionKind } from "../board/projection";
@@ -20,6 +32,27 @@ import type { GameConnection } from "../net/GameConnection";
 import { Ayuda } from "./base/Ayuda";
 import { Icono } from "./base/Icono";
 import { ICONO_AVISO, type AvisoUnidad } from "./combate/avisos";
+import {
+  acotar,
+  encuadre,
+  enfocar,
+  zoomEn,
+  CAMARA_INICIAL,
+  type Camara,
+  type Caja,
+} from "./combate/camara"; // EXP-CARTUCHO
+
+/** EXP-CARTUCHO: lo que necesita quien pinta encima del tablero junto a una casilla. */
+export interface VistaCamara {
+  /** Punto del escenario (px desde su esquina superior izquierda) del centro de la casilla, a ras de suelo. */
+  aPantalla(c: Cell): { x: number; y: number };
+  /** Alto de una figura de pie, en px de pantalla con el zoom actual. */
+  readonly altoFigura: number;
+  /** Medio ancho de una casilla, en px de pantalla. */
+  readonly medioAncho: number;
+  readonly ancho: number;
+  readonly alto: number;
+}
 
 declare global {
   interface Window {
@@ -80,15 +113,16 @@ interface Props {
   readonly avisos?: readonly AvisoUnidad[];
   /** DEC-077 (U3-01): casilla del cursor de teclado; omitido o null = sin cursor. */
   readonly cursor?: Cell | null;
+  /** EXP-CARTUCHO: casilla de la unidad activa (la cámara la sigue si sale de la vista). */
+  readonly foco?: Cell | null;
+  /** EXP-CARTUCHO: capa encima del tablero, en coordenadas del escenario. */
+  readonly superposicion?: (v: VistaCamara) => ReactNode;
 }
 
 const NO_CELLS: readonly Cell[] = [];
 /** DEC-084: lado de casilla del lienzo del combate (px); la CSS lo escala al hueco del tablero. */
 export const TESELA_COMBATE = 72;
 const SIN_AVISOS: readonly AvisoUnidad[] = [];
-
-/** Caja del lienzo dentro del marco (px); null = aún sin medir (se usa la del CSS). */
-type CajaLienzo = { left: number; top: number; width: number; height: number } | null;
 
 export function BoardView(props: Props) {
   const { connection, highlights, hoverUnit, threat, animSpeed, vista } = props;
@@ -97,7 +131,6 @@ export function BoardView(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const board = useRef<Board | null>(null);
   const [idle, setIdle] = useState(true);
-  const [lienzo, setLienzo] = useState<CajaLienzo>(null);
   const handlers = useRef(props);
   handlers.current = props;
 
@@ -175,49 +208,149 @@ export function BoardView(props: Props) {
     [guideCells, connection, animSpeed, vista],
   );
 
-  // DEC-077 (U2-01): la capa de avisos se coloca exactamente sobre el lienzo (que Phaser crea y la CSS
-  // escala); dentro, cada insignia va en porcentaje de su casilla, así no depende de la escala.
+  // DEC-077 (U2-01): la capa de avisos va sobre el lienzo; dentro, cada insignia en porcentaje de su casilla.
+  // EXP-CARTUCHO: el lienzo llena el «mundo» de la cámara, así que la capa es `inset: 0` del mundo.
   const cursor = props.cursor ?? null;
   const hayAvisos = avisos.length > 0;
-  // La capa sobre el lienzo hace falta con avisos o con el cursor de teclado.
-  const hayCapa = hayAvisos || cursor !== null;
-  useLayoutEffect(() => {
-    const el = host.current;
-    if (!hayCapa || !el) return;
-    const medir = () => {
-      const c = el.querySelector("canvas");
-      if (!c || c.offsetWidth === 0) return;
-      setLienzo((prev) => {
-        const next = {
-          left: c.offsetLeft,
-          top: c.offsetTop,
-          width: c.offsetWidth,
-          height: c.offsetHeight,
-        };
-        return prev &&
-          prev.left === next.left &&
-          prev.top === next.top &&
-          prev.width === next.width &&
-          prev.height === next.height
-          ? prev
-          : next;
-      });
-    };
-    medir();
-    window.addEventListener("resize", medir);
-    if (typeof ResizeObserver === "undefined")
-      return () => window.removeEventListener("resize", medir);
-    const ro = new ResizeObserver(medir);
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", medir);
-    };
-  }, [hayCapa, connection, vista]);
   const proj = useMemo(() => {
     const st = connection.getState();
     return makeProjection(vista, { cols: st.map.width, rows: st.map.height }, TESELA_COMBATE);
   }, [connection, vista]);
+
+  // ---- EXP-CARTUCHO: cámara -------------------------------------------------------------------
+  const visor = useRef<HTMLDivElement>(null);
+  const [tam, setTam] = useState({ w: 0, h: 0 });
+  const [cam, setCam] = useState<Camara>(CAMARA_INICIAL);
+  const camRef = useRef(cam);
+  camRef.current = cam;
+  const mundo = { w: proj.width, h: proj.height };
+  const iso = proj.kind === "isometrica";
+  /** Caja (mundo) de lo que ocupa cada unidad viva: su casilla y la figura de pie. */
+  const cajaAccion = useCallback((): Caja => {
+    const st = connection.getState();
+    const vivas = Object.values(st.units).filter((u) => u.alive);
+    const alto = iso ? proj.unit * 1.4 : proj.unit * 0.5;
+    const pts = vivas.map((u) => proj.cellToWorld(u.pos));
+    if (pts.length === 0) return { x0: 0, y0: 0, x1: proj.width, y1: proj.height };
+    const m = proj.unit * 1.1;
+    return {
+      x0: Math.min(...pts.map((p) => p.x)) - m,
+      x1: Math.max(...pts.map((p) => p.x)) + m,
+      y0: Math.min(...pts.map((p) => p.y)) - alto - m * 0.5,
+      y1: Math.max(...pts.map((p) => p.y)) + m * 0.6,
+    };
+  }, [connection, proj, iso]);
+  const encuadrar = useCallback(() => {
+    if (tam.w === 0) return;
+    const st = connection.getState();
+    const act = st.active ? st.units[st.active.unitId] : undefined;
+    const foco = act ? proj.cellToWorld(act.pos) : null;
+    setCam(encuadre(cajaAccion(), mundo, tam, proj.unit * 2, foco));
+  }, [tam, cajaAccion, connection, proj]);
+  // Tamaño del escenario.
+  useEffect(() => {
+    const el = visor.current;
+    if (!el) return;
+    const medir = () => {
+      const r = el.getBoundingClientRect();
+      setTam((t) =>
+        t.w === Math.round(r.width) && t.h === Math.round(r.height)
+          ? t
+          : { w: Math.round(r.width), h: Math.round(r.height) },
+      );
+    };
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Encuadre inicial (y al cambiar el tamaño del escenario o la partida).
+  useEffect(() => {
+    encuadrar();
+  }, [encuadrar]);
+  // Seguimiento de la unidad activa: si sale de la zona central, la cámara la centra.
+  const foco = props.foco ?? null;
+  const focoKey = foco ? `${foco[0]},${foco[1]}` : "";
+  useEffect(() => {
+    if (!foco || tam.w === 0) return;
+    setCam((c) => enfocar(c, proj.cellToWorld(foco), tam, mundo));
+  }, [focoKey, tam]);
+  // Rueda: zoom alrededor del puntero (listener no pasivo para poder cancelar el desplazamiento de la página).
+  useEffect(() => {
+    const el = visor.current;
+    if (!el) return;
+    const onWheel = (ev: WheelEvent) => {
+      const t = ev.target as Element | null;
+      if (t && !t.closest(".camara-mundo") && t !== el) return;
+      ev.preventDefault();
+      const r = el.getBoundingClientRect();
+      const f = Math.exp(-Math.max(-120, Math.min(120, ev.deltaY)) * 0.0015);
+      setCam((c) => zoomEn(c, f, { x: ev.clientX - r.left, y: ev.clientY - r.top }, tam, mundo));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [tam, proj]);
+  // Arrastre: pasado el umbral, desplaza la cámara (y el tablero no recibe el clic al soltar).
+  const arrastre = useRef<{
+    x: number;
+    y: number;
+    cam: Camara;
+    id: number;
+    activo: boolean;
+  } | null>(null);
+  const [arrastrando, setArrastrando] = useState(false);
+  const onPointerDown = (ev: React.PointerEvent<HTMLDivElement>) => {
+    if (ev.button > 1) return;
+    const t = ev.target as Element;
+    if (!t.closest(".camara-mundo")) return;
+    arrastre.current = {
+      x: ev.clientX,
+      y: ev.clientY,
+      cam: camRef.current,
+      id: ev.pointerId,
+      activo: false,
+    };
+  };
+  const onPointerMove = (ev: React.PointerEvent<HTMLDivElement>) => {
+    const a = arrastre.current;
+    if (!a || a.id !== ev.pointerId) return;
+    const dx = ev.clientX - a.x;
+    const dy = ev.clientY - a.y;
+    if (!a.activo) {
+      if (Math.hypot(dx, dy) <= 6) return;
+      a.activo = true;
+      setArrastrando(true);
+      ev.currentTarget.setPointerCapture?.(ev.pointerId);
+    }
+    setCam(acotar({ ...a.cam, x: a.cam.x + dx, y: a.cam.y + dy }, tam, mundo));
+  };
+  const soltar = (ev: React.PointerEvent<HTMLDivElement>) => {
+    const a = arrastre.current;
+    if (!a || a.id !== ev.pointerId) return;
+    arrastre.current = null;
+    if (a.activo) {
+      setArrastrando(false);
+      ev.currentTarget.releasePointerCapture?.(ev.pointerId);
+    }
+  };
+  const zoomBoton = (f: number) =>
+    setCam((c) => zoomEn(c, f, { x: tam.w / 2, y: tam.h / 2 }, tam, mundo));
+  const { hw: medioMundo } = useMemo(() => {
+    const pts = proj.cellPolygon([0, 0]);
+    const xs = pts.map((p) => p.x);
+    return { hw: (Math.max(...xs) - Math.min(...xs)) / 2 };
+  }, [proj]);
+  const vistaCamara: VistaCamara = {
+    aPantalla: (c) => {
+      const w = proj.cellToWorld(c);
+      return { x: cam.x + w.x * cam.s, y: cam.y + w.y * cam.s };
+    },
+    altoFigura: (iso ? proj.unit * 1.15 : proj.unit * 0.5) * cam.s,
+    medioAncho: medioMundo * cam.s,
+    ancho: tam.w,
+    alto: tam.h,
+  };
 
   const filete = props.frameColor;
   // DEC-084: la proporción del lienzo fija el tamaño del marco desde la CSS (sin esperar a Phaser).
@@ -226,116 +359,151 @@ export function BoardView(props: Props) {
     ...(filete ? { "--marco-filete": filete } : {}),
   } as CSSProperties;
   return (
-    <div className="marco-tablero" data-filete={filete ?? "acento"} style={estilo}>
+    <div
+      className={`marco-tablero camara${arrastrando ? " camara--arrastrando" : ""}`}
+      data-filete={filete ?? "acento"}
+      data-testid="camara"
+      data-zoom={cam.s.toFixed(3)}
+      style={estilo}
+      ref={visor}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={soltar}
+      onPointerCancel={soltar}
+    >
       <span className="marco-esquina marco-esquina--no" aria-hidden="true" />
       <span className="marco-esquina marco-esquina--ne" aria-hidden="true" />
       <span className="marco-esquina marco-esquina--so" aria-hidden="true" />
       <span className="marco-esquina marco-esquina--se" aria-hidden="true" />
       <div
-        className="tablero"
-        data-testid="tablero"
-        data-vista={vista}
-        data-animando={idle ? "false" : "true"}
-        data-resaltados-mover={JSON.stringify(highlights.move)}
-        data-resaltados-objetivo={JSON.stringify(highlights.target)}
-        data-resaltados-alcance={JSON.stringify(highlights.reach)}
-        data-hover={hoverUnit ?? ""}
-        data-guia-celdas={JSON.stringify(guideCells)}
-        data-zona-peligro={threat ? "true" : "false"}
-        data-peligro-ahora={threat ? threat.now.length : 0}
-        data-peligro-tras-mover={threat ? threat.afterMove.length : 0}
-        data-peligro-casillas={threat ? threat.now.length + threat.afterMove.length : 0}
-        data-peligro-ahora-celdas={JSON.stringify(threat ? threat.now : [])}
-        ref={host}
-      />
-      {cursor !== null && (
+        className="camara-mundo"
+        style={{
+          width: proj.width,
+          height: proj.height,
+          transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.s})`,
+        }}
+      >
         <div
-          className="capa-avisos capa-cursor"
-          aria-hidden="true"
-          style={
-            lienzo
-              ? { left: lienzo.left, top: lienzo.top, width: lienzo.width, height: lienzo.height }
-              : undefined
-          }
-        >
-          {(() => {
-            const w = proj.cellToWorld(cursor);
-            const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
-            if (proj.kind === "isometrica") {
-              // EXP-ISO: el cursor de teclado es el rombo de la casilla (SVG en coordenadas de mundo).
-              const pts = proj
-                .cellPolygon(cursor)
-                .map((p) => `${p.x},${p.y}`)
-                .join(" ");
+          className="tablero"
+          data-testid="tablero"
+          data-vista={vista}
+          data-animando={idle ? "false" : "true"}
+          data-resaltados-mover={JSON.stringify(highlights.move)}
+          data-resaltados-objetivo={JSON.stringify(highlights.target)}
+          data-resaltados-alcance={JSON.stringify(highlights.reach)}
+          data-hover={hoverUnit ?? ""}
+          data-guia-celdas={JSON.stringify(guideCells)}
+          data-zona-peligro={threat ? "true" : "false"}
+          data-peligro-ahora={threat ? threat.now.length : 0}
+          data-peligro-tras-mover={threat ? threat.afterMove.length : 0}
+          data-peligro-casillas={threat ? threat.now.length + threat.afterMove.length : 0}
+          data-peligro-ahora-celdas={JSON.stringify(threat ? threat.now : [])}
+          ref={host}
+        />
+        {cursor !== null && (
+          <div className="capa-avisos capa-cursor" aria-hidden="true">
+            {(() => {
+              const w = proj.cellToWorld(cursor);
+              const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
+              if (proj.kind === "isometrica") {
+                // EXP-ISO: el cursor de teclado es el rombo de la casilla (SVG en coordenadas de mundo).
+                const pts = proj
+                  .cellPolygon(cursor)
+                  .map((p) => `${p.x},${p.y}`)
+                  .join(" ");
+                return (
+                  <svg
+                    className="cursor-teclado-iso"
+                    data-testid="cursor-teclado"
+                    data-pos={JSON.stringify(cursor)}
+                    viewBox={`0 0 ${proj.width} ${proj.height}`}
+                    preserveAspectRatio="none"
+                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+                  >
+                    <polygon points={pts} fill="none" stroke="#07080c" strokeWidth={7} />
+                    <polygon points={pts} fill="none" stroke="#e8c547" strokeWidth={4} />
+                  </svg>
+                );
+              }
               return (
-                <svg
-                  className="cursor-teclado-iso"
+                <span
+                  className="cursor-teclado"
                   data-testid="cursor-teclado"
                   data-pos={JSON.stringify(cursor)}
-                  viewBox={`0 0 ${proj.width} ${proj.height}`}
-                  preserveAspectRatio="none"
-                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
-                >
-                  <polygon points={pts} fill="none" stroke="#07080c" strokeWidth={7} />
-                  <polygon points={pts} fill="none" stroke="#e8c547" strokeWidth={4} />
-                </svg>
+                  style={{
+                    left: pct(w.x - proj.unit * 0.45, proj.width),
+                    top: pct(w.y - proj.unit * 0.45, proj.height),
+                    width: pct(proj.unit * 0.9, proj.width),
+                    height: pct(proj.unit * 0.9, proj.height),
+                  }}
+                />
               );
-            }
-            return (
-              <span
-                className="cursor-teclado"
-                data-testid="cursor-teclado"
-                data-pos={JSON.stringify(cursor)}
-                style={{
-                  left: pct(w.x - proj.unit * 0.45, proj.width),
-                  top: pct(w.y - proj.unit * 0.45, proj.height),
-                  width: pct(proj.unit * 0.9, proj.width),
-                  height: pct(proj.unit * 0.9, proj.height),
-                }}
-              />
-            );
-          })()}
-        </div>
-      )}
-      {hayAvisos && idle && (
-        <div
-          className="capa-avisos"
-          style={
-            lienzo
-              ? { left: lienzo.left, top: lienzo.top, width: lienzo.width, height: lienzo.height }
-              : undefined
-          }
+            })()}
+          </div>
+        )}
+        {hayAvisos && idle && (
+          <div className="capa-avisos">
+            {avisos.map((a) => {
+              const w = proj.cellToWorld(a.pos);
+              const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
+              return (
+                <span
+                  key={a.unitId}
+                  className="capa-aviso-pos"
+                  style={{
+                    left: pct(w.x + proj.unit * 0.3, proj.width),
+                    top: pct(w.y - proj.unit * 0.42, proj.height),
+                  }}
+                >
+                  <Ayuda titulo={a.texto}>
+                    <span
+                      className="capa-aviso"
+                      data-testid="capa-aviso"
+                      data-unidad={a.unitId}
+                      data-pos={JSON.stringify(a.pos)}
+                      onClick={() =>
+                        handlers.current.onCellClick(a.pos, board.current?.idle ?? true, "mouse")
+                      }
+                    >
+                      <Icono id={ICONO_AVISO} size={14} />
+                    </span>
+                  </Ayuda>
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      {props.superposicion?.(vistaCamara)}
+      <div className="camara-mandos" role="group" aria-label="Cámara del tablero">
+        <button
+          type="button"
+          data-testid="camara-acercar"
+          aria-label="Acercar"
+          title="Acercar (rueda del ratón)"
+          onClick={() => zoomBoton(1.25)}
         >
-          {avisos.map((a) => {
-            const w = proj.cellToWorld(a.pos);
-            const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
-            return (
-              <span
-                key={a.unitId}
-                className="capa-aviso-pos"
-                style={{
-                  left: pct(w.x + proj.unit * 0.3, proj.width),
-                  top: pct(w.y - proj.unit * 0.42, proj.height),
-                }}
-              >
-                <Ayuda titulo={a.texto}>
-                  <span
-                    className="capa-aviso"
-                    data-testid="capa-aviso"
-                    data-unidad={a.unitId}
-                    data-pos={JSON.stringify(a.pos)}
-                    onClick={() =>
-                      handlers.current.onCellClick(a.pos, board.current?.idle ?? true, "mouse")
-                    }
-                  >
-                    <Icono id={ICONO_AVISO} size={14} />
-                  </span>
-                </Ayuda>
-              </span>
-            );
-          })}
-        </div>
-      )}
+          <Icono id="ui.accion.mas" size={16} />
+        </button>
+        <button
+          type="button"
+          data-testid="camara-alejar"
+          aria-label="Alejar"
+          title="Alejar (rueda del ratón)"
+          onClick={() => zoomBoton(0.8)}
+        >
+          <Icono id="ui.accion.menos" size={16} />
+        </button>
+        <button
+          type="button"
+          data-testid="camara-encuadrar"
+          aria-label="Encuadrar la acción"
+          title="Encuadrar la acción (arrastra el tablero para desplazarlo)"
+          onClick={encuadrar}
+        >
+          <Icono id="ui.combate.alcance" size={16} />
+        </button>
+      </div>
     </div>
   );
 }

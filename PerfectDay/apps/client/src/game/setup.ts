@@ -101,7 +101,8 @@ export function parseOptions(search: string): MatchOptions {
     animSpeed: num("anim", 1),
     aiDelayMs: num("ia", 600),
     rejectNext: INTENT_TYPES.find((t) => t === rechazar) ?? null,
-    vista: q.get("vista") === "iso" ? "isometrica" : "cenital",
+    // EXP-CARTUCHO (DEC-086): la isométrica es la vista por defecto de la rama; `?vista=cenital` vuelve a la otra.
+    vista: q.get("vista") === "cenital" ? "cenital" : "isometrica",
     dia: q.get("dia"),
     rival: isProfileId(rival) ? rival : null,
     puzleId: q.get("id"),

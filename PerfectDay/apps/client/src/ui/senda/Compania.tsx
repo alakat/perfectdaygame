@@ -282,7 +282,7 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
               unit={def}
               unitId={unitId}
               bando={propia ? "compania" : "rival"}
-              size={96}
+              size={150} // EXP-CARTUCHO (DEC-087, mockup 06-ficha): sprite grande de cuerpo entero
               etiqueta={def.name}
             />
           )}

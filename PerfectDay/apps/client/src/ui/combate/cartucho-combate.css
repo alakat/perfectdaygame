@@ -1,0 +1,674 @@
+/*
+ * EXP-CARTUCHO (DEC-086, regla 5): pantalla de combate sobre el tablero isométrico. El tablero ocupa casi toda la
+ * pantalla (cámara de BoardView) y todo lo demás flota encima en ventanas del cartucho; la iniciativa es una
+ * columna vertical a la derecha. Misma información que DEC-084 (ESP-011 §5.1), otra presentación.
+ */
+
+.app:has(.partida.combate.cartucho) {
+  max-width: none;
+  padding: 0;
+}
+
+.partida.combate.cartucho {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 0;
+  height: calc(100dvh - var(--cc-arriba, 0px));
+  min-height: 520px;
+  padding: 0;
+}
+
+.cartucho .cc-cuerpo {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+  padding: 6px 8px 8px 6px;
+}
+
+.cartucho .cc-escena {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---- Tablero a pantalla completa con cámara ---- */
+.cartucho .combate-escena {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.cartucho .marco-tablero.camara {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  /* La luz de la batalla tiñe el filete del escenario (DEC-077), no las casillas. */
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--marco-filete) 55%, transparent);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cartucho .marco-tablero.camara--arrastrando {
+  cursor: grabbing;
+}
+
+.marco-tablero.camara .marco-esquina {
+  display: none;
+}
+
+.camara-mundo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.camara-mundo .tablero {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.cartucho .marco-tablero .tablero canvas,
+.camara-mundo .tablero canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  image-rendering: pixelated;
+}
+
+.camara-mundo .capa-avisos {
+  position: absolute;
+  inset: 0;
+}
+
+.camara-mandos {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.camara-mandos button {
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+/* ---- Chip superior y herramientas ---- */
+.cartucho .cc-chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 7;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 6px 14px;
+  max-width: calc(100% - 330px);
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.cartucho .cc-chip > .barra-turno {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--c-fuente);
+  color: var(--c-texto-2);
+}
+
+.cartucho .cc-chip [data-testid="turno"] {
+  color: var(--c-oro-claro);
+}
+
+.cartucho .cc-herramientas {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 300px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+.cartucho .cc-herramientas .barra-tablero-vivo,
+.cartucho .cc-herramientas .conmutadores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+
+.cartucho .cc-herramientas button,
+.cartucho .cc-herramientas .conmutador-ia {
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.cartucho .notificaciones {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  z-index: 8;
+  transform: translateX(-50%);
+  margin: 0;
+}
+
+.cartucho .aviso-rechazo {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  z-index: 9;
+  transform: translateX(-50%);
+  margin: 0;
+}
+
+/* ---- Cabecera de la batalla de La Senda dentro del chip ---- */
+.cartucho .senda-batalla-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-family: var(--c-fuente);
+}
+
+/* ---- Menú contextual junto a la unidad activa ---- */
+.cc-menu {
+  position: absolute;
+  z-index: 6;
+  width: 232px;
+  pointer-events: auto;
+}
+
+.cc-menu--izq {
+  transform: translateX(-100%);
+}
+
+.cc-menu--espera {
+  opacity: 0.6;
+}
+
+.cc-menu::after {
+  /* Pico del bocadillo hacia la unidad. */
+  content: "";
+  position: absolute;
+  top: 28px;
+  left: -10px;
+  border: 8px solid transparent;
+  border-right-color: var(--c-oro);
+}
+
+.cc-menu--izq::after {
+  left: auto;
+  right: -10px;
+  border-right-color: transparent;
+  border-left-color: var(--c-oro);
+}
+
+.cartucho .barra-acciones--menu {
+  padding: 4px 6px 6px;
+  background: rgb(27 22 38 / 94%);
+}
+
+.cartucho .barra-acciones--menu .barra-acciones-cabecera {
+  display: block;
+  margin: -4px -6px 4px;
+  padding: 3px 8px;
+  background: linear-gradient(var(--c-marino), var(--c-marino-oscuro));
+}
+
+.cartucho .barra-acciones--menu .unidad-activa {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--c-fuente);
+  font-size: 12px;
+  color: var(--c-texto-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cartucho .barra-acciones--menu .unidad-activa strong {
+  color: var(--c-oro-claro);
+  font-size: 14px;
+}
+
+.cartucho .barra-acciones--menu .acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cartucho .barra-acciones--menu .accion {
+  display: block;
+  width: 100%;
+  max-width: none;
+}
+
+.cartucho .barra-acciones--menu .accion > button {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  grid-template-areas:
+    "icono nombre ut"
+    "icono detalle detalle";
+  align-items: center;
+  gap: 0 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  padding: 2px 8px;
+  text-align: left;
+  font-size: 15px;
+}
+
+.cartucho .barra-acciones--menu .accion > button > .pd-icono {
+  grid-area: icono;
+}
+
+.cartucho .barra-acciones--menu .accion-nombre {
+  grid-area: nombre;
+  font-family: var(--c-fuente);
+}
+
+.cartucho .barra-acciones--menu .accion-ut {
+  grid-area: ut;
+  justify-self: end;
+  font-family: var(--c-fuente);
+  font-size: 15px;
+  color: var(--c-oro-claro);
+}
+
+.cartucho .barra-acciones--menu .accion-ut .pd-icono {
+  display: none;
+}
+
+.cartucho .barra-acciones--menu .accion-detalle {
+  grid-area: detalle;
+  font-size: 11px;
+  color: var(--c-texto-2);
+}
+
+.cartucho .barra-acciones--menu .accion-tecla {
+  position: absolute;
+  right: 3px;
+  top: 1px;
+  font-size: 9px;
+  color: var(--c-texto-2);
+}
+
+.cartucho .barra-acciones--menu .accion > button {
+  position: relative;
+}
+
+.cartucho .barra-acciones--menu .accion--apagada > button {
+  opacity: 0.6;
+}
+
+.cartucho .barra-acciones--menu .accion-motivo {
+  display: block;
+  padding: 0 8px 2px 40px;
+  font-size: 11px;
+  color: var(--c-empeora);
+}
+
+.cartucho .cc-menu .barra-ut {
+  margin-top: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.cartucho .cc-menu .barra-ut::before {
+  display: none;
+}
+
+/* ---- Pronóstico en bocadillo sobre el objetivo ---- */
+.cc-bocadillo {
+  position: absolute;
+  z-index: 7;
+  width: 280px;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.cc-bocadillo--abajo {
+  transform: translate(-50%, 0);
+}
+
+.cc-bocadillo-resumen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: max-content;
+  margin: 0 auto 4px;
+  padding: 2px 12px;
+  border: 2px solid var(--c-marino-oscuro);
+  background: var(--c-panel);
+  box-shadow: 0 0 0 2px var(--c-oro);
+  font-family: var(--c-fuente);
+  font-size: 20px;
+  color: var(--c-texto);
+}
+
+.cc-bocadillo .pronostico {
+  max-height: 260px;
+  overflow: hidden;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: rgb(27 22 38 / 95%);
+}
+
+.cc-bocadillo .pronostico h2 {
+  margin: 0 0 2px;
+  font-size: 13px;
+}
+
+.cc-bocadillo .pronostico p,
+.cc-bocadillo .pronostico li {
+  margin: 1px 0;
+}
+
+/* ---- Línea de apoyo ---- */
+.cc-apoyos {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.cc-apoyo-linea {
+  stroke: #6fd486;
+  stroke-width: 4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px #07080c);
+}
+
+.cc-apoyo-linea--defensivo {
+  stroke: #4fd1c5;
+}
+
+/* ---- Ventana de la unidad señalada (esquina inferior izquierda) ---- */
+.cartucho .cc-unidad {
+  position: absolute;
+  left: 8px;
+  bottom: 44px;
+  z-index: 6;
+  width: 250px;
+  max-height: calc(100% - 140px);
+  overflow: auto;
+  gap: 0;
+}
+
+.cartucho .cc-unidad .panel {
+  padding: 6px 8px;
+  font-size: 12px;
+  background: rgb(27 22 38 / 94%);
+}
+
+.cartucho .cc-unidad .panel h2 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+/* ---- Registro discreto ---- */
+.cartucho .cc-registro {
+  position: absolute;
+  left: 8px;
+  right: 56px;
+  bottom: 8px;
+  z-index: 6;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.cartucho .cc-registro > * {
+  pointer-events: auto;
+}
+
+.cc-registro-boton {
+  flex: none;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.cartucho .cc-registro .combate-registro {
+  flex: 1;
+  min-width: 0;
+  max-width: 760px;
+  margin: 0;
+  padding: 2px 8px;
+  background: rgb(14 12 24 / 86%);
+}
+
+.cartucho .cc-registro .combate-registro > h2 {
+  display: none;
+}
+
+.cartucho .cc-registro .registro {
+  max-height: 24px;
+  margin: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.cartucho .cc-registro--abierto .registro {
+  max-height: 240px;
+  overflow: auto;
+  justify-content: flex-start;
+}
+
+/* ---- Columna derecha flotante (guía, pista del pronóstico, leyenda, chat) ---- */
+.cartucho .cc-der {
+  position: absolute;
+  right: 52px;
+  bottom: 44px;
+  z-index: 6;
+  width: 270px;
+  max-height: calc(100% - 140px);
+  overflow: auto;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.cartucho .cc-der .combate-pronostico {
+  min-height: 0;
+}
+
+.cc-leyenda {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.cc-leyenda-boton {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.cartucho .cc-der .leyenda-tablero {
+  width: 100%;
+  font-size: 12px;
+}
+
+/* ---- Iniciativa: columna vertical a la derecha ---- */
+.cartucho .cc-iniciativa {
+  flex: none;
+  display: flex;
+  padding: 10px 6px;
+}
+
+.tl[data-orientacion="vertical"] {
+  contain: none;
+  height: 100%;
+  border: none;
+  background: transparent;
+}
+
+.tl[data-orientacion="vertical"] .tl-carril {
+  left: auto;
+  right: auto;
+  top: 0;
+}
+
+.tl[data-orientacion="vertical"] .tl-carril--arriba {
+  left: 0;
+  background: linear-gradient(to left, rgb(79 143 240 / 14%), transparent);
+}
+
+.tl[data-orientacion="vertical"] .tl-carril--abajo {
+  background: linear-gradient(to right, rgb(224 81 63 / 14%), transparent);
+}
+
+.tl[data-orientacion="vertical"] .tl-eje {
+  border: none;
+  background: transparent;
+}
+
+.tl[data-orientacion="vertical"] .tl-eje::before {
+  /* La vara del eje, en el centro. */
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 2px);
+  width: 4px;
+  background: #e8dcc0;
+  box-shadow: 0 0 0 2px #2a2016;
+}
+
+.tl[data-orientacion="vertical"] .tl-marca {
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 2px;
+  background: #e8dcc0;
+}
+
+.tl[data-orientacion="vertical"] .tl-marca--cifra {
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 3px;
+}
+
+.tl[data-orientacion="vertical"] .tl-cifra {
+  top: -6px;
+  left: auto;
+  right: calc(100% + 4px);
+  font-family: var(--c-fuente);
+  font-size: 12px;
+  line-height: 12px;
+  color: var(--c-texto);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.tl[data-orientacion="vertical"] .tl-ficha {
+  width: 38px;
+  height: 38px;
+}
+
+.tl[data-orientacion="vertical"] .tl-ficha .pd-retrato {
+  width: 34px !important;
+  height: 34px !important;
+}
+
+.tl[data-orientacion="vertical"] .tl-ficha--mini {
+  width: 26px;
+  height: 26px;
+}
+
+.tl[data-orientacion="vertical"] .tl-ficha--mini .pd-retrato {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+.tl[data-orientacion="vertical"] .tl-orden {
+  font-size: 10px;
+}
+
+.tl[data-orientacion="vertical"] .tl-banda {
+  width: 11px;
+  height: auto;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--pd-atacar) 0 4px,
+    rgb(255 154 61 / 25%) 4px 8px
+  );
+}
+
+.tl[data-orientacion="vertical"] .tl-banda-inicio {
+  left: 50%;
+  top: 0;
+}
+
+.tl[data-orientacion="vertical"] .tl-banda-impacto {
+  left: 50%;
+  top: 100%;
+}
+
+.tl[data-orientacion="vertical"] .tl-banda--antes {
+  border-left: 1px solid #07080c;
+  border-top: 3px double var(--pd-atacar);
+}
+
+.tl[data-orientacion="vertical"] .tl-mas-tarde {
+  top: auto;
+  bottom: 0;
+  left: 4px;
+  right: 4px;
+  border-left: none;
+  border-top: 2px dashed var(--c-marino-claro);
+}
+
+.tl[data-orientacion="vertical"] .tl-fantasma {
+  border-radius: 0;
+  outline: 2px dashed var(--c-oro-claro);
+  opacity: 0.8;
+}
+
+.tl[data-orientacion="vertical"] .tl-fantasma .pd-retrato {
+  filter: brightness(0.35) saturate(0);
+  opacity: 0.85;
+}
+
+.tl[data-orientacion="vertical"] .tl-grupo {
+  border-radius: 0;
+  border: 2px solid #e8dcc0;
+}
+
+@media (max-width: 900px) {
+  .cartucho .cc-cuerpo {
+    flex-direction: column;
+  }
+
+  .cartucho .cc-iniciativa {
+    height: 220px;
+  }
+}

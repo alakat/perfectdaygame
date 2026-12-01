@@ -11,6 +11,13 @@
  * DEC-077 (U3-01; ESP-011 §7): atajos de teclado (H leyenda, F ficha de la unidad activa, P zona de
  * peligro; Z, Intro y 1 a 6 en la barra de acciones) y cursor de casilla con las flechas para elegir
  * destino u objetivo sin ratón; ninguno actúa escribiendo en un campo de texto.
+ * EXP-CARTUCHO (DEC-086, regla 5; sustituye en la rama experimental la disposición de DEC-084, misma información):
+ * el tablero isométrico ocupa casi toda la pantalla (cámara con zoom y arrastre); a su derecha, la iniciativa en
+ * columna vertical (+0 a +30, con la sombra de la línea de tiempo predictiva); encima, ventanas flotantes: chip
+ * superior (cabecera del modo y turno), conmutadores, ventana pequeña de la unidad señalada, registro discreto (la
+ * última línea; se despliega), leyenda plegable; junto a la unidad activa, el menú contextual de acciones (icono,
+ * nombre y coste en UT; apagadas con su motivo) y, sobre el objetivo, el pronóstico en bocadillo; los apoyos que
+ * cubren a la unidad activa, como línea verde (turquesa si es defensivo).
  */
 import {
   useCallback,
@@ -39,6 +46,7 @@ import type { GameConnection } from "../net/GameConnection";
 import { ActionPanel } from "./ActionPanel";
 import { BoardView } from "./BoardView";
 import { useGuideCells } from "./Tutorial"; // DEC-052
+import { Icono } from "./base/Icono"; // EXP-CARTUCHO
 import { CombatLog } from "./CombatLog";
 import { EndScreen } from "./EndScreen";
 import { useMatch } from "./useMatch";
@@ -61,7 +69,8 @@ import { preparacionFantasma, type FantasmaEntrada } from "../game/timeline"; //
 import { avisosVisibles } from "./combate/avisos"; // DEC-077
 import { atajoLibre, FLECHAS } from "./combate/atajos"; // DEC-077 (U3-01)
 import { BotonLeyenda, Leyenda, useLeyenda } from "./base/Leyenda"; // DEC-078
-import { centrarCombate, reservarAlto } from "./combate/centrar"; // DEC-084
+import type { VistaCamara } from "./BoardView"; // EXP-CARTUCHO
+import { apoyosRecibidos } from "../game/apoyos"; // EXP-CARTUCHO: línea verde de apoyo
 
 declare global {
   interface Window {
@@ -226,7 +235,7 @@ export function MatchScreen({
   // ninguna, se pronostica el objetivo más cercano (también sirve sin ratón). La intención sale de
   // intentForClick: es exactamente la que se enviaría con el clic.
   const targeting = myTurn && (selection.kind === "arma" || selection.kind === "hechizo");
-  const forecast = useMemo<Forecast | null>(() => {
+  const forecastCell = useMemo<Cell | null>(() => {
     if (!myTurn || !boardIdle) return null;
     const isTarget = (p: Cell | null): p is Cell =>
       !!p && highlights.target.some((c) => c[0] === p[0] && c[1] === p[1]);
@@ -238,6 +247,10 @@ export function MatchScreen({
         : selection.kind === "arma"
           ? highlights.target[0]
           : null;
+    return cell ?? null;
+  }, [myTurn, boardIdle, hoverCell, touchArmed, highlights, selection]);
+  const forecast = useMemo<Forecast | null>(() => {
+    const cell = forecastCell;
     if (!cell) return null;
     const intent = intentForClick(state, catalog, selection, cell);
     if (intent?.type === "Attack")
@@ -245,7 +258,7 @@ export function MatchScreen({
     if (intent?.type === "Cast")
       return combatForecast(state, catalog, { kind: "hechizo", spellId: intent.spellId }, cell);
     return null;
-  }, [myTurn, boardIdle, hoverCell, touchArmed, highlights, selection, state, catalog]);
+  }, [forecastCell, selection, state, catalog]);
   const costView = costBar(
     state,
     catalog,
@@ -279,7 +292,9 @@ export function MatchScreen({
   );
   const ladoArriba = controlled.length === 1 ? (controlled[0] ?? "A") : "A";
   // DEC-077 (U1-06): el panel de unidad enseña la señalada en el tablero o, si no, la activa.
-  const panelUnit = inspected ?? activeId;
+  // EXP-CARTUCHO: también la unidad bajo el puntero (la ventana pequeña es «la unidad señalada»).
+  const unidadBajoPuntero = hoverCell ? (unitAt(state, hoverCell)?.id ?? null) : null;
+  const panelUnit = inspected ?? unidadBajoPuntero ?? activeId;
   // DEC-077 (U2-02): unidad cuya ficha está abierta en el popup (null = cerrado).
   const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
   const openSheet = useCallback(
@@ -398,34 +413,28 @@ export function MatchScreen({
     return () => clearTimeout(id);
   }, [autoplay, myTurn, boardIdle, playAiStep, options.aiDelayMs]);
 
-  // DEC-084: al empezar la partida la vista se desplaza para dejar el tablero (con la línea de tiempo y la
-  // botonera) visible y centrado en la ventana. Una sola vez por conexión.
+  // EXP-CARTUCHO: la partida ocupa el alto de la ventana que queda bajo lo que haya encima (la cabecera de la
+  // senda): se mide su borde de arriba y se guarda en `--cc-arriba`; al empezar, la página vuelve arriba.
   const raiz = useRef<HTMLDivElement>(null);
-  // DEC-084: el tablero ocupa el alto de la ventana que dejan la línea de tiempo y la botonera.
   useEffect(() => {
     const el = raiz.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => reservarAlto(el));
-    reservarAlto(el);
-    for (const sel of [".combate-tl", ".combate-botonera"]) {
-      const x = el.querySelector(sel);
-      if (x) ro.observe(x);
-    }
-    return () => ro.disconnect();
-  }, []);
-  useEffect(() => {
-    let cancelado = false;
-    const id = requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (cancelado || !raiz.current) return;
-        centrarCombate(raiz.current);
-      }),
-    );
-    return () => {
-      cancelado = true;
-      cancelAnimationFrame(id);
+    if (!el) return;
+    const medir = () => {
+      const arriba = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY));
+      el.style.setProperty("--cc-arriba", `${arriba}px`);
     };
+    medir();
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
   }, [connection]);
+  // EXP-CARTUCHO: registro discreto (la última línea; se despliega) y leyenda plegable.
+  const [registroAbierto, setRegistroAbierto] = useState(false);
+  const [leyendaAbierta, setLeyendaAbierta] = useState(false);
+  const apoyosActiva = useMemo(
+    () => (activeId ? apoyosRecibidos(state, catalog, activeId) : []),
+    [state, catalog, activeId],
+  );
 
   const turnText = !active
     ? "—"
@@ -437,164 +446,306 @@ export function MatchScreen({
         ? "Turno del rival"
         : "Turno de la IA";
 
+  // EXP-CARTUCHO: menú contextual junto a la unidad activa, bocadillo del pronóstico sobre el objetivo y línea
+  // verde de los apoyos que cubren a la activa; todo en coordenadas del escenario que da la cámara del tablero.
+  const superposicion = (v: VistaCamara) => {
+    const posActiva = active?.alive ? active.pos : null;
+    const p = posActiva ? v.aPantalla(posActiva) : null;
+    // El menú va al lado (izquierda o derecha de la activa) donde tape menos unidades y casillas resaltadas.
+    const ANCHO_MENU = 232;
+    const ALTO_MENU = 300;
+    const menuTop = p
+      ? Math.min(Math.max(8, p.y - v.altoFigura - 8), Math.max(8, v.alto - ALTO_MENU))
+      : 0;
+    const tapadas = (x0: number) => {
+      const pts = [
+        ...Object.values(state.units)
+          .filter((u) => u.alive && u.id !== activeId)
+          .map((u) => v.aPantalla(u.pos)),
+        ...[...highlights.move, ...highlights.target].map((c) => v.aPantalla(c)),
+      ];
+      const fuera = x0 < 0 || x0 + ANCHO_MENU > v.ancho ? 1000 : 0;
+      return (
+        fuera +
+        pts.filter(
+          (q) =>
+            q.x > x0 - 20 &&
+            q.x < x0 + ANCHO_MENU + 20 &&
+            q.y > menuTop &&
+            q.y < menuTop + ALTO_MENU + v.altoFigura,
+        ).length
+      );
+    };
+    const izquierda = p
+      ? tapadas(p.x - v.medioAncho * 0.75 - ANCHO_MENU) < tapadas(p.x + v.medioAncho * 0.75)
+      : false;
+    const objetivo = forecast && forecastCell ? v.aPantalla(forecastCell) : null;
+    const bocadilloAbajo = objetivo ? objetivo.y - v.altoFigura < 230 : false;
+    return (
+      <>
+        {apoyosActiva.length > 0 && p && (
+          <svg className="cc-apoyos" aria-hidden="true" width={v.ancho} height={v.alto}>
+            {apoyosActiva.map((a) => {
+              const prov = state.units[a.providerId];
+              if (!prov?.alive) return null;
+              const q = v.aPantalla(prov.pos);
+              const dy = v.altoFigura * 0.35;
+              return (
+                <line
+                  key={`${a.providerId}-${a.supportId}`}
+                  className={`cc-apoyo-linea cc-apoyo-linea--${a.orden}`}
+                  data-testid="cc-apoyo-linea"
+                  data-de={a.providerId}
+                  data-a={activeId ?? ""}
+                  x1={q.x}
+                  y1={q.y - dy}
+                  x2={p.x}
+                  y2={p.y - dy}
+                />
+              );
+            })}
+          </svg>
+        )}
+        {p && (
+          <div
+            className={`cc-menu${izquierda ? " cc-menu--izq" : ""}${myTurn ? "" : " cc-menu--espera"}`}
+            data-testid="combate-botonera"
+            style={{
+              left: izquierda ? p.x - v.medioAncho * 0.75 : p.x + v.medioAncho * 0.75,
+              top: menuTop,
+            }}
+          >
+            <ActionPanel
+              partes="acciones"
+              state={state}
+              catalog={catalog}
+              myTurn={myTurn}
+              busy={!boardIdle}
+              selection={selection}
+              onSelect={(s) => {
+                setSelection(s);
+                setTouchArmed(null);
+                setCursor(null);
+              }}
+              onIntro={onIntro}
+              onSend={send}
+              sent={sent}
+              confirmed={conn.confirmed}
+              draft={draft !== null}
+              onUndo={() => conn.undo()}
+              autoplay={autoplay}
+              onAutoplay={setAutoplay}
+              onAiStep={playAiStep}
+              onPreview={setPreviewAction}
+            />
+            <CostBar view={costView} />
+          </div>
+        )}
+        {forecast && objetivo && (
+          <div
+            className={`cc-bocadillo${bocadilloAbajo ? " cc-bocadillo--abajo" : ""}`}
+            data-testid="cc-bocadillo"
+            style={{
+              left: Math.min(Math.max(150, objetivo.x), v.ancho - 150),
+              top: bocadilloAbajo ? objetivo.y + 14 : objetivo.y - v.altoFigura - 10,
+            }}
+          >
+            {(() => {
+              const t = forecast.targets[0];
+              return t ? (
+                <p className="cc-bocadillo-resumen" aria-hidden="true">
+                  <Icono id={t.heal ? "ui.senda.curar" : "ui.combate.espada"} size={18} />
+                  {Math.round(t.expected)} · {Math.round(t.hitChance * 100)} %
+                </p>
+              ) : null;
+            })()}
+            <ForecastPanel forecast={forecast} hint="" />
+          </div>
+        )}
+      </>
+    );
+  };
+
   return (
     <div
-      className="partida combate"
+      className="partida combate cartucho"
       data-testid="partida"
       data-modo={options.modo}
       data-semilla={options.seed}
       ref={raiz}
     >
-      {/* DEC-084: cabecera (la del modo y la barra de turno) y línea de tiempo a todo el ancho. */}
-      <div className="combate-cabeza">
-        {header}
-        <div className="barra-turno">
-          <span data-testid="turno" data-mi-turno={myTurn ? "true" : "false"}>
-            {turnText}
-          </span>
-          <span className="reloj" data-testid="reloj">
-            UT {state.time}
-          </span>
-          {options.modo !== "online" && <span className="semilla">semilla {options.seed}</span>}
-          <span className="barra-tablero-vivo">
-            {options.modo !== "senda" && <LeyendaCombate />}
-            <button
-              type="button"
-              className="conmutador"
-              data-testid="sonido"
-              aria-pressed={!muted}
-              data-silenciado={muted ? "true" : "false"}
-              title={muted ? "Activar el sonido" : "Silenciar el sonido"}
-              onClick={() => sound.setMuted(!muted)}
-            >
-              {muted ? "Sonido: no" : "Sonido: sí"}
-            </button>
-            {offerDraft && (
+      <div className="cc-cuerpo">
+        <div className="cc-escena c-escenario">
+          <div className="combate-escena columna-tablero">
+            <BoardView
+              connection={conn}
+              highlights={highlights}
+              hoverUnit={hoverUnit}
+              threat={threat}
+              animSpeed={options.animSpeed}
+              vista={options.vista}
+              onCellClick={onCellClick}
+              onCellHover={setHoverCell}
+              onIdleChange={setBoardIdle}
+              guideCells={guideCells}
+              avisos={avisosVis}
+              cursor={cursor}
+              foco={active?.alive ? active.pos : null}
+              superposicion={superposicion}
+              {...(frameColor !== undefined ? { frameColor } : {})}
+            />
+          </div>
+          {/* Chip superior: cabecera del modo (La Senda: día con barra de tramos, provisiones, sello…) y turno. */}
+          <div className="combate-cabeza cc-chip c-ventana c-ventana--oscura">
+            {header}
+            <div className="barra-turno">
+              <span data-testid="turno" data-mi-turno={myTurn ? "true" : "false"}>
+                {turnText}
+              </span>
+              <span className="reloj" data-testid="reloj">
+                UT {state.time}
+              </span>
+              {options.modo !== "online" && <span className="semilla">semilla {options.seed}</span>}
+            </div>
+            {connection instanceof RemoteConnection && <OnlineStatus connection={connection} />}
+          </div>
+          <div className="cc-herramientas c-ventana c-ventana--oscura">
+            <span className="barra-tablero-vivo">
+              {options.modo !== "senda" && <LeyendaCombate />}
               <button
                 type="button"
                 className="conmutador"
-                data-testid="pref-borrador"
-                aria-pressed={draftPref}
-                title="Mover sin enviar hasta la siguiente acción, con opción de deshacer"
-                onClick={() => {
-                  writeDraftPref(storage, !draftPref);
-                  setDraftPref(!draftPref);
-                }}
+                data-testid="sonido"
+                aria-pressed={!muted}
+                data-silenciado={muted ? "true" : "false"}
+                title={muted ? "Activar el sonido" : "Silenciar el sonido"}
+                onClick={() => sound.setMuted(!muted)}
               >
-                {draftPref ? "Deshacer movimiento: sí" : "Deshacer movimiento: no"}
+                {muted ? "Sonido: no" : "Sonido: sí"}
               </button>
+              {offerDraft && (
+                <button
+                  type="button"
+                  className="conmutador"
+                  data-testid="pref-borrador"
+                  aria-pressed={draftPref}
+                  title="Mover sin enviar hasta la siguiente acción, con opción de deshacer"
+                  onClick={() => {
+                    writeDraftPref(storage, !draftPref);
+                    setDraftPref(!draftPref);
+                  }}
+                >
+                  {draftPref ? "Deshacer movimiento: sí" : "Deshacer movimiento: no"}
+                </button>
+              )}
+            </span>
+            <ActionPanel
+              partes="conmutadores"
+              state={state}
+              catalog={catalog}
+              myTurn={myTurn}
+              busy={!boardIdle}
+              selection={selection}
+              onSelect={setSelection}
+              onSend={send}
+              sent={sent}
+              autoplay={autoplay}
+              onAutoplay={setAutoplay}
+              onAiStep={playAiStep}
+              threatOn={showThreat}
+              threatCells={threat ? threat.now.length + threat.afterMove.length : 0}
+              onThreat={() => setShowThreat((v) => !v)}
+            />
+          </div>
+          <Notifications lines={log} />
+          {rejection && (
+            <div
+              className="aviso-rechazo"
+              role="alert"
+              data-testid="aviso-rechazo"
+              data-motivo={rejection.reason}
+            >
+              <strong>Intención rechazada</strong> ({rejection.reason}): {rejection.message}
+              <button type="button" onClick={dismissRejection} aria-label="Cerrar aviso">
+                ×
+              </button>
+            </div>
+          )}
+          {/* Ventana pequeña de la unidad señalada (o la activa), en la esquina inferior izquierda. */}
+          <aside className="combate-izq cc-unidad">
+            <PanelUnidad
+              state={state}
+              catalog={catalog}
+              unitId={panelUnit}
+              esActiva={panelUnit === activeId}
+              ladoArriba={ladoArriba}
+              onFicha={openSheet}
+            />
+          </aside>
+          {/* Registro discreto: la última línea a la vista; se despliega con su botón. */}
+          <div
+            className={`combate-log cc-registro${registroAbierto ? " cc-registro--abierto" : ""}`}
+          >
+            <button
+              type="button"
+              className="cc-registro-boton"
+              data-testid="cc-registro-desplegar"
+              aria-expanded={registroAbierto}
+              onClick={() => setRegistroAbierto((v) => !v)}
+            >
+              <Icono id="ui.combate.espada" size={16} />
+              <span className="pd-sr">
+                {registroAbierto
+                  ? "Plegar el registro de combate"
+                  : "Desplegar el registro de combate"}
+              </span>
+            </button>
+            <CombatLog lines={log} ladoPropio={ladoArriba} />
+          </div>
+          <aside className="combate-der cc-der">
+            {guide}
+            {forecast === null && targeting && (
+              <div className="pronostico-capa combate-pronostico" data-testid="pronostico-capa">
+                <ForecastPanel
+                  forecast={null}
+                  hint={
+                    highlights.target.length === 0
+                      ? "No hay ningún objetivo al alcance."
+                      : "Pasa el ratón por una casilla objetivo (o tócala una vez) para ver el pronóstico."
+                  }
+                />
+              </div>
             )}
-          </span>
+            <div
+              className={`cc-leyenda${leyendaAbierta || showThreat ? " cc-leyenda--abierta" : ""}`}
+            >
+              <button
+                type="button"
+                className="cc-leyenda-boton"
+                data-testid="cc-leyenda-tablero"
+                aria-expanded={leyendaAbierta || showThreat}
+                onClick={() => setLeyendaAbierta((v) => !v)}
+              >
+                Leyenda del tablero
+              </button>
+              {(leyendaAbierta || showThreat) && <LeyendaTablero peligro={showThreat} />}
+            </div>
+            {extraPanel}
+          </aside>
         </div>
-        {connection instanceof RemoteConnection && <OnlineStatus connection={connection} />}
-      </div>
-      <div className="combate-tl">
-        <Timeline
-          state={state}
-          catalog={catalog}
-          ladoArriba={ladoArriba}
-          onHover={setHoverUnit}
-          ghost={ghost}
-          ghostLabel={costView?.label ?? forecast?.actionName ?? null}
-          avisos={avisosVis}
-        />
-      </div>
-      <aside className="combate-izq">
-        <PanelUnidad
-          state={state}
-          catalog={catalog}
-          unitId={panelUnit}
-          esActiva={inspected === null}
-          ladoArriba={ladoArriba}
-          onFicha={openSheet}
-        />
-      </aside>
-      <div className="columna-tablero combate-centro">
-        {/* DEC-084: la botonera (acciones y coste en UT) va encima del tablero. */}
-        <div className="combate-botonera" data-testid="combate-botonera">
-          <ActionPanel
+        {/* Iniciativa en columna vertical a la derecha (+0 a +30), con la sombra de la acción elegida. */}
+        <div className="combate-tl cc-iniciativa c-ventana">
+          <Timeline
+            vertical
             state={state}
             catalog={catalog}
-            myTurn={myTurn}
-            busy={!boardIdle}
-            selection={selection}
-            onSelect={(s) => {
-              setSelection(s);
-              setTouchArmed(null);
-              setCursor(null);
-            }}
-            onIntro={onIntro}
-            onSend={send}
-            sent={sent}
-            confirmed={conn.confirmed}
-            draft={draft !== null}
-            onUndo={() => conn.undo()}
-            autoplay={autoplay}
-            onAutoplay={setAutoplay}
-            onAiStep={playAiStep}
-            onPreview={setPreviewAction}
-            threatOn={showThreat}
-            threatCells={threat ? threat.now.length + threat.afterMove.length : 0}
-            onThreat={() => setShowThreat((v) => !v)}
-          />
-          <CostBar view={costView} />
-        </div>
-        <Notifications lines={log} />
-        {rejection && (
-          <div
-            className="aviso-rechazo"
-            role="alert"
-            data-testid="aviso-rechazo"
-            data-motivo={rejection.reason}
-          >
-            <strong>Intención rechazada</strong> ({rejection.reason}): {rejection.message}
-            <button type="button" onClick={dismissRejection} aria-label="Cerrar aviso">
-              ×
-            </button>
-          </div>
-        )}
-        <div className="combate-escena">
-          <BoardView
-            connection={conn}
-            highlights={highlights}
-            hoverUnit={hoverUnit}
-            threat={threat}
-            animSpeed={options.animSpeed}
-            vista={options.vista}
-            onCellClick={onCellClick}
-            onCellHover={setHoverCell}
-            onIdleChange={setBoardIdle}
-            guideCells={guideCells}
+            ladoArriba={ladoArriba}
+            onHover={setHoverUnit}
+            ghost={ghost}
+            ghostLabel={costView?.label ?? forecast?.actionName ?? null}
             avisos={avisosVis}
-            cursor={cursor}
-            {...(frameColor !== undefined ? { frameColor } : {})}
           />
         </div>
-      </div>
-      <aside className="combate-der">
-        {guide}
-        {/* DEC-053: el pronóstico se superpone (no desplaza los paneles de abajo); DEC-077: alto fijo
-            con el estado vacío, para que la leyenda no se mueva. */}
-        <div className="pronostico-capa combate-pronostico" data-testid="pronostico-capa">
-          {forecast || targeting ? (
-            <ForecastPanel
-              forecast={forecast}
-              hint={
-                highlights.target.length === 0
-                  ? "No hay ningún objetivo al alcance."
-                  : "Pasa el ratón por una casilla objetivo (o tócala una vez) para ver el pronóstico."
-              }
-            />
-          ) : (
-            <ForecastPanel forecast={null} hint="" inicial />
-          )}
-        </div>
-        <LeyendaTablero peligro={showThreat} />
-        {extraPanel}
-      </aside>
-      {/* DEC-084: registro de combate bajo el tablero, a todo el ancho. */}
-      <div className="combate-log">
-        <CombatLog lines={log} ladoPropio={ladoArriba} />
       </div>
       <Popup
         titulo="Ficha completa"

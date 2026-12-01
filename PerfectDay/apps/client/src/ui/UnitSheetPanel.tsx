@@ -7,6 +7,7 @@ import type { Catalog } from "@perfectday/content";
 import type { MatchState } from "@perfectday/rules-core";
 import { fmtNum, unitSheet } from "../game/unitSheet";
 import { explicarApoyoId } from "../game/apoyos"; // DEC-084
+import { SpriteUnidad } from "./cartucho/SpriteUnidad"; // EXP-CARTUCHO (DEC-087)
 
 interface Props {
   readonly state: MatchState;
@@ -57,6 +58,17 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
   return (
     <section className="panel ficha" data-testid="ficha" data-unidad={s.id} data-estado="viva">
       {header}
+      {/* EXP-CARTUCHO (DEC-087, mockup 06-ficha): el sprite de cuerpo entero, no un retrato. */}
+      <div className="ficha-sprite c-ventana">
+        <SpriteUnidad
+          unit={catalog.units[state.units[s.id]?.unitId ?? ""] ?? { classId: "" }}
+          unitId={state.units[s.id]?.unitId}
+          size={136}
+          resolucion={40}
+          bando={s.side === "A" ? "compania" : "rival"}
+          etiqueta={`${s.name} ${s.id}`}
+        />
+      </div>
       <p className={`ficha-nombre bando-${s.side}`}>
         <strong>
           {s.name} {s.id}

@@ -7,6 +7,10 @@
  * DEC-077 (U2-01): la ficha de una unidad marcada en `avisos` lleva la insignia de aviso y su texto.
  * DEC-077 (U3-01; ESP-011 §7): las fichas forman una lista ordenada accesible («Orden 4: Goliat B1 rival,
  * ataque preparado, impacta en UT 14 sobre Elvira A1») que el tabulador recorre en orden de actuación.
+ * EXP-CARTUCHO (DEC-086, regla 5): con `vertical`, la misma línea de tiempo en columna (la iniciativa a la
+ * derecha del tablero): eje de +0 (arriba) a +30 (abajo) en el centro sin rótulo «UT», la compañía a su izquierda
+ * y los rivales a su derecha, fichas con el sprite, corchete hueco, banda de ataque preparado y la sombra de la
+ * línea de tiempo predictiva; «más tarde», al pie. Mismo modelo (`timelineModel`) y mismos `data-testid`.
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Catalog, Side } from "@perfectday/content";
@@ -38,27 +42,45 @@ interface Props {
   readonly ghostLabel?: string | null;
   /** DEC-077 (U2-01): unidades marcadas con su aviso (ya filtradas con `avisosVisibles`). */
   readonly avisos?: readonly AvisoUnidad[];
+  /** EXP-CARTUCHO: columna vertical (el eje baja de +0 a +30). */
+  readonly vertical?: boolean;
 }
 
 /**
  * Medidas en píxeles (la geometría en UT la resuelve el modelo). DEC-084: línea de tiempo más baja (fichas de
  * 26 px, carriles de 30 y eje de 14) y a todo el ancho de la ventana; «más tarde» en dos columnas.
  */
-const FICHA = 26;
-const CARRIL = 30;
-const EJE = 14;
+const FICHA_H = 26;
+const CARRIL_H = 30;
+const EJE_H = 14;
 const PAD = 10;
 const TARDE = 170;
-const ALTO = CARRIL * 2 + EJE;
+/** EXP-CARTUCHO: medidas de la columna vertical (fichas con sprite más grandes; eje con las cifras dentro). */
+const FICHA_V = 38;
+const CARRIL_V = 50;
+const EJE_V = 40;
+/** EXP-CARTUCHO: alto de «más tarde» al pie de la columna vertical (título y dos filas). */
+const TARDE_V = 14 + 2 * 24 + 8;
+const COLUMNAS_TARDE_V = 4;
+const COL_TARDE_V = 34;
+let FICHA = FICHA_H;
+let CARRIL = CARRIL_H;
+let EJE = EJE_H;
 /** «Más tarde»: alto del título y de cada fila (ficha mini de 22 px y 2 de separación), en dos columnas. */
+const altoArea = () => CARRIL * 2 + EJE;
 const TITULO_TARDE = 14;
 const FILA_TARDE = 24;
 const COLUMNAS_TARDE = 2;
 const COL_TARDE = Math.floor((TARDE - 12) / COLUMNAS_TARDE);
 /** Posición (izquierda relativa a «más tarde» y alto) de la entrada `k` de «más tarde». */
-const enTardeEn = (k: number) => ({
+let enTardeEn = (k: number) => ({
   dx: (k % COLUMNAS_TARDE) * COL_TARDE,
   top: TITULO_TARDE + Math.floor(k / COLUMNAS_TARDE) * FILA_TARDE,
+});
+const enTardeH = enTardeEn;
+const enTardeV = (k: number) => ({
+  dx: (k % COLUMNAS_TARDE_V) * COL_TARDE_V,
+  top: TITULO_TARDE + Math.floor(k / COLUMNAS_TARDE_V) * FILA_TARDE,
 });
 
 const TIPO_TEXTO = {
@@ -76,8 +98,8 @@ export const ANCHO_INICIAL_TL = 560;
  * Geometría de la línea de tiempo para un ancho en px: zona del eje, px por UT y ancho de ficha y separación en UT
  * (las opciones con que se llama a `timelineModel`). El área del eje mide 30 UT más una ficha.
  */
-export function geometriaTL(ancho: number) {
-  const zona = ancho - PAD * 2 - TARDE;
+export function geometriaTL(ancho: number, vertical = false) {
+  const zona = ancho - PAD * 2 - (vertical ? TARDE_V : TARDE);
   const ppu = Math.max(4, (zona - FICHA) / 30);
   return { zona, ppu, anchoFicha: FICHA / ppu, separacion: 8 / ppu };
 }
@@ -92,21 +114,36 @@ export function Timeline({
   ghost,
   ghostLabel,
   avisos,
+  vertical = false,
 }: Props) {
+  // EXP-CARTUCHO: las medidas dependen de la orientación (los componentes de la línea de tiempo las leen).
+  FICHA = vertical ? FICHA_V : FICHA_H;
+  CARRIL = vertical ? CARRIL_V : CARRIL_H;
+  EJE = vertical ? EJE_V : EJE_H;
+  enTardeEn = vertical ? enTardeV : enTardeH;
+  /** Estilo de posición: `main` a lo largo del eje y `cross` a través (en vertical se intercambian). */
+  const P = (main: number | string, cross: number | string) =>
+    vertical ? { top: main, left: cross } : { left: main, top: cross };
+  const S = (largo: number, grueso: number) =>
+    vertical ? { height: largo, width: grueso } : { width: largo, height: grueso };
+  const pt = (main: number, cross: number) => (vertical ? `${cross},${main}` : `${main},${cross}`);
   const caja = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(ANCHO_INICIAL_TL);
   useLayoutEffect(() => {
     const el = caja.current;
     if (!el) return;
-    const medir = () => setAncho(Math.max(240, Math.round(el.getBoundingClientRect().width)));
+    const medir = () => {
+      const r = el.getBoundingClientRect();
+      setAncho(Math.max(240, Math.round(vertical ? r.height : r.width)));
+    };
     medir();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(medir);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [vertical]);
 
-  const { zona, ppu, anchoFicha, separacion } = geometriaTL(ancho);
+  const { zona, ppu, anchoFicha, separacion } = geometriaTL(ancho, vertical);
   const m = useMemo(
     () => timelineModel(state, catalog, ghost ?? null, { ladoArriba, anchoFicha, separacion }),
     [state, catalog, ghost, ladoArriba, anchoFicha, separacion],
@@ -124,10 +161,9 @@ export function Timeline({
   const textoDe = new Map(listaAccesibleTL(m, state, avisoDe).map((e) => [e.id, e.texto]));
   const tardeIdx = new Map(m.masTarde.map((f, k) => [f.id, k]));
   const filasTarde = m.masTarde.length + (m.fantasma && m.fantasma.x === null ? 1 : 0);
-  const altoTarde = Math.max(
-    ALTO,
-    4 + TITULO_TARDE + Math.ceil(filasTarde / COLUMNAS_TARDE) * FILA_TARDE,
-  );
+  const altoTarde = vertical
+    ? TARDE_V
+    : Math.max(altoArea(), 4 + TITULO_TARDE + Math.ceil(filasTarde / COLUMNAS_TARDE) * FILA_TARDE);
 
   return (
     <section
@@ -137,25 +173,34 @@ export function Timeline({
       data-ahora={m.ahora}
       data-terminada={m.terminada ? "true" : "false"}
       aria-label={`Línea de tiempo: ahora es la UT ${m.ahora}`}
+      data-orientacion={vertical ? "vertical" : "horizontal"}
       ref={caja}
-      style={{ height: altoTarde + 10 }}
+      style={vertical ? { width: altoArea() + 8 } : { height: altoTarde + 10 }}
     >
-      <div className="tl-area" style={{ left: PAD, width: zona, height: ALTO }}>
-        <div className="tl-carril tl-carril--arriba" style={{ height: CARRIL }} />
-        <div className="tl-eje" data-testid="tl-eje" style={{ top: CARRIL, height: EJE }}>
+      <div className="tl-area" style={{ ...P(PAD, vertical ? 4 : 4), ...S(zona, altoArea()) }}>
+        <div className="tl-carril tl-carril--arriba" style={S(zona, CARRIL)} />
+        <div className="tl-eje" data-testid="tl-eje" style={{ ...P(0, CARRIL), ...S(zona, EJE) }}>
           {Array.from({ length: 31 }, (_, k) => (
             <span
               key={k}
               className={`tl-marca${k % 5 === 0 ? " tl-marca--cifra" : ""}`}
-              style={{ left: px(k) }}
+              style={vertical ? { top: px(k) } : { left: px(k) }}
               data-rel={k}
             >
               {k % 5 === 0 && <span className="tl-cifra">+{k}</span>}
             </span>
           ))}
         </div>
-        <div className="tl-carril tl-carril--abajo" style={{ top: CARRIL + EJE, height: CARRIL }} />
-        <svg className="tl-lineas" width={zona} height={ALTO} aria-hidden="true">
+        <div
+          className="tl-carril tl-carril--abajo"
+          style={{ ...P(0, CARRIL + EJE), ...S(zona, CARRIL) }}
+        />
+        <svg
+          className="tl-lineas"
+          width={vertical ? altoArea() : zona}
+          height={vertical ? zona : altoArea()}
+          aria-hidden="true"
+        >
           {m.grupos.map((g) => {
             const top = carrilTop(g.carril);
             const y0 = g.carril === "arriba" ? top + FICHA + 2 : top - 2;
@@ -164,7 +209,7 @@ export function Timeline({
               <polyline
                 key={`tallo-${g.carril}-${g.ut}`}
                 className="tl-tallo"
-                points={`${px(g.x) + 3},${y0} ${px(g.x) + 3},${(y0 + y1) / 2} ${px(g.rel)},${(y0 + y1) / 2} ${px(g.rel)},${y1}`}
+                points={`${pt(px(g.x) + 3, y0)} ${pt(px(g.x) + 3, (y0 + y1) / 2)} ${pt(px(g.rel), (y0 + y1) / 2)} ${pt(px(g.rel), y1)}`}
               />
             );
           })}
@@ -178,16 +223,16 @@ export function Timeline({
                 <line
                   key={`guia-${f.id}`}
                   className="tl-guia"
-                  x1={px(f.x ?? 0) + 4}
-                  y1={y0}
-                  x2={px(f.rel)}
-                  y2={y1}
+                  x1={vertical ? y0 : px(f.x ?? 0) + 4}
+                  y1={vertical ? px(f.x ?? 0) + 4 : y0}
+                  x2={vertical ? y1 : px(f.rel)}
+                  y2={vertical ? px(f.rel) : y1}
                 />
               );
             })}
         </svg>
         {m.bandas.map((b) => (
-          <Banda key={b.id} b={b} px={px} state={state} />
+          <Banda key={b.id} b={b} px={px} state={state} vertical={vertical} />
         ))}
         {m.grupos.map((g) => (
           <span
@@ -199,17 +244,15 @@ export function Timeline({
             data-carril={g.carril}
             data-fichas={g.fichas.length}
             style={{
-              left: px(g.x) - 3,
-              top: carrilTop(g.carril) - 3,
-              width: px(g.ancho) + 6,
-              height: FICHA + 6,
+              ...P(px(g.x) - 3, carrilTop(g.carril) - 3),
+              ...S(px(g.ancho) + 6, FICHA + 6),
             }}
           />
         ))}
         {m.fantasma && m.fantasma.x !== null && (
           <div
             className="tl-pos tl-pos--fantasma"
-            style={{ left: px(m.fantasma.x), top: carrilTop(m.fantasma.carril) }}
+            style={P(px(m.fantasma.x), carrilTop(m.fantasma.carril))}
           >
             <Fantasma
               m={m}
@@ -236,16 +279,22 @@ export function Timeline({
               data-ficha={f.id}
               style={
                 enTarde
-                  ? {
-                      left: `calc(100% - ${TARDE - 6 - enTardeEn(k).dx}px)`,
-                      top: 6 + enTardeEn(k).top,
-                    }
-                  : { left: PAD + px(f.x ?? 0), top: 4 + carrilTop(f.carril) }
+                  ? vertical
+                    ? {
+                        top: `calc(100% - ${TARDE_V - 4 - enTardeEn(k).top}px)`,
+                        left: 6 + enTardeEn(k).dx,
+                      }
+                    : {
+                        left: `calc(100% - ${TARDE - 6 - enTardeEn(k).dx}px)`,
+                        top: 6 + enTardeEn(k).top,
+                      }
+                  : P(PAD + px(f.x ?? 0), 4 + carrilTop(f.carril))
               }
               onMouseEnter={() => onHover(f.unitId)}
               onMouseLeave={() => onHover(null)}
             >
               <Ficha
+                vertical={vertical}
                 f={f}
                 m={m}
                 texto={textoDe.get(f.id) ?? f.etiqueta}
@@ -270,7 +319,7 @@ export function Timeline({
         className="tl-mas-tarde"
         data-testid="tl-mas-tarde"
         data-fichas={m.masTarde.length}
-        style={{ width: TARDE - 6, height: altoTarde }}
+        style={vertical ? { height: TARDE_V - 4 } : { width: TARDE - 6, height: altoTarde }}
       >
         <span className="tl-mas-tarde-titulo">más tarde</span>
         {m.fantasma && m.fantasma.x === null && (
@@ -307,6 +356,7 @@ export function Timeline({
 }
 
 function Ficha({
+  vertical = false,
   f,
   m,
   texto,
@@ -317,6 +367,7 @@ function Ficha({
   aviso,
   mini = false,
 }: {
+  readonly vertical?: boolean;
   readonly f: FichaTL;
   readonly m: TimelineModel;
   /** Frase de la lista accesible (U3-01): título del tooltip y nombre accesible de la ficha. */
@@ -337,7 +388,7 @@ function Ficha({
   return (
     <Ayuda
       titulo={texto}
-      lado={f.carril === "arriba" ? "arriba" : "abajo"}
+      lado={vertical ? "izquierda" : f.carril === "arriba" ? "arriba" : "abajo"}
       contenido={
         <span className="tl-ayuda">
           <span>
@@ -463,13 +514,23 @@ function Banda({
   b,
   px,
   state,
+  vertical = false,
 }: {
   readonly b: BandaTL;
   readonly px: (ut: number) => number;
   readonly state: MatchState;
+  readonly vertical?: boolean;
 }) {
   const top = b.carril === "arriba" ? CARRIL - 7 : CARRIL + EJE + 1;
   const ancho = Math.max(4, px(b.hasta) - px(b.desde));
+  // EXP-CARTUCHO: en vertical la banda es una franja ancha pegada al eje, con el rótulo «Ataque preparado».
+  const pos = vertical
+    ? {
+        top: px(b.desde),
+        height: ancho,
+        left: b.carril === "arriba" ? CARRIL - 12 : CARRIL + EJE + 1,
+      }
+    : { left: px(b.desde), width: ancho, top };
   return (
     <div
       className={`tl-banda${b.fantasma ? " tl-banda--fantasma" : ""}${b.naceAntes ? " tl-banda--antes" : ""}`}
@@ -478,7 +539,7 @@ function Banda({
       data-inicio={b.inicio}
       data-impacto={b.impacto}
       data-objetivo={b.objetivoId ?? undefined}
-      style={{ left: px(b.desde), width: ancho, top }}
+      style={pos}
       title={
         b.fantasma
           ? `Preparación prevista: impactaría en la UT ${b.impacto}`

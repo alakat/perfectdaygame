@@ -1,10 +1,11 @@
 /**
  * Retrato de unidad (ESP-011 §3.1 y §3.3): su sprite (`spriteFor`, nunca vacío) dentro del marco de su
  * bando. Compañía: marco redondeado azul y base ovalada; rival: marco recto rojo y base en rombo.
+ * EXP-CARTUCHO (DEC-086, DEC-087): el sprite de cuerpo entero se pinta pixelado con `SpriteUnidad`.
  */
 import type { Unit } from "@perfectday/content";
 import { spriteFor } from "../../art/library";
-import { ArtSvg } from "../../art/ArtSvg";
+import { SpriteUnidad } from "../cartucho/SpriteUnidad"; // EXP-CARTUCHO (DEC-087)
 
 export function Retrato({
   unit,
@@ -35,7 +36,13 @@ export function Retrato({
         : { role: "img", "aria-label": etiqueta })}
     >
       <span className="pd-retrato-base" />
-      <ArtSvg entry={entry} size={Math.round(size * 0.86)} className="pd-retrato-sprite" />
+      <SpriteUnidad
+        unit={unit}
+        unitId={unitId}
+        size={Math.round(size * 0.94)}
+        resolucion={size >= 72 ? 40 : 32}
+        className="pd-retrato-sprite"
+      />
     </span>
   );
 }

@@ -1,9 +1,9 @@
 /**
  * EXPERIMENTO (rama perfectday/exp-tablero-isometrico, sin decisión registrada): arte procedural del
  * tablero en vista isométrica, solo con `?vista=iso` (DEC-020: la proyección es solo presentación).
- * Diorama en «cartucho isométrico»: meseta jugable con canto de tierra, alrededores más bajos y oscuros
- * (fuera del mapa, no se pueden pulsar) y árboles y rocas con altura que se ordenan por profundidad con las
- * fichas. Todo con primitivas de Graphics, sin imágenes (DEC-039).
+ * Diorama en «cartucho isométrico»: meseta jugable y árboles y rocas con altura que se ordenan por profundidad
+ * con las fichas. EXP-CARTUCHO (DEC-086): sin alrededores; el bloque flota y sus bordes delanteros caen en un
+ * cortado infinito hacia la oscuridad. Todo con primitivas de Graphics, sin imágenes (DEC-039).
  */
 import * as Phaser from "phaser";
 import type { MatchState } from "@perfectday/rules-core";
@@ -28,8 +28,6 @@ export function tono(c: number, f: number): number {
 }
 
 const v2 = (pts: readonly Point[]) => pts.map((p) => new Phaser.Math.Vector2(p.x, p.y));
-const mover = (pts: readonly Point[], dx: number, dy: number) =>
-  pts.map((p) => ({ x: p.x + dx, y: p.y + dy }));
 
 /** Semiejes del rombo (px): `hw` medio ancho, `hh` medio alto. */
 export function semiejes(proj: Projection): { hw: number; hh: number } {
@@ -82,31 +80,6 @@ function caraSuperior(g: G, poly: readonly Point[], c: Point, tid: string, x: nu
   g.lineStyle(2, tono(base, -0.32), 0.9);
   g.lineBetween(e.x - 1, e.y, s.x, s.y - 1);
   g.lineBetween(s.x, s.y - 1, w.x + 1, w.y);
-}
-
-/** Cara lateral del canto del bloque (izquierda, más iluminada; derecha, en sombra). */
-function canto(g: G, a: Point, b: Point, h: number, lado: "izq" | "der", k: number) {
-  const luz = lado === "izq" ? 0 : -0.3;
-  const cara = [a, b, { x: b.x, y: b.y + h }, { x: a.x, y: a.y + h }];
-  g.fillStyle(tono(TIERRA, luz), 1);
-  g.fillPoints(v2(cara), true);
-  // Labio de hierba arriba.
-  const labio = h * 0.2;
-  g.fillStyle(tono(0x5f8f3a, luz), 1);
-  g.fillPoints(v2([a, b, { x: b.x, y: b.y + labio }, { x: a.x, y: a.y + labio }]), true);
-  // Estrato y piedras.
-  g.lineStyle(2, tono(TIERRA, luz - 0.25), 1);
-  g.lineBetween(a.x, a.y + h * 0.58, b.x, b.y + h * 0.58);
-  for (let i = 0; i < 3; i++) {
-    const t = ruido(k, i, 4);
-    const px = a.x + (b.x - a.x) * t;
-    const py = a.y + (b.y - a.y) * t + h * (0.32 + 0.5 * ruido(k, i, 6));
-    g.fillStyle(tono(0x8b8579, luz), 1);
-    g.fillRect(Math.round(px), Math.round(py), 4, 3);
-  }
-  // Junta entre bloques.
-  g.lineStyle(1, tono(TIERRA, -0.55), 1);
-  g.lineBetween(a.x, a.y, a.x, a.y + h);
 }
 
 /** Árbol con altura, dibujado con el pie en (0, 0) (centro de la casilla). */
@@ -168,80 +141,100 @@ export function rocas(g: G, hw: number, k: number, apagado = 0) {
 
 export const cajaRocas = (hw: number) => ({ x0: -hw * 0.6, x1: hw * 0.6, y0: -hw * 0.5, y1: 0 });
 
-/** Matojo bajo para los alrededores delanteros (no tapa fichas). */
-function matojo(g: G, c: Point, hw: number, k: number) {
-  g.fillStyle(0x2c4d22, 1);
-  g.fillEllipse(c.x, c.y, hw * 0.5, hw * 0.22);
-  g.fillStyle(0x3a6a2c, 1);
-  g.fillEllipse(c.x - hw * 0.06, c.y - hw * 0.05, hw * 0.34, hw * 0.16);
-  if (ruido(k, 7, 7) > 0.6) {
-    g.fillStyle(0xd9c25a, 1);
-    g.fillRect(Math.round(c.x + hw * 0.1), Math.round(c.y - hw * 0.08), 2, 2);
+/**
+ * EXP-CARTUCHO (DEC-086, regla 2): cara del cortado infinito bajo un borde delantero (a→b). La tierra cae en tiras
+ * de largo irregular que se oscurecen y se desvanecen hacia el fondo; arriba, labio de hierba, estrato y piedras.
+ */
+function cortado(g: G, a: Point, b: Point, h: number, lado: "izq" | "der", k: number) {
+  const luz = lado === "izq" ? 0 : -0.32;
+  const N = 6;
+  const BANDAS = 10;
+  for (let i = 0; i < N; i++) {
+    const t0 = i / N;
+    const t1 = (i + 1) / N;
+    const p0 = { x: a.x + (b.x - a.x) * t0, y: a.y + (b.y - a.y) * t0 };
+    const p1 = { x: a.x + (b.x - a.x) * t1, y: a.y + (b.y - a.y) * t1 };
+    const largo = h * (0.55 + 0.45 * ruido(k, i, 13));
+    for (let j = 0; j < BANDAS; j++) {
+      const f0 = j / BANDAS;
+      const f1 = (j + 1) / BANDAS;
+      // Más oscuro y más transparente cuanto más abajo.
+      const c = tono(TIERRA, luz - 0.12 - f0 * 0.55);
+      g.fillStyle(c, Math.max(0, 1 - f0 ** 1.4));
+      g.fillPoints(
+        v2([
+          { x: p0.x, y: p0.y + largo * f0 },
+          { x: p1.x, y: p1.y + largo * f0 },
+          { x: p1.x, y: p1.y + largo * f1 + 0.5 },
+          { x: p0.x, y: p0.y + largo * f1 + 0.5 },
+        ]),
+        true,
+      );
+    }
+    // Grietas verticales entre tiras.
+    g.lineStyle(1, tono(TIERRA, luz - 0.6), 0.7);
+    g.lineBetween(p0.x, p0.y + 4, p0.x, p0.y + largo * 0.55);
+  }
+  // Labio de hierba y estrato superior.
+  const labio = Math.max(5, h * 0.06);
+  g.fillStyle(tono(0x4f8a32, luz), 1);
+  g.fillPoints(v2([a, b, { x: b.x, y: b.y + labio }, { x: a.x, y: a.y + labio }]), true);
+  g.fillStyle(tono(0x6fae3e, luz + 0.1), 1);
+  for (let i = 0; i < 5; i++) {
+    const t = ruido(k, i, 21);
+    g.fillRect(
+      Math.round(a.x + (b.x - a.x) * t),
+      Math.round(a.y + (b.y - a.y) * t + labio - 1),
+      2,
+      3 + Math.round(ruido(k, i, 22) * 3),
+    );
+  }
+  g.lineStyle(2, tono(TIERRA, luz - 0.35), 0.9);
+  g.lineBetween(a.x, a.y + h * 0.2, b.x, b.y + h * 0.2);
+  for (let i = 0; i < 4; i++) {
+    const t = ruido(k, i, 4);
+    const px = a.x + (b.x - a.x) * t;
+    const py = a.y + (b.y - a.y) * t + h * (0.1 + 0.3 * ruido(k, i, 6));
+    g.fillStyle(tono(0x8b8579, luz - 0.1), 1);
+    g.fillRect(Math.round(px), Math.round(py), 5, 3);
+    g.fillStyle(tono(0xbab5ab, luz - 0.1), 1);
+    g.fillRect(Math.round(px), Math.round(py), 5, 1);
   }
 }
 
 /**
- * Suelo estático del diorama: alrededores (más bajos y apagados, con bosque detrás y matojos delante),
- * meseta jugable con su textura y bisel, y canto del bloque en los dos bordes delanteros. Los árboles y
- * rocas de DENTRO del mapa no van aquí: son objetos aparte para ordenarse con las fichas.
+ * Suelo estático del diorama. EXP-CARTUCHO (DEC-086): bloque flotante sin alrededores: la meseta jugable con su
+ * textura y bisel y, bajo los dos bordes delanteros, el cortado infinito que cae hacia la oscuridad (el lienzo es
+ * transparente: debajo se ve el fondo discreto de la página). Los árboles y rocas de DENTRO del mapa no van aquí:
+ * son objetos aparte para ordenarse con las fichas.
  */
 export function sueloIso(g: G, proj: Projection, map: MatchState["map"]): void {
-  const { hw: HW, hh } = semiejes(proj);
-  const HH = hh * 2;
   const R = proj.relief;
-  g.fillStyle(0x17241a, 1);
-  g.fillRect(0, 0, proj.width, proj.height);
-  const K = Math.max(map.width, map.height) + 2;
-  const fuera: [number, number][] = [];
-  for (let y = -K; y < map.height + K; y++)
-    for (let x = -K; x < map.width + K; x++) {
-      if (x >= 0 && y >= 0 && x < map.width && y < map.height) continue;
-      const c = proj.cellToWorld([x, y]);
-      const cy = c.y + R;
-      if (c.x < -HW || c.x > proj.width + HW || cy < -HH * 4 || cy > proj.height + HH) continue;
-      fuera.push([x, y]);
+  // 1) Cortado bajo los bordes delanteros (fila de abajo-izquierda y columna de abajo-derecha).
+  if (R > 0) {
+    for (let x = 0; x < map.width; x++) {
+      const [, , s, w] = proj.cellPolygon([x, map.height - 1]) as [Point, Point, Point, Point];
+      cortado(g, w, s, R, "izq", x);
     }
-  fuera.sort((a, b) => a[0] + a[1] - (b[0] + b[1]) || a[0] - b[0]);
-  // 1) Suelo de los alrededores, un canto más abajo que la meseta.
-  for (const [x, y] of fuera) {
-    const poly = mover(proj.cellPolygon([x, y]), 0, R);
-    const base = ruido(x, y, 1) > 0.5 ? 0x3c6a2b : 0x37622a;
-    g.fillStyle(base, 1);
-    g.fillPoints(v2(poly), true);
-    g.lineStyle(1, 0x1f3a18, 0.5);
-    g.strokePoints(v2(poly), true);
+    for (let y = 0; y < map.height; y++) {
+      const [, e, s] = proj.cellPolygon([map.width - 1, y]) as [Point, Point, Point];
+      cortado(g, s, e, R, "der", y + 50);
+    }
   }
-  const detras = (x: number, y: number) => x < 0 || y < 0;
-  // 2) Bosque de fondo (detrás de la meseta: la meseta, dibujada después, tapa su pie).
-  for (const [x, y] of fuera) {
-    if (!detras(x, y) || ruido(x, y, 5) < 0.42) continue;
-    const c = proj.cellToWorld([x, y]);
-    g.save();
-    g.translateCanvas(c.x, c.y + R);
-    arbol(g, HW, x * 31 + y, -0.32);
-    g.restore();
-  }
-  // 3) Meseta jugable.
+  // 2) Meseta jugable.
   for (let y = 0; y < map.height; y++)
     for (let x = 0; x < map.width; x++) {
       const tid = map.terrain[y]?.[x] ?? "";
       caraSuperior(g, proj.cellPolygon([x, y]), proj.cellToWorld([x, y]), tid, x, y);
     }
-  // 4) Canto en los bordes delanteros (fila de abajo-izquierda y columna de abajo-derecha).
-  if (R > 0) {
-    for (let x = 0; x < map.width; x++) {
-      const [, , s, w] = proj.cellPolygon([x, map.height - 1]) as [Point, Point, Point, Point];
-      canto(g, w, s, R, "izq", x);
-    }
-    for (let y = 0; y < map.height; y++) {
-      const [, e, s] = proj.cellPolygon([map.width - 1, y]) as [Point, Point, Point];
-      canto(g, s, e, R, "der", y + 50);
-    }
+  // 3) Filete claro en los bordes de atrás (el bloque se recorta contra el fondo).
+  g.lineStyle(2, 0xb7e27a, 0.55);
+  for (let x = 0; x < map.width; x++) {
+    const [n0, e] = proj.cellPolygon([x, 0]) as [Point, Point];
+    g.lineBetween(n0.x, n0.y + 1, e.x, e.y + 1);
   }
-  // 5) Matojos bajos delante (no tapan fichas: la meseta queda por encima del suelo de fuera).
-  for (const [x, y] of fuera) {
-    if (detras(x, y) || ruido(x, y, 8) < 0.55) continue;
-    const c = proj.cellToWorld([x, y]);
-    matojo(g, { x: c.x, y: c.y + R }, HW, x * 17 + y);
+  for (let y = 0; y < map.height; y++) {
+    const [n0, , , w] = proj.cellPolygon([0, y]) as [Point, Point, Point, Point];
+    g.lineBetween(w.x, w.y + 1, n0.x, n0.y + 1);
   }
 }
