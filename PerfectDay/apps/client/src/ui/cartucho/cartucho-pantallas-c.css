@@ -496,11 +496,16 @@
   cursor: pointer;
 }
 
+/* El input real cubre todo el conmutador (transparente): se pulsa y se enfoca como siempre. */
 .cc-conmutador input {
   position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   opacity: 0;
-  width: 1px;
-  height: 1px;
+  cursor: pointer;
 }
 
 .cc-conmutador-pista {
