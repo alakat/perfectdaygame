@@ -35,8 +35,10 @@ import {
 } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
-import { Retrato } from "../base/Retrato";
+import { BarraTramos, BotonCartucho, Flotante, SpriteUnidad, Ventana } from "../cartucho";
 import { Ajustes, AsaltosRival, AvisosRival, IconoLuz } from "./comun";
+import { Arbol, Bloque, DefsIso, Meseta, pts, rejilla, Rocas, ruido, tono } from "./isoSvg";
+import "./cartucho-senda-b.css"; // EXP-CARTUCHO carril B (DEC-086)
 
 export const TIPO_TEXTO: Readonly<Record<TipoParada, string>> = {
   batalla: "Batalla",
@@ -86,40 +88,131 @@ interface Camino {
   readonly a: Punto;
   readonly tramos: number;
   readonly abierto: boolean;
+  /** Ya recorrido (EXP-CARTUCHO: se apaga). */
+  readonly recorrido: boolean;
 }
 
-const COL = 132;
-const FILA = 84;
+// EXP-CARTUCHO (DEC-086, mockup cartucho-v3/03-mapa-a): grafo minimalista sobre un relieve isométrico oscuro y
+// apagado. Las paradas son iconos sobre pedestales; las elegibles brillan; lo recorrido se apaga.
+const COL = 190;
+const FILA = 118;
+const MARGEN_X = 110;
 /** DEC-084: alto del mapa según las filas que usa el acto (antes, siempre tres): sin franjas vacías. */
-const altoMapa = (filas: number) => Math.max(2, filas) * FILA + 96;
-const RADIO = 22;
-/** Ancho de la marca de un tramo en la pastilla de un camino. */
-const MARCA = 7;
+const altoMapa = (filas: number) => Math.max(2, filas) * FILA + 190;
+/** Semiejes de las losas del relieve y del pedestal de una parada. */
+const HW = 30;
+const HH = 15;
+const PEDESTAL = { hw: 30, hh: 15, alto: 12 };
 
-/** Pastilla de un camino: una marca por tramo de marcha (ESP-011 §5.5). */
+/** Distancia de `p` al segmento a–b. */
+function aSegmento(p: Punto, a: Punto, b: Punto): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const l = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+/** Curva de un camino (tangentes horizontales) y punto en `t`. */
+const curva = (c: Camino) => {
+  const dx = (c.a.x - c.de.x) / 2;
+  return {
+    d: `M${c.de.x},${c.de.y} C${c.de.x + dx},${c.de.y} ${c.a.x - dx},${c.a.y} ${c.a.x},${c.a.y}`,
+    en: (t: number): Punto => {
+      const u = 1 - t;
+      const x =
+        u * u * u * c.de.x +
+        3 * u * u * t * (c.de.x + dx) +
+        3 * u * t * t * (c.a.x - dx) +
+        t ** 3 * c.a.x;
+      const y =
+        u * u * u * c.de.y + 3 * u * u * t * c.de.y + 3 * u * t * t * c.a.y + t ** 3 * c.a.y;
+      return { x, y };
+    },
+  };
+};
+
+/** Marcas de un camino: un punto por tramo de marcha a lo largo de la curva (ESP-011 §5.5). */
 function Pastilla({ c }: { c: Camino }) {
-  const cx = (c.de.x + c.a.x) / 2;
-  const cy = (c.de.y + c.a.y) / 2;
-  const ancho = c.tramos * (MARCA + 2) + 6;
+  const k = curva(c);
   return (
-    <g className="senda-pastilla" data-marcas={c.tramos}>
-      <rect x={cx - ancho / 2} y={cy - 7} width={ancho} height={14} rx={7} />
-      {Array.from({ length: c.tramos }, (_, i) => (
-        <rect
-          key={i}
-          className="senda-pastilla-marca"
-          x={cx - ancho / 2 + 4 + i * (MARCA + 2)}
-          y={cy - 4}
-          width={MARCA}
-          height={8}
-          rx={1}
-        />
-      ))}
+    <g className="senda-pastilla cm-marcas" data-marcas={c.tramos}>
+      {Array.from({ length: c.tramos }, (_, i) => {
+        const p = k.en(0.3 + (0.4 * (i + 0.5)) / c.tramos);
+        return <circle key={i} className="senda-pastilla-marca cm-marca" cx={p.x} cy={p.y} r={5} />;
+      })}
     </g>
   );
 }
 
-/** Mapa del acto en curso (ESP-008 §5; ESP-011 §5.5): grafo, panel de la parada elegida y tira de compañía. */
+/** Relieve del acto: losas oscuras alrededor del grafo, con cortado infinito y algún árbol o roca apagados. */
+function Relieve({
+  ancho,
+  alto,
+  puntos,
+  caminos,
+}: {
+  ancho: number;
+  alto: number;
+  puntos: readonly Punto[];
+  caminos: readonly Camino[];
+}) {
+  const celdas = rejilla(10, 40, ancho - 10, alto - 70, HW, HH).flatMap(({ c, i, j }) => {
+    const d = Math.min(
+      ...puntos.map((p) => Math.hypot((p.x - c.x) * 0.8, p.y - c.y)),
+      ...caminos.map((k) => aSegmento(c, k.de, k.a)),
+    );
+    const r = 70 + 46 * ruido(i, j, 7);
+    if (d > r) return [];
+    const k = i * 31 + j;
+    return [{ c, k, color: tono(0x3b5a2c, -0.05 - 0.18 * ruido(i, j, 3)) }];
+  });
+  const adornos = celdas.filter(
+    ({ c, k }) =>
+      ruido(k, 1, 9) > 0.86 &&
+      puntos.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 70) &&
+      caminos.every((x) => aSegmento(c, x.de, x.a) > 26),
+  );
+  return (
+    <g className="cm-relieve" aria-hidden="true">
+      {[0.12, 0.36, 0.62, 0.85].map((f, i) => {
+        const x = ancho * f;
+        const h = 60 + 40 * ruido(i, 2, 5);
+        return (
+          <polygon
+            key={i}
+            className="cm-monte"
+            points={pts([
+              { x: x - 160, y: 70 },
+              { x: x - 30, y: 70 - h },
+              { x: x, y: 70 - h + 14 },
+              { x: x + 40, y: 70 - h - 10 },
+              { x: x + 170, y: 70 },
+            ])}
+          />
+        );
+      })}
+      <Meseta
+        celdas={celdas}
+        hw={HW}
+        hh={HH}
+        caida={150}
+        id="cm"
+        color={0x3b5a2c}
+        hierba={0x355226}
+      />
+      {adornos.map(({ c, k }) =>
+        ruido(k, 4, 4) > 0.5 ? (
+          <Arbol key={`a${k}`} c={c} hw={HW} k={k} apagado={-0.45} />
+        ) : (
+          <Rocas key={`r${k}`} c={c} hw={HW} k={k} apagado={-0.45} />
+        ),
+      )}
+    </g>
+  );
+}
+
+/** Mapa del acto en curso (ESP-008 §5; ESP-011 §5.5): grafo, ventana de la parada elegida y lista de compañía. */
 export function Mapa({
   ctx,
   run,
@@ -132,6 +225,7 @@ export function Mapa({
   const llegadas = arrivals(ctx, run);
   const config = effectiveConfig(ctx, run.ascension);
   const [elegida, setElegida] = useState<string | null>(null);
+  const [verCompania, setVerCompania] = useState(false);
   // Marcha que empieza de noche (con riesgo de mal encuentro): se confirma antes de marchar.
   const [nocturna, setNocturna] = useState<Llegada | null>(null);
   const porId = new Map(llegadas.map((l) => [l.paradaId, l]));
@@ -166,20 +260,25 @@ export function Mapa({
 
   // Columnas: entrada al acto y una por etapa (el jefe ocupa la última); filas centradas en cada etapa.
   const etapas = Math.max(1, ...paradas.map((p) => p.etapa));
-  const ancho = COL * (etapas + 1) + 60;
+  const ancho = COL * etapas + MARGEN_X * 2;
   const filasMax = Math.max(
     1,
     ...Array.from({ length: etapas }, (_, k) => paradas.filter((p) => p.etapa === k + 1).length),
   );
   const ALTO = altoMapa(filasMax);
+  const medio = ALTO / 2 + 10;
   const pos = new Map<string, Punto>();
   for (let e = 1; e <= etapas; e++) {
     const fila = paradas.filter((p) => p.etapa === e);
     fila.forEach((p, i) => {
-      pos.set(p.id, { x: 50 + COL * e, y: ALTO / 2 + (i - (fila.length - 1) / 2) * FILA });
+      // Ligera deriva isométrica: cada fila baja un poco hacia la derecha.
+      pos.set(p.id, {
+        x: MARGEN_X + COL * e + (i - (fila.length - 1) / 2) * 18,
+        y: medio + (i - (fila.length - 1) / 2) * FILA,
+      });
     });
   }
-  const entrada = { x: 50, y: ALTO / 2 };
+  const entrada = { x: MARGEN_X - 20, y: medio };
   // La entrada al acto sale del inicio (o del jefe del acto anterior); el resto, de parada a parada.
   const caminos: Camino[] = [];
   for (const p of paradas) {
@@ -192,6 +291,7 @@ export function Mapa({
         a,
         tramos: p.entrada,
         abierto: porId.has(p.id) && !actualEnActo,
+        recorrido: actualEnActo !== null && run.visitadas.includes(p.id),
       });
     for (const c of p.siguientes) {
       const b = pos.get(c.a);
@@ -202,6 +302,7 @@ export function Mapa({
           a: b,
           tramos: c.tramos,
           abierto: p.id === actualId && porId.has(c.a),
+          recorrido: run.visitadas.includes(p.id) && run.visitadas.includes(c.a),
         });
     }
   }
@@ -210,43 +311,65 @@ export function Mapa({
   const lider = run.compania[0];
   const liderDef = lider ? ctx.catalog.units[lider.unitId] : undefined;
   const sel = elegida ? (run.paradas[elegida] ?? null) : null;
+  const selPos = sel ? pos.get(sel.id) : undefined;
+  // Ventana encima de la parada si cabe; si la parada está arriba, debajo.
+  const arriba = selPos ? selPos.y / ALTO > 0.5 : true;
 
   return (
-    <main className="senda-mapa" data-testid="senda-mapa" data-franja={franja} data-acto={actoNum}>
-      <h2 data-testid="senda-acto" data-acto={actoNum}>
-        {acto?.name ?? `Acto ${actoNum}`}
-      </h2>
-      <p className="senda-nota" data-testid="senda-mapa-dia" data-dia={reloj.dia}>
-        Acto {actoNum} de {ctx.config.actos.length} · día {reloj.dia} · franja{" "}
-        {FRANJA_TEXTO[franja]}
-      </p>
-      <div className="senda-mapa-cuerpo">
-        <div className="senda-mapa-marco">
+    <main
+      className="senda-mapa cm-mapa"
+      data-testid="senda-mapa"
+      data-franja={franja}
+      data-acto={actoNum}
+    >
+      <div className="c-escenario cm-escenario">
+        <div
+          className="cm-mundo"
+          style={{
+            aspectRatio: `${ancho} / ${ALTO}`,
+            width: `min(100%, calc((100vh - 260px) * ${(ancho / ALTO).toFixed(3)}))`,
+          }}
+        >
           <svg
-            className="senda-mapa-svg"
+            className="senda-mapa-svg cm-svg"
             data-testid="senda-mapa-svg"
             viewBox={`0 0 ${ancho} ${ALTO}`}
             role="group"
             aria-label={`Mapa de ${acto?.name ?? "la senda"}`}
           >
+            <DefsIso id="cm" />
+            <Relieve
+              ancho={ancho}
+              alto={ALTO}
+              puntos={[entrada, ...pos.values()]}
+              caminos={caminos}
+            />
             {caminos.map((c) => (
-              <g key={`c-${c.id}`} data-testid={`senda-camino-${c.id}`} data-tramos={c.tramos}>
+              <g
+                key={`c-${c.id}`}
+                className={`cm-camino${c.abierto ? " cm-camino--abierto senda-camino-abierto" : ""}${c.recorrido ? " cm-camino--recorrido" : ""}`}
+                data-testid={`senda-camino-${c.id}`}
+                data-tramos={c.tramos}
+              >
                 <title>{formatTramos(c.tramos)} de marcha</title>
-                <line
-                  x1={c.de.x}
-                  y1={c.de.y}
-                  x2={c.a.x}
-                  y2={c.a.y}
-                  className={c.abierto ? "senda-camino senda-camino-abierto" : "senda-camino"}
-                />
+                <path d={curva(c).d} className="cm-camino-borde" />
+                <path d={curva(c).d} className="senda-camino cm-camino-trazo" />
                 <Pastilla c={c} />
               </g>
             ))}
-            <g data-testid="senda-nodo-entrada">
-              <circle cx={entrada.x} cy={entrada.y} r={10} className="senda-nodo-inicio" />
-              <text x={entrada.x} y={entrada.y + 30} className="senda-nodo-texto">
-                {actoNum === 1 ? "Inicio" : "Entrada"}
-              </text>
+            <g data-testid="senda-nodo-entrada" className="cm-nodo cm-nodo--entrada">
+              <Bloque
+                c={{ x: entrada.x, y: entrada.y + 6 }}
+                hw={PEDESTAL.hw * 0.8}
+                hh={PEDESTAL.hh * 0.8}
+                alto={PEDESTAL.alto}
+                color={0x6c6a75}
+              />
+              <Placa
+                x={entrada.x}
+                y={entrada.y + 40}
+                texto={actoNum === 1 ? "Inicio" : "Entrada"}
+              />
               {!actualEnActo && liderDef && lider && (
                 <EstasAqui x={entrada.x} y={entrada.y} def={liderDef} unitId={lider.unitId} />
               )}
@@ -262,10 +385,11 @@ export function Mapa({
                   ? `: llegarías el ${formatFranja(config, l.reloj).toLowerCase()}`
                   : `. ${motivo ?? ""}`
               }`;
+              const grande = p.tipo === "jefe" ? 1.35 : 1;
               return (
                 <g
                   key={p.id}
-                  className={`senda-nodo senda-nodo-${e}${elegida === p.id ? " senda-nodo--elegida" : ""}`}
+                  className={`senda-nodo cm-nodo cm-nodo--${e} senda-nodo-${e}${elegida === p.id ? " cm-nodo--elegida senda-nodo--elegida" : ""}`}
                   data-testid={`senda-nodo-${p.id}`}
                   data-estado={e}
                   data-tipo={p.tipo}
@@ -288,17 +412,42 @@ export function Mapa({
                 >
                   <title>{l ? etiqueta : (motivo ?? etiqueta)}</title>
                   {e === "elegible" && (
-                    <circle cx={q.x} cy={q.y} r={RADIO + 5} className="senda-nodo-latido" />
+                    <ellipse
+                      cx={q.x}
+                      cy={q.y + 6}
+                      rx={PEDESTAL.hw * grande + 12}
+                      ry={PEDESTAL.hh * grande + 7}
+                      className="senda-nodo-latido cm-latido"
+                    />
                   )}
-                  <circle cx={q.x} cy={q.y} r={RADIO} />
-                  <foreignObject x={q.x - 15} y={q.y - 15} width={30} height={30}>
-                    <Icono id={TIPO_ICONO[p.tipo]} size={30} className="senda-nodo-icono" />
+                  <Bloque
+                    c={{ x: q.x, y: q.y + 6 }}
+                    hw={PEDESTAL.hw * grande}
+                    hh={PEDESTAL.hh * grande}
+                    alto={PEDESTAL.alto}
+                    color={e === "visitada" ? 0x55535c : 0x8a8794}
+                    className="cm-pedestal"
+                  />
+                  <foreignObject
+                    x={q.x - 24 * grande}
+                    y={q.y - 44 * grande}
+                    width={48 * grande}
+                    height={48 * grande}
+                  >
+                    <Icono
+                      id={TIPO_ICONO[p.tipo]}
+                      size={Math.round(46 * grande)}
+                      className="senda-nodo-icono cm-icono"
+                    />
                   </foreignObject>
-                  <text x={q.x} y={q.y + RADIO + 16} className="senda-nodo-texto">
-                    {TIPO_TEXTO[p.tipo]}
-                  </text>
+                  <Placa
+                    x={q.x}
+                    y={q.y + 30 + (grande - 1) * 20}
+                    texto={TIPO_TEXTO[p.tipo]}
+                    clase={`cm-placa--${e}`}
+                  />
                   {l && (
-                    <text x={q.x} y={q.y - RADIO - 8} className="senda-nodo-llegada">
+                    <text x={q.x} y={q.y - 52 * grande} className="senda-nodo-llegada cm-llegada">
                       {formatFranja(config, l.reloj)}
                     </text>
                   )}
@@ -309,17 +458,72 @@ export function Mapa({
               );
             })}
           </svg>
+          {sel && selPos && (
+            <div
+              className={`cm-ancla cm-ancla--${arriba ? "arriba" : "abajo"}`}
+              style={{ left: `${(selPos.x / ancho) * 100}%`, top: `${(selPos.y / ALTO) * 100}%` }}
+            >
+              <DetalleParada
+                ctx={ctx}
+                run={run}
+                parada={sel}
+                llegada={porId.get(sel.id)}
+                motivo={motivoParada(sel, actualEnActo, estado(sel))}
+                estado={estado(sel)}
+                onMarchar={marchar}
+                onFichaRival={onFichaRival}
+                onCerrar={() => {
+                  setElegida(null);
+                  ver(undefined);
+                }}
+              />
+            </div>
+          )}
         </div>
-        <DetalleParada
-          ctx={ctx}
-          run={run}
-          parada={sel}
-          llegada={sel ? porId.get(sel.id) : undefined}
-          motivo={sel ? motivoParada(sel, actualEnActo, estado(sel)) : null}
-          estado={sel ? estado(sel) : null}
-          onMarchar={marchar}
-          onFichaRival={onFichaRival}
-        />
+        <Flotante esquina="sup-izq" variante="oscura" className="cm-acto">
+          <h2 data-testid="senda-acto" data-acto={actoNum}>
+            {acto?.name ?? `Acto ${actoNum}`}
+          </h2>
+          <p className="senda-nota" data-testid="senda-mapa-dia" data-dia={reloj.dia}>
+            Acto {actoNum} de {ctx.config.actos.length} · día {reloj.dia} · {FRANJA_TEXTO[franja]}
+          </p>
+        </Flotante>
+        {!sel && (
+          <p className="cm-pista senda-nota" data-testid="senda-mapa-detalle">
+            Pulsa una parada que brille para ver qué te espera.
+          </p>
+        )}
+        <div className="cm-botonera">
+          <BotonCartucho
+            icono="ui.recurso.compania"
+            data-testid="senda-compania-abrir"
+            aria-expanded={verCompania}
+            onClick={() => setVerCompania((v) => !v)}
+          >
+            Compañía ({run.compania.length})
+          </BotonCartucho>
+          <BotonCartucho
+            icono="ui.tiempo.descanso"
+            data-testid="senda-descansar"
+            disabled={run.descansoUsado}
+            onClick={onDescansar}
+          >
+            Descansar antes de marchar
+          </BotonCartucho>
+          {run.descansoUsado && (
+            <span className="senda-nota cm-nota" data-testid="senda-descanso-usado">
+              {motivoTexto("DESCANSO_USADO")}
+            </span>
+          )}
+        </div>
+        {verCompania && (
+          <TiraCompania
+            ctx={ctx}
+            run={run}
+            onFicha={onFicha}
+            onCerrar={() => setVerCompania(false)}
+          />
+        )}
       </div>
       {nocturna && (
         <div
@@ -357,26 +561,24 @@ export function Mapa({
           </div>
         </div>
       )}
-      <TiraCompania ctx={ctx} run={run} onFicha={onFicha}>
-        <button
-          type="button"
-          data-testid="senda-descansar"
-          disabled={run.descansoUsado}
-          onClick={onDescansar}
-        >
-          <Icono id="ui.tiempo.descanso" size={18} /> Descansar antes de marchar
-        </button>
-        {run.descansoUsado && (
-          <p className="senda-nota" data-testid="senda-descanso-usado">
-            {motivoTexto("DESCANSO_USADO")}
-          </p>
-        )}
-      </TiraCompania>
     </main>
   );
 }
 
-/** Marca de la parada actual: el retrato de la compañía y «Estás aquí». */
+/** Placa del nombre de una parada (marco dorado, letra pixelada). */
+function Placa({ x, y, texto, clase }: { x: number; y: number; texto: string; clase?: string }) {
+  const w = texto.length * 9 + 22;
+  return (
+    <g className={`cm-placa ${clase ?? ""}`}>
+      <rect x={x - w / 2} y={y - 12} width={w} height={24} />
+      <text x={x} y={y + 5} className="senda-nodo-texto">
+        {texto}
+      </text>
+    </g>
+  );
+}
+
+/** Marca de la parada actual: el sprite del líder de la compañía sobre el pedestal y «Estás aquí». */
 function EstasAqui({
   x,
   y,
@@ -385,25 +587,23 @@ function EstasAqui({
 }: {
   x: number;
   y: number;
-  def: Parameters<typeof Retrato>[0]["unit"];
+  def: Parameters<typeof SpriteUnidad>[0]["unit"];
   unitId: string;
 }) {
   return (
-    <g className="senda-estas-aqui" data-testid="senda-estas-aqui">
-      <foreignObject x={x - 18} y={y - RADIO - 46} width={36} height={36}>
-        <Retrato unit={def} unitId={unitId} bando="compania" size={34} />
+    <g className="senda-estas-aqui cm-estas-aqui" data-testid="senda-estas-aqui">
+      <foreignObject x={x + 8} y={y - 62} width={52} height={52}>
+        <SpriteUnidad unit={def} unitId={unitId} size={52} bando="compania" />
       </foreignObject>
-      <text x={x} y={y - RADIO - 50} className="senda-estas-aqui-texto">
-        Estás aquí
-      </text>
+      <Placa x={x + 34} y={y - 74} texto="Estás aquí" clase="cm-placa--aqui" />
     </g>
   );
 }
 
 /**
- * Panel de la parada seleccionada (ESP-011 §5.5): tipo, tramos de marcha, día y franja de llegada, efecto de la luz
- * en cada unidad, riesgo, qué ofrece y, en combate, la plantilla del rival con sus asaltos y sus avisos. Si la
- * parada no es elegible, explica por qué.
+ * Ventana de la parada seleccionada (ESP-011 §5.5), flotante sobre la parada: tipo, rival con sus sprites, unidades
+ * y asaltos, tramos de marcha en barra, día y franja de llegada y «Marchar». Debajo, plegado, el efecto de la luz
+ * en cada unidad, el riesgo y qué ofrece. Si la parada no es elegible, explica por qué.
  */
 function DetalleParada({
   ctx,
@@ -414,49 +614,86 @@ function DetalleParada({
   estado,
   onMarchar,
   onFichaRival,
+  onCerrar,
 }: {
   ctx: SendaCtx;
   run: RunState;
-  parada: Parada | null;
+  parada: Parada;
   llegada: Llegada | undefined;
   motivo: string | null;
   estado: EstadoParada | null;
   onMarchar: (paradaId: string) => void;
   onFichaRival: ((unitId: string, rank: number) => void) | undefined;
+  onCerrar: () => void;
 }) {
   const config = effectiveConfig(ctx, run.ascension);
-  if (!parada)
-    return (
-      <aside className="senda-mapa-detalle senda-tarjeta" data-testid="senda-mapa-detalle">
-        <p className="senda-nota">
-          Pulsa una parada para ver qué te espera: cuánto se tarda, con qué luz llegarías y a quién
-          te enfrentarías.
-        </p>
-      </aside>
-    );
+  const porFranja = config.reloj.tramosPorFranja;
   return (
-    <aside
-      className="senda-mapa-detalle senda-tarjeta"
+    <Ventana
+      como="aside"
+      className="senda-mapa-detalle cm-detalle"
       data-testid="senda-mapa-detalle"
       data-parada={parada.id}
       data-tipo={parada.tipo}
       data-estado={estado ?? ""}
+      titulo={
+        <>
+          <Icono id={TIPO_ICONO[parada.tipo]} size={22} /> {TIPO_TEXTO[parada.tipo]}
+          <span className="senda-nota"> · etapa {parada.etapa}</span>
+        </>
+      }
+      acciones={
+        <button
+          type="button"
+          className="c-boton--plano cm-cerrar"
+          aria-label="Cerrar"
+          onClick={onCerrar}
+        >
+          <Icono id="ui.accion.cerrar" size={14} />
+        </button>
+      }
     >
-      <h3>
-        <Icono id={TIPO_ICONO[parada.tipo]} size={28} /> {TIPO_TEXTO[parada.tipo]}
-        <span className="senda-nota"> · etapa {parada.etapa}</span>
-      </h3>
-      <p className="senda-nota" data-testid="senda-detalle-ofrece">
-        {ayudaDe(TIPO_ICONO[parada.tipo]).texto}
-      </p>
       {!l ? (
-        <p className="senda-aviso" data-testid={`senda-parada-motivo-${parada.id}`}>
-          {motivo}
-        </p>
+        <>
+          <p className="senda-aviso" data-testid={`senda-parada-motivo-${parada.id}`}>
+            {motivo}
+          </p>
+          <p className="senda-nota" data-testid="senda-detalle-ofrece">
+            {ayudaDe(TIPO_ICONO[parada.tipo]).texto}
+          </p>
+        </>
       ) : (
         <>
+          {l.rival && (
+            <section className="senda-detalle-rival cm-rival" data-testid="senda-detalle-rival">
+              <h4>
+                <span data-testid="senda-detalle-plantilla" data-plantilla={l.rival.plantillaId}>
+                  {l.rival.name}
+                </span>
+              </h4>
+              <AsaltosRival
+                ctx={ctx}
+                rival={l.rival}
+                testid="senda-detalle-asaltos"
+                {...(onFichaRival ? { onFicha: onFichaRival } : {})}
+              />
+              <p
+                className="cm-cifras"
+                data-testid="senda-detalle-rival-numero"
+                data-unidades={l.rival.asaltos.reduce((n, a) => n + a.units.length, 0)}
+                data-asaltos={l.rival.asaltos.length}
+              >
+                <Icono id="ui.recurso.compania" size={16} />{" "}
+                {l.rival.asaltos.reduce((n, a) => n + a.units.length, 0)} unidades ·{" "}
+                {l.rival.asaltos.length === 1
+                  ? "un asalto"
+                  : `${l.rival.asaltos.length} asaltos encadenados: los PV y las bajas se arrastran`}
+              </p>
+              <AvisosRival ctx={ctx} rival={l.rival} testid="senda-detalle-avisos" />
+            </section>
+          )}
           <p
-            className="senda-llegada"
+            className="senda-llegada cm-llegada-linea"
             data-testid={`senda-llegada-${parada.id}`}
             data-tramos={l.tramos}
             data-reloj={l.reloj}
@@ -464,9 +701,18 @@ function DetalleParada({
             data-luz={l.luz}
             data-riesgo={l.riesgo}
           >
-            <Icono id="ui.tiempo.tramo" size={16} /> Marcha de {formatTramos(l.tramos)} · llegarías
-            el {formatFranja(config, l.reloj).toLowerCase()} ({formatMomento(config, l.reloj)}) ·{" "}
-            <IconoLuz luz={l.luz} /> luz de {LUZ_TEXTO[l.luz]}
+            <BarraTramos
+              total={Math.max(l.tramos, porFranja)}
+              actual={0}
+              llegada={l.tramos}
+              etiqueta={`Marcha de ${formatTramos(l.tramos)}`}
+              className="cm-barra"
+            />
+            <span>
+              {formatTramos(l.tramos)} · Llegada: {formatFranja(config, l.reloj)} ·{" "}
+              <IconoLuz luz={l.luz} /> luz de {LUZ_TEXTO[l.luz]}
+            </span>
+            <span className="pd-sr">({formatMomento(config, l.reloj)})</span>
           </p>
           {l.refuerzosPlazo > 0 && (
             <p
@@ -488,83 +734,78 @@ function DetalleParada({
               encuentro {pct(l.riesgo)}
             </p>
           )}
-          <h4>Efecto de la luz de {LUZ_TEXTO[l.luz]} en tu compañía</h4>
-          <ul className="senda-detalle-ajustes" data-testid="senda-detalle-ajustes">
-            {run.compania.map((u) => {
-              const def = ctx.catalog.units[u.unitId];
-              return (
-                <li key={u.key} data-testid={`senda-detalle-ajustes-${u.key}`}>
-                  {def && <Retrato unit={def} unitId={u.unitId} bando="compania" size={28} />}{" "}
-                  <strong>{u.nombre}</strong>:{" "}
-                  <Ajustes
-                    lista={l.ajustes[u.key] ?? []}
-                    testid={`senda-ajustes-llegada-${u.key}`}
-                    vacio="sin cambios"
-                  />
-                </li>
-              );
-            })}
-          </ul>
-          {l.rival && (
-            <section className="senda-detalle-rival" data-testid="senda-detalle-rival">
-              <h4>
-                Rival:{" "}
-                <span data-testid="senda-detalle-plantilla" data-plantilla={l.rival.plantillaId}>
-                  {l.rival.name}
-                </span>
-              </h4>
-              <p
-                className="senda-nota"
-                data-testid="senda-detalle-rival-numero"
-                data-unidades={l.rival.asaltos.reduce((n, a) => n + a.units.length, 0)}
-                data-asaltos={l.rival.asaltos.length}
-              >
-                {l.rival.asaltos.length === 1
-                  ? "Un asalto"
-                  : `${l.rival.asaltos.length} asaltos encadenados: los PV y las bajas se arrastran`}
-              </p>
-              <AsaltosRival
-                ctx={ctx}
-                rival={l.rival}
-                testid="senda-detalle-asaltos"
-                {...(onFichaRival ? { onFicha: onFichaRival } : {})}
-              />
-              <AvisosRival ctx={ctx} rival={l.rival} testid="senda-detalle-avisos" />
-            </section>
-          )}
-          <button
-            type="button"
-            className="senda-principal"
+          <BotonCartucho
+            variante="principal"
+            className="senda-principal cm-marchar"
             data-testid="senda-marchar"
             onClick={() => onMarchar(parada.id)}
           >
-            Marchar a {TIPO_TEXTO[parada.tipo].toLowerCase()}
-          </button>
+            Marchar
+            <span className="pd-sr"> a {TIPO_TEXTO[parada.tipo].toLowerCase()}</span>
+          </BotonCartucho>
+          <details className="cm-mas">
+            <summary>Qué ofrece y efecto de la luz en tu compañía</summary>
+            <p className="senda-nota" data-testid="senda-detalle-ofrece">
+              {ayudaDe(TIPO_ICONO[parada.tipo]).texto}
+            </p>
+            <ul className="senda-detalle-ajustes cm-ajustes" data-testid="senda-detalle-ajustes">
+              {run.compania.map((u) => {
+                const def = ctx.catalog.units[u.unitId];
+                return (
+                  <li key={u.key} data-testid={`senda-detalle-ajustes-${u.key}`}>
+                    {def && <SpriteUnidad unit={def} unitId={u.unitId} size={26} />}{" "}
+                    <strong>{u.nombre}</strong>:{" "}
+                    <Ajustes
+                      lista={l.ajustes[u.key] ?? []}
+                      testid={`senda-ajustes-llegada-${u.key}`}
+                      vacio="sin cambios"
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
         </>
       )}
-    </aside>
+    </Ventana>
   );
 }
 
 /**
- * Tira de la compañía bajo el mapa (ESP-011 §5.5): una tarjeta por unidad con retrato, PV, Experiencia y estado;
- * pulsarla abre su ficha. Debajo, las plazas de despliegue y el acceso al descanso.
+ * Compañía (ESP-011 §5.5) en una ventana que se abre con «Compañía (N)»: una tarjeta por unidad con su sprite, PV,
+ * Experiencia y estado; pulsarla abre su ficha. Debajo, las plazas de despliegue.
  */
 function TiraCompania({
   ctx,
   run,
   onFicha,
-  children,
+  onCerrar,
 }: {
   ctx: SendaCtx;
   run: RunState;
   onFicha: ((key: string) => void) | undefined;
-  children: ReactNode;
+  onCerrar: () => void;
 }) {
   const config = effectiveConfig(ctx, run.ascension);
   return (
-    <section className="senda-tira" data-testid="senda-tira-compania">
-      <ul className="senda-tira-tarjetas">
+    <Flotante
+      esquina="inf-izq"
+      className="senda-tira cm-compania"
+      data-testid="senda-tira-compania"
+      titulo={`Compañía (${run.compania.length})`}
+      acciones={
+        <button
+          type="button"
+          className="c-boton--plano cm-cerrar"
+          aria-label="Cerrar la compañía"
+          data-testid="senda-compania-cerrar"
+          onClick={onCerrar}
+        >
+          <Icono id="ui.accion.cerrar" size={14} />
+        </button>
+      }
+    >
+      <ul className="senda-tira-tarjetas cm-tarjetas">
         {run.compania.map((u) => {
           const def = ctx.catalog.units[u.unitId];
           const max = unitMaxPv(ctx, run, u.key);
@@ -575,13 +816,13 @@ function TiraCompania({
             <li key={u.key}>
               <button
                 type="button"
-                className="senda-tira-tarjeta"
+                className="senda-tira-tarjeta cm-tarjeta"
                 data-testid={`senda-tarjeta-${u.key}`}
                 aria-label={`Ficha de ${u.nombre}`}
                 disabled={!onFicha}
                 onClick={() => onFicha?.(u.key)}
               >
-                {def && <Retrato unit={def} unitId={u.unitId} bando="compania" size={44} />}
+                {def && <SpriteUnidad unit={def} unitId={u.unitId} size={44} bando="compania" />}
                 <span className="senda-tira-datos">
                   <strong>{u.nombre}</strong>
                   <span className="senda-nota">
@@ -602,14 +843,11 @@ function TiraCompania({
           );
         })}
       </ul>
-      <div className="senda-tira-pie">
-        <span data-testid="senda-tira-plazas" data-plazas={run.plazas}>
-          <Icono id="ui.recurso.plaza" size={18} /> Plazas de despliegue: {run.plazas} de{" "}
-          {config.compania.plazasMax}
-        </span>
-        {children}
-      </div>
-    </section>
+      <p className="senda-tira-pie" data-testid="senda-tira-plazas" data-plazas={run.plazas}>
+        <Icono id="ui.recurso.plaza" size={18} /> Plazas de despliegue: {run.plazas} de{" "}
+        {config.compania.plazasMax}
+      </p>
+    </Flotante>
   );
 }
 
@@ -619,6 +857,13 @@ function descansoEfecto(ctx: SendaCtx, run: RunState, d: TipoDescanso): string {
   if (d === "alto") return `Un alto de ${formatTramos(c.alto.tramos)}`;
   return `Acampar hasta el siguiente ${d === "acamparAlba" ? "alba" : "ocaso"}`;
 }
+
+/** Icono de cada descanso (EXP-CARTUCHO: taza para el alto, tienda para acampar, hoguera para la vigilia). */
+const ICONO_DESCANSO: Readonly<Record<TipoDescanso, string>> = {
+  alto: "ui.tiempo.descanso",
+  acamparAlba: "ui.senda.campamento",
+  acamparOcaso: "ui.senda.campamento",
+};
 
 interface TarjetaDescansoProps {
   readonly ctx: SendaCtx;
@@ -631,12 +876,15 @@ interface TarjetaDescansoProps {
   readonly onElegir: (descanso: TipoDescanso) => void;
   /** Reloj al que se llegaría, para la cabecera (undefined: ninguno). */
   readonly onPrevisualizar?: ((reloj: number | undefined) => void) | undefined;
+  /** Segmentos de la barra de tramos (EXP-CARTUCHO): la del descanso más largo, para comparar a simple vista. */
+  readonly escala?: number;
 }
 
 /**
  * Un descanso con su coste, el tramo en que termina, lo que cura, la vigilia y el riesgo (ESP-008 §8.3; ESP-011 §5.8;
  * BRIEF-C, C2-08): una marca por tramo que consume y cuántos tramos de plazo quedarían. Si haría vencer el plazo, lo
  * avisa en rojo con los refuerzos (`deadlineReinforcements`) y pide confirmación. DEC-065, DEC-079.
+ * EXP-CARTUCHO (mockup cartucho-v2/10-descanso-a): ventana con icono, «N tramos · cura · precio» y barra de tramos.
  */
 export function TarjetaDescanso({
   ctx,
@@ -646,6 +894,7 @@ export function TarjetaDescanso({
   extra,
   onElegir,
   onPrevisualizar,
+  escala,
 }: TarjetaDescansoProps) {
   const [confirmando, setConfirmando] = useState(false);
   const config = effectiveConfig(ctx, run.ascension);
@@ -653,9 +902,10 @@ export function TarjetaDescanso({
   const quedarian = plazo - o.hasta;
   const vence = quedarian < 0 && plazo - run.reloj >= 0;
   const refuerzos = vence ? deadlineReinforcements(ctx, run, o.hasta) : 0;
+  const total = Math.max(escala ?? o.coste.tramos, o.coste.tramos);
   return (
     <li
-      className={`senda-tarjeta senda-descanso${vence ? " senda-descanso--vence" : ""}`}
+      className={`senda-tarjeta senda-descanso cd-opcion${vence ? " senda-descanso--vence" : ""}${o.disponible ? "" : " cd-opcion--apagada"}`}
       onMouseEnter={() => onPrevisualizar?.(o.hasta)}
       onMouseLeave={() => onPrevisualizar?.(undefined)}
       onFocus={() => onPrevisualizar?.(o.hasta)}
@@ -670,78 +920,91 @@ export function TarjetaDescanso({
       data-plazo={quedarian}
       data-vence={vence ? "true" : "false"}
     >
-      <h3>
-        <Icono id="ui.tiempo.descanso" size={20} /> {o.texto}
-      </h3>
-      <p>{descansoEfecto(ctx, run, o.descanso)}.</p>
-      <span
-        className="senda-marcas"
-        data-testid={`${prefijo}-marcas-${o.descanso}`}
-        data-marcas={o.coste.tramos}
-        role="img"
-        aria-label={`Consume ${formatTramos(o.coste.tramos)}`}
-      >
-        {Array.from({ length: o.coste.tramos }, (_, i) => (
-          <span key={i} className="senda-marca" />
-        ))}
+      <span className="cd-icono" aria-hidden="true">
+        <Icono id={ICONO_DESCANSO[o.descanso]} size={44} />
       </span>
-      <ul>
-        <li>
-          Coste:{" "}
-          {o.pagado ? (
-            `${o.coste.provisiones} provisiones`
-          ) : (
-            <strong className="senda-aviso" data-testid={`${prefijo}-sin-cura-${o.descanso}`}>
-              sin provisiones: no cura (harían falta {o.coste.provisiones})
-            </strong>
-          )}
-        </li>
-        <li data-testid={`${prefijo}-hasta-${o.descanso}`}>
-          <Icono id="ui.tiempo.descanso" size={16} /> Dura {formatTramos(o.coste.tramos)}: hasta el{" "}
-          {formatMomento(config, o.hasta).toLowerCase()}
-        </li>
-        <li>Cura: {o.cura > 0 ? `${pct(o.cura)} de los PV de cada unidad` : "nada"}</li>
-        {o.comoAlto && (
-          <li data-testid={`${prefijo}-como-alto-${o.descanso}`}>
-            Dura poco: cuenta como un alto (no termina la vigilia)
-          </li>
-        )}
-        {o.terminaVigilia && (
-          <li data-testid={`${prefijo}-termina-vigilia-${o.descanso}`}>Termina la vigilia</li>
-        )}
-        {o.riesgo > 0 && (
-          <li data-testid={`${prefijo}-riesgo-${o.descanso}`}>
-            Riesgo de mal encuentro al raso: {pct(o.riesgo)}
-          </li>
-        )}
-        <li data-testid={`${prefijo}-plazo-${o.descanso}`}>
-          <Icono id="ui.tiempo.plazo" size={16} />{" "}
-          {quedarian >= 0
-            ? `Quedarían ${formatTramos(quedarian)} de plazo`
-            : `Acabaría ${formatTramos(-quedarian)} después del plazo`}
-        </li>
-        {extra}
-      </ul>
-      {vence && (
-        <p
-          className="senda-aviso senda-empeora"
-          role="alert"
-          data-testid={`${prefijo}-vence-${o.descanso}`}
-          data-refuerzos={refuerzos}
-        >
-          Este descanso hace vencer el plazo: los rivales traerán {refuerzos}{" "}
-          {refuerzos === 1 ? "refuerzo" : "refuerzos"}.
+      <div className="cd-cuerpo">
+        <h3>{o.texto}</h3>
+        <p className="cd-resumen">
+          {formatTramos(o.coste.tramos)} · cura {o.cura > 0 ? pct(o.cura) : "nada"} ·{" "}
+          <Icono id="ui.recurso.prov" size={16} /> {o.coste.provisiones}
         </p>
-      )}
+        <span
+          className="senda-marcas cd-marcas"
+          data-testid={`${prefijo}-marcas-${o.descanso}`}
+          data-marcas={o.coste.tramos}
+          role="img"
+          aria-label={`Consume ${formatTramos(o.coste.tramos)}`}
+        >
+          {Array.from({ length: o.coste.tramos }, (_, i) => (
+            <span key={i} className="senda-marca" />
+          ))}
+          {Array.from({ length: total - o.coste.tramos }, (_, i) => (
+            <span key={`v${i}`} className="cd-marca-vacia" />
+          ))}
+        </span>
+        {vence && (
+          <p
+            className="senda-aviso senda-empeora cd-vence"
+            role="alert"
+            data-testid={`${prefijo}-vence-${o.descanso}`}
+            data-refuerzos={refuerzos}
+          >
+            El plazo vencería: los rivales traerán {refuerzos}{" "}
+            {refuerzos === 1 ? "refuerzo" : "refuerzos"}.
+          </p>
+        )}
+        <details className="cd-mas">
+          <summary>{descansoEfecto(ctx, run, o.descanso)}</summary>
+          <ul>
+            <li>
+              Coste:{" "}
+              {o.pagado ? (
+                `${o.coste.provisiones} provisiones`
+              ) : (
+                <strong className="senda-aviso" data-testid={`${prefijo}-sin-cura-${o.descanso}`}>
+                  sin provisiones: no cura (harían falta {o.coste.provisiones})
+                </strong>
+              )}
+            </li>
+            <li data-testid={`${prefijo}-hasta-${o.descanso}`}>
+              <Icono id="ui.tiempo.descanso" size={16} /> Dura {formatTramos(o.coste.tramos)}: hasta
+              el {formatMomento(config, o.hasta).toLowerCase()}
+            </li>
+            <li>Cura: {o.cura > 0 ? `${pct(o.cura)} de los PV de cada unidad` : "nada"}</li>
+            {o.comoAlto && (
+              <li data-testid={`${prefijo}-como-alto-${o.descanso}`}>
+                Dura poco: cuenta como un alto (no termina la vigilia)
+              </li>
+            )}
+            {o.terminaVigilia && (
+              <li data-testid={`${prefijo}-termina-vigilia-${o.descanso}`}>Termina la vigilia</li>
+            )}
+            {o.riesgo > 0 && (
+              <li data-testid={`${prefijo}-riesgo-${o.descanso}`}>
+                Riesgo de mal encuentro al raso: {pct(o.riesgo)}
+              </li>
+            )}
+            <li data-testid={`${prefijo}-plazo-${o.descanso}`}>
+              <Icono id="ui.tiempo.plazo" size={16} />{" "}
+              {quedarian >= 0
+                ? `Quedarían ${formatTramos(quedarian)} de plazo`
+                : `Acabaría ${formatTramos(-quedarian)} después del plazo`}
+            </li>
+            {extra}
+          </ul>
+        </details>
+        {!o.disponible && <p className="senda-nota">{motivoTexto(o.motivo)}</p>}
+      </div>
       <button
         type="button"
+        className={`cd-elegir${vence ? " c-boton--peligro" : " c-boton--principal"}`}
         data-testid={`${prefijo}-${o.descanso}`}
         disabled={!o.disponible}
         onClick={() => (vence ? setConfirmando(true) : onElegir(o.descanso))}
       >
         {o.texto}
       </button>
-      {!o.disponible && <p className="senda-nota">{motivoTexto(o.motivo)}</p>}
       <Popup
         titulo="¿Descansar aunque venza el plazo?"
         abierto={confirmando}
@@ -778,6 +1041,209 @@ export function TarjetaDescanso({
   );
 }
 
+/**
+ * EXP-CARTUCHO (DEC-086, DEC-087; mockup cartucho-v2/10-descanso-a): escena de la hoguera, un claro isométrico
+ * flotante con cortado infinito y las unidades de la compañía, cada una con su sprite, sentadas en troncos alrededor
+ * del fuego. Es la propia compañía, no una imagen fija: cambia con quién la forma.
+ */
+export function Hoguera({
+  ctx,
+  run,
+  noche,
+}: {
+  ctx: SendaCtx;
+  run: RunState;
+  /** Luz de noche (cielo con luna); si no, crepúsculo. */
+  noche: boolean;
+}) {
+  const W = 640;
+  const H = 470;
+  const hw = 34;
+  const hh = 17;
+  const centro = { x: W / 2, y: 250 };
+  const N = 5; // radio del claro en casillas
+  const celdas: { c: { x: number; y: number }; k: number; color: number }[] = [];
+  for (let i = -N; i <= N; i++)
+    for (let j = -N; j <= N; j++) {
+      if (Math.abs(i) + Math.abs(j) > N + 1) continue;
+      const c = { x: centro.x + (i - j) * hw, y: centro.y + (i + j) * hh };
+      const k = (i + 20) * 41 + j + 20;
+      celdas.push({ c, k, color: tono(0x5b8f34, -0.08 - 0.14 * ruido(i, j, 3)) });
+    }
+  const unidades = run.compania.slice(0, 10);
+  const n = Math.max(1, unidades.length);
+  const sitios = unidades.map((u, i) => {
+    const a = Math.PI * 0.5 + (i * 2 * Math.PI) / n + 0.3;
+    return { u, x: centro.x + Math.cos(a) * 150, y: centro.y + Math.sin(a) * 78 };
+  });
+  return (
+    <div
+      className="cd-escena c-escenario"
+      data-testid="senda-hoguera"
+      data-unidades={unidades.length}
+      role="img"
+      aria-label={`La compañía descansa junto a la hoguera: ${unidades.map((u) => u.nombre).join(", ")}`}
+    >
+      <svg viewBox={`0 0 ${W} ${H}`} className="cd-svg" aria-hidden="true">
+        <DefsIso id="cd" />
+        <defs>
+          <radialGradient id="cd-luz">
+            <stop offset="0" stopColor="#ffb347" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {noche && <circle cx={W * 0.78} cy={56} r={22} className="cd-luna" />}
+        {Array.from({ length: 24 }, (_, i) => (
+          <rect
+            key={i}
+            x={ruido(i, 1, 1) * W}
+            y={ruido(i, 2, 2) * 120}
+            width={2}
+            height={2}
+            className="cd-estrella"
+          />
+        ))}
+        <Meseta celdas={celdas} hw={hw} hh={hh} caida={140} id="cd" color={0x5b8f34} />
+        <ellipse cx={centro.x} cy={centro.y} rx={190} ry={100} fill="url(#cd-luz)" />
+        {/* Tiendas al fondo */}
+        {[
+          { x: centro.x - 150, y: centro.y - 95 },
+          { x: centro.x + 140, y: centro.y - 85 },
+        ].map((t, i) => (
+          <g key={i} className="cd-tienda">
+            <polygon
+              points={pts([
+                { x: t.x - 52, y: t.y + 18 },
+                { x: t.x, y: t.y - 46 },
+                { x: t.x + 6, y: t.y + 30 },
+              ])}
+              fill="#c9ad7a"
+            />
+            <polygon
+              points={pts([
+                { x: t.x, y: t.y - 46 },
+                { x: t.x + 50, y: t.y + 12 },
+                { x: t.x + 6, y: t.y + 30 },
+              ])}
+              fill="#8f7650"
+            />
+            <polygon
+              points={pts([
+                { x: t.x - 4, y: t.y + 24 },
+                { x: t.x + 2, y: t.y - 12 },
+                { x: t.x + 12, y: t.y + 22 },
+              ])}
+              fill="#3a2a18"
+            />
+          </g>
+        ))}
+        {[
+          { x: centro.x - 250, y: centro.y - 10 },
+          { x: centro.x + 245, y: centro.y + 5 },
+          { x: centro.x - 60, y: centro.y - 150 },
+          { x: centro.x + 70, y: centro.y + 160 },
+        ].map((p, i) => (
+          <Arbol key={i} c={p} hw={hw * 1.3} k={i + 3} apagado={-0.25} />
+        ))}
+        <Rocas c={{ x: centro.x - 205, y: centro.y + 95 }} hw={hw} k={5} />
+        {/* Troncos donde se sientan */}
+        {sitios.map((s, i) => (
+          <Bloque key={i} c={{ x: s.x, y: s.y + 4 }} hw={18} hh={9} alto={8} color={0x7a5230} />
+        ))}
+        {/* La hoguera */}
+        <g className="cd-fuego">
+          <Rocas c={{ x: centro.x, y: centro.y + 8 }} hw={22} k={9} />
+          <polygon
+            className="cd-llama cd-llama--1"
+            points={pts([
+              { x: centro.x - 16, y: centro.y + 4 },
+              { x: centro.x - 4, y: centro.y - 44 },
+              { x: centro.x + 4, y: centro.y - 18 },
+              { x: centro.x + 12, y: centro.y - 34 },
+              { x: centro.x + 16, y: centro.y + 4 },
+            ])}
+          />
+          <polygon
+            className="cd-llama cd-llama--2"
+            points={pts([
+              { x: centro.x - 8, y: centro.y + 2 },
+              { x: centro.x, y: centro.y - 26 },
+              { x: centro.x + 9, y: centro.y + 2 },
+            ])}
+          />
+        </g>
+      </svg>
+      {sitios.map(({ u, x, y }) => {
+        const def = ctx.catalog.units[u.unitId];
+        if (!def) return null;
+        return (
+          <span
+            key={u.key}
+            className="cd-unidad"
+            style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, zIndex: Math.round(y) }}
+            data-testid={`senda-hoguera-${u.key}`}
+          >
+            <SpriteUnidad unit={def} unitId={u.unitId} size={64} espejo={x > centro.x} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * EXP-CARTUCHO: disposición común del descanso (mapa y campamento): la hoguera a la izquierda y, a la derecha, las
+ * opciones en columna, la línea «Acabarías el…» del descanso señalado, el plazo y las acciones secundarias.
+ */
+export function PantallaDescanso({
+  ctx,
+  run,
+  testid,
+  clase,
+  titulo,
+  intro,
+  opciones,
+  secundarias,
+  pie,
+  senalado,
+  datos,
+}: {
+  ctx: SendaCtx;
+  run: RunState;
+  testid: string;
+  clase: string;
+  titulo: ReactNode;
+  intro: ReactNode;
+  opciones: ReactNode;
+  secundarias?: ReactNode;
+  pie?: ReactNode;
+  /** Reloj al que se llegaría con el descanso señalado. */
+  senalado: number | undefined;
+  datos?: Record<string, string>;
+}) {
+  const config = effectiveConfig(ctx, run.ascension);
+  const plazo = deadline(ctx, run) - run.reloj;
+  return (
+    <main className={`${clase} cd-pantalla`} data-testid={testid} {...datos}>
+      <Hoguera ctx={ctx} run={run} noche={slotAt(config, run.reloj) === "noche"} />
+      <section className="cd-columna">
+        <h2 className="cd-titulo">{titulo}</h2>
+        <p className="senda-nota cd-intro">{intro}</p>
+        <ul className="senda-lista cd-opciones">{opciones}</ul>
+        <p className="cd-acabarias" aria-live="polite" data-testid="senda-descanso-acabarias">
+          {senalado !== undefined
+            ? `Acabarías el ${formatMomento(config, senalado).toLowerCase()}`
+            : plazo >= 0
+              ? `Plazo: quedan ${formatTramos(plazo)}`
+              : `Plazo vencido hace ${formatTramos(-plazo)}`}
+        </p>
+        {secundarias && <div className="cd-secundarias">{secundarias}</div>}
+        {pie}
+      </section>
+    </main>
+  );
+}
+
 interface DescansarProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
@@ -788,26 +1254,42 @@ interface DescansarProps {
 
 export function Descansar({ ctx, run, onElegir, onVolver, onPrevisualizar }: DescansarProps) {
   const opciones = restOptions(ctx, run);
+  const [senalado, setSenalado] = useState<number | undefined>(undefined);
+  const escala = Math.max(...opciones.map((o) => o.coste.tramos));
   return (
-    <main className="senda-descansar" data-testid="senda-descansar-pantalla">
-      <h2>Descansar</h2>
-      <p>Un descanso antes de cada marcha. Acampar cura más y termina la vigilia; un alto no.</p>
-      <ul className="senda-lista">
-        {opciones.map((o) => (
-          <TarjetaDescanso
-            key={o.descanso}
-            ctx={ctx}
-            run={run}
-            o={o}
-            prefijo="senda-descanso"
-            onElegir={onElegir}
-            onPrevisualizar={onPrevisualizar}
-          />
-        ))}
-      </ul>
-      <button type="button" data-testid="senda-descansar-volver" onClick={onVolver}>
-        Volver al mapa sin descansar
-      </button>
-    </main>
+    <PantallaDescanso
+      ctx={ctx}
+      run={run}
+      testid="senda-descansar-pantalla"
+      clase="senda-descansar"
+      titulo="Descansar"
+      intro="Un descanso antes de cada marcha. Acampar cura más y termina la vigilia; un alto no."
+      senalado={senalado}
+      opciones={opciones.map((o) => (
+        <TarjetaDescanso
+          key={o.descanso}
+          ctx={ctx}
+          run={run}
+          o={o}
+          prefijo="senda-descanso"
+          escala={escala}
+          onElegir={onElegir}
+          onPrevisualizar={(r) => {
+            setSenalado(r);
+            onPrevisualizar?.(r);
+          }}
+        />
+      ))}
+      pie={
+        <BotonCartucho
+          icono="ui.accion.flecha"
+          data-testid="senda-descansar-volver"
+          onClick={onVolver}
+          className="cd-volver"
+        >
+          Volver al mapa sin descansar
+        </BotonCartucho>
+      }
+    />
   );
 }

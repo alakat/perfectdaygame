@@ -21,6 +21,7 @@ import {
   victoriaSegura,
 } from "./senda-fixtures";
 import type { RunState } from "../../packages/senda/src/index";
+import { abrirCompania } from "./cartucho-b";
 
 const ANCHOS = [1440, 1200] as const;
 
@@ -118,6 +119,7 @@ test.describe("La Senda v2: ancho y estados", () => {
       await cabeTodo(page);
       await evidencia(page, `descanso-${ancho}`);
       await page.getByTestId("senda-descansar-volver").click();
+      await abrirCompania(page); // EXP-CARTUCHO: la compañía, en su ventana
       await page.getByTestId("senda-tarjeta-u1").click();
       await expect(page.getByTestId("senda-ficha")).toBeVisible();
       expect(await sinDesplazamientoHorizontal(page)).toBe(true);
@@ -180,6 +182,7 @@ test.describe("La Senda v2: ancho y estados", () => {
     await evidencia(page, "inventario-sin-descubrir");
     await page.keyboard.press("Escape");
     // Ficha sin enseñanzas: el hueco vacío con su texto.
+    await abrirCompania(page); // EXP-CARTUCHO: la compañía, en su ventana
     await page.getByTestId("senda-tarjeta-u1").click();
     await expect(page.getByTestId("senda-ficha-sin-ensenanzas")).toBeVisible();
     await evidencia(page, "ficha-sin-ensenanzas");
@@ -194,14 +197,14 @@ test.describe("La Senda v2: ancho y estados", () => {
     await cabeTodo(page);
     await evidencia(page, "botin-sin-eleccion");
 
-    // Mercado con la cesta vacía: sin botón de pago.
+    // Mercado sin cesta (EXP-CARTUCHO, DEC-088): ni cesta ni botón de pago.
     await reemplazar(page, enParada("mercado"));
     await page.reload();
     await page.getByTestId("senda-continuar").click();
-    await expect(page.getByTestId("senda-cesta-vacia")).toBeVisible();
-    await expect(page.getByTestId("senda-cesta-pagar")).toHaveCount(0);
+    await expect(page.getByTestId("senda-mercado")).toBeVisible();
+    await expect(page.getByTestId("senda-cesta")).toHaveCount(0);
     await cabeTodo(page);
-    await evidencia(page, "cesta-vacia");
+    await evidencia(page, "mercado-sin-cesta");
 
     // Despliegue sin ninguna unidad elegida: el botón de empezar, apagado con su motivo.
     const previa = victoriaSegura();

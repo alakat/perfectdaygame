@@ -17,6 +17,7 @@ import {
   sinDesplazamientoHorizontal,
   victoriaSegura,
 } from "./senda-fixtures";
+import { verArticulo } from "./cartucho-b";
 
 /** Fuerza del arma enseñada (la última acción de la variante de la unidad) en el catálogo de esa luz. */
 function fuerzaEnBatalla(run: RunState, key: string): { id: string; fuerza: number } {
@@ -94,9 +95,10 @@ test.describe("La Senda R3: enseñanzas y luz", () => {
       art.ensenanza.id,
     );
     await evidencia(page, "mercado-con-ensenanza");
+    // EXP-CARTUCHO (DEC-088): elegir la unidad compra al momento, sin cesta.
+    await verArticulo(page, articuloId);
     await page.getByTestId(`senda-comprar-${articuloId}`).click();
     await page.getByTestId(`senda-comprar-${articuloId}-${compra.unidad}`).click();
-    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-articulo-vendido-${articuloId}`)).toBeVisible();
     const g = await leerGuardado(page);
     expect(g.provisiones).toBe(run.provisiones - art.coste.provisiones);
@@ -135,6 +137,7 @@ test.describe("La Senda R3: enseñanzas y luz", () => {
     expect(legales.some((a) => a.type === "comprar" && a.unidad === "u1")).toBe(false);
     await inyectar(page, run);
     await continuar(page);
+    await verArticulo(page, articuloId);
     await page.getByTestId(`senda-comprar-${articuloId}`).click();
     const boton = page.getByTestId(`senda-comprar-${articuloId}-u1`);
     await expect(boton).toBeDisabled();

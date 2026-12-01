@@ -14,6 +14,7 @@ import {
   sendaCtx,
   trasLaPrimeraParada,
 } from "./senda-fixtures";
+import { abrirCompania } from "./cartucho-b";
 
 test.describe("La Senda v2: mapa como grafo", () => {
   test("TC-710 grafo con iconos, «Estás aquí», elegibles latiendo, marcas por tramo y tira de compañía", async ({
@@ -57,11 +58,13 @@ test.describe("La Senda v2: mapa como grafo", () => {
     await expect(page.getByTestId("senda-mapa-detalle")).not.toHaveAttribute("data-parada", /./);
     await expect(page.getByTestId("reloj-tramos")).toHaveAttribute("data-llegada", "");
     // Tira de compañía: una tarjeta por unidad que abre su ficha.
+    await abrirCompania(page);
     for (const u of run.compania)
       await expect(page.getByTestId(`senda-tarjeta-${u.key}`)).toContainText(u.nombre);
     await evidencia(page, "grafo-y-tira");
     const u = run.compania[0];
     if (!u) throw new Error("sin unidades");
+    await abrirCompania(page); // EXP-CARTUCHO: la compañía, en su ventana
     await page.getByTestId(`senda-tarjeta-${u.key}`).click();
     await expect(page.getByTestId("senda-ficha")).toBeVisible();
     await expect(page.getByTestId("senda-ficha").locator(".senda-ficha")).toHaveAttribute(

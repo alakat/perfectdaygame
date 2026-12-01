@@ -32,6 +32,7 @@ import {
   sinDesplazamientoHorizontal,
   trasLaPrimeraParada,
 } from "./senda-fixtures";
+import { verArticulo } from "./cartucho-b";
 
 /** La cabecera muestra el día, la franja y el tramo de `reloj` según clockParts. */
 async function cabeceraEn(page: Page, reloj: number): Promise<void> {
@@ -311,8 +312,9 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     // Una reliquia: se paga, queda vendida y aparece en la cabecera.
     const reliquia = p.articulos.find((a) => a.tipo === "reliquia" && a.disponible);
     if (!reliquia?.reliquiaId) throw new Error("sin reliquia en venta");
+    // EXP-CARTUCHO (DEC-088): «Comprar» cobra y entrega al momento, sin cesta.
+    await verArticulo(page, reliquia.id);
     await page.getByTestId(`senda-comprar-${reliquia.id}`).click();
-    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-articulo-${reliquia.id}`)).toHaveAttribute(
       "data-vendido",
       "true",
@@ -330,8 +332,8 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
         ? r1.pendiente.articulos.find((a) => a.tipo === "recluta" && a.disponible)
         : undefined;
     if (!recluta) throw new Error("sin recluta disponible");
+    await verArticulo(page, recluta.id);
     await page.getByTestId(`senda-comprar-${recluta.id}`).click();
-    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-articulo-${recluta.id}`)).toHaveAttribute(
       "data-vendido",
       "true",
@@ -348,9 +350,9 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     );
     if (curar?.type !== "comprar" || !curar.unidad) throw new Error("nadie que curar");
     const r3 = aplicar(r2, curar);
+    await verArticulo(page, "curar");
     await page.getByTestId("senda-comprar-curar").click();
     await page.getByTestId(`senda-comprar-curar-${curar.unidad}`).click();
-    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-unidad-${curar.unidad}`)).toHaveAttribute(
       "data-pv",
       String(r3.compania.find((u) => u.key === curar.unidad)?.pv),

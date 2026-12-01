@@ -15,6 +15,7 @@ import {
   reemplazar,
   sendaCtx,
 } from "./senda-fixtures";
+import { verArticulo } from "./cartucho-b";
 
 /** Senda de día con cuatro unidades (una más que las plazas iniciales). */
 function conCuatro(base: RunState = enTramo("dia", 2)): RunState {
@@ -105,14 +106,14 @@ test.describe("La Senda v2: plazas de despliegue", () => {
       "data-precio",
       String(oferta.precio),
     );
-    // C2-08: la plaza va a la cesta, que enseña provisiones − precio = resto; se paga desde la cesta.
-    await page.getByTestId("senda-comprar-plaza").click();
-    await expect(page.getByTestId("senda-cesta-plaza")).toBeVisible();
-    await expect(page.getByTestId("senda-cesta-cuenta")).toContainText(
-      `${run.provisiones} − ${oferta.precio} = ${run.provisiones - oferta.precio}`,
+    // EXP-CARTUCHO (DEC-088): la plaza enseña las provisiones que quedarían y «Comprar» la paga al momento.
+    await verArticulo(page, "plaza");
+    await expect(page.getByTestId("senda-articulo-quedarian-plaza")).toHaveAttribute(
+      "data-quedarian",
+      String(run.provisiones - oferta.precio),
     );
     await evidencia(page, "confirmar-plaza");
-    await page.getByTestId("senda-cesta-pagar").click();
+    await page.getByTestId("senda-comprar-plaza").click();
     await expect(page.getByTestId("senda-plazas")).toHaveAttribute(
       "data-plazas",
       String(run.plazas + 1),

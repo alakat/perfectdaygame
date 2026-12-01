@@ -5,19 +5,10 @@
  * tramo; al terminar se llama una vez a `resolveBattle` y se enseñan los tramos gastados, la Experiencia por unidad
  * y las muertes o caídas. DEC-054, DEC-059, DEC-065, DEC-066, DEC-069, DEC-079, DEC-080.
  */
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { profileById } from "@perfectday/ai";
-import type { Attrs, GameMap } from "@perfectday/content";
-import { deployableCells } from "@perfectday/protocol";
+import type { Attrs } from "@perfectday/content";
+import { autoDeploy, deployableCells } from "@perfectday/protocol";
 import type { Cell, DomainEvent, MatchState } from "@perfectday/rules-core";
 import {
   battleStretches,
@@ -30,7 +21,9 @@ import {
   typicalRecruit,
   unitMaxPv,
   utPerStretch,
+  type AjusteAtributo,
   type BattleSetup,
+  type Luz,
   type RunEvent,
   type RunState,
   type SendaCtx,
@@ -47,7 +40,8 @@ import {
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
 import { Ajustes, AsaltosRival, AvisosRival, IconoLuz, RelojTramos, SelloModo } from "./comun";
-import { Retrato } from "../base/Retrato";
+import { BotonCartucho, Flotante, SelloMuerte, SpriteUnidad } from "../cartucho";
+import { TableroDespliegue, type PiezaTablero } from "./TableroDespliegue";
 import { bajasTexto, ExperienciaGanada } from "./Fases";
 import { eventosUltimaBatalla } from "../../game/senda/botin";
 import type { StorageLike } from "../../game/dailyChallenge";
@@ -94,13 +88,37 @@ export function propuestaDespliegue(run: RunState): readonly string[] {
     .map((u) => u.key);
 }
 
+/** Estado del despliegue que se puede deshacer. */
+interface Disposicion {
+  readonly elegidas: readonly string[];
+  readonly colocadas: Readonly<Record<string, Cell>>;
+}
+
+const mismaCasilla = (a: Cell | undefined, b: Cell | undefined) =>
+  !!a && !!b && a[0] === b[0] && a[1] === b[1];
+
+/**
+ * Plazas de despliegue y despliegue (ESP-011 §5.6). EXP-CARTUCHO (DEC-086, mockup cartucho-v3/04-despliegue): el
+ * tablero isométrico domina la pantalla, con la zona propia en azul y la del rival en rojo; arriba, los
+ * estandartes de las plazas y el rival; abajo, la compañía (sprites) y «Empezar la batalla». Pulsar una unidad del
+ * tablero la señala y abre su menú (Intercambiar, Quitar, Automático, Deshacer); pulsar una casilla de la zona la
+ * mueve allí. Pulsar una unidad de la compañía la mete o la saca de la batalla.
+ */
 export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: DespliegueProps) {
   const p = run.pendiente;
-  const [elegidas, setElegidas] = useState<readonly string[]>(() => propuestaDespliegue(run));
-  const [colocadas, setColocadas] = useState<Readonly<Record<string, Cell>>>({});
+  const [disp, setDisp] = useState<Disposicion>(() => ({
+    elegidas: propuestaDespliegue(run),
+    colocadas: {},
+  }));
+  const [historial, setHistorial] = useState<readonly Disposicion[]>([]);
   const [llenas, setLlenas] = useState(false);
   const [candado, setCandado] = useState(false);
+  const [potenciar, setPotenciar] = useState(false);
+  const [senalada, setSenalada] = useState<string | null>(null);
+  const [intercambiando, setIntercambiando] = useState(false);
+  const [rechazada, setRechazada] = useState<Cell | null>(null);
   if (p?.fase !== "despliegue") return null;
+  const { elegidas, colocadas } = disp;
   const perfil = profileById(p.rival.profileId);
   const mapa = ctx.maps.find((m) => m.id === p.mapId);
   const asaltoActual = p.rival.asaltos[p.asalto - 1];
@@ -108,6 +126,11 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
   const rcat = rivalCatalog(ctx);
   const oferta = slotOffer(ctx, run);
   const relevo = p.asalto > 1;
+  const cambiar = (nueva: Disposicion) => {
+    setHistorial((h) => [...h, disp].slice(-30));
+    setDisp(nueva);
+  };
+  const orden = run.compania.map((u) => u.key).filter((k) => elegidas.includes(k));
   const alternar = (key: string) => {
     if (p.bloqueadas.includes(key)) return;
     if (!elegidas.includes(key) && elegidas.length >= p.maximo) {
@@ -115,10 +138,12 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
       return;
     }
     setLlenas(false);
-    setElegidas((xs) => (xs.includes(key) ? xs.filter((k) => k !== key) : [...xs, key]));
-    setColocadas((c) => Object.fromEntries(Object.entries(c).filter(([k]) => k !== key)));
+    cambiar({
+      elegidas: elegidas.includes(key) ? elegidas.filter((k) => k !== key) : [...elegidas, key],
+      colocadas: Object.fromEntries(Object.entries(colocadas).filter(([k]) => k !== key)),
+    });
+    if (elegidas.includes(key) && senalada === key) setSenalada(null);
   };
-  const orden = run.compania.map((u) => u.key).filter((k) => elegidas.includes(k));
   const nColocadas = orden.filter((k) => colocadas[k]).length;
   const aMano = nColocadas > 0;
   const completo = nColocadas === orden.length;
@@ -160,9 +185,143 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
         ? "Coloca todas las unidades elegidas o pulsa «Despliegue automático»."
         : null;
 
+  // Tablero: casillas válidas, vista previa del automático (la del núcleo: autoDeploy por orden) y rival.
+  const zona = mapa ? deployableCells(ctx.catalog, mapa, "A") : [];
+  const enZona = (c: Cell) => zona.some((z) => mismaCasilla(z, c));
+  const previa = mapa ? autoDeploy(ctx.catalog, mapa, "A", orden.length) : [];
+  const posicion = (key: string): Cell | undefined =>
+    aMano ? colocadas[key] : previa[orden.indexOf(key)];
+  const fueraDeZona = asaltoActual !== undefined && asaltoActual.despliegue !== "zona";
+  const rivalCasillas =
+    mapa && asaltoActual
+      ? rivalDeployment(rcat, mapa, asaltoActual.despliegue, asaltoActual.units.length)
+      : [];
+  const nombre = (key: string) => run.compania.find((u) => u.key === key)?.nombre ?? key;
+  /** Mueve `key` a `cell` (intercambia con quien la ocupe). Desde el automático, fija primero la vista previa. */
+  const mover = (key: string, cell: Cell) => {
+    const base: Record<string, Cell> = aMano
+      ? { ...colocadas }
+      : Object.fromEntries(orden.flatMap((k, i) => (previa[i] ? [[k, previa[i]]] : [])));
+    const otra = orden.find((k) => k !== key && mismaCasilla(base[k], cell));
+    const antes = base[key];
+    const nueva = Object.fromEntries(Object.entries(base).filter(([k]) => k !== otra));
+    nueva[key] = cell;
+    if (otra && antes) nueva[otra] = antes;
+    cambiar({ elegidas, colocadas: nueva });
+  };
+  const intercambiar = (a: string, b: string) => {
+    const pa = posicion(a);
+    const pb = posicion(b);
+    if (!pa || !pb) return;
+    const base: Record<string, Cell> = aMano
+      ? { ...colocadas }
+      : Object.fromEntries(orden.flatMap((k, i) => (previa[i] ? [[k, previa[i]]] : [])));
+    base[a] = pb;
+    base[b] = pa;
+    cambiar({ elegidas, colocadas: base });
+  };
+  /** Cambia una unidad del tablero por una de la reserva, en la misma casilla. */
+  const relevar = (sale: string, entra: string) => {
+    const cell = posicion(sale);
+    const base: Record<string, Cell> = aMano
+      ? { ...colocadas }
+      : Object.fromEntries(orden.flatMap((k, i) => (previa[i] ? [[k, previa[i]]] : [])));
+    const nueva = Object.fromEntries(Object.entries(base).filter(([k]) => k !== sale));
+    if (cell) nueva[entra] = cell;
+    cambiar({ elegidas: [...elegidas.filter((k) => k !== sale), entra], colocadas: nueva });
+  };
+  const pulsarPieza = (key: string) => {
+    setRechazada(null);
+    if (intercambiando && senalada && senalada !== key) {
+      intercambiar(senalada, key);
+      setIntercambiando(false);
+      return;
+    }
+    setIntercambiando(false);
+    setSenalada((s) => (s === key ? null : key));
+  };
+  const pulsarCasilla = (cell: Cell) => {
+    if (!enZona(cell)) {
+      setRechazada(cell);
+      return;
+    }
+    setRechazada(null);
+    // Pulsar la casilla de una unidad propia sin otra señalada la señala (como pulsar su sprite).
+    const encima = orden.find((k) => mismaCasilla(posicion(k), cell));
+    if (encima && (!senalada || senalada === encima || !orden.includes(senalada))) {
+      pulsarPieza(encima);
+      return;
+    }
+    // Sin unidad señalada, se coloca la primera elegida que aún no está a mano (como antes).
+    const activa =
+      senalada && orden.includes(senalada) ? senalada : (orden.find((k) => !colocadas[k]) ?? null);
+    if (!activa) return;
+    mover(activa, cell);
+    if (!senalada) setSenalada(null);
+  };
+  const pulsarCompania = (key: string) => {
+    if (intercambiando && senalada && orden.includes(senalada) && !elegidas.includes(key)) {
+      relevar(senalada, key);
+      setIntercambiando(false);
+      setSenalada(key);
+      return;
+    }
+    alternar(key);
+    setSenalada(key);
+  };
+  const deshacer = () => {
+    const ultimo = historial[historial.length - 1];
+    if (!ultimo) return;
+    setHistorial((h) => h.slice(0, -1));
+    setDisp(ultimo);
+  };
+  const automatico = () => {
+    if (aMano) cambiar({ elegidas, colocadas: {} });
+  };
+
+  const piezas: PiezaTablero[] = [
+    ...orden.flatMap((key, i) => {
+      const u = run.compania.find((x) => x.key === key);
+      const def = u ? ctx.catalog.units[u.unitId] : undefined;
+      const cell = posicion(key);
+      if (!u || !def || !cell) return [];
+      return [
+        {
+          key,
+          cell,
+          unit: def,
+          unitId: u.unitId,
+          nombre: u.nombre,
+          marca: `A${i + 1}`,
+          bando: "compania" as const,
+          vida: u.pv / Math.max(1, unitMaxPv(ctx, run, key)),
+        },
+      ];
+    }),
+    ...unidadesRival.flatMap((u, i) => {
+      const def = rcat.units[u.unitId];
+      const cell = rivalCasillas[i];
+      if (!def || !cell) return [];
+      return [
+        {
+          key: `r${i}`,
+          cell,
+          unit: def,
+          unitId: u.unitId,
+          nombre: def.name,
+          marca: `B${i + 1}`,
+          bando: "rival" as const,
+          vida: null,
+        },
+      ];
+    }),
+  ];
+  const sel = senalada ? run.compania.find((u) => u.key === senalada) : undefined;
+  const selEnTablero = senalada !== null && orden.includes(senalada);
+
   return (
     <main
-      className="senda-despliegue"
+      className="senda-despliegue cdp-despliegue"
       data-testid="senda-despliegue"
       data-luz={p.luz}
       data-parada={p.paradaId}
@@ -171,124 +330,92 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
       data-asaltos={p.asaltos}
       data-relevo={relevo ? "true" : "false"}
     >
-      <h2>
-        <Icono id={ICONO_PARADA_COMBATE[p.tipo]} size={28} /> {TIPO_TEXTO[p.tipo]}: {p.rival.name}
-        {relevo && " · relevo"}
+      <h2 className="cdp-titulo">
+        <Icono id={ICONO_PARADA_COMBATE[p.tipo]} size={26} /> Despliegue ·{" "}
+        <span className="cdp-titulo-rival">
+          {TIPO_TEXTO[p.tipo]}: {p.rival.name}
+          {relevo && " · relevo"}
+        </span>
       </h2>
-      {p.asaltos > 1 && (
-        <p
-          className={relevo ? "senda-aviso" : undefined}
-          data-testid={`asalto-${p.asalto}`}
-          data-asalto={p.asalto}
-          data-asaltos={p.asaltos}
-        >
-          <Icono id="ui.senda.asalto" size={18} /> Asalto {p.asalto} de {p.asaltos}
-          {relevo
-            ? ": relevo. Las caídas en esta parada no pueden volver a entrar; las demás conservan sus PV."
-            : ": los PV y las bajas se arrastran de un asalto al siguiente."}
-        </p>
-      )}
-      <p data-testid="senda-batalla-luz" data-luz={p.luz} data-reloj={p.reloj}>
-        Empieza el {formatMomento(config, p.reloj).toLowerCase()} con <IconoLuz luz={p.luz} /> luz
-        de {LUZ_TEXTO[p.luz]}; la luz no cambia mientras dure la batalla.
-      </p>
-      <p className="senda-aviso senda-en-juego" data-testid="senda-en-juego">
-        <Icono id="ui.combate.peligro" size={18} /> Si pierdes, la senda termina
-        {run.muertePermanente ? " y quien caiga no vuelve" : ""}.{" "}
-        <SelloModo muertePermanente={run.muertePermanente} />
-      </p>
-      {conAlcancePerdido && (
-        <p className="senda-aviso" data-testid="senda-alcance-noche">
-          <IconoLuz luz="noche" /> La batalla empieza de noche: de noche se ve peor y las armas de
-          largo alcance de los dos bandos pierden alcance (marcadas abajo).
-        </p>
-      )}
-      {p.rival.refuerzosPlazo > 0 && (
-        <p
-          className="senda-aviso"
-          role="alert"
-          data-testid="senda-aviso-recargo"
-          data-refuerzos={p.rival.refuerzosPlazo}
-        >
-          <Icono id="ui.tiempo.plazo" size={18} /> Has pasado el plazo: el rival trae{" "}
-          {p.rival.refuerzosPlazo} {p.rival.refuerzosPlazo === 1 ? "refuerzo" : "refuerzos"}.
-        </p>
-      )}
-      <div className="senda-previa">
-        <section className="senda-tarjeta senda-previa-rival" data-testid="senda-previa-rival">
-          <h3>Rival</h3>
-          <p data-testid="senda-rival" data-perfil={p.rival.profileId}>
-            <strong>{p.rival.name}</strong> · perfil {perfil.name}: {perfil.description}
-          </p>
-          <AvisosRival ctx={ctx} rival={p.rival} testid="senda-previa-avisos" />
-          <AsaltosRival
-            ctx={ctx}
-            rival={p.rival}
-            testid="senda-previa-asaltos"
-            actual={p.asalto}
-            {...(onFichaRival ? { onFicha: onFichaRival } : {})}
-          />
-          <p data-testid="senda-mapa-batalla" data-mapa={p.mapId}>
-            Mapa: {mapa?.name ?? p.mapId}
-          </p>
-          <p data-testid="senda-modificador" data-modificador={p.modificador ?? ""}>
-            Modificador de la batalla:{" "}
-            {modificador ? (
-              <>
-                <strong>{modificador.name}</strong> · {modificador.description}
-              </>
-            ) : (
-              "ninguno"
-            )}
-          </p>
-          <h4 data-testid="senda-rival-numero" data-unidades={unidadesRival.length}>
-            {p.asaltos > 1 ? `Asalto ${p.asalto}: ` : "En el campo: "}
-            {unidadesRival.length} {unidadesRival.length === 1 ? "unidad" : "unidades"}
-            {asaltoActual && asaltoActual.despliegue !== "zona"
-              ? " · despliega fuera de su zona"
-              : ""}
-          </h4>
-          <ul className="senda-unidades senda-rival-lista" data-testid="senda-rival-unidades">
-            {unidadesRival.map((u, i) => {
-              const def = rcat.units[u.unitId];
-              const pv = p.pvRival?.[String(i)];
-              return (
-                <li
-                  key={i}
-                  data-testid={`senda-rival-${i}`}
-                  data-unidad={u.unitId}
-                  data-sentencia={u.sentencia ? "true" : "false"}
-                  data-pv={pv ?? ""}
+      <div className="c-escenario cdp-escenario">
+        {mapa && (
+          <TableroDespliegue
+            mapa={mapa}
+            zona={zona}
+            zonaRival={fueraDeZona ? rivalCasillas : mapa.deployZones.B}
+            piezas={piezas}
+            senalada={selEnTablero ? senalada : null}
+            automatico={!aMano}
+            onPieza={pulsarPieza}
+            onCasilla={pulsarCasilla}
+            etiquetaCasilla={(c) => {
+              const q = orden.find((k) => mismaCasilla(posicion(k), c));
+              return `Casilla ${c[0]},${c[1]}${q ? `: ${nombre(q)}` : ""}`;
+            }}
+            menu={
+              selEnTablero ? (
+                <div
+                  className="c-ventana cdp-menu"
+                  role="menu"
+                  aria-label={`Acciones de ${nombre(senalada)}`}
                 >
-                  {def && <Retrato unit={def} unitId={u.unitId} bando="rival" size={32} />}{" "}
-                  {def?.name ?? u.unitId} R{u.rank}
-                  {pv !== undefined && (
-                    <span className="senda-nota" data-testid={`senda-rival-pv-${i}`}>
-                      {" "}
-                      · <Icono id="ui.recurso.pv" size={14} /> {pv} PV (viene del asalto anterior)
-                    </span>
+                  <BotonCartucho
+                    role="menuitem"
+                    icono="ui.accion.flecha"
+                    data-testid="senda-menu-intercambiar"
+                    aria-pressed={intercambiando}
+                    onClick={() => setIntercambiando((v) => !v)}
+                  >
+                    Intercambiar
+                  </BotonCartucho>
+                  <BotonCartucho
+                    role="menuitem"
+                    icono="ui.accion.cerrar"
+                    data-testid="senda-menu-quitar"
+                    onClick={() => alternar(senalada)}
+                  >
+                    Quitar
+                  </BotonCartucho>
+                  <BotonCartucho
+                    role="menuitem"
+                    icono="ui.recurso.compania"
+                    data-testid="senda-menu-automatico"
+                    disabled={!aMano}
+                    onClick={automatico}
+                  >
+                    Automático
+                  </BotonCartucho>
+                  <BotonCartucho
+                    role="menuitem"
+                    icono="ui.accion.menos"
+                    data-testid="senda-menu-deshacer"
+                    disabled={historial.length === 0}
+                    onClick={deshacer}
+                  >
+                    Deshacer
+                  </BotonCartucho>
+                  {intercambiando && (
+                    <p className="senda-nota cdp-menu-nota">
+                      Pulsa otra unidad del tablero o de la reserva.
+                    </p>
                   )}
-                  {u.sentencia && (
-                    <span
-                      className="senda-etiqueta-aviso"
-                      data-testid={`senda-rival-sentencia-${i}`}
-                    >
-                      {" "}
-                      · Lleva Sentencia
-                    </span>
-                  )}{" "}
-                  · <Ajustes lista={p.ajustesRival[i] ?? []} testid={`senda-ajustes-rival-${i}`} />
-                  {avisoAlcance(perdidoRival(u.unitId), `senda-alcance-rival-${i}`)}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        <section className="senda-tarjeta" data-testid="senda-plazas-despliegue">
-          <h3>
-            <Icono id="ui.recurso.plaza" size={18} /> Plazas de despliegue
-          </h3>
-          <ol className="senda-plazas-fila" data-testid="senda-plazas-fila" data-plazas={p.plazas}>
+                </div>
+              ) : undefined
+            }
+          />
+        )}
+
+        {/* Plazas: estandartes (ESP-011 §5.6) */}
+        <section
+          className="cdp-plazas"
+          data-testid="senda-plazas-despliegue"
+          aria-label="Plazas de despliegue"
+        >
+          <ol
+            className="senda-plazas-fila cdp-estandartes"
+            data-testid="senda-plazas-fila"
+            data-plazas={p.plazas}
+          >
             {Array.from({ length: config.compania.plazasMax }, (_, i) => i + 1).map((n) => {
               const comprada = n <= p.plazas;
               const siguiente = !comprada && oferta.siguiente === n;
@@ -300,10 +427,13 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
                 : siguiente
                   ? "siguiente"
                   : "bloqueada";
+              const quien = comprada ? orden[n - 1] : undefined;
+              const u = quien ? run.compania.find((x) => x.key === quien) : undefined;
+              const def = u ? ctx.catalog.units[u.unitId] : undefined;
               return (
                 <li
                   key={n}
-                  className={`senda-plaza senda-plaza--${estado}`}
+                  className={`senda-plaza cdp-estandarte cdp-estandarte--${estado}`}
                   data-testid={`plaza-${n}`}
                   data-estado={estado}
                   data-precio={precio ?? ""}
@@ -311,18 +441,26 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
                   {siguiente ? (
                     <button
                       type="button"
-                      className="senda-plaza-candado"
+                      className="senda-plaza-candado cdp-candado"
                       data-testid="plaza-candado"
                       aria-label={`Plaza ${n}: cuesta ${oferta.precio ?? 0} provisiones`}
                       onClick={() => setCandado(true)}
                     >
-                      <Icono id="ui.accion.candado" size={18} /> {oferta.precio}
+                      <Icono id="ui.accion.candado" size={20} />
+                      <span>{oferta.precio}</span>
                     </button>
+                  ) : comprada && u && def ? (
+                    <SpriteUnidad
+                      unit={def}
+                      unitId={u.unitId}
+                      size={46}
+                      etiqueta={`Plaza ${n}: ocupada por ${u.nombre}`}
+                    />
                   ) : (
                     <>
                       <Icono
                         id={comprada ? "ui.recurso.plaza" : "ui.accion.candado"}
-                        size={18}
+                        size={20}
                         etiqueta={`Plaza ${n}: ${comprada ? (estado === "ocupada" ? "ocupada" : "vacía") : `sin comprar${precio !== null ? `, ${precio} provisiones` : ""}`}`}
                       />
                       {precio !== null && <span className="senda-plaza-precio">{precio}</span>}
@@ -333,6 +471,7 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
             })}
           </ol>
           <p
+            className="cdp-contador"
             data-testid="senda-despliegue-contador"
             data-elegidas={orden.length}
             data-maximo={p.maximo}
@@ -340,7 +479,15 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
             En batalla: {orden.length} de {p.maximo}
             {oferta.siguiente === null && (
               <span data-testid="plazas-maximo"> · Máximo de plazas</span>
-            )}
+            )}{" "}
+            <button
+              type="button"
+              className="c-boton--plano senda-enlace"
+              data-testid="senda-potenciar-abrir"
+              onClick={() => setPotenciar(true)}
+            >
+              ¿Potenciar o añadir?
+            </button>
           </p>
           {llenas && (
             <p className="senda-aviso" role="alert" data-testid="senda-plazas-llenas">
@@ -348,9 +495,293 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
               mercado o un campamento.
             </p>
           )}
-          <PotenciarOAnadir ctx={ctx} run={run} oferta={oferta} />
         </section>
+
+        {/* Rival del asalto (ESP-011 §5.6) */}
+        <Flotante
+          esquina="sup-der"
+          variante="rival"
+          como="section"
+          className="senda-previa-rival cdp-rival"
+          data-testid="senda-previa-rival"
+          titulo={
+            <span data-testid="senda-rival" data-perfil={p.rival.profileId}>
+              {p.rival.name}
+              {p.asaltos > 1 && (
+                <span
+                  className="cdp-asalto"
+                  data-testid={`asalto-${p.asalto}`}
+                  data-asalto={p.asalto}
+                  data-asaltos={p.asaltos}
+                >
+                  {" "}
+                  · asalto {p.asalto} de {p.asaltos}
+                </span>
+              )}
+            </span>
+          }
+        >
+          <p className="cdp-rival-cifras">
+            <span data-testid="senda-rival-numero" data-unidades={unidadesRival.length}>
+              {unidadesRival.length} {unidadesRival.length === 1 ? "unidad" : "unidades"}
+              {fueraDeZona ? " · despliega fuera de su zona" : ""}
+            </span>{" "}
+            · <IconoLuz luz={p.luz} /> luz de {LUZ_TEXTO[p.luz]}
+          </p>
+          {relevo && (
+            <p className="senda-aviso">
+              Relevo: las caídas en esta parada no pueden volver a entrar; las demás conservan sus
+              PV.
+            </p>
+          )}
+          <AvisosRival ctx={ctx} rival={p.rival} testid="senda-previa-avisos" />
+          {p.rival.refuerzosPlazo > 0 && (
+            <p
+              className="senda-aviso"
+              role="alert"
+              data-testid="senda-aviso-recargo"
+              data-refuerzos={p.rival.refuerzosPlazo}
+            >
+              <Icono id="ui.tiempo.plazo" size={16} /> Has pasado el plazo: el rival trae{" "}
+              {p.rival.refuerzosPlazo} {p.rival.refuerzosPlazo === 1 ? "refuerzo" : "refuerzos"}.
+            </p>
+          )}
+          {conAlcancePerdido && (
+            <p className="senda-aviso" data-testid="senda-alcance-noche">
+              <IconoLuz luz="noche" /> De noche se ve peor: las armas de largo alcance de los dos
+              bandos pierden alcance.
+            </p>
+          )}
+          <details className="cdp-mas">
+            <summary>Asaltos, perfil, mapa y luz</summary>
+            <p className="senda-nota">
+              Perfil {perfil.name}: {perfil.description}
+            </p>
+            <AsaltosRival
+              ctx={ctx}
+              rival={p.rival}
+              testid="senda-previa-asaltos"
+              actual={p.asalto}
+              {...(onFichaRival ? { onFicha: onFichaRival } : {})}
+            />
+            <ul className="senda-unidades senda-rival-lista" data-testid="senda-rival-unidades">
+              {unidadesRival.map((u, i) => {
+                const def = rcat.units[u.unitId];
+                const pv = p.pvRival?.[String(i)];
+                return (
+                  <li
+                    key={i}
+                    data-testid={`senda-rival-${i}`}
+                    data-unidad={u.unitId}
+                    data-sentencia={u.sentencia ? "true" : "false"}
+                    data-pv={pv ?? ""}
+                  >
+                    B{i + 1} {def?.name ?? u.unitId} R{u.rank}
+                    {pv !== undefined && (
+                      <span className="senda-nota" data-testid={`senda-rival-pv-${i}`}>
+                        {" "}
+                        · <Icono id="ui.recurso.pv" size={14} /> {pv} PV (viene del asalto anterior)
+                      </span>
+                    )}
+                    {u.sentencia && (
+                      <span
+                        className="senda-etiqueta-aviso"
+                        data-testid={`senda-rival-sentencia-${i}`}
+                      >
+                        {" "}
+                        · Lleva Sentencia
+                      </span>
+                    )}{" "}
+                    ·{" "}
+                    <Ajustes lista={p.ajustesRival[i] ?? []} testid={`senda-ajustes-rival-${i}`} />
+                    {avisoAlcance(perdidoRival(u.unitId), `senda-alcance-rival-${i}`)}
+                  </li>
+                );
+              })}
+            </ul>
+            <p data-testid="senda-mapa-batalla" data-mapa={p.mapId}>
+              Mapa: {mapa?.name ?? p.mapId}
+            </p>
+            <p data-testid="senda-modificador" data-modificador={p.modificador ?? ""}>
+              Modificador:{" "}
+              {modificador ? (
+                <>
+                  <strong>{modificador.name}</strong> · {modificador.description}
+                </>
+              ) : (
+                "ninguno"
+              )}
+            </p>
+            <p data-testid="senda-batalla-luz" data-luz={p.luz} data-reloj={p.reloj}>
+              Empieza el {formatMomento(config, p.reloj).toLowerCase()} con <IconoLuz luz={p.luz} />{" "}
+              luz de {LUZ_TEXTO[p.luz]}; la luz no cambia mientras dure la batalla.
+            </p>
+          </details>
+        </Flotante>
+
+        {/* Unidad señalada: lo que ESP-011 §5.6 pide por tarjeta de unidad. */}
+        {sel && (
+          <UnidadSenalada
+            ctx={ctx}
+            run={run}
+            u={sel}
+            enBatalla={elegidas.includes(sel.key)}
+            bloqueada={p.bloqueadas.includes(sel.key)}
+            malherida={p.malheridas.includes(sel.key)}
+            ajustes={p.ajustes[sel.key] ?? []}
+            luz={p.luz}
+            config={config}
+            cat={cat}
+            alcance={avisoAlcance(perdidoPropio(sel.key), `senda-alcance-${sel.key}`)}
+            onFicha={onFicha}
+            onCerrar={() => setSenalada(null)}
+          />
+        )}
+
+        {rechazada && (
+          <p
+            className="senda-aviso cdp-rechazada"
+            role="alert"
+            data-testid="senda-casilla-rechazada"
+            data-casilla={`${rechazada[0]},${rechazada[1]}`}
+          >
+            La casilla ({rechazada[0]},{rechazada[1]}) está fuera de tu zona de despliegue: no se
+            acepta.
+          </p>
+        )}
+        {fueraDeZona && (
+          <p
+            className="senda-aviso cdp-fuera"
+            data-testid="senda-casillas-fuera-de-zona"
+            data-casillas={rivalCasillas.length}
+          >
+            Este asalto despliega fuera de su zona: sus unidades empiezan en las casillas rojas.
+          </p>
+        )}
+
+        {/* Compañía: reserva y en batalla (sprites); pulsar mete o saca. */}
+        <section className="c-ventana cdp-compania" aria-label="Tu compañía">
+          <span className="cdp-compania-titulo">
+            Compañía
+            <span className="senda-nota"> · hasta {p.maximo}</span>
+          </span>
+          <ul className="senda-unidades senda-despliegue-tarjetas cdp-reserva">
+            {run.compania.map((u) => {
+              const on = elegidas.includes(u.key);
+              const bloqueada = p.bloqueadas.includes(u.key);
+              const def = ctx.catalog.units[u.unitId];
+              const max = unitMaxPv(ctx, run, u.key);
+              const estadoTexto = bloqueada
+                ? run.muertePermanente
+                  ? "Muerta en esta parada: no vuelve"
+                  : "Caída: no vuelve hasta terminar la parada"
+                : on
+                  ? "En batalla · ganará Experiencia si participa"
+                  : "Reserva · no gana Experiencia";
+              const i = orden.indexOf(u.key);
+              return (
+                <li
+                  key={u.key}
+                  className={`senda-despliegue-tarjeta cdp-miembro cdp-miembro--${bloqueada ? "bloqueada" : on ? "batalla" : "reserva"}${senalada === u.key ? " cdp-miembro--senalada" : ""}`}
+                  data-testid={`senda-despliegue-${u.key}`}
+                  data-estado={bloqueada ? "bloqueada" : on ? "batalla" : "reserva"}
+                >
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    className="cdp-miembro-boton"
+                    data-testid={`senda-desplegar-${u.key}`}
+                    disabled={bloqueada}
+                    title={`${u.nombre}: ${estadoTexto}`}
+                    aria-label={`${u.nombre}, ${def?.name ?? u.unitId} R${u.rank}: ${estadoTexto}`}
+                    onClick={() => pulsarCompania(u.key)}
+                    onFocus={() => setSenalada(u.key)}
+                  >
+                    {on && <span className="cdp-marca cdp-marca--compania">A{i + 1}</span>}
+                    {def && (
+                      <SpriteUnidad unit={def} unitId={u.unitId} size={54} apagado={bloqueada} />
+                    )}
+                    <span className="cdp-miembro-nombre">{u.nombre}</span>
+                    {u.pv < max && !bloqueada && (
+                      <span
+                        className="senda-etiqueta-aviso cdp-herida"
+                        data-testid={`senda-herida-${u.key}`}
+                      >
+                        herida
+                      </span>
+                    )}
+                    {bloqueada && <SelloMuerte permanente={run.muertePermanente} compacto />}
+                  </button>
+                  <span className="pd-sr" data-testid={`senda-despliegue-estado-${u.key}`}>
+                    {estadoTexto}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="cdp-herramientas">
+            <BotonCartucho
+              icono="ui.recurso.compania"
+              data-testid="senda-despliegue-automatico"
+              aria-pressed={!aMano}
+              onClick={automatico}
+            >
+              Automático
+            </BotonCartucho>
+            <BotonCartucho
+              icono="ui.accion.menos"
+              data-testid="senda-despliegue-deshacer"
+              disabled={historial.length === 0}
+              onClick={deshacer}
+            >
+              Deshacer
+            </BotonCartucho>
+          </div>
+        </section>
+
+        {/* Empezar (y lo que está en juego) */}
+        <div className="cdp-empezar">
+          <p className="senda-aviso senda-en-juego cdp-en-juego" data-testid="senda-en-juego">
+            <Icono id="ui.combate.peligro" size={16} /> Si pierdes, la senda termina
+            {run.muertePermanente ? " y quien caiga no vuelve" : ""}.{" "}
+            <SelloModo muertePermanente={run.muertePermanente} />
+          </p>
+          {aMano && !completo && (
+            <p className="senda-aviso" data-testid="senda-despliegue-incompleto">
+              Coloca todas las unidades elegidas o pulsa «Despliegue automático».
+            </p>
+          )}
+          <BotonCartucho
+            variante="principal"
+            icono={ICONO_PARADA_COMBATE[p.tipo]}
+            className="senda-principal cdp-empezar-boton"
+            data-testid="senda-desplegar"
+            disabled={motivoEmpezar !== null}
+            aria-describedby={motivoEmpezar !== null ? "senda-desplegar-motivo" : undefined}
+            onClick={() =>
+              aMano
+                ? onDesplegar(
+                    orden,
+                    orden.map((k) => colocadas[k] as Cell),
+                  )
+                : onDesplegar(orden)
+            }
+          >
+            {relevo ? "Desplegar y empezar el asalto" : "Empezar la batalla"}
+          </BotonCartucho>
+          {orden.length === 0 && (
+            <p
+              className="senda-nota"
+              id="senda-desplegar-motivo"
+              data-testid="senda-desplegar-motivo"
+            >
+              {motivoEmpezar}
+            </p>
+          )}
+        </div>
       </div>
+
       <Popup
         titulo={`Plaza ${oferta.siguiente ?? ""}`}
         abierto={candado}
@@ -362,180 +793,132 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
           {run.provisiones - (oferta.precio ?? 0)}.
         </p>
         <p>Las plazas se compran en un mercado o en un campamento, no antes de la batalla.</p>
+        <PotenciarOAnadir ctx={ctx} run={run} oferta={oferta} />
       </Popup>
-      <section className="senda-tarjeta">
-        <h3>
-          <Icono id="ui.recurso.compania" size={18} /> Tu compañía: despliega hasta {p.maximo} (
-          {orden.length} elegidas)
-        </h3>
-        <ul className="senda-unidades senda-despliegue-tarjetas">
-          {run.compania.map((u) => {
-            const ajustes = p.ajustes[u.key] ?? [];
-            const desfavorable = ajustes.some((a) => a.causa === "afinidad" && a.delta < 0);
-            const malherida = p.malheridas.includes(u.key);
-            const on = elegidas.includes(u.key);
-            const bloqueada = p.bloqueadas.includes(u.key);
-            const def = ctx.catalog.units[u.unitId];
-            const max = unitMaxPv(ctx, run, u.key);
+      <Popup
+        titulo="¿Potenciar o añadir?"
+        abierto={potenciar && !candado}
+        onCerrar={() => setPotenciar(false)}
+        testId="senda-potenciar-popup"
+      >
+        <PotenciarOAnadir ctx={ctx} run={run} oferta={oferta} />
+      </Popup>
+    </main>
+  );
+}
+
+/** Ventana de la unidad señalada en el despliegue: estado, PV, luz, alcance de noche, enseñanzas y cicatriz. */
+function UnidadSenalada({
+  ctx,
+  run,
+  u,
+  enBatalla,
+  bloqueada,
+  malherida,
+  ajustes,
+  luz,
+  config,
+  cat,
+  alcance,
+  onFicha,
+  onCerrar,
+}: {
+  ctx: SendaCtx;
+  run: RunState;
+  u: RunState["compania"][number];
+  enBatalla: boolean;
+  bloqueada: boolean;
+  malherida: boolean;
+  ajustes: readonly AjusteAtributo[];
+  luz: Luz;
+  config: ReturnType<typeof effectiveConfig>;
+  cat: ReturnType<typeof runCatalog>;
+  alcance: ReactNode;
+  onFicha: ((key: string) => void) | undefined;
+  onCerrar: () => void;
+}) {
+  const def = ctx.catalog.units[u.unitId];
+  const max = unitMaxPv(ctx, run, u.key);
+  const desfavorable = ajustes.filter((a) => a.causa === "afinidad" && a.delta < 0);
+  return (
+    <Flotante
+      esquina="inf-izq"
+      className="cdp-senalada"
+      data-testid="senda-despliegue-senalada"
+      data-unidad={u.key}
+      titulo={
+        <>
+          {u.nombre}{" "}
+          <span className="senda-nota">
+            {def?.name ?? u.unitId} R{u.rank}
+          </span>
+        </>
+      }
+      acciones={
+        <button type="button" className="c-boton--plano" aria-label="Cerrar" onClick={onCerrar}>
+          <Icono id="ui.accion.cerrar" size={14} />
+        </button>
+      }
+    >
+      <p className="cdp-senalada-linea">
+        <Icono id="ui.recurso.pv" size={14} /> {u.pv}/{max} ·{" "}
+        {bloqueada
+          ? run.muertePermanente
+            ? "Muerta en esta parada: no vuelve"
+            : "Caída: no vuelve hasta terminar la parada"
+          : enBatalla
+            ? "En batalla · ganará Experiencia si participa"
+            : "Reserva · no gana Experiencia"}
+      </p>
+      <p className="cdp-senalada-linea">
+        <IconoLuz luz={luz} /> <Ajustes lista={ajustes} testid={`senda-ajustes-${u.key}`} />
+        {alcance}
+      </p>
+      {desfavorable.length > 0 && (
+        <p
+          className="senda-aviso senda-luz-desfavorable"
+          data-testid={`senda-luz-desfavorable-${u.key}`}
+        >
+          <IconoLuz luz={luz} /> La luz de {LUZ_TEXTO[luz]} no le conviene:{" "}
+          {desfavorable.map(formatAjuste).join(", ")}. Puedes desplegarla igual.
+        </p>
+      )}
+      {u.ensenanzas.length > 0 && (
+        <ul className="senda-nota" data-testid={`senda-ensenanzas-batalla-${u.key}`}>
+          {ensenanzasEnBatalla(ctx, cat, u).map((e, i) => {
+            const numeros = numerosEntrada(cat, e.enBatalla);
             return (
               <li
-                key={u.key}
-                className={`senda-despliegue-tarjeta senda-despliegue-tarjeta--${bloqueada ? "bloqueada" : on ? "batalla" : "reserva"}`}
-                data-testid={`senda-despliegue-${u.key}`}
-                data-estado={bloqueada ? "bloqueada" : on ? "batalla" : "reserva"}
+                key={`${e.id}-${i}`}
+                data-testid={`senda-ensenanza-batalla-${u.key}-${i}`}
+                data-id={e.id}
+                data-luz={luz}
+                data-numeros={numeros}
               >
-                <label>
-                  <input
-                    type="checkbox"
-                    data-testid={`senda-desplegar-${u.key}`}
-                    checked={on}
-                    disabled={bloqueada}
-                    onChange={() => alternar(u.key)}
-                  />
-                  {def && (
-                    <Retrato
-                      unit={def}
-                      unitId={u.unitId}
-                      bando="compania"
-                      size={36}
-                      apagado={bloqueada}
-                    />
-                  )}
-                  <strong>{u.nombre}</strong> {def?.name ?? u.unitId} R{u.rank} ·{" "}
-                  <Icono id="ui.recurso.pv" size={14} /> {u.pv}/{max}
-                  {u.pv < max && !bloqueada && (
-                    <span className="senda-etiqueta-aviso" data-testid={`senda-herida-${u.key}`}>
-                      {" "}
-                      · herida
-                    </span>
-                  )}
-                </label>{" "}
-                <span className="senda-nota" data-testid={`senda-despliegue-estado-${u.key}`}>
-                  {bloqueada
-                    ? run.muertePermanente
-                      ? "Muerta en esta parada: no vuelve"
-                      : "Caída: no vuelve hasta terminar la parada"
-                    : on
-                      ? "En batalla · ganará Experiencia si participa"
-                      : "Reserva · no gana Experiencia"}
-                </span>{" "}
-                · <Ajustes lista={ajustes} testid={`senda-ajustes-${u.key}`} />
-                {avisoAlcance(perdidoPropio(u.key), `senda-alcance-${u.key}`)}
-                {onFicha && (
-                  <>
-                    {" "}
-                    <button
-                      type="button"
-                      className="senda-enlace"
-                      data-testid={`senda-despliegue-ficha-${u.key}`}
-                      aria-label={`Ficha de ${u.nombre}`}
-                      onClick={() => onFicha(u.key)}
-                    >
-                      Ficha
-                    </button>
-                  </>
-                )}
-                {desfavorable && (
-                  <p
-                    className="senda-aviso senda-luz-desfavorable"
-                    data-testid={`senda-luz-desfavorable-${u.key}`}
-                  >
-                    <IconoLuz luz={p.luz} /> La luz de {LUZ_TEXTO[p.luz]} no le conviene:{" "}
-                    {ajustes
-                      .filter((a) => a.causa === "afinidad" && a.delta < 0)
-                      .map(formatAjuste)
-                      .join(", ")}
-                    . Puedes desplegarla igual.
-                  </p>
-                )}
-                {u.ensenanzas.length > 0 && (
-                  <ul className="senda-nota" data-testid={`senda-ensenanzas-batalla-${u.key}`}>
-                    {ensenanzasEnBatalla(ctx, cat, u).map((e, i) => {
-                      const numeros = numerosEntrada(cat, e.enBatalla);
-                      return (
-                        <li
-                          key={`${e.id}-${i}`}
-                          data-testid={`senda-ensenanza-batalla-${u.key}-${i}`}
-                          data-id={e.id}
-                          data-luz={p.luz}
-                          data-numeros={numeros}
-                        >
-                          {describirEnsenanza(ctx, config, e.tipo, e.id)} con{" "}
-                          <IconoLuz luz={p.luz} /> luz de {LUZ_TEXTO[p.luz]}: {numeros}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {malherida && (
-                  <p className="senda-aviso" data-testid={`senda-aviso-cicatriz-${u.key}`}>
-                    Está malherida: si cae, se llevará una cicatriz.
-                  </p>
-                )}
+                {describirEnsenanza(ctx, config, e.tipo, e.id)} con <IconoLuz luz={luz} /> luz de{" "}
+                {LUZ_TEXTO[luz]}: {numeros}
               </li>
             );
           })}
         </ul>
-      </section>
-      {mapa && (
-        <Casillas
-          ctx={ctx}
-          run={run}
-          mapa={mapa}
-          orden={orden}
-          colocadas={colocadas}
-          fueraDeZona={asaltoActual !== undefined && asaltoActual.despliegue !== "zona"}
-          rivalReal={
-            asaltoActual !== undefined && asaltoActual.despliegue !== "zona"
-              ? rivalDeployment(
-                  rivalCatalog(ctx),
-                  mapa,
-                  asaltoActual.despliegue,
-                  asaltoActual.units.length,
-                )
-              : []
-          }
-          onColocar={(key, cell) =>
-            setColocadas((c) => ({
-              ...Object.fromEntries(
-                Object.entries(c).filter(
-                  ([k, v]) => k !== key && !(v[0] === cell[0] && v[1] === cell[1]),
-                ),
-              ),
-              [key]: cell,
-            }))
-          }
-          onAutomatico={() => setColocadas({})}
-        />
       )}
-      {aMano && !completo && (
-        <p className="senda-aviso" data-testid="senda-despliegue-incompleto">
-          Coloca todas las unidades elegidas o pulsa «Despliegue automático».
+      {malherida && (
+        <p className="senda-aviso" data-testid={`senda-aviso-cicatriz-${u.key}`}>
+          Está malherida: si cae, se llevará una cicatriz.
         </p>
       )}
-      <button
-        type="button"
-        className="senda-principal"
-        data-testid="senda-desplegar"
-        disabled={motivoEmpezar !== null}
-        aria-describedby={motivoEmpezar !== null ? "senda-desplegar-motivo" : undefined}
-        onClick={() =>
-          aMano
-            ? onDesplegar(
-                orden,
-                orden.map((k) => colocadas[k] as Cell),
-              )
-            : onDesplegar(orden)
-        }
-      >
-        {relevo ? "Desplegar y empezar el asalto" : "Desplegar y empezar la batalla"}
-      </button>
-      {orden.length === 0 && (
-        <p className="senda-nota" id="senda-desplegar-motivo" data-testid="senda-desplegar-motivo">
-          {motivoEmpezar}
-        </p>
+      {onFicha && (
+        <button
+          type="button"
+          className="senda-enlace"
+          data-testid={`senda-despliegue-ficha-${u.key}`}
+          aria-label={`Ficha de ${u.nombre}`}
+          onClick={() => onFicha(u.key)}
+        >
+          Ficha
+        </button>
       )}
-    </main>
+    </Flotante>
   );
 }
 
@@ -620,165 +1003,6 @@ function PotenciarOAnadir({
         partida.
       </p>
     </div>
-  );
-}
-
-const CELDA = 30;
-
-interface CasillasProps {
-  readonly ctx: SendaCtx;
-  readonly run: RunState;
-  readonly mapa: GameMap;
-  /** Unidades elegidas, en el orden en que se despliegan. */
-  readonly orden: readonly string[];
-  readonly colocadas: Readonly<Record<string, Cell>>;
-  readonly onColocar: (key: string, cell: Cell) => void;
-  readonly onAutomatico: () => void;
-  /** El asalto en curso despliega fuera de su zona. */
-  readonly fueraDeZona?: boolean;
-  /** Casillas reales del rival fuera de su zona (`rivalDeployment`, N3-01), en el orden de sus unidades. */
-  readonly rivalReal?: readonly Cell[];
-}
-
-/**
- * Despliegue manual (ESP-008 §11.1): se elige una unidad y después una casilla de la zona de despliegue propia
- * (`deployableCells` de protocol, la misma que valida el núcleo). Fuera de la zona no se acepta. Sin colocar
- * ninguna, el núcleo hace el despliegue automático.
- */
-function Casillas({
-  ctx,
-  run,
-  mapa,
-  orden,
-  colocadas,
-  onColocar,
-  onAutomatico,
-  fueraDeZona = false,
-  rivalReal = [],
-}: CasillasProps) {
-  const [unidad, setUnidad] = useState<string | null>(null);
-  const [rechazada, setRechazada] = useState<Cell | null>(null);
-  const zona = deployableCells(ctx.catalog, mapa, "A");
-  const zonaB = new Set(mapa.deployZones.B.map(([x, y]) => `${x},${y}`));
-  const enZona = (x: number, y: number) => zona.some(([a, b]) => a === x && b === y);
-  const activa =
-    unidad && orden.includes(unidad) ? unidad : (orden.find((k) => !colocadas[k]) ?? null);
-  const rivalEn = (x: number, y: number) => rivalReal.findIndex(([a, b]) => a === x && b === y);
-  const quien = (x: number, y: number) =>
-    orden.find((k) => colocadas[k]?.[0] === x && colocadas[k]?.[1] === y) ?? null;
-  const nombre = (k: string) => run.compania.find((u) => u.key === k)?.nombre ?? k;
-  const pulsar = (x: number, y: number) => {
-    if (!enZona(x, y)) {
-      setRechazada([x, y]);
-      return;
-    }
-    setRechazada(null);
-    if (!activa) return;
-    onColocar(activa, [x, y]);
-    setUnidad(orden.find((k) => k !== activa && !colocadas[k]) ?? null);
-  };
-  return (
-    <section className="senda-tarjeta" data-testid="senda-casillas">
-      <h3>Dónde despliegas</h3>
-      <p className="senda-nota">
-        Elige una unidad y pulsa una casilla de tu zona (azul). La zona del rival va en rojo. Si no
-        colocas ninguna, el despliegue es automático.
-      </p>
-      {fueraDeZona && (
-        <p
-          className="senda-aviso"
-          data-testid="senda-casillas-fuera-de-zona"
-          data-casillas={rivalReal.length}
-        >
-          Este asalto despliega fuera de su zona: sus unidades empiezan en las casillas marcadas en
-          rojo con su número.
-        </p>
-      )}
-      <div className="botones">
-        {orden.map((k) => (
-          <button
-            key={k}
-            type="button"
-            data-testid={`senda-colocar-${k}`}
-            aria-pressed={activa === k}
-            data-colocada={colocadas[k] ? `${colocadas[k][0]},${colocadas[k][1]}` : ""}
-            onClick={() => setUnidad(k)}
-          >
-            {nombre(k)}
-            {colocadas[k] ? ` (${colocadas[k][0]},${colocadas[k][1]})` : ""}
-          </button>
-        ))}
-        <button type="button" data-testid="senda-despliegue-automatico" onClick={onAutomatico}>
-          Despliegue automático
-        </button>
-      </div>
-      <div className="senda-tabla-scroll">
-        <svg
-          className="senda-casillas-svg"
-          viewBox={`0 0 ${mapa.width * CELDA} ${mapa.height * CELDA}`}
-          role="img"
-          aria-label={`Casillas de ${mapa.name}`}
-        >
-          {mapa.terrain.map((fila, y) =>
-            fila.map((t, x) => {
-              const z = enZona(x, y);
-              const q = quien(x, y);
-              const r = rivalEn(x, y);
-              const paso = ctx.catalog.terrains[t]?.passable === true;
-              // C3-01: las casillas de la zona propia son botones (Tabulador, Intro y Espacio).
-              const boton = z
-                ? {
-                    role: "button",
-                    tabIndex: 0,
-                    "aria-label": `Casilla ${x},${y}${q ? `: ${nombre(q)}` : ""}`,
-                    onKeyDown: (ev: KeyboardEvent<SVGGElement>) => {
-                      if (ev.key === "Enter" || ev.key === " ") {
-                        ev.preventDefault();
-                        pulsar(x, y);
-                      }
-                    },
-                  }
-                : {};
-              return (
-                <g
-                  key={`${x}-${y}`}
-                  data-testid={`senda-casilla-${x}-${y}`}
-                  data-zona={z ? "A" : zonaB.has(`${x},${y}`) ? "B" : ""}
-                  data-unidad={q ?? ""}
-                  data-rival={r >= 0 ? String(r + 1) : ""}
-                  onClick={() => pulsar(x, y)}
-                  {...boton}
-                  className={`senda-casilla${z ? " senda-casilla-zona" : ""}${paso ? "" : " senda-casilla-muro"}${zonaB.has(`${x},${y}`) ? " senda-casilla-rival" : ""}${r >= 0 ? " senda-casilla-rival-real" : ""}`}
-                >
-                  <rect x={x * CELDA + 1} y={y * CELDA + 1} width={CELDA - 2} height={CELDA - 2} />
-                  {q && (
-                    <text x={x * CELDA + CELDA / 2} y={y * CELDA + CELDA / 2 + 4}>
-                      {nombre(q).slice(0, 2)}
-                    </text>
-                  )}
-                  {r >= 0 && (
-                    <text x={x * CELDA + CELDA / 2} y={y * CELDA + CELDA / 2 + 4}>
-                      {r + 1}
-                    </text>
-                  )}
-                </g>
-              );
-            }),
-          )}
-        </svg>
-      </div>
-      {rechazada && (
-        <p
-          className="senda-aviso"
-          role="alert"
-          data-testid="senda-casilla-rechazada"
-          data-casilla={`${rechazada[0]},${rechazada[1]}`}
-        >
-          La casilla ({rechazada[0]},{rechazada[1]}) está fuera de tu zona de despliegue: no se
-          acepta.
-        </p>
-      )}
-    </section>
   );
 }
 

@@ -26,6 +26,7 @@ import {
   sendaCtx,
   sinMalosEncuentros,
 } from "./senda-fixtures";
+import { verArticulo } from "./cartucho-b";
 
 test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", () => {
   test("TC-518 marcha nocturna: el mapa enseña el riesgo y el mal encuentro aplica su efecto y llega a la parada", async ({
@@ -192,9 +193,10 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
     await page.getByTestId("senda-ficha-cerrar").click();
     await evidencia(page, "mercado-con-afliccion-y-maldicion");
 
+    // EXP-CARTUCHO (DEC-088): elegir el objetivo compra al momento, sin cesta.
+    await verArticulo(page, "quitarAfliccion");
     await page.getByTestId("senda-comprar-quitarAfliccion").click();
     await page.getByTestId(`senda-comprar-quitarAfliccion-u1-${afl.id}`).click();
-    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId("senda-provisiones")).toHaveAttribute(
       "data-valor",
       String(total - precio("quitarAfliccion")),
@@ -204,9 +206,9 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
     await page.getByTestId("senda-ficha-cerrar").click();
     await evidencia(page, "afliccion-quitada");
 
+    await verArticulo(page, "quitarMaldicion");
     await page.getByTestId("senda-comprar-quitarMaldicion").click();
     await page.getByTestId(`senda-comprar-quitarMaldicion-${maldicion.id}`).click();
-    await page.getByTestId("senda-cesta-pagar").click();
     await expect(page.getByTestId(`senda-reliquia-${maldicion.id}`)).toHaveCount(0);
     await expect(page.getByTestId("senda-provisiones")).toHaveAttribute(
       "data-valor",
