@@ -35,7 +35,9 @@ test.describe("La Senda v2: mapa como grafo", () => {
     const nodoActual = page.getByTestId(`senda-nodo-${actual}`);
     await expect(nodoActual).toHaveAttribute("data-estado", "actual");
     await expect(nodoActual.getByTestId("senda-estas-aqui")).toContainText("Estás aquí");
-    await expect(nodoActual.locator("[data-retrato]")).toHaveCount(1);
+    await expect(
+      nodoActual.locator("[data-sprite]") /* EXP-CARTUCHO (DEC-087): sprite, no retrato */,
+    ).toHaveCount(1);
     for (const p of Object.values(run.paradas).filter((x) => x.acto === 1))
       await expect(
         page.getByTestId(`senda-nodo-${p.id}`).locator(".senda-nodo-icono[data-icono]"),

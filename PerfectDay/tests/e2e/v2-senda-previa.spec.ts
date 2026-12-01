@@ -173,7 +173,9 @@ test.describe("La Senda v2: pantalla previa", () => {
     const config = effectiveConfig(ctx, run.ascension);
     await inyectar(page, run);
     await continuar(page);
-    const pot = page.getByTestId("senda-potenciar");
+    // EXP-CARTUCHO: la comparación se abre desde el contador de plazas, en una ventana.
+    await page.getByTestId("senda-potenciar-abrir").click();
+    const pot = page.getByTestId("senda-potenciar-popup").getByTestId("senda-potenciar");
     await expect(pot).toHaveAttribute("data-provisiones", String(run.provisiones));
     await expect(pot).toHaveAttribute("data-precio-plaza", String(oferta.precio));
     await expect(page.getByTestId("senda-potenciar-anadir")).toContainText(
@@ -202,6 +204,7 @@ test.describe("La Senda v2: pantalla previa", () => {
     );
     await evidencia(page, "potenciar-o-anadir");
     // El estandarte con candado abre el cuadro informativo, sin botón de compra.
+    await page.getByTestId("popup-cerrar").click(); // EXP-CARTUCHO: cierra la comparación
     await page.getByTestId("plaza-candado").click();
     const info = page.getByTestId("plaza-candado-info");
     await expect(page.getByTestId("plaza-candado-precio")).toContainText(

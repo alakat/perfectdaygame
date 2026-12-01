@@ -18,7 +18,7 @@ import {
   sendaCtx,
   victoriaSegura,
 } from "./senda-fixtures";
-import { verArticulo } from "./cartucho-b";
+import { abrirCompania, verArticulo } from "./cartucho-b";
 
 /** Pulsa Tabulador hasta que el foco llega al elemento con ese `data-testid`. */
 async function tabHasta(page: Page, testid: string, max = 250): Promise<void> {

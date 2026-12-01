@@ -114,7 +114,22 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
   const [llenas, setLlenas] = useState(false);
   const [candado, setCandado] = useState(false);
   const [potenciar, setPotenciar] = useState(false);
-  const [senalada, setSenalada] = useState<string | null>(null);
+  // Señalada de entrada: la primera unidad con algo que avisar (luz en contra, malherida, enseñanzas o alcance de
+  // noche), para que su ventana se vea sin buscarla.
+  const [senalada, setSenalada] = useState<string | null>(() => {
+    const q = run.pendiente;
+    if (q?.fase !== "despliegue") return null;
+    return (
+      run.compania.find(
+        (u) =>
+          !q.bloqueadas.includes(u.key) &&
+          ((q.ajustes[u.key] ?? []).some((a) => a.causa === "afinidad" && a.delta < 0) ||
+            q.malheridas.includes(u.key) ||
+            u.ensenanzas.length > 0 ||
+            q.luz === "noche"),
+      )?.key ?? null
+    );
+  });
   const [intercambiando, setIntercambiando] = useState(false);
   const [rechazada, setRechazada] = useState<Cell | null>(null);
   if (p?.fase !== "despliegue") return null;
@@ -479,16 +494,16 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
             En batalla: {orden.length} de {p.maximo}
             {oferta.siguiente === null && (
               <span data-testid="plazas-maximo"> · Máximo de plazas</span>
-            )}{" "}
-            <button
-              type="button"
-              className="c-boton--plano senda-enlace"
-              data-testid="senda-potenciar-abrir"
-              onClick={() => setPotenciar(true)}
-            >
-              ¿Potenciar o añadir?
-            </button>
-          </p>
+            )}
+          </p>{" "}
+          <button
+            type="button"
+            className="c-boton--plano senda-enlace"
+            data-testid="senda-potenciar-abrir"
+            onClick={() => setPotenciar(true)}
+          >
+            ¿Potenciar o añadir?
+          </button>
           {llenas && (
             <p className="senda-aviso" role="alert" data-testid="senda-plazas-llenas">
               No quedan plazas libres: saca a otra unidad. La siguiente plaza se compra en un
@@ -516,6 +531,7 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
                 >
                   {" "}
                   · asalto {p.asalto} de {p.asaltos}
+                  {relevo && " · relevo"}
                 </span>
               )}
             </span>
@@ -552,18 +568,18 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
               bandos pierden alcance.
             </p>
           )}
+          <AsaltosRival
+            ctx={ctx}
+            rival={p.rival}
+            testid="senda-previa-asaltos"
+            actual={p.asalto}
+            {...(onFichaRival ? { onFicha: onFichaRival } : {})}
+          />
           <details className="cdp-mas">
-            <summary>Asaltos, perfil, mapa y luz</summary>
+            <summary>Perfil, unidades, mapa y luz</summary>
             <p className="senda-nota">
               Perfil {perfil.name}: {perfil.description}
             </p>
-            <AsaltosRival
-              ctx={ctx}
-              rival={p.rival}
-              testid="senda-previa-asaltos"
-              actual={p.asalto}
-              {...(onFichaRival ? { onFicha: onFichaRival } : {})}
-            />
             <ul className="senda-unidades senda-rival-lista" data-testid="senda-rival-unidades">
               {unidadesRival.map((u, i) => {
                 const def = rcat.units[u.unitId];
@@ -620,23 +636,52 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
         </Flotante>
 
         {/* Unidad señalada: lo que ESP-011 §5.6 pide por tarjeta de unidad. */}
-        {sel && (
-          <UnidadSenalada
-            ctx={ctx}
-            run={run}
-            u={sel}
-            enBatalla={elegidas.includes(sel.key)}
-            bloqueada={p.bloqueadas.includes(sel.key)}
-            malherida={p.malheridas.includes(sel.key)}
-            ajustes={p.ajustes[sel.key] ?? []}
-            luz={p.luz}
-            config={config}
-            cat={cat}
-            alcance={avisoAlcance(perdidoPropio(sel.key), `senda-alcance-${sel.key}`)}
-            onFicha={onFicha}
-            onCerrar={() => setSenalada(null)}
-          />
-        )}
+        <Flotante
+          esquina="inf-izq"
+          className="cdp-senalada"
+          data-testid="senda-despliegue-senalada"
+          data-unidad={sel?.key ?? ""}
+          style={sel ? undefined : { display: "none" }}
+          titulo={
+            sel ? (
+              <>
+                {sel.nombre}{" "}
+                <span className="senda-nota">
+                  {ctx.catalog.units[sel.unitId]?.name ?? sel.unitId} R{sel.rank}
+                </span>
+              </>
+            ) : undefined
+          }
+          acciones={
+            <button
+              type="button"
+              className="c-boton--plano"
+              aria-label="Cerrar"
+              onClick={() => setSenalada(null)}
+            >
+              <Icono id="ui.accion.cerrar" size={14} />
+            </button>
+          }
+        >
+          {/* Una sección por unidad (solo se ve la señalada): lo que ESP-011 §5.6 pide en cada tarjeta. */}
+          {run.compania.map((u) => (
+            <div key={u.key} style={u.key === senalada ? undefined : { display: "none" }}>
+              <DetalleUnidad
+                ctx={ctx}
+                run={run}
+                u={u}
+                enBatalla={elegidas.includes(u.key)}
+                bloqueada={p.bloqueadas.includes(u.key)}
+                malherida={p.malheridas.includes(u.key)}
+                ajustes={p.ajustes[u.key] ?? []}
+                luz={p.luz}
+                config={config}
+                cat={cat}
+                alcance={avisoAlcance(perdidoPropio(u.key), `senda-alcance-${u.key}`)}
+              />
+            </div>
+          ))}
+        </Flotante>
 
         {rechazada && (
           <p
@@ -716,6 +761,17 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
                   <span className="pd-sr" data-testid={`senda-despliegue-estado-${u.key}`}>
                     {estadoTexto}
                   </span>
+                  {onFicha && (
+                    <button
+                      type="button"
+                      className="cdp-ficha"
+                      data-testid={`senda-despliegue-ficha-${u.key}`}
+                      aria-label={`Ficha de ${u.nombre}`}
+                      onClick={() => onFicha(u.key)}
+                    >
+                      <Icono id="ui.accion.info" size={12} />
+                    </button>
+                  )}
                 </li>
               );
             })}
@@ -807,8 +863,8 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
   );
 }
 
-/** Ventana de la unidad señalada en el despliegue: estado, PV, luz, alcance de noche, enseñanzas y cicatriz. */
-function UnidadSenalada({
+/** Detalle de una unidad en el despliegue: estado, PV, luz, alcance de noche, enseñanzas y cicatriz. */
+function DetalleUnidad({
   ctx,
   run,
   u,
@@ -820,8 +876,6 @@ function UnidadSenalada({
   config,
   cat,
   alcance,
-  onFicha,
-  onCerrar,
 }: {
   ctx: SendaCtx;
   run: RunState;
@@ -834,32 +888,11 @@ function UnidadSenalada({
   config: ReturnType<typeof effectiveConfig>;
   cat: ReturnType<typeof runCatalog>;
   alcance: ReactNode;
-  onFicha: ((key: string) => void) | undefined;
-  onCerrar: () => void;
 }) {
-  const def = ctx.catalog.units[u.unitId];
   const max = unitMaxPv(ctx, run, u.key);
   const desfavorable = ajustes.filter((a) => a.causa === "afinidad" && a.delta < 0);
   return (
-    <Flotante
-      esquina="inf-izq"
-      className="cdp-senalada"
-      data-testid="senda-despliegue-senalada"
-      data-unidad={u.key}
-      titulo={
-        <>
-          {u.nombre}{" "}
-          <span className="senda-nota">
-            {def?.name ?? u.unitId} R{u.rank}
-          </span>
-        </>
-      }
-      acciones={
-        <button type="button" className="c-boton--plano" aria-label="Cerrar" onClick={onCerrar}>
-          <Icono id="ui.accion.cerrar" size={14} />
-        </button>
-      }
-    >
+    <>
       <p className="cdp-senalada-linea">
         <Icono id="ui.recurso.pv" size={14} /> {u.pv}/{max} ·{" "}
         {bloqueada
@@ -907,18 +940,7 @@ function UnidadSenalada({
           Está malherida: si cae, se llevará una cicatriz.
         </p>
       )}
-      {onFicha && (
-        <button
-          type="button"
-          className="senda-enlace"
-          data-testid={`senda-despliegue-ficha-${u.key}`}
-          aria-label={`Ficha de ${u.nombre}`}
-          onClick={() => onFicha(u.key)}
-        >
-          Ficha
-        </button>
-      )}
-    </Flotante>
+    </>
   );
 }
 

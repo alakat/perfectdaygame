@@ -902,6 +902,9 @@ export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoPr
                 {articulos.map((a) => {
                   const precio = a.coste.provisiones;
                   const quedarian = run.provisiones - precio;
+                  // DEC-088: apagado con el motivo si el núcleo no lo ofrece o si ya no alcanzan las provisiones.
+                  const puede = a.disponible && quedarian >= 0;
+                  const motivo = a.disponible ? "PROVISIONES_INSUFICIENTES" : a.motivo;
                   const validas = eleccionesDe(a.id).flatMap((e) => (e.unidad ? [e.unidad] : []));
                   const destinatarios =
                     a.tipo === "reliquia" || a.tipo === "plaza"
@@ -910,7 +913,7 @@ export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoPr
                   return (
                     <li
                       key={a.id}
-                      className={`c-ventana senda-articulo cmk-articulo${!a.disponible && !a.vendido ? " senda-apagada cmk-articulo--apagado" : ""}${a.vendido ? " cmk-articulo--vendido" : ""}`}
+                      className={`c-ventana senda-articulo cmk-articulo${!puede && !a.vendido ? " senda-apagada cmk-articulo--apagado" : ""}${a.vendido ? " cmk-articulo--vendido" : ""}`}
                       data-testid={`senda-articulo-${a.id}`}
                       data-tipo={a.tipo}
                       data-precio={precio}
@@ -969,9 +972,9 @@ export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoPr
                         ) : (
                           <>
                             <BotonCartucho
-                              variante={a.disponible ? "principal" : "normal"}
+                              variante={puede ? "principal" : "normal"}
                               data-testid={`senda-comprar-${a.id}`}
-                              disabled={!a.disponible}
+                              disabled={!puede}
                               aria-expanded={conEleccion(a) ? pidiendo === a.id : undefined}
                               coste={
                                 <>
@@ -986,7 +989,7 @@ export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoPr
                             >
                               {conEleccion(a) ? "Comprar para…" : "Comprar"}
                             </BotonCartucho>
-                            {a.disponible && (
+                            {puede && (
                               <span
                                 className="senda-nota cmk-quedarian"
                                 data-testid={`senda-articulo-quedarian-${a.id}`}
@@ -997,31 +1000,28 @@ export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoPr
                             )}
                           </>
                         )}
-                        {!a.disponible && !a.vendido && (
+                        {!puede && !a.vendido && (
                           <p
                             className="senda-nota"
                             data-testid={`senda-articulo-motivo-${a.id}`}
-                            data-motivo={a.motivo ?? ""}
+                            data-motivo={motivo ?? ""}
                           >
-                            {motivoCompra(run, a.motivo, precio)}
+                            {motivoCompra(run, motivo, precio)}
                           </p>
                         )}
                       </div>
-                      {pidiendo === a.id &&
-                        a.disponible &&
-                        a.tipo === "ensenanza" &&
-                        a.ensenanza && (
-                          <ElegirAprendiz
-                            ctx={ctx}
-                            run={run}
-                            config={config}
-                            tipo={a.ensenanza.tipo}
-                            validas={validas}
-                            testid={`senda-comprar-${a.id}`}
-                            onElegir={(key) => comprar({ articuloId: a.id, unidad: key })}
-                          />
-                        )}
-                      {pidiendo === a.id && a.disponible && a.tipo !== "ensenanza" && (
+                      {pidiendo === a.id && puede && a.tipo === "ensenanza" && a.ensenanza && (
+                        <ElegirAprendiz
+                          ctx={ctx}
+                          run={run}
+                          config={config}
+                          tipo={a.ensenanza.tipo}
+                          validas={validas}
+                          testid={`senda-comprar-${a.id}`}
+                          onElegir={(key) => comprar({ articuloId: a.id, unidad: key })}
+                        />
+                      )}
+                      {pidiendo === a.id && puede && a.tipo !== "ensenanza" && (
                         <Elecciones
                           ctx={ctx}
                           run={run}

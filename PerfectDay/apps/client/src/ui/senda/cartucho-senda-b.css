@@ -123,20 +123,30 @@
   fill: rgb(255 200 90 / 18%);
   stroke: var(--c-oro);
   stroke-width: 3;
-  animation: cm-latir 1.4s ease-in-out infinite;
+  animation: senda-latido 1.4s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
 }
 
-@keyframes cm-latir {
+/* Mismo nombre que el latido de La Senda v2 (TC-782): esta versión lo sustituye. */
+@keyframes senda-latido {
   50% {
     opacity: 0.35;
     transform: scale(1.12);
   }
 }
 
-.senda--sin-animacion .cm-latido {
+.senda--sin-animacion .cm-latido,
+.senda--sin-animacion .cm-svg .senda-nodo-latido {
   animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-svg .cm-latido,
+  .cm-svg .senda-nodo-latido,
+  .cd-llama {
+    animation: none;
+  }
 }
 
 .cm-nodo:focus-visible .cm-pedestal,
@@ -197,21 +207,23 @@
 }
 
 .c-ventana.cm-detalle {
+  pointer-events: none;
   position: absolute;
-  left: 0;
   width: 340px;
   max-height: 60vh;
   overflow: auto;
-  transform: translateX(-50%);
   font-size: 14px;
 }
 
-.cm-ancla--arriba .cm-detalle {
-  bottom: 64px;
+.cm-ancla--der .cm-detalle {
+  left: 64px;
+  transform: translateY(-45%);
 }
 
-.cm-ancla--abajo .cm-detalle {
-  top: 52px;
+.cm-ancla--izq .cm-detalle {
+  left: auto;
+  right: 64px;
+  transform: translateY(-45%);
 }
 
 .cm-detalle h4 {
@@ -877,14 +889,17 @@
   position: absolute;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   align-items: center;
-  width: 56px;
+  width: 34px;
+  height: 34px;
   margin: 0;
   padding: 0;
   border: none;
   background: none;
   box-shadow: none;
-  transform: translate(-50%, -84%);
+  transform: translate(-50%, -70%);
+  overflow: visible;
 }
 
 .cdp-pieza:hover:not(:disabled) {
@@ -1240,4 +1255,80 @@
 
 .cdp-compania .cdp-miembro--bloqueada {
   opacity: 0.75;
+}
+
+/* La ventana de la parada deja pasar el clic al mapa salvo en sus controles (como las flotantes del combate). */
+.cm-detalle button,
+.cm-detalle summary,
+.cm-detalle details[open] {
+  pointer-events: auto;
+}
+
+/* Piezas del despliegue: solo la zona de los pies recibe el clic; el sprite sobresale sin tapar a las vecinas. */
+.cdp-pieza .c-sprite,
+.cdp-pieza .cdp-marca,
+.cdp-pieza .cdp-vida {
+  pointer-events: none;
+}
+
+.cdp-pieza--rival {
+  pointer-events: none;
+}
+
+.cdp-pieza > .c-sprite {
+  flex: none;
+  margin-top: -100px;
+}
+
+.cdp-pieza > .cdp-vida {
+  flex: none;
+}
+
+.cdp-pieza > .cdp-marca {
+  position: absolute;
+  bottom: 96px;
+}
+
+.cdp-miembro {
+  position: relative;
+}
+
+.cdp-ficha {
+  position: absolute;
+  right: 2px;
+  bottom: 16px;
+  padding: 1px;
+}
+
+.cd-extra {
+  margin: 0 0 2px;
+  padding-left: 16px;
+  font-size: 12px;
+  color: var(--c-texto-2);
+}
+
+/* Las ventanas y avisos sobre el tablero y el mapa dejan pasar el clic salvo en sus controles. */
+.cdp-escenario > :not(.cdp-tablero),
+.cm-escenario > :not(.cm-mundo, .cm-compania) {
+  pointer-events: none;
+}
+
+.cdp-escenario button,
+.cdp-escenario summary,
+.cdp-escenario details[open],
+.cm-escenario button,
+.cm-escenario summary {
+  pointer-events: auto;
+}
+
+.c-ventana.cdp-menu {
+  pointer-events: none;
+}
+
+.c-ventana.cdp-menu button {
+  pointer-events: auto;
+}
+
+.cdp-menu-ancla {
+  pointer-events: none;
 }

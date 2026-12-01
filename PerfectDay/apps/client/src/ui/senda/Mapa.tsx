@@ -312,8 +312,9 @@ export function Mapa({
   const liderDef = lider ? ctx.catalog.units[lider.unitId] : undefined;
   const sel = elegida ? (run.paradas[elegida] ?? null) : null;
   const selPos = sel ? pos.get(sel.id) : undefined;
-  // Ventana encima de la parada si cabe; si la parada está arriba, debajo.
-  const arriba = selPos ? selPos.y / ALTO > 0.5 : true;
+  // Ventana al lado de la parada (no tapa las otras elegibles, que están en la misma columna): a la derecha en la
+  // primera mitad del mapa, a la izquierda en la segunda.
+  const lado = selPos && selPos.x / ancho > 0.55 ? "izq" : "der";
 
   return (
     <main
@@ -460,7 +461,7 @@ export function Mapa({
           </svg>
           {sel && selPos && (
             <div
-              className={`cm-ancla cm-ancla--${arriba ? "arriba" : "abajo"}`}
+              className={`cm-ancla cm-ancla--${lado}`}
               style={{ left: `${(selPos.x / ancho) * 100}%`, top: `${(selPos.y / ALTO) * 100}%` }}
             >
               <DetalleParada
@@ -709,8 +710,9 @@ function DetalleParada({
               className="cm-barra"
             />
             <span>
-              {formatTramos(l.tramos)} · Llegada: {formatFranja(config, l.reloj)} ·{" "}
-              <IconoLuz luz={l.luz} /> luz de {LUZ_TEXTO[l.luz]}
+              Marcha de {formatTramos(l.tramos)} · llegarías el{" "}
+              {formatFranja(config, l.reloj).toLowerCase()} · <IconoLuz luz={l.luz} /> luz de{" "}
+              {LUZ_TEXTO[l.luz]}
             </span>
             <span className="pd-sr">({formatMomento(config, l.reloj)})</span>
           </p>
@@ -943,6 +945,7 @@ export function TarjetaDescanso({
             <span key={`v${i}`} className="cd-marca-vacia" />
           ))}
         </span>
+        {extra && <ul className="cd-extra">{extra}</ul>}
         {vence && (
           <p
             className="senda-aviso senda-empeora cd-vence"
@@ -991,7 +994,6 @@ export function TarjetaDescanso({
                 ? `Quedarían ${formatTramos(quedarian)} de plazo`
                 : `Acabaría ${formatTramos(-quedarian)} después del plazo`}
             </li>
-            {extra}
           </ul>
         </details>
         {!o.disponible && <p className="senda-nota">{motivoTexto(o.motivo)}</p>}
