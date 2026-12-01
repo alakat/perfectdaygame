@@ -1068,7 +1068,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** ventana emergente, emergente.
 
 ### Retrato
-- **Definición:** imagen de una unidad (su sprite) que la interfaz de La Senda v2 usa en la línea de tiempo, los paneles, la leyenda y las pantallas de la senda, con distinción entre compañía y rival.
+- **Definición:** imagen de una unidad (su sprite) que la interfaz de La Senda v2 usa en la línea de tiempo, los paneles, la leyenda y las pantallas de la senda, con distinción entre compañía y rival. Con la dirección «Cartucho isométrico» el retrato es siempre el sprite de cuerpo entero de la unidad, no un busto aparte ([[DEC-087]]).
 - **Sinónimos detectados:** ficha (en la línea de tiempo), miniatura.
 
 ### Línea de tiempo de combate
@@ -1118,5 +1118,14 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** previsualización de ejército (la del lobby).
 
 ### Cesta del mercado
-- **Definición:** lista de lo elegido en un mercado de la senda con el total y las provisiones que quedarían; no deja pagar más de lo que hay ([[ESP-011]] §5.8).
+- **Definición:** (retirada por [[DEC-088]]) lista de lo elegido en un mercado de la senda con el total y las provisiones que quedarían ([[ESP-011]] §5.8). Desde el 2026-12-01 no existe: cada compra se aplica al momento y no se deshace.
 - **Sinónimos detectados:** cesta.
+
+### Cartucho isométrico
+- **Definición:** dirección de arte elegida para La Senda: pixel art de 16 bits, mundo en diorama isométrico, ventanas de marco azul marino con esquinas doradas, tablero flotante con cortado infinito, fondo discreto y ventanas flotantes en combate ([[DEC-086]]).
+- **Sinónimos detectados:** look&feel (Miki), estilo cartucho.
+- **No confundir con:** vista isométrica (solo la proyección del tablero, [[DEC-020]]).
+
+### Cortado infinito
+- **Definición:** borde del tablero isométrico que cae en vertical hacia la oscuridad, como un bloque de tierra flotante; se usa en el despliegue y en el combate ([[DEC-086]]).
+- **Sinónimos detectados:** cortado.
