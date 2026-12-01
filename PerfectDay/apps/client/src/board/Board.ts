@@ -29,6 +29,7 @@ import {
 } from "../ui/combate/capas";
 import { AnimationQueue } from "./animationQueue";
 import { drawArt } from "./artPhaser";
+import { arbol, cajaArbol, cajaRocas, rocas, semiejes, sueloIso } from "./iso"; // EXP-ISO
 import type { Point, Projection } from "./projection";
 
 export interface BoardOptions {
@@ -136,8 +137,28 @@ function bounds(poly: readonly Point[]) {
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 
+/** EXP-ISO: árbol o roca de dentro del mapa, objeto propio para ordenarse con las fichas. */
+interface Decor {
+  readonly obj: Phaser.GameObjects.Graphics;
+  readonly cell: Cell;
+  /** Caja en coordenadas de mundo. */
+  readonly caja: { x0: number; x1: number; y0: number; y1: number };
+}
+
+/** Geometría de la figura respecto al centro de la casilla (cy: centro de la figura; size: radio). */
+interface Figura {
+  readonly r: number;
+  readonly cy: number;
+  readonly size: number;
+}
+
 interface Token {
   readonly container: Phaser.GameObjects.Container;
+  /**
+   * EXP-ISO: etiqueta, barra y cifra de PV en su propia capa por encima de árboles y rocas (la figura sí
+   * se ordena por profundidad y puede quedar detrás de un árbol). Null en la cenital.
+   */
+  readonly hud: Phaser.GameObjects.Container | null;
   readonly flash: Phaser.GameObjects.Arc;
   readonly pvText: Phaser.GameObjects.Text;
   readonly pvBar: Phaser.GameObjects.Rectangle;
@@ -165,7 +186,11 @@ class BoardScene extends Phaser.Scene {
   apoyadas: Readonly<Record<string, number>> = {};
   private apoyoGfx!: Phaser.GameObjects.Graphics;
   private markerGfx!: Phaser.GameObjects.Graphics;
+  /** EXP-ISO: insignias de preparación sobre todo (solo se usa en la isométrica). */
+  private insigniaGfx!: Phaser.GameObjects.Graphics;
   private readonly tokens = new Map<string, Token>();
+  /** EXP-ISO: árboles y rocas con altura (solo en la vista isométrica). */
+  private readonly decor: Decor[] = [];
   private resolveReady!: () => void;
   readonly ready = new Promise<void>((r) => (this.resolveReady = r));
   private hoverUnit: string | null = null;
@@ -182,13 +207,147 @@ class BoardScene extends Phaser.Scene {
     this.highlightGfx = this.add.graphics().setDepth(1);
     this.reticleGfx = this.add.graphics().setDepth(1.2);
     this.markerGfx = this.add.graphics().setDepth(2);
+    this.insigniaGfx = this.add.graphics().setDepth(50);
     this.guideGfx = this.add.graphics().setDepth(1.5); // DEC-052
     this.apoyoGfx = this.add.graphics().setDepth(50); // DEC-084: insignias de apoyo, sobre las unidades
     this.sync(this.current);
     this.resolveReady();
   }
 
+  private get iso(): boolean {
+    return this.opts.projection.kind === "isometrica";
+  }
+
+  /** Dónde va la figura de una ficha respecto al centro de su casilla. */
+  private figura(): Figura {
+    const u = this.opts.projection.unit;
+    if (!this.iso) {
+      const r = u * 0.28;
+      return { r, cy: -u * 0.1, size: r * 1.05 };
+    }
+    // EXP-ISO: de pie sobre el centro del rombo y más grande respecto a la casilla (sobresale hacia arriba).
+    const r = u * 0.33;
+    const size = r * 1.45;
+    return { r, cy: -size * 0.9, size };
+  }
+
+  /** Profundidad de dibujo de una ficha (y de los árboles y rocas en la isométrica). */
+  private depthOf(c: Cell): number {
+    return 10 + this.opts.projection.depth(c) / 1000;
+  }
+
+  /** Objetos que se mueven juntos al animar una ficha (la ficha y, en la isométrica, su HUD). */
+  private partes(t: Token): Phaser.GameObjects.Container[] {
+    return t.hud ? [t.container, t.hud] : [t.container];
+  }
+
+  private setTokenDepth(t: Token, c: Cell): void {
+    const d = this.opts.projection.depth(c) / 1000;
+    t.container.setDepth(10 + d);
+    t.hud?.setDepth(40 + d);
+  }
+
+  /** EXP-ISO: suelo del diorama en textura y árboles y rocas como objetos ordenados por profundidad. */
+  private drawTerrainIso(): void {
+    const proj = this.opts.projection;
+    const map = this.current.map;
+    const g = this.add.graphics();
+    sueloIso(g, proj, map);
+    g.generateTexture("terreno", proj.width, proj.height);
+    g.destroy();
+    this.add.image(0, 0, "terreno").setOrigin(0, 0).setDepth(0);
+    const { hw } = semiejes(proj);
+    for (let y = 0; y < map.height; y++)
+      for (let x = 0; x < map.width; x++) {
+        const tid = map.terrain[y]?.[x] ?? "";
+        if (tid !== "terrain.tree" && tid !== "terrain.rock") continue;
+        const c = proj.cellToWorld([x, y]);
+        const obj = this.add.graphics({ x: c.x, y: c.y });
+        const k = x * 31 + y * 7;
+        if (tid === "terrain.tree") arbol(obj, hw, k);
+        else rocas(obj, hw, k);
+        const b = tid === "terrain.tree" ? cajaArbol(hw) : cajaRocas(hw);
+        // Justo por debajo de una ficha en la misma casilla: la ficha queda delante de su árbol.
+        obj.setDepth(this.depthOf([x, y]) - 0.0004);
+        this.decor.push({
+          obj,
+          cell: [x, y],
+          caja: { x0: c.x + b.x0, x1: c.x + b.x1, y0: c.y + b.y0, y1: c.y + b.y1 },
+        });
+      }
+  }
+
+  /**
+   * EXP-ISO: «rayos X»: un árbol o roca que está delante de una ficha y la tapa se vuelve translúcido,
+   * para que ninguna unidad quede oculta.
+   */
+  private updateXray(): void {
+    if (this.decor.length === 0) return;
+    const { r, cy, size } = this.figura();
+    const cajas = [...this.tokens.values()].map((t) => ({
+      x0: t.container.x - r * 1.1,
+      x1: t.container.x + r * 1.1,
+      y0: t.container.y + cy - size,
+      y1: t.container.y,
+      depth: t.container.depth,
+    }));
+    for (const d of this.decor) {
+      const tapa = cajas.some(
+        (b) =>
+          d.obj.depth > b.depth &&
+          d.caja.x0 < b.x1 &&
+          b.x0 < d.caja.x1 &&
+          d.caja.y0 < b.y1 &&
+          b.y0 < d.caja.y1,
+      );
+      // Sobre una casilla con capa (mover, alcance, objetivo, peligro) también se aclara: la capa manda.
+      const conCapa = this.celdasConCapa.has(`${d.cell[0]},${d.cell[1]}`);
+      d.obj.setAlpha(tapa ? 0.4 : conCapa ? 0.55 : 1);
+    }
+  }
+
+  /** EXP-ISO: casillas con alguna capa pintada («x,y»), para aclarar sus árboles y rocas. */
+  private celdasConCapa = new Set<string>();
+  private capasResaltado: readonly Cell[] = [];
+  private capasPeligro: readonly Cell[] = [];
+
+  private refreshCapas(): void {
+    if (!this.iso) return;
+    this.celdasConCapa = new Set(
+      [...this.capasResaltado, ...this.capasPeligro].map((c) => `${c[0]},${c[1]}`),
+    );
+    this.updateXray();
+  }
+
+  /** EXP-ISO: árboles y rocas translúcidos ahora mismo (E2E y depuración). */
+  translucidos(): number {
+    return this.decor.filter((d) => d.obj.alpha < 1).length;
+  }
+
+  /**
+   * EXP-ISO: casilla bajo un punto de mundo. En la isométrica, si el punto cae sobre la figura de una ficha
+   * (que sobresale hacia la casilla de detrás), gana la ficha más cercana al espectador; si no, la casilla
+   * del suelo. En la cenital es exactamente `worldToCell`.
+   */
+  pick(p: Point): Cell | null {
+    const proj = this.opts.projection;
+    if (!this.iso) return proj.worldToCell(p);
+    const { r, cy, size } = this.figura();
+    let best: { cell: Cell; depth: number } | null = null;
+    for (const [id, t] of this.tokens) {
+      const unit = this.current.units[id];
+      if (!unit?.alive) continue;
+      const { x, y } = t.container;
+      const dentro =
+        Math.abs(p.x - x) <= r * 1.05 && p.y >= y + cy - size && p.y <= y + cy + size * 0.6;
+      if (dentro && (!best || t.container.depth > best.depth))
+        best = { cell: unit.pos, depth: t.container.depth };
+    }
+    return best ? best.cell : proj.worldToCell(p);
+  }
+
   private drawTerrain(): void {
+    if (this.iso) return this.drawTerrainIso();
     const { projection: proj } = this.opts;
     const map = this.current.map;
     // Se dibuja una vez y se convierte en textura: un Graphics se reteselaría en cada fotograma.
@@ -252,6 +411,7 @@ class BoardScene extends Phaser.Scene {
   }
 
   private createToken(unit: UnitState): Token {
+    if (this.iso) return this.createTokenIso(unit);
     const u = this.opts.projection.unit;
     const r = u * 0.28;
     const cy = -u * 0.1; // la figura sube un poco para dejar sitio a la barra de PV dentro de la casilla
@@ -323,6 +483,7 @@ class BoardScene extends Phaser.Scene {
     container.setDepth(10 + this.opts.projection.depth(unit.pos) / 1000);
     const token: Token = {
       container,
+      hud: null,
       flash,
       pvText,
       pvBar,
@@ -331,6 +492,89 @@ class BoardScene extends Phaser.Scene {
       figura: art.id,
       maxPv: unit.maxPv,
     };
+    this.setPv(token, unit.maxPv - unit.damage);
+    return token;
+  }
+
+  /**
+   * EXP-ISO: ficha de pie: base del bando aplanada en el suelo (óvalo el A, rombo 2:1 el B), figura que
+   * sube desde el centro del rombo, etiqueta del id con el color del bando sobre la cabeza y barra de PV
+   * a los pies con la cifra debajo.
+   */
+  private createTokenIso(unit: UnitState): Token {
+    const { r, cy, size } = this.figura();
+    const u = this.opts.projection.unit;
+    const at = this.opts.projection.cellToWorld(unit.pos);
+    const bando = BASE_BANDO[unit.side];
+    const base = this.add.graphics();
+    base.fillStyle(0x000000, 0.3);
+    base.fillEllipse(0, r * 0.12, r * 2.6, r * 1.2);
+    if (bando.forma === "ovalo") {
+      base.fillStyle(LINEA_OSCURA, 0.85);
+      base.fillEllipse(0, 0, r * 2.2, r * 1.0);
+      base.fillStyle(bando.color, 1);
+      base.fillEllipse(0, 0, r * 1.85, r * 0.72);
+    } else {
+      const dia = (w: number) =>
+        [
+          new Phaser.Math.Vector2(0, -w / 2),
+          new Phaser.Math.Vector2(w, 0),
+          new Phaser.Math.Vector2(0, w / 2),
+          new Phaser.Math.Vector2(-w, 0),
+        ] as Phaser.Math.Vector2[];
+      base.fillStyle(LINEA_OSCURA, 0.85);
+      base.fillPoints(dia(r * 1.2), true);
+      base.fillStyle(bando.color, 1);
+      base.fillPoints(dia(r * 0.98), true);
+    }
+    const flash = this.add.circle(0, cy, size, 0xffffff).setAlpha(0);
+    const def = this.opts.catalog.units[unit.unitId];
+    const declared = def ? artFor(def) : undefined;
+    const art = spriteFor(def ?? { classId: "" }, unit.unitId);
+    const figure = this.add.graphics();
+    drawArt(figure, art.ops, 0, cy, size);
+    figure.setData("sprite", art.id);
+    const fs = Math.max(10, Math.round(u * 0.17));
+    const idText = this.add
+      .text(0, cy - size - fs * 0.55, unit.id, {
+        fontFamily: "system-ui, sans-serif",
+        fontSize: `${fs}px`,
+        fontStyle: "bold",
+        color: "#ffffff",
+        backgroundColor: unit.side === "A" ? "#1f4f9acc" : "#9a2626cc",
+        padding: { x: 3, y: 0 },
+      })
+      .setOrigin(0.5);
+    const barWidth = u * 0.62;
+    const barY = r * 0.62;
+    const barBg = this.add
+      .rectangle(0, barY, barWidth + 2, 6, LINEA_OSCURA, 0.9)
+      .setStrokeStyle(1, 0x000000, 0.9);
+    const pvBar = this.add.rectangle(-barWidth / 2, barY, barWidth, 4, 0x55d16a).setOrigin(0, 0.5);
+    const pvText = this.add
+      .text(barWidth / 2 + 3, barY, "", {
+        fontFamily: "system-ui, sans-serif",
+        fontSize: `${fs}px`,
+        fontStyle: "bold",
+        color: "#ffffff",
+        stroke: "#000000",
+        strokeThickness: 3,
+      })
+      .setOrigin(0, 0.5);
+    const container = this.add.container(at.x, at.y, [base, figure, flash]);
+    const hud = this.add.container(at.x, at.y, [idText, barBg, pvBar, pvText]);
+    const token: Token = {
+      container,
+      hud,
+      flash,
+      pvText,
+      pvBar,
+      barWidth,
+      sprite: declared?.id ?? null,
+      figura: art.id,
+      maxPv: unit.maxPv,
+    };
+    this.setTokenDepth(token, unit.pos);
     this.setPv(token, unit.maxPv - unit.damage);
     return token;
   }
@@ -363,6 +607,7 @@ class BoardScene extends Phaser.Scene {
       if (!unit.alive) {
         if (t) {
           t.container.destroy();
+          t.hud?.destroy();
           this.tokens.delete(id);
         }
         continue;
@@ -372,8 +617,8 @@ class BoardScene extends Phaser.Scene {
         this.tokens.set(id, t);
       }
       const at = this.opts.projection.cellToWorld(unit.pos);
-      t.container.setPosition(at.x, at.y).setAlpha(1).setScale(1);
-      t.container.setDepth(10 + this.opts.projection.depth(unit.pos) / 1000);
+      for (const o of this.partes(t)) o.setPosition(at.x, at.y).setAlpha(1).setScale(1);
+      this.setTokenDepth(t, unit.pos);
       t.maxPv = unit.maxPv;
       this.setPv(t, unit.maxPv - unit.damage);
     }
@@ -493,6 +738,8 @@ class BoardScene extends Phaser.Scene {
     this.paintLayer(g, h.move, CAPAS.mover);
     this.paintLayer(g, h.target, CAPAS.objetivo);
     this.paintReticle(h.target);
+    this.capasResaltado = [...h.reach, ...h.move, ...h.target];
+    this.refreshCapas(); // EXP-ISO
     // La retícula late salvo sin animaciones o con `prefers-reduced-motion` (regla cerrada 10).
     if (h.target.length > 0 && this.opts.animSpeed > 0 && !this.opts.reducedMotion) {
       this.reticlePulse = this.tweens.add({
@@ -510,6 +757,8 @@ class BoardScene extends Phaser.Scene {
     const g = this.threatGfx;
     if (!g) return;
     g.clear();
+    this.capasPeligro = zone ? [...zone.now, ...zone.afterMove] : [];
+    this.refreshCapas(); // EXP-ISO
     if (!zone) return;
     // DEC-077: magenta con rayas y borde fino; «tras mover» más tenue y sin borde.
     this.paintLayer(
@@ -571,9 +820,20 @@ class BoardScene extends Phaser.Scene {
         ? { x: t.container.x, y: t.container.y }
         : this.opts.projection.cellToWorld(unit.pos);
     };
+    const iso = this.iso;
+    const fig = this.figura();
     const ring = (id: string | undefined, color: number, width: number, radius: number) => {
       const at = id ? posOf(id) : null;
       if (!at) return;
+      if (iso) {
+        // EXP-ISO: anillo aplanado en el suelo, a los pies de la figura.
+        const w = fig.r * 2.9 * (radius / (u * 0.4));
+        g.lineStyle(width + 2.5, LINEA_OSCURA, 0.8);
+        g.strokeEllipse(at.x, at.y, w, w * 0.5);
+        g.lineStyle(width, color, 1);
+        g.strokeEllipse(at.x, at.y, w, w * 0.5);
+        return;
+      }
       g.lineStyle(width + 2.5, LINEA_OSCURA, 0.8);
       g.strokeCircle(at.x, at.y - u * 0.1, radius);
       g.lineStyle(width, color, 1);
@@ -588,11 +848,15 @@ class BoardScene extends Phaser.Scene {
       this.current.stack.filter((a) => a.kind === "preparedAttack").map((a) => a.unitId),
     );
     this.preparing = [...preparing];
+    // EXP-ISO: en la isométrica la insignia va en la capa de insignias, por encima de figuras y árboles.
+    const ig = iso ? this.insigniaGfx : g;
+    if (iso) ig.clear();
     for (const id of preparing) {
       const at = posOf(id);
       if (!at) continue;
-      const bx = at.x - u * 0.3;
-      const by = at.y - u * 0.42;
+      const g = ig;
+      const bx = iso ? at.x - fig.size * 1.05 : at.x - u * 0.3;
+      const by = iso ? at.y + fig.cy - fig.size * 0.55 : at.y - u * 0.42;
       g.fillStyle(LINEA_OSCURA, 0.9);
       g.fillCircle(bx, by, u * 0.15);
       g.lineStyle(2, CAPAS.alcance.color, 1);
@@ -607,6 +871,7 @@ class BoardScene extends Phaser.Scene {
         );
     }
     this.drawSupportBadges(posOf);
+    this.updateXray(); // EXP-ISO
   }
 
   /** Unidades con insignia de preparación (E2E y depuración). */
@@ -623,8 +888,9 @@ class BoardScene extends Phaser.Scene {
     for (const id of Object.keys(this.apoyadas)) {
       const at = posOf(id);
       if (!at) continue;
-      const bx = at.x - u * 0.36;
-      const by = at.y + u * 0.04;
+      const fig = this.figura();
+      const bx = this.iso ? at.x - fig.size * 1.1 : at.x - u * 0.36;
+      const by = this.iso ? at.y + fig.cy + fig.size * 0.4 : at.y + u * 0.04;
       g.fillStyle(LINEA_OSCURA, 0.9);
       g.fillCircle(bx, by, u * 0.13);
       g.lineStyle(2, APOYO_OFENSIVO, 1);
@@ -660,7 +926,7 @@ class BoardScene extends Phaser.Scene {
       const tp = this.tokens.get(p);
       const tq = this.tokens.get(q);
       if (!tp || !tq) continue;
-      const y = -u * 0.1;
+      const y = this.iso ? this.figura().cy : -u * 0.1;
       const [x0, y0, x1, y1] = [
         tp.container.x,
         tp.container.y + y,
@@ -715,8 +981,10 @@ class BoardScene extends Phaser.Scene {
 
   private floatText(at: Point, text: string, color: string, scale = 1): Promise<void> {
     const reduced = this.opts.reducedMotion === true;
+    const fig = this.figura();
+    const y0 = this.iso ? at.y + fig.cy - fig.size : at.y - this.opts.projection.unit * 0.3;
     const t = this.add
-      .text(at.x, at.y - this.opts.projection.unit * 0.3, text, {
+      .text(at.x, y0, text, {
         fontFamily: "system-ui, sans-serif",
         fontSize: `${Math.round(this.opts.projection.unit * 0.3 * scale)}px`,
         fontStyle: "bold",
@@ -778,12 +1046,17 @@ class BoardScene extends Phaser.Scene {
       case "UnitMoved": {
         const t = this.tokens.get(e.unitId);
         if (!t) return;
+        let prev = e.path[0];
         for (const c of e.path.slice(1)) {
           const p = proj.cellToWorld(c);
-          await this.tween({ targets: t.container, x: p.x, y: p.y, duration: 140 * s });
+          // EXP-ISO: la profundidad acompaña al paso (la más cercana al espectador de las dos casillas).
+          if (this.iso && prev)
+            this.setTokenDepth(t, this.depthOf(prev) > this.depthOf(c) ? prev : c);
+          prev = c;
+          await this.tween({ targets: this.partes(t), x: p.x, y: p.y, duration: 140 * s });
           this.drawMarkers();
         }
-        t.container.setDepth(10 + proj.depth(e.to) / 1000);
+        this.setTokenDepth(t, e.to);
         return;
       }
       case "AttackResolved":
@@ -798,7 +1071,7 @@ class BoardScene extends Phaser.Scene {
         const apoyo = this.registrarApoyo(e);
         await Promise.all([
           this.tween({
-            targets: a.container,
+            targets: this.partes(a),
             x: from.x + (d.container.x - from.x) * 0.3,
             y: from.y + (d.container.y - from.y) * 0.3,
             duration: 110 * s,
@@ -843,13 +1116,14 @@ class BoardScene extends Phaser.Scene {
         if (!t) return;
         this.shake();
         await this.tween({
-          targets: t.container,
+          targets: this.partes(t),
           alpha: 0,
           scale: 0.4,
           angle: 25,
           duration: 380 * s,
         });
         t.container.destroy();
+        t.hud?.destroy();
         this.tokens.delete(e.unitId);
         return;
       }
@@ -870,7 +1144,7 @@ export class Board {
     const canvas = this.game.canvas as HTMLCanvasElement | undefined;
     if (!canvas || ev.target !== canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const cell = this.opts.projection.worldToCell({
+    const cell = this.scene.pick({
       x: ((ev.clientX - rect.left) * canvas.width) / rect.width,
       y: ((ev.clientY - rect.top) * canvas.height) / rect.height,
     });
@@ -883,7 +1157,7 @@ export class Board {
     let cell: Cell | null = null;
     if (canvas && ev.target === canvas && ev.type !== "pointerleave") {
       const rect = canvas.getBoundingClientRect();
-      cell = this.opts.projection.worldToCell({
+      cell = this.scene.pick({
         x: ((ev.clientX - rect.left) * canvas.width) / rect.width,
         y: ((ev.clientY - rect.top) * canvas.height) / rect.height,
       });
@@ -1034,6 +1308,11 @@ export class Board {
       this.kick();
       setTimeout(() => this.kick(), ms + 50);
     });
+  }
+
+  /** EXP-ISO: árboles y rocas translúcidos por tapar una ficha; E2E. */
+  translucidos(): number {
+    return this.scene.translucidos();
   }
 
   /** Unidades con insignia de preparación; E2E (DEC-077). */

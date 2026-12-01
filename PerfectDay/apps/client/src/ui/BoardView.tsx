@@ -261,6 +261,26 @@ export function BoardView(props: Props) {
           {(() => {
             const w = proj.cellToWorld(cursor);
             const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
+            if (proj.kind === "isometrica") {
+              // EXP-ISO: el cursor de teclado es el rombo de la casilla (SVG en coordenadas de mundo).
+              const pts = proj
+                .cellPolygon(cursor)
+                .map((p) => `${p.x},${p.y}`)
+                .join(" ");
+              return (
+                <svg
+                  className="cursor-teclado-iso"
+                  data-testid="cursor-teclado"
+                  data-pos={JSON.stringify(cursor)}
+                  viewBox={`0 0 ${proj.width} ${proj.height}`}
+                  preserveAspectRatio="none"
+                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+                >
+                  <polygon points={pts} fill="none" stroke="#07080c" strokeWidth={7} />
+                  <polygon points={pts} fill="none" stroke="#e8c547" strokeWidth={4} />
+                </svg>
+              );
+            }
             return (
               <span
                 className="cursor-teclado"
