@@ -29,19 +29,8 @@
   --c-fuente-texto: "Atkinson Hyperlegible", system-ui, sans-serif;
   --c-foco: 3px solid var(--c-oro-claro);
 
-  /* Reescritura de los tokens de La Senda v2 y del MVP con la paleta del cartucho. */
-  --pd-fondo: var(--c-noche);
-  --pd-panel: var(--c-panel);
-  --pd-panel-alto: var(--c-panel-2);
-  --pd-borde: var(--c-marino-claro);
-  --pd-texto: var(--c-texto);
-  --pd-texto-2: var(--c-texto-2);
-  --pd-acento: var(--c-oro);
-  --pd-aliado: var(--c-aliado);
-  --pd-rival: var(--c-rival);
-  --pd-fuente-titulo: var(--c-fuente);
-  --pd-fuente-texto: var(--c-fuente-texto);
-  --pd-foco: var(--c-foco);
+  /* Los tokens `--pd-*` de La Senda v2 (DEC-075) ya son la paleta del cartucho y se conservan; se reescriben
+     solo los del MVP (`--fondo`, `--panel`…). */
   --fondo: var(--c-noche);
   --panel: var(--c-panel);
   --borde: var(--c-marino-claro);
@@ -118,7 +107,8 @@ canvas {
 .senda-tarjeta::before {
   content: "";
   position: absolute;
-  inset: -6px;
+  /* Sobre el borde (no fuera de la caja: nada se desborda). */
+  inset: -3px;
   pointer-events: none;
   z-index: 1;
   /* Cuatro esquinas doradas de 10 px con su remache claro (fondos múltiples, sin imágenes). */
@@ -527,8 +517,8 @@ button[aria-pressed="true"],
 
 .senda-cabecera--compacta .senda-cabecera-datos li,
 .senda-cabecera--compacta .senda-compania-resumen li {
-  padding: 1px 8px;
-  border: 2px solid var(--c-marino-oscuro);
+  padding: 0 6px;
+  border: 1px solid var(--c-marino-oscuro);
   border-radius: 0;
   background: rgb(11 16 48 / 70%);
 }

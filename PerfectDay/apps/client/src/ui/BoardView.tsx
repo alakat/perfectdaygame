@@ -269,13 +269,19 @@ export function BoardView(props: Props) {
   useEffect(() => {
     encuadrar();
   }, [encuadrar]);
-  // Seguimiento de la unidad activa: si sale de la zona central, la cámara la centra.
+  // Seguimiento de la unidad activa: si sale de la zona central, la cámara la centra. Se ajusta durante el
+  // render y no en un useEffect: con la IA a velocidad 0 las activaciones se encadenan y un setState tras cada
+  // commit supera el límite de actualizaciones anidadas de React (TC-301, como la selección en MatchScreen).
   const foco = props.foco ?? null;
-  const focoKey = foco ? `${foco[0]},${foco[1]}` : "";
-  useEffect(() => {
-    if (!foco || tam.w === 0) return;
-    setCam((c) => enfocar(c, proj.cellToWorld(foco), tam, mundo));
-  }, [focoKey, tam]);
+  const focoKey = foco ? `${foco[0]},${foco[1]}|${tam.w}x${tam.h}` : "";
+  const [focoVisto, setFocoVisto] = useState(focoKey);
+  if (focoVisto !== focoKey) {
+    setFocoVisto(focoKey);
+    if (foco && tam.w > 0) {
+      const sig = enfocar(cam, proj.cellToWorld(foco), tam, mundo);
+      if (sig !== cam) setCam(sig);
+    }
+  }
   // Rueda: zoom alrededor del puntero (listener no pasivo para poder cancelar el desplazamiento de la página).
   useEffect(() => {
     const el = visor.current;

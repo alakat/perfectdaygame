@@ -56,7 +56,7 @@ export function acotar(c: Camara, tam: Tam, mundo: Tam): Camara {
 }
 
 /**
- * Encuadre de la acción: la caja de las unidades lo más grande que quepa, sin bajar de la escala que deja cada
+ * Encuadre de la acción: el mapa entero si así las casillas siguen casi legibles; si no, la caja de las unidades lo más grande que quepa, sin bajar de la escala que deja cada
  * casilla en `CASILLA_LEGIBLE` px (`anchoCasilla`: ancho de una casilla en px de mundo). Si a esa escala no
  * cabe, se centra en `foco` (la unidad activa).
  */
@@ -67,6 +67,9 @@ export function encuadre(
   anchoCasilla: number,
   foco: Punto | null,
 ): Camara {
+  // Si el mapa entero cabe con casillas casi legibles, se ve entero (nada queda fuera del escenario).
+  const todo = escalaTodo(mundo, tam);
+  if (todo * anchoCasilla >= CASILLA_LEGIBLE) return acotar({ s: todo, x: 0, y: 0 }, tam, mundo);
   const bw = Math.max(1, caja.x1 - caja.x0);
   const bh = Math.max(1, caja.y1 - caja.y0);
   const cabe = Math.min(tam.w / bw, tam.h / bh);

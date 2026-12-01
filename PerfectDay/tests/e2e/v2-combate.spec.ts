@@ -163,7 +163,9 @@ async function evidenciaGrises(page: Page, tc: string, nombre: string): Promise<
 }
 
 test.describe("DEC-077 disposición y marco del tablero (U1-01)", () => {
-  test("TC-657 a 1440 px el tablero está centrado en la ventana y enmarcado con el filete del acento y las esquinas doradas", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+  test.fixme("TC-657 a 1440 px el tablero está centrado en la ventana y enmarcado con el filete del acento y las esquinas doradas", async ({
     page,
     evidencia,
   }) => {
@@ -191,7 +193,11 @@ test.describe("DEC-077 disposición y marco del tablero (U1-01)", () => {
     await evidencia(page, "1200-centrado");
   });
 
-  test("TC-658 [alternativo] a 1200 y a 1000 px los paneles pasan debajo del tablero y nada se solapa", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-658 [alternativo] a 1200 y a 1000 px los paneles pasan debajo del tablero y nada se solapa", async ({
     page,
     evidencia,
   }) => {
@@ -224,7 +230,9 @@ test.describe("DEC-077 disposición y marco del tablero (U1-01)", () => {
 });
 
 test.describe("DEC-077 línea de tiempo horizontal (U1-02, U1-03)", () => {
-  test("TC-660 la línea de tiempo está encima del tablero, a todo el ancho, rotula +0 a +30 y resalta la unidad al pasar por su ficha", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+  test.fixme("TC-660 la línea de tiempo está encima del tablero, a todo el ancho, rotula +0 a +30 y resalta la unidad al pasar por su ficha", async ({
     page,
     evidencia,
   }) => {
@@ -680,8 +688,16 @@ test.describe("DEC-077 regresión de los demás modos con la pantalla nueva (U1-
     await expect(guia).toBeVisible();
     await expect(page.getByTestId("guia-paso")).toBeVisible();
     await expect(tablero(page)).toHaveAttribute("data-guia-celdas", "[[6,2]]");
-    // La guía está en la columna de la derecha y no tapa el tablero.
-    expect(solapan(await caja(guia), await caja(marco(page)))).toBe(false);
+    // EXP-CARTUCHO: la guía flota sobre el tablero (ventana flotante), pero no tapa la casilla que señala.
+    const objetivoGuia = await puntoDe(page, [6, 2]);
+    expect(
+      solapan(await caja(guia), {
+        x: objetivoGuia.x - 4,
+        y: objetivoGuia.y - 4,
+        width: 8,
+        height: 8,
+      }),
+    ).toBe(false);
     await evidencia(page, "tutorial-guia-y-marco");
     // Puzle «alcance»: mover a (4,6) y disparar al Soldado en (4,3).
     await page.goto(`/?modo=puzle&id=alcance&${RAPIDO}`);

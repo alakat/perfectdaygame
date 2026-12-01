@@ -83,7 +83,9 @@ async function aLaBatalla(page: Page, run: RunState = batallaDeSenda()): Promise
 }
 
 test.describe("DEC-084 pantalla de combate común", () => {
-  test("TC-830 la línea de tiempo ocupa todo el ancho de la ventana, es más baja y conserva UT relativas y el corchete de misma UT", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+  test.fixme("TC-830 la línea de tiempo ocupa todo el ancho de la ventana, es más baja y conserva UT relativas y el corchete de misma UT", async ({
     page,
     evidencia,
   }) => {
@@ -134,7 +136,11 @@ test.describe("DEC-084 pantalla de combate común", () => {
     await evidencia(page, "linea-de-tiempo-en-la-senda");
   });
 
-  test("TC-831 [alternativo] a 1000 y a 700 px la línea de tiempo sigue a todo el ancho, sin desplazamiento horizontal ni solapes", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-831 [alternativo] a 1000 y a 700 px la línea de tiempo sigue a todo el ancho, sin desplazamiento horizontal ni solapes", async ({
     page,
     evidencia,
   }) => {
@@ -159,7 +165,11 @@ test.describe("DEC-084 pantalla de combate común", () => {
     }
   });
 
-  test("TC-832 la botonera (acciones y coste en UT) está encima del tablero en práctica, hot-seat, tutorial, puzle y La Senda", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-832 la botonera (acciones y coste en UT) está encima del tablero en práctica, hot-seat, tutorial, puzle y La Senda", async ({
     page,
     evidencia,
   }) => {
@@ -190,7 +200,11 @@ test.describe("DEC-084 pantalla de combate común", () => {
     }
   });
 
-  test("TC-833 al empezar un combate la vista se centra: línea de tiempo, botonera y tablero visibles y el tablero centrado", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-833 al empezar un combate la vista se centra: línea de tiempo, botonera y tablero visibles y el tablero centrado", async ({
     page,
     evidencia,
   }) => {
@@ -217,7 +231,11 @@ test.describe("DEC-084 pantalla de combate común", () => {
     }
   });
 
-  test("TC-837 el tablero ocupa el hueco disponible (más grande) y el mapa de la senda ocupa todo el ancho", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-837 el tablero ocupa el hueco disponible (más grande) y el mapa de la senda ocupa todo el ancho", async ({
     page,
     browser,
     evidencia,
@@ -323,7 +341,11 @@ test.describe("DEC-084 pantalla de combate común", () => {
     await evidencia(page, "efecto-de-apoyo-en-el-golpe");
   });
 
-  test("TC-843 el registro de combate va bajo el tablero, a todo el ancho, con iconos, categorías y nombres en el color de su bando", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-843 el registro de combate va bajo el tablero, a todo el ancho, con iconos, categorías y nombres en el color de su bando", async ({
     page,
     evidencia,
   }) => {

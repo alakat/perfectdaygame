@@ -336,6 +336,8 @@ class BoardScene extends Phaser.Scene {
   /** EXP-ISO: casillas con alguna capa pintada («x,y»), para aclarar sus árboles y rocas. */
   private celdasConCapa = new Set<string>();
   private capasResaltado: readonly Cell[] = [];
+  /** EXP-CARTUCHO: casillas que se pueden pulsar ahora (destinos y objetivos). */
+  private pulsables: readonly Cell[] = [];
   private capasPeligro: readonly Cell[] = [];
 
   private refreshCapas(): void {
@@ -370,7 +372,15 @@ class BoardScene extends Phaser.Scene {
       if (dentro && (!best || t.container.depth > best.depth))
         best = { cell: unit.pos, depth: t.container.depth };
     }
-    return best ? best.cell : proj.worldToCell(p);
+    const suelo = proj.worldToCell(p);
+    // EXP-CARTUCHO: con una acción elegida, si el suelo bajo el puntero es una casilla resaltada (destino u
+    // objetivo) y la figura que asoma encima no lo es, manda el suelo: se pulsa el destino, no quien tapa.
+    if (best && suelo) {
+      const k = (c: Cell) => `${c[0]},${c[1]}`;
+      const resaltadas = new Set(this.pulsables.map(k));
+      if (resaltadas.has(k(suelo)) && !resaltadas.has(k(best.cell))) return suelo;
+    }
+    return best ? best.cell : suelo;
   }
 
   private drawTerrain(): void {
@@ -816,6 +826,7 @@ class BoardScene extends Phaser.Scene {
     this.paintLayer(g, h.target, CAPAS.objetivo);
     this.paintReticle(h.target);
     this.capasResaltado = [...h.reach, ...h.move, ...h.target];
+    this.pulsables = [...h.move, ...h.target];
     this.refreshCapas(); // EXP-ISO
     // La retícula late salvo sin animaciones o con `prefers-reduced-motion` (regla cerrada 10).
     if (h.target.length > 0 && this.opts.animSpeed > 0 && !this.opts.reducedMotion) {

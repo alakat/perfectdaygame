@@ -13,7 +13,9 @@ declare global {
 }
 
 /** Servidor falso: rival Bruno con reacciones cada 300 ms, IA rápida y semilla fija. */
-const FALSO = "/?falso=1&retardo=300&ia=40&anim=0&semilla=7";
+// EXP-CARTUCHO: la rama pinta isométrico por defecto; estos casos prueban el flujo en línea (no la vista) y el
+// despliegue a mano pulsa casillas que en isométrica quedan detrás de una figura ya colocada: vista cenital.
+const FALSO = "/?falso=1&retardo=300&ia=40&anim=0&semilla=7&vista=cenital";
 
 async function entrar(page: Page, url = FALSO, alias = "Ana"): Promise<void> {
   await page.goto(url);

@@ -61,7 +61,7 @@ test.describe("La Senda v2: inicio, fin y crónica", () => {
     const lapida = page.getByTestId("senda-fin-muerta-u1");
     await expect(lapida).toContainText(`Aquí yace ${muerta.nombre}`);
     await expect(lapida).toContainText(`de rango ${muerta.rank}`);
-    await expect(lapida.locator(".senda-retrato-gris svg").first()).toBeVisible();
+    await expect(lapida.locator(".senda-retrato-gris [data-arte]").first()).toBeVisible();
     const score = runScore(ctx, fin);
     expect(score.multiplicador).toBe(ctx.config.modos.muertePermanente.multPuntuacion);
     await expect(page.getByTestId("senda-puntos-multiplicador")).toHaveAttribute(
@@ -86,7 +86,7 @@ test.describe("La Senda v2: inicio, fin y crónica", () => {
     await page.getByTestId("senda-otra").click();
     const epitafio = page.getByTestId("senda-epitafio-0");
     await expect(epitafio).toContainText(`Aquí yace ${muerta.nombre}`);
-    await expect(epitafio.locator(".senda-retrato-gris svg").first()).toBeVisible();
+    await expect(epitafio.locator(".senda-retrato-gris [data-arte]").first()).toBeVisible();
     await expect(page.getByTestId("senda-epitafio-0-modo")).toHaveAttribute(
       "data-modo",
       "permanente",

@@ -430,7 +430,10 @@ export function MatchScreen({
   }, [connection]);
   // EXP-CARTUCHO: registro discreto (la última línea; se despliega) y leyenda plegable.
   const [registroAbierto, setRegistroAbierto] = useState(false);
-  const [leyendaAbierta, setLeyendaAbierta] = useState(false);
+  // Abierta de entrada si hay sitio (ventanas altas); si no, plegada (se abre sola con la zona de peligro).
+  const [leyendaAbierta, setLeyendaAbierta] = useState(
+    () => typeof window === "undefined" || window.innerHeight >= 860,
+  );
   const apoyosActiva = useMemo(
     () => (activeId ? apoyosRecibidos(state, catalog, activeId) : []),
     [state, catalog, activeId],
@@ -451,34 +454,71 @@ export function MatchScreen({
   const superposicion = (v: VistaCamara) => {
     const posActiva = active?.alive ? active.pos : null;
     const p = posActiva ? v.aPantalla(posActiva) : null;
-    // El menú va al lado (izquierda o derecha de la activa) donde tape menos unidades y casillas resaltadas.
+    // El menú va junto a la activa (a su derecha o izquierda, bajando desde su cabeza o subiendo hasta sus
+    // pies) en la posición que tape menos unidades y casillas resaltadas y no se salga del escenario.
     const ANCHO_MENU = 232;
-    const ALTO_MENU = 300;
-    const menuTop = p
-      ? Math.min(Math.max(8, p.y - v.altoFigura - 8), Math.max(8, v.alto - ALTO_MENU))
-      : 0;
-    const tapadas = (x0: number) => {
-      const pts = [
-        ...Object.values(state.units)
-          .filter((u) => u.alive && u.id !== activeId)
-          .map((u) => v.aPantalla(u.pos)),
-        ...[...highlights.move, ...highlights.target].map((c) => v.aPantalla(c)),
-      ];
-      const fuera = x0 < 0 || x0 + ANCHO_MENU > v.ancho ? 1000 : 0;
-      return (
-        fuera +
-        pts.filter(
-          (q) =>
-            q.x > x0 - 20 &&
-            q.x < x0 + ANCHO_MENU + 20 &&
-            q.y > menuTop &&
-            q.y < menuTop + ALTO_MENU + v.altoFigura,
-        ).length
+    const ALTO_MENU = 330;
+    // Lo que el menú no debería tapar: casillas resaltadas (lo próximo que se pulsa, pesan más) y unidades.
+    const puntos = p
+      ? [
+          ...Object.values(state.units)
+            .filter((u) => u.alive && u.id !== activeId)
+            .map((u) => ({ ...v.aPantalla(u.pos), w: 1 })),
+          ...[...highlights.move, ...highlights.target].map((c) => ({ ...v.aPantalla(c), w: 3 })),
+        ]
+      : [];
+    // Ventanas fijas del escenario (aproximadas): chip, unidad, columna de abajo a la derecha y registro.
+    const hud = [
+      { x0: 0, y0: 0, x1: Math.min(v.ancho * 0.6, 560), y1: 60 },
+      { x0: 0, y0: v.alto - 400, x1: 270, y1: v.alto },
+      { x0: v.ancho - 330, y0: v.alto - 330, x1: v.ancho, y1: v.alto },
+      { x0: 0, y0: v.alto - 44, x1: v.ancho, y1: v.alto },
+    ];
+    const coste = (x0: number, y0: number) => {
+      const x1 = x0 + ANCHO_MENU;
+      const y1 = y0 + ALTO_MENU;
+      const fuera = x0 < 0 || x1 > v.ancho || y0 < 0 || y1 > v.alto ? 1000 : 0;
+      const tapa = puntos
+        .filter((q) => q.x > x0 - 24 && q.x < x1 + 24 && q.y > y0 - 12 && q.y < y1 + v.altoFigura)
+        .reduce((n, q) => n + q.w, 0);
+      const solape = hud.reduce(
+        (n, r) =>
+          n +
+          (Math.max(0, Math.min(x1, r.x1) - Math.max(x0, r.x0)) *
+            Math.max(0, Math.min(y1, r.y1) - Math.max(y0, r.y0))) /
+            (ANCHO_MENU * ALTO_MENU),
+        0,
       );
+      return fuera + tapa + solape * 6;
     };
-    const izquierda = p
-      ? tapadas(p.x - v.medioAncho * 0.75 - ANCHO_MENU) < tapadas(p.x + v.medioAncho * 0.75)
-      : false;
+    const sitio = (() => {
+      // Sin unidad activa (partida terminada), el menú sigue (apagado) arriba en el centro.
+      if (!p) return { x: v.ancho / 2 - ANCHO_MENU / 2, y: 60, izquierda: false };
+      const ys = [
+        p.y - v.altoFigura - 8,
+        p.y + 16 - ALTO_MENU,
+        p.y - ALTO_MENU / 2,
+        p.y + 24,
+        p.y - v.altoFigura - ALTO_MENU - 8,
+      ];
+      const cands = [1.3, 2.4].flatMap((k) =>
+        ys.flatMap((y) => {
+          const dx = v.medioAncho * k;
+          const y0 = Math.min(Math.max(8, y), Math.max(8, v.alto - ALTO_MENU - 8));
+          return [
+            { x: p.x + dx, y: y0, izquierda: false, c: coste(p.x + dx, y0) + k * 0.2 },
+            {
+              x: p.x - dx,
+              y: y0,
+              izquierda: true,
+              c: coste(p.x - dx - ANCHO_MENU, y0) + k * 0.2 + 0.1,
+            },
+          ];
+        }),
+      );
+      return cands.reduce((m, c) => (c.c < m.c ? c : m));
+    })();
+    const izquierda = sitio.izquierda;
     const objetivo = forecast && forecastCell ? v.aPantalla(forecastCell) : null;
     const bocadilloAbajo = objetivo ? objetivo.y - v.altoFigura < 230 : false;
     return (
@@ -506,14 +546,11 @@ export function MatchScreen({
             })}
           </svg>
         )}
-        {p && (
+        {
           <div
             className={`cc-menu${izquierda ? " cc-menu--izq" : ""}${myTurn ? "" : " cc-menu--espera"}`}
             data-testid="combate-botonera"
-            style={{
-              left: izquierda ? p.x - v.medioAncho * 0.75 : p.x + v.medioAncho * 0.75,
-              top: menuTop,
-            }}
+            style={{ left: sitio.x, top: sitio.y }}
           >
             <ActionPanel
               partes="acciones"
@@ -540,7 +577,7 @@ export function MatchScreen({
             />
             <CostBar view={costView} />
           </div>
-        )}
+        }
         {forecast && objetivo && (
           <div
             className={`cc-bocadillo${bocadilloAbajo ? " cc-bocadillo--abajo" : ""}`}
@@ -609,54 +646,6 @@ export function MatchScreen({
             </div>
             {connection instanceof RemoteConnection && <OnlineStatus connection={connection} />}
           </div>
-          <div className="cc-herramientas c-ventana c-ventana--oscura">
-            <span className="barra-tablero-vivo">
-              {options.modo !== "senda" && <LeyendaCombate />}
-              <button
-                type="button"
-                className="conmutador"
-                data-testid="sonido"
-                aria-pressed={!muted}
-                data-silenciado={muted ? "true" : "false"}
-                title={muted ? "Activar el sonido" : "Silenciar el sonido"}
-                onClick={() => sound.setMuted(!muted)}
-              >
-                {muted ? "Sonido: no" : "Sonido: sí"}
-              </button>
-              {offerDraft && (
-                <button
-                  type="button"
-                  className="conmutador"
-                  data-testid="pref-borrador"
-                  aria-pressed={draftPref}
-                  title="Mover sin enviar hasta la siguiente acción, con opción de deshacer"
-                  onClick={() => {
-                    writeDraftPref(storage, !draftPref);
-                    setDraftPref(!draftPref);
-                  }}
-                >
-                  {draftPref ? "Deshacer movimiento: sí" : "Deshacer movimiento: no"}
-                </button>
-              )}
-            </span>
-            <ActionPanel
-              partes="conmutadores"
-              state={state}
-              catalog={catalog}
-              myTurn={myTurn}
-              busy={!boardIdle}
-              selection={selection}
-              onSelect={setSelection}
-              onSend={send}
-              sent={sent}
-              autoplay={autoplay}
-              onAutoplay={setAutoplay}
-              onAiStep={playAiStep}
-              threatOn={showThreat}
-              threatCells={threat ? threat.now.length + threat.afterMove.length : 0}
-              onThreat={() => setShowThreat((v) => !v)}
-            />
-          </div>
           <Notifications lines={log} />
           {rejection && (
             <div
@@ -704,16 +693,20 @@ export function MatchScreen({
           </div>
           <aside className="combate-der cc-der">
             {guide}
-            {forecast === null && targeting && (
+            {forecast === null && (
               <div className="pronostico-capa combate-pronostico" data-testid="pronostico-capa">
-                <ForecastPanel
-                  forecast={null}
-                  hint={
-                    highlights.target.length === 0
-                      ? "No hay ningún objetivo al alcance."
-                      : "Pasa el ratón por una casilla objetivo (o tócala una vez) para ver el pronóstico."
-                  }
-                />
+                {targeting ? (
+                  <ForecastPanel
+                    forecast={null}
+                    hint={
+                      highlights.target.length === 0
+                        ? "No hay ningún objetivo al alcance."
+                        : "Pasa el ratón por una casilla objetivo (o tócala una vez) para ver el pronóstico."
+                    }
+                  />
+                ) : (
+                  <ForecastPanel forecast={null} hint="" inicial />
+                )}
               </div>
             )}
             <div
@@ -734,17 +727,68 @@ export function MatchScreen({
           </aside>
         </div>
         {/* Iniciativa en columna vertical a la derecha (+0 a +30), con la sombra de la acción elegida. */}
-        <div className="combate-tl cc-iniciativa c-ventana">
-          <Timeline
-            vertical
-            state={state}
-            catalog={catalog}
-            ladoArriba={ladoArriba}
-            onHover={setHoverUnit}
-            ghost={ghost}
-            ghostLabel={costView?.label ?? forecast?.actionName ?? null}
-            avisos={avisosVis}
-          />
+        {/* Columna derecha: conmutadores arriba (nunca tapan el tablero) e iniciativa en vertical debajo. */}
+        <div className="cc-columna c-ventana">
+          <div className="cc-herramientas">
+            <span className="barra-tablero-vivo">
+              {options.modo !== "senda" && <LeyendaCombate />}
+              <button
+                type="button"
+                className="conmutador"
+                data-testid="sonido"
+                aria-pressed={!muted}
+                data-silenciado={muted ? "true" : "false"}
+                title={muted ? "Activar el sonido" : "Silenciar el sonido"}
+                onClick={() => sound.setMuted(!muted)}
+              >
+                {muted ? "Sonido: no" : "Sonido: sí"}
+              </button>
+              {offerDraft && (
+                <button
+                  type="button"
+                  className="conmutador"
+                  data-testid="pref-borrador"
+                  aria-pressed={draftPref}
+                  title="Mover sin enviar hasta la siguiente acción, con opción de deshacer"
+                  onClick={() => {
+                    writeDraftPref(storage, !draftPref);
+                    setDraftPref(!draftPref);
+                  }}
+                >
+                  {draftPref ? "Deshacer movimiento: sí" : "Deshacer movimiento: no"}
+                </button>
+              )}
+            </span>
+            <ActionPanel
+              partes="conmutadores"
+              state={state}
+              catalog={catalog}
+              myTurn={myTurn}
+              busy={!boardIdle}
+              selection={selection}
+              onSelect={setSelection}
+              onSend={send}
+              sent={sent}
+              autoplay={autoplay}
+              onAutoplay={setAutoplay}
+              onAiStep={playAiStep}
+              threatOn={showThreat}
+              threatCells={threat ? threat.now.length + threat.afterMove.length : 0}
+              onThreat={() => setShowThreat((v) => !v)}
+            />
+          </div>
+          <div className="combate-tl cc-iniciativa">
+            <Timeline
+              vertical
+              state={state}
+              catalog={catalog}
+              ladoArriba={ladoArriba}
+              onHover={setHoverUnit}
+              ghost={ghost}
+              ghostLabel={costView?.label ?? forecast?.actionName ?? null}
+              avisos={avisosVis}
+            />
+          </div>
         </div>
       </div>
       <Popup

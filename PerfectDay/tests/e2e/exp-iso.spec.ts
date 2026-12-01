@@ -16,7 +16,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const DIR = join(ROOT, "tests/evidence", FECHA, "EXP-ISO");
 const CARGA = { timeout: 60_000 };
 const RAPIDO = "anim=0&ia=0";
-const sufijo = (v: Vista) => (v === "iso" ? "&vista=iso" : "");
+// EXP-CARTUCHO: la isométrica es la vista por defecto de la rama; la cenital se pide con `vista=cenital`.
+const sufijo = (v: Vista) => (v === "iso" ? "&vista=iso" : "&vista=cenital");
 
 async function foto(page: Page, nombre: string): Promise<void> {
   mkdirSync(DIR, { recursive: true });

@@ -119,7 +119,7 @@
   flex-flow: row wrap;
   align-items: center;
   gap: 6px 14px;
-  max-width: calc(100% - 330px);
+  max-width: calc(100% - 16px);
   padding: 6px 12px;
   font-size: 14px;
 }
@@ -136,33 +136,39 @@
   color: var(--c-oro-claro);
 }
 
-.cartucho .cc-herramientas {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 7;
+.cartucho .cc-columna {
+  flex: none;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  max-width: 300px;
-  padding: 4px 6px;
-  font-size: 12px;
+  gap: 6px;
+  width: 168px;
+  min-height: 0;
+  padding: 6px 4px 8px;
+}
+
+.cartucho .cc-herramientas {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--c-marino);
+  font-size: 11px;
 }
 
 .cartucho .cc-herramientas .barra-tablero-vivo,
 .cartucho .cc-herramientas .conmutadores {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: center;
   align-items: center;
   gap: 4px;
 }
 
 .cartucho .cc-herramientas button,
 .cartucho .cc-herramientas .conmutador-ia {
-  padding: 2px 6px;
-  font-size: 12px;
+  padding: 1px 5px;
+  font-size: 11px;
 }
 
 .cartucho .notificaciones {
@@ -200,7 +206,6 @@
   position: absolute;
   z-index: 6;
   width: 232px;
-  pointer-events: auto;
 }
 
 .cc-menu--izq {
@@ -277,7 +282,7 @@
   gap: 0 8px;
   width: 100%;
   min-width: 0;
-  min-height: 30px;
+  min-height: 40px; /* objetivo táctil de 40 px (ESP-011 §7) */
   padding: 2px 8px;
   text-align: left;
   font-size: 15px;
@@ -445,10 +450,6 @@
   pointer-events: none;
 }
 
-.cartucho .cc-registro > * {
-  pointer-events: auto;
-}
-
 .cc-registro-boton {
   flex: none;
   justify-content: center;
@@ -521,9 +522,11 @@
 
 /* ---- Iniciativa: columna vertical a la derecha ---- */
 .cartucho .cc-iniciativa {
-  flex: none;
+  flex: 1;
+  min-height: 0;
   display: flex;
-  padding: 10px 6px;
+  justify-content: center;
+  padding: 10px 0 0;
 }
 
 .tl[data-orientacion="vertical"] {
@@ -671,4 +674,21 @@
   .cartucho .cc-iniciativa {
     height: 220px;
   }
+}
+
+/* Las ventanas flotantes dejan pasar el clic al tablero salvo en sus controles: una casilla bajo un texto
+   de una ventana sigue pudiéndose pulsar (los controles, no). */
+.cartucho :is(.cc-chip, .cc-unidad, .cc-der, .cc-registro, .cc-menu, .notificaciones) {
+  pointer-events: none;
+}
+
+.cartucho
+  :is(.cc-chip, .cc-unidad, .cc-der, .cc-registro, .cc-menu)
+  :is(button, a, input, label, select, textarea, summary, [tabindex], .pd-ayuda-ancla, .pd-ayuda) {
+  pointer-events: auto;
+}
+
+.cartucho .cc-registro--abierto .registro,
+.cartucho .cc-der .chat {
+  pointer-events: auto;
 }
