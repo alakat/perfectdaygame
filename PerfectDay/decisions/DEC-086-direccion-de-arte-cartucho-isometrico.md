@@ -8,7 +8,7 @@ relations:
   traces_to: [ESP-011]
   implemented_by: [okf/arte/workflows/pixel-A-isometrico, okf/arte/workflows/cartucho-v2, okf/arte/workflows/cartucho-v3]
   refines: [DEC-020]
-  related: [DEC-019, DEC-039, DEC-084, DEC-087]
+  related: [DEC-019, DEC-039, DEC-048, DEC-084, DEC-087, DEC-088]
 ---
 
 # DEC-086 — Dirección de arte «Cartucho isométrico» para La Senda
@@ -27,16 +27,20 @@ Decisión:      La interfaz deja de parecer una web y adopta la dirección «Car
                poco detalle, para que destaquen las decisiones; (3) la franja del día
                se muestra como barra de tramos, no con el número de tramo; (4) en
                combate, ventanas flotantes y menú contextual junto a la unidad que
-               juega, en lugar de barras fijas. Pantallas aprobadas a 2026-12-01:
-               portada y menú, elegir compañía y modo, ficha de unidad, ascenso (con el
-               sprite de la unidad detrás), victoria y botín (opción B: la compañía en
-               fila sobre el campo ganado), descanso (opción A), reliquias (opción B:
-               lo que lleva la compañía y álbum con filtros) y fin de la senda
-               (opción B: escena final con héroe MVP, caídos y logros de la senda). En
-               iteración: mapa de la senda (más minimalista), despliegue (opción A
-               aligerada), combate (opción B con iniciativa en columna vertical, con o
-               sin eje de tiempo) y mercado. El tablero isométrico se valida antes con
-               el experimento EXP-ISO (rama perfectday/exp-tablero-isometrico).
+               juega, en lugar de barras fijas; (5) la iniciativa del combate es una
+               columna vertical con eje de tiempo de +0 a +30 UT, sin rótulo «UT», y
+               mientras se elige una acción aparece la sombra de dónde acabaría la
+               unidad (línea de tiempo predictiva, DEC-048). Todas las pantallas del
+               flujo aprobadas el 2026-12-01: portada y menú, elegir compañía y modo,
+               mapa de la senda (tercera vuelta, opción A: grafo minimalista sobre
+               relieve apagado), plazas y despliegue (tercera vuelta), combate (tercera
+               vuelta, con eje), ficha de unidad y ascenso (con sprite en lugar de
+               retrato, DEC-087), victoria y botín (opción B), mercado (tercera vuelta,
+               sin cesta, DEC-088), descanso (opción A, con la escena formada por los
+               sprites de la compañía), reliquias (opción B) y fin de la senda
+               (opción B). Antes de aplicarla se hace una prueba en la rama
+               experimental perfectday/exp-cartucho, sobre el tablero isométrico del
+               experimento EXP-ISO.
 Razón:         Miki (2026-11-30): «la interfaz parece más una web que un videojuego».
                Se generaron con Codex 12 conceptos de estilo y lore; Miki eligió el
                pixel 16 bits y el wargame de mesa; de 6 flujos completos (72 pantallas)
@@ -50,5 +54,5 @@ Trazabilidad:  Especificación: ESP-011 (se actualizará al cerrar la iteración
                Código: apps/client (render del tablero y pantallas de La Senda), aún sin
                cambios en la rama principal
 Relacionadas:  [[DEC-020]], [[DEC-019]], [[DEC-039]], [[DEC-084]], [[DEC-087]]
-Estado:        vigente (dirección elegida por Miki el 2026-12-01; pantallas en iteración)
+Estado:        vigente (dirección y pantallas aprobadas por Miki el 2026-12-01; prueba en curso)
 ```

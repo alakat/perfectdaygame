@@ -18,14 +18,17 @@ Nivel:         media
 Título:        El sprite de cuerpo entero identifica a la unidad (sin retratos por ahora)
 Decisión:      En la dirección «Cartucho isométrico» cada unidad se reconoce por su
                sprite de cuerpo entero, el mismo del tablero, en todas las pantallas
-               (victoria, reservas, listas, orden de turnos, ventanas). No se producen
-               retratos de busto aparte. Decisión provisional: puede revisarse en el
+               sin excepción (victoria, reservas, listas, orden de turnos, ventanas,
+               ficha de unidad, ascenso, héroe MVP del fin de la senda, portada y
+               elección de compañía). No se producen retratos de busto aparte. Decisión provisional: puede revisarse en el
                futuro.
 Razón:         Miki (2026-12-01), al elegir la victoria con la compañía en fila: «hacemos
                que el sprite sea la forma de reconocer a la unidad; así evitamos tener
                que hacer retrato y alinearlo con la unidad». Un solo arte por unidad
                reduce la producción a la mitad y elimina el riesgo de que retrato y
-               sprite no se parezcan.
+               sprite no se parezcan. El mismo día confirmó que vale también para la
+               ficha y el ascenso («aplica la idea de que no vamos a tener retratos sino
+               usamos el sprite»).
 Trazabilidad:  Especificación: ESP-011 (se actualizará); conceptos en
                okf/arte/workflows/cartucho-v3
                Código: apps/client (spriteFor), sin cambios todavía

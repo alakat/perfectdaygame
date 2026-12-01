@@ -1118,7 +1118,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** previsualización de ejército (la del lobby).
 
 ### Cesta del mercado
-- **Definición:** lista de lo elegido en un mercado de la senda con el total y las provisiones que quedarían; no deja pagar más de lo que hay ([[ESP-011]] §5.8).
+- **Definición:** (retirada por [[DEC-088]]) lista de lo elegido en un mercado de la senda con el total y las provisiones que quedarían ([[ESP-011]] §5.8). Desde el 2026-12-01 no existe: cada compra se aplica al momento y no se deshace.
 - **Sinónimos detectados:** cesta.
 
 ### Cartucho isométrico
