@@ -21,6 +21,7 @@ import { GuiaTutorial, TutorialMenu } from "./Tutorial"; // DEC-052
 import { PuzlesScreen } from "./Puzles"; // DEC-050
 import { SendaScreen } from "./senda/SendaScreen"; // DEC-054
 import { ServerHealth } from "./ServerHealth";
+import { Portada } from "./Portada"; // EXP-CARTUCHO carril C
 
 // Phaser solo se descarga al empezar una partida o el despliegue: la portada carga ligera.
 const MatchScreen = lazy(() => import("./MatchScreen").then((m) => ({ default: m.MatchScreen })));
@@ -65,6 +66,8 @@ export function App() {
   const [screen, setScreen] = useState<OnlineScreen>({ kind: "portada" });
   // Entrada en línea sin cuenta (servidor de F2): se conserva hasta integrar el carril S.
   const [legacy, setLegacy] = useState<RemoteJoin | null>(null);
+  // EXP-CARTUCHO carril C: «Continuar senda» de la portada entra directamente en la senda guardada.
+  const [continuarSenda, setContinuarSenda] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -119,7 +122,16 @@ export function App() {
   } else if (options?.modo === "puzle") {
     body = <PuzlesScreen options={options} onExit={() => setOptions(null)} />; // DEC-050
   } else if (options?.modo === "senda") {
-    body = <SendaScreen options={options} onExit={() => setOptions(null)} />; // DEC-054
+    body = (
+      <SendaScreen
+        options={options}
+        continuar={continuarSenda}
+        onExit={() => {
+          setOptions(null);
+          setContinuarSenda(false);
+        }}
+      />
+    ); // DEC-054
   } else if (options) {
     body = <LocalHost options={options} onExit={() => setOptions(null)} />;
   } else if (learn?.kind === "tutorial") {
@@ -184,63 +196,55 @@ export function App() {
       </Suspense>
     );
   } else {
+    // EXP-CARTUCHO carril C: portada y menú «Cartucho isométrico» (DEC-086).
+    const enLinea =
+      account.kind === "cargando" ||
+      setup?.kind === "f3" ||
+      setup?.kind === "f2" ||
+      setup?.kind === "error" ? (
+        <>
+          {account.kind === "cargando" && (
+            <p data-testid="cuenta-cargando">Comprobando la cuenta…</p>
+          )}
+          {setup?.kind === "f3" && (
+            <AccountPanel
+              api={setup.backend.api}
+              providers={setup.providers}
+              me={me}
+              onMe={(m) => setAccount({ kind: "listo", setup, me: m })}
+              onEnterLobby={() => setScreen({ kind: "lobby", notice: null })}
+              onOpenEditor={() => setScreen({ kind: "editor", from: "portada" })}
+            />
+          )}
+          {setup?.kind === "f2" && <OnlineLobby onStart={startLegacy} />}
+          {setup?.kind === "error" && (
+            <p className="aviso-error" data-testid="online-no-disponible">
+              Juego en línea no disponible: {setup.message}
+            </p>
+          )}
+        </>
+      ) : null;
     body = (
-      <main className="inicio" data-testid="inicio">
-        <p>Remake táctico con línea de tiempo.</p>
-        {account.kind === "cargando" && <p data-testid="cuenta-cargando">Comprobando la cuenta…</p>}
-        {setup?.kind === "f3" && (
-          <AccountPanel
-            api={setup.backend.api}
-            providers={setup.providers}
-            me={me}
-            onMe={(m) => setAccount({ kind: "listo", setup, me: m })}
-            onEnterLobby={() => setScreen({ kind: "lobby", notice: null })}
-            onOpenEditor={() => setScreen({ kind: "editor", from: "portada" })}
+      <Portada
+        onSenda={() => start("senda")}
+        onContinuarSenda={() => {
+          setContinuarSenda(true);
+          start("senda");
+        }}
+        onPractica={() => start("practica")}
+        onHotseat={() => start("hotseat")}
+        onReto={() => start("reto")}
+        onPuzles={() => start("puzle")}
+        onTutorial={() => setLearn({ kind: "tutorial", desconocida: false })}
+        onEnciclopedia={() => setLearn({ kind: "enciclopedia" })}
+        reto={
+          <RetoPortada
+            dia={new URLSearchParams(window.location.search).get("dia")}
+            onStart={() => start("reto")}
           />
-        )}
-        {setup?.kind === "f2" && <OnlineLobby onStart={startLegacy} />}
-        {setup?.kind === "error" && (
-          <p className="aviso-error" data-testid="online-no-disponible">
-            Juego en línea no disponible: {setup.message}
-          </p>
-        )}
-        <RetoPortada
-          dia={new URLSearchParams(window.location.search).get("dia")}
-          onStart={() => start("reto")}
-        />
-        <h2>En este navegador (sin cuenta)</h2>
-        <div className="botones">
-          <button type="button" data-testid="iniciar-practica" onClick={() => start("practica")}>
-            Práctica contra la IA
-          </button>
-          <button type="button" data-testid="iniciar-hotseat" onClick={() => start("hotseat")}>
-            Hot-seat (dos jugadores en este navegador)
-          </button>
-          <button type="button" data-testid="puzles" onClick={() => start("puzle")}>
-            Puzles tácticos
-          </button>
-          <button type="button" data-testid="senda" onClick={() => start("senda")}>
-            La Senda (roguelite)
-          </button>
-        </div>
-        <h2>Aprender</h2>
-        <div className="botones">
-          <button
-            type="button"
-            data-testid="enciclopedia"
-            onClick={() => setLearn({ kind: "enciclopedia" })}
-          >
-            Enciclopedia
-          </button>
-          <button
-            type="button"
-            data-testid="tutorial"
-            onClick={() => setLearn({ kind: "tutorial", desconocida: false })}
-          >
-            Tutorial jugable
-          </button>
-        </div>
-      </main>
+        }
+        enLinea={enLinea}
+      />
     );
   }
 

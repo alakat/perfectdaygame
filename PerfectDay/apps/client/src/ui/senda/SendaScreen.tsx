@@ -39,10 +39,12 @@ import { Icono } from "../base/Icono";
 
 interface Props {
   readonly options: MatchOptions;
+  /** EXP-CARTUCHO carril C: entra directamente en la senda guardada («Continuar senda» de la portada). */
+  readonly continuar?: boolean;
   readonly onExit: () => void;
 }
 
-export function SendaScreen({ options, onExit }: Props) {
+export function SendaScreen({ options, continuar = false, onExit }: Props) {
   const res = useMemo(() => sendaContext(), []);
   if (!res.ok) {
     return (
@@ -62,7 +64,7 @@ export function SendaScreen({ options, onExit }: Props) {
       </main>
     );
   }
-  return <Senda ctx={res.ctx} options={options} onExit={onExit} />;
+  return <Senda ctx={res.ctx} options={options} continuar={continuar} onExit={onExit} />;
 }
 
 type Vista =
@@ -73,10 +75,12 @@ type Vista =
 function Senda({
   ctx,
   options,
+  continuar,
   onExit,
 }: {
   ctx: SendaCtx;
   options: MatchOptions;
+  continuar: boolean;
   onExit: () => void;
 }) {
   const storage = useMemo<StorageLike | null>(() => browserStorage(), []);
@@ -96,6 +100,15 @@ function Senda({
     [storage],
   );
   const hoy = useMemo(() => utcDay(new Date()), []);
+  // EXP-CARTUCHO carril C: «Continuar senda» desde la portada retoma la guardada una sola vez.
+  const [porContinuar, setPorContinuar] = useState(continuar);
+  if (porContinuar) {
+    setPorContinuar(false);
+    if (guardado.kind === "valido" && guardado.run.fase !== "fin") {
+      sesion.retomar(guardado.run);
+      setVista({ kind: "juego" });
+    }
+  }
 
   if (vista.kind === "compania") {
     return (

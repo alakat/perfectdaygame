@@ -43,6 +43,8 @@ import { Ajustes, AsaltosRival, AvisosRival, IconoLuz, RelojTramos, SelloModo } 
 import { BotonCartucho, Flotante, SelloMuerte, SpriteUnidad } from "../cartucho";
 import { TableroDespliegue, type PiezaTablero } from "./TableroDespliegue";
 import { bajasTexto, ExperienciaGanada } from "./Fases";
+import { Ventana } from "../cartucho"; // EXP-CARTUCHO carril C (tras la batalla)
+import { EscenaIso, Lapida } from "../cartucho/EscenaIso"; // EXP-CARTUCHO carril C
 import { eventosUltimaBatalla } from "../../game/senda/botin";
 import type { StorageLike } from "../../game/dailyChallenge";
 import {
@@ -1346,97 +1348,127 @@ export function TrasBatalla({ ctx, run, datos, botin, onContinuar }: TrasProps) 
         break;
     }
   });
+  // EXP-CARTUCHO carril C (mockup cartucho-v2/07-botin-b): título «Victoria · UT · tramos», la compañía en fila
+  // sobre el campo ganado (los caídos, como lápida con su epitafio) y el parte de la batalla en una ventana aparte.
+  const permanentes = muertas.filter((m) => m.causa === "muertePermanente");
+  const lapidas = permanentes.map((m) => {
+    const u = run.muertas.find((x) => x.key === m.unidad);
+    const parada = run.paradas[m.paradaId];
+    return (
+      <li
+        key={m.unidad}
+        data-testid={`muerta-${m.unidad}`}
+        data-unidad={m.unidad}
+        className="senda-muerta cv-unidad cv-unidad--caida"
+      >
+        <span className="cv-sobre" />
+        <Lapida size={64} />
+        <strong className="cv-nombre cv-nombre--lapida">{m.nombre}</strong>
+        <span className="cv-epitafio">
+          Aquí yace <strong>{m.nombre}</strong>
+          {u ? `, ${ctx.catalog.units[u.unitId]?.name ?? u.unitId} de rango ${u.rank}` : ""}, caída
+          en{" "}
+          {parada
+            ? (TIPO_TEXTO[parada.tipo as keyof typeof TIPO_TEXTO] ?? parada.tipo)
+            : m.paradaId}
+          {u
+            ? ` tras ${u.historial.batallas} ${u.historial.batallas === 1 ? "batalla" : "batallas"}`
+            : ""}
+          .
+        </span>
+      </li>
+    );
+  });
   return (
-    <main className="senda-tras" data-testid="senda-tras" data-ganada={ganada ? "true" : "false"}>
-      <h2>
-        {ganada ? "Victoria" : "Derrota"} ante{" "}
-        {resuelta?.tipo === "batallaResuelta" ? resuelta.rival : "el rival"}
-      </h2>
-      <p
-        data-testid="senda-tras-tiempo"
-        data-ut={ut}
-        data-tramos={tramos}
-        data-reloj-antes={datos.relojAntes}
-        data-reloj-despues={run.reloj}
-      >
-        <Icono id="ui.tiempo.ut" size={16} /> La batalla duró UT {ut}
-        {ganada ? `: ${formatTramos(tramos)} del reloj de la senda` : ""}. Empezó el{" "}
-        {formatMomento(config, datos.relojAntes).toLowerCase()}
-        {ganada ? `; ahora es el ${formatMomento(config, run.reloj).toLowerCase()}` : ""}.
-      </p>
-      {muertas.filter((m) => m.causa === "muertePermanente").length > 0 && (
-        <section className="senda-tarjeta senda-muertas" data-testid="senda-tras-muertas">
-          <h3>
-            <Icono id="ui.recurso.muerte" size={18} /> Caídas para siempre
-          </h3>
-          <ul>
-            {muertas
-              .filter((m) => m.causa === "muertePermanente")
-              .map((m) => {
-                const u = run.muertas.find((x) => x.key === m.unidad);
-                const parada = run.paradas[m.paradaId];
-                return (
-                  <li
-                    key={m.unidad}
-                    data-testid={`muerta-${m.unidad}`}
-                    data-unidad={m.unidad}
-                    className="senda-muerta"
-                  >
-                    Aquí yace <strong>{m.nombre}</strong>
-                    {u
-                      ? `, ${ctx.catalog.units[u.unitId]?.name ?? u.unitId} de rango ${u.rank}`
-                      : ""}
-                    , caída en{" "}
-                    {parada
-                      ? (TIPO_TEXTO[parada.tipo as keyof typeof TIPO_TEXTO] ?? parada.tipo)
-                      : m.paradaId}
-                    {u
-                      ? ` tras ${u.historial.batallas} ${u.historial.batallas === 1 ? "batalla" : "batallas"}`
-                      : ""}
-                    .
-                  </li>
-                );
-              })}
-          </ul>
-        </section>
+    <main
+      className="senda-tras cv-tras"
+      data-testid="senda-tras"
+      data-ganada={ganada ? "true" : "false"}
+    >
+      <header className={`c-ventana cv-titulo${ganada ? "" : " cv-titulo--derrota"}`}>
+        <h2>
+          {ganada ? "Victoria" : "Derrota"}
+          {ganada && (
+            <span className="cv-titulo-cifras">
+              {" "}
+              · {ut} UT · {formatTramos(tramos)}
+            </span>
+          )}{" "}
+          <span className="cv-titulo-rival">
+            ante {resuelta?.tipo === "batallaResuelta" ? resuelta.rival : "el rival"}
+          </span>
+        </h2>
+      </header>
+      {ganada ? (
+        <ExperienciaGanada
+          ctx={ctx}
+          run={run}
+          eventos={ev}
+          desplegadas={desplegadas}
+          caidos={lapidas}
+        />
+      ) : (
+        lapidas.length > 0 && (
+          <section className="senda-muertas cv-experiencia" data-testid="senda-tras-muertas">
+            <h3 className="pd-sr">Caídas para siempre</h3>
+            <EscenaIso cols={10} filas={10} cortado={36} tono="piedra" className="cv-campo">
+              <ul className="cv-fila" style={{ ["--cv-lado" as string]: "72px" }}>
+                {lapidas}
+              </ul>
+            </EscenaIso>
+          </section>
+        )
       )}
-      {ganada && <ExperienciaGanada ctx={ctx} run={run} eventos={ev} desplegadas={desplegadas} />}
-      <p
-        data-testid="senda-tras-dia"
-        data-dia={run.diaEnCurso.dia}
-        data-batallas={run.diaEnCurso.batallas}
-        data-bajas={run.diaEnCurso.bajas}
-      >
-        Día en curso (el {run.diaEnCurso.dia}, de alba a alba): {run.diaEnCurso.batallas}{" "}
-        {run.diaEnCurso.batallas === 1 ? "batalla ganada" : "batallas ganadas"} y{" "}
-        {run.diaEnCurso.bajas} {run.diaEnCurso.bajas === 1 ? "baja" : "bajas"}.{" "}
-        {run.diaEnCurso.bajas > config.reloj.diaPerfecto.maxBajas
-          ? "Con tantas bajas ya no puede ser un día perfecto."
-          : `Un día perfecto pide ${config.reloj.diaPerfecto.batallas} batallas ganadas con ${bajasTexto(config.reloj.diaPerfecto.maxBajas)} antes del alba.`}
-      </p>
-      <details className="senda-tras-informe" data-testid="senda-tras-informe" open={!botin}>
-        <summary>Informe de la batalla</summary>
-        {lineas.length > 0 && (
-          <ul className="senda-lista-eventos">
-            {lineas.map((l) => (
-              <li key={l.k} data-testid={l.testid}>
-                {l.t}
-              </li>
-            ))}
-          </ul>
-        )}
-        {datos.informe ? (
-          <BattleReportTable report={datos.informe} controlledSides={["A"]} />
-        ) : (
-          <p className="senda-nota" data-testid="senda-tras-sin-informe">
-            El informe detallado de la partida ya no está disponible.
-          </p>
-        )}
-      </details>
+      <Ventana titulo="Parte de la batalla" como="aside" className="cv-parte">
+        <p
+          data-testid="senda-tras-tiempo"
+          data-ut={ut}
+          data-tramos={tramos}
+          data-reloj-antes={datos.relojAntes}
+          data-reloj-despues={run.reloj}
+        >
+          <Icono id="ui.tiempo.ut" size={16} /> La batalla duró UT {ut}
+          {ganada ? `: ${formatTramos(tramos)} del reloj de la senda` : ""}. Empezó el{" "}
+          {formatMomento(config, datos.relojAntes).toLowerCase()}
+          {ganada ? `; ahora es el ${formatMomento(config, run.reloj).toLowerCase()}` : ""}.
+        </p>
+        <p
+          data-testid="senda-tras-dia"
+          data-dia={run.diaEnCurso.dia}
+          data-batallas={run.diaEnCurso.batallas}
+          data-bajas={run.diaEnCurso.bajas}
+        >
+          Día en curso (el {run.diaEnCurso.dia}, de alba a alba): {run.diaEnCurso.batallas}{" "}
+          {run.diaEnCurso.batallas === 1 ? "batalla ganada" : "batallas ganadas"} y{" "}
+          {run.diaEnCurso.bajas} {run.diaEnCurso.bajas === 1 ? "baja" : "bajas"}.{" "}
+          {run.diaEnCurso.bajas > config.reloj.diaPerfecto.maxBajas
+            ? "Con tantas bajas ya no puede ser un día perfecto."
+            : `Un día perfecto pide ${config.reloj.diaPerfecto.batallas} batallas ganadas con ${bajasTexto(config.reloj.diaPerfecto.maxBajas)} antes del alba.`}
+        </p>
+        <details className="senda-tras-informe" data-testid="senda-tras-informe" open={!botin}>
+          <summary>Informe de la batalla</summary>
+          {lineas.length > 0 && (
+            <ul className="senda-lista-eventos">
+              {lineas.map((l) => (
+                <li key={l.k} data-testid={l.testid}>
+                  {l.t}
+                </li>
+              ))}
+            </ul>
+          )}
+          {datos.informe ? (
+            <BattleReportTable report={datos.informe} controlledSides={["A"]} />
+          ) : (
+            <p className="senda-nota" data-testid="senda-tras-sin-informe">
+              El informe detallado de la partida ya no está disponible.
+            </p>
+          )}
+        </details>
+      </Ventana>
       {botin ?? (
         <button
           type="button"
-          className="senda-principal"
+          className="senda-principal c-boton c-boton--principal cv-continuar"
           data-testid="senda-tras-continuar"
           onClick={onContinuar}
         >
