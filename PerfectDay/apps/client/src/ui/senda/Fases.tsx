@@ -39,7 +39,8 @@ import { ayudaDe, ICONO_ATRIBUTO } from "../../game/ayuda";
 import { unidadEnBatalla } from "../../game/senda/ensenanzas";
 import { cambiosAscenso } from "../../game/senda/ficha";
 import { Icono } from "../base/Icono";
-import { Retrato } from "../base/Retrato";
+import { SpriteUnidad, Ventana } from "../cartucho";
+import { EscenaIso, Lapida } from "../cartucho/EscenaIso";
 import { SelloModo } from "./comun";
 import { PopupReliquia } from "./Reliquias";
 import { DetallePacto } from "./Compania";
@@ -65,11 +66,14 @@ export function ExperienciaGanada({
   run,
   eventos,
   desplegadas,
+  caidos,
 }: {
   readonly ctx: SendaCtx;
   readonly run: RunState;
   readonly eventos: readonly RunEvent[];
   readonly desplegadas: readonly string[] | null;
+  /** EXP-CARTUCHO carril C: lápidas de los caídos de esta batalla, al principio de la fila. */
+  readonly caidos?: readonly ReactNode[];
 }) {
   const config = effectiveConfig(ctx, run.ascension);
   const resuelta = eventos.find((e) => e.tipo === "batallaResuelta");
@@ -96,92 +100,115 @@ export function ExperienciaGanada({
           ? "Desplegada: no llegó a combatir"
           : "No participó"
         : (desanimo(key) ?? "No gana Experiencia");
+  // EXP-CARTUCHO carril C (mockup cartucho-v2/07-botin-b): la compañía en fila de sprites sobre el campo ganado,
+  // la Experiencia flotando sobre cada una y su barra bajo los pies; con muchas unidades, los sprites encogen y la
+  // fila se parte en dos.
+  const n = run.compania.length + (caidos?.length ?? 0);
+  const lado = n <= 4 ? 96 : n <= 6 ? 80 : n <= 9 ? 64 : 52;
   return (
-    <section className="senda-tarjeta" data-testid="senda-tras-experiencia">
-      <h3>
-        <Icono id="ui.recurso.exp" size={18} /> Experiencia
-      </h3>
-      <ul className="senda-exp-lista">
-        {run.compania.map((u) => {
-          const g = ganancias.get(u.key) ?? [];
-          const total = g.reduce((n, x) => n + x.cantidad, 0);
-          const antes = u.experiencia - total;
-          const siguiente = config.experiencia.umbrales[String(u.rank + 1)];
-          const tope = Math.max(siguiente ?? u.experiencia, u.experiencia, 1);
-          const asciende = siguiente !== undefined && u.experiencia >= siguiente;
-          const def = ctx.catalog.units[u.unitId];
-          const comun = (
-            <>
-              {def && (
-                <Retrato
+    <section className="cv-experiencia" data-testid="senda-tras-experiencia" data-unidades={n}>
+      <h3 className="pd-sr">Experiencia</h3>
+      <EscenaIso cols={12} filas={12} cortado={36} semilla={run.seed % 97} className="cv-campo">
+        <ul className="senda-exp-lista cv-fila" style={{ ["--cv-lado" as string]: `${lado}px` }}>
+          {caidos}
+          {run.compania.map((u) => {
+            const g = ganancias.get(u.key) ?? [];
+            const total = g.reduce((k, x) => k + x.cantidad, 0);
+            const antes = u.experiencia - total;
+            const siguiente = config.experiencia.umbrales[String(u.rank + 1)];
+            const tope = Math.max(siguiente ?? u.experiencia, u.experiencia, 1);
+            const asciende = siguiente !== undefined && u.experiencia >= siguiente;
+            const mvp = g.some((x) => x.causa === "masValiosa");
+            const def = ctx.catalog.units[u.unitId];
+            const desglose = g
+              .map((x) => `+${x.cantidad} ${CAUSA_EXP[x.causa] ?? x.causa}`)
+              .join(" · ");
+            const sprite = (apagado: boolean) =>
+              def ? (
+                <SpriteUnidad
                   unit={def}
                   unitId={u.unitId}
                   bando="compania"
-                  size={40}
+                  size={lado}
+                  apagado={apagado}
                   etiqueta={u.nombre}
+                  className={asciende ? "cv-sprite-ascenso" : undefined}
                 />
-              )}
-              <strong>{u.nombre}</strong>
-            </>
-          );
-          return g.length > 0 ? (
-            <li
-              key={u.key}
-              className={`senda-exp${asciende ? " senda-exp--asciende" : ""}`}
-              data-testid={`senda-tras-exp-${u.key}`}
-              data-total={total}
-              data-antes={antes}
-              data-despues={u.experiencia}
-              data-siguiente={siguiente ?? ""}
-            >
-              {comun}
-              <span>
-                +{total} de Experiencia (
-                {g.map((x) => `+${x.cantidad} ${CAUSA_EXP[x.causa] ?? x.causa}`).join(" · ")})
-              </span>
-              <span
-                className="senda-exp-barra"
-                role="meter"
-                aria-label={`Experiencia de ${u.nombre}`}
-                aria-valuemin={0}
-                aria-valuemax={tope}
-                aria-valuenow={u.experiencia}
+              ) : null;
+            if (g.length === 0) {
+              const motivo = sinExp(u.key);
+              return (
+                <li
+                  key={u.key}
+                  className="senda-exp senda-apagada cv-unidad cv-unidad--apagada"
+                  data-testid={`senda-tras-sin-exp-${u.key}`}
+                  data-motivo={motivo}
+                  title={`${u.nombre}: ${motivo}`}
+                >
+                  <span className="cv-sobre">
+                    <span className="cv-motivo">{motivo.split(":")[0]}</span>
+                  </span>
+                  {sprite(true)}
+                  <span className="cv-barra-vacia" aria-hidden="true" />
+                  <strong className="cv-nombre">{u.nombre}</strong>
+                  <span className="pd-sr">{motivo}</span>
+                </li>
+              );
+            }
+            return (
+              <li
+                key={u.key}
+                className={`senda-exp cv-unidad${asciende ? " senda-exp--asciende cv-unidad--asciende" : ""}`}
+                data-testid={`senda-tras-exp-${u.key}`}
+                data-total={total}
+                data-antes={antes}
+                data-despues={u.experiencia}
+                data-siguiente={siguiente ?? ""}
+                title={`${u.nombre}: +${total} de Experiencia (${desglose})`}
               >
-                <span
-                  className="senda-exp-tenia"
-                  style={{ width: `${Math.round((Math.max(0, antes) / tope) * 100)}%` }}
-                />
-                <span
-                  className="senda-exp-ganada"
-                  style={{
-                    width: `${Math.round((Math.min(total, tope - Math.max(0, antes)) / tope) * 100)}%`,
-                  }}
-                />
-              </span>
-              <span className="senda-nota">
-                {u.experiencia}
-                {siguiente !== undefined ? ` de ${siguiente} para el rango ${u.rank + 1}` : ""}
-              </span>
-              {asciende && (
-                <span className="senda-aviso" data-testid={`senda-tras-asciende-${u.key}`}>
-                  <Icono id="ui.recurso.rango" size={16} /> Alcanza el rango {u.rank + 1}: elegirás
-                  su ascenso al continuar.
+                <span className="cv-sobre">
+                  {mvp && <span className="cv-mvp">MVP</span>}
+                  {asciende && (
+                    <span className="cv-ascenso" data-testid={`senda-tras-asciende-${u.key}`}>
+                      ¡Ascenso!
+                      <span className="pd-sr">
+                        {" "}
+                        Alcanza el rango {u.rank + 1}: elegirás su ascenso al continuar.
+                      </span>
+                    </span>
+                  )}
+                  <span className="cv-mas">+{total}</span>
                 </span>
-              )}
-            </li>
-          ) : (
-            <li
-              key={u.key}
-              className="senda-exp senda-apagada"
-              data-testid={`senda-tras-sin-exp-${u.key}`}
-              data-motivo={sinExp(u.key)}
-            >
-              {comun}
-              <span>{sinExp(u.key)}</span>
-            </li>
-          );
-        })}
-      </ul>
+                {sprite(false)}
+                <span
+                  className="senda-exp-barra cv-barra"
+                  role="meter"
+                  aria-label={`Experiencia de ${u.nombre}`}
+                  aria-valuemin={0}
+                  aria-valuemax={tope}
+                  aria-valuenow={u.experiencia}
+                >
+                  <span
+                    className="senda-exp-tenia"
+                    style={{ width: `${Math.round((Math.max(0, antes) / tope) * 100)}%` }}
+                  />
+                  <span
+                    className="senda-exp-ganada"
+                    style={{
+                      width: `${Math.round((Math.min(total, tope - Math.max(0, antes)) / tope) * 100)}%`,
+                    }}
+                  />
+                </span>
+                <strong className="cv-nombre">{u.nombre}</strong>
+                <span className="pd-sr">
+                  +{total} de Experiencia ({desglose}). {u.experiencia}
+                  {siguiente !== undefined ? ` de ${siguiente} para el rango ${u.rank + 1}` : ""}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </EscenaIso>
     </section>
   );
 }
@@ -357,18 +384,20 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
   };
   return (
     <section
-      className="senda-botin"
+      className="senda-botin c-ventana cv-botin"
       data-testid="senda-botin"
       data-origen={p.origen}
       data-elegida={elegida ?? ""}
     >
-      <h2>{conReliquias ? `Botín de ${p.origen === "jefe" ? "jefe" : "élite"}` : "Botín"}</h2>
-      <p>
+      <h2 className="cv-botin-titulo">
+        {conReliquias ? `Botín de ${p.origen === "jefe" ? "jefe" : "élite"}` : "Elige un botín"}
+      </h2>
+      <p className="cv-botin-subtitulo">
         {conPacto
           ? "Elige una reliquia o acepta el pacto: una ventaja mayor con una contrapartida."
           : "Elige una de las cartas."}
       </p>
-      <ul className="senda-cartas">
+      <ul className="senda-cartas cv-cartas">
         {p.opciones.map((o, i) => {
           const clase = claseDe(o);
           const ens = ensenanzaDe(o);
@@ -381,7 +410,7 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
           return (
             <li
               key={o.id}
-              className={`senda-carta${clase === "pacto" ? " senda-tarjeta-pacto" : ""}${elegida === o.id ? " senda-carta--elegida" : ""}`}
+              className={`senda-carta cv-carta${clase === "pacto" ? " senda-tarjeta-pacto" : ""}${elegida === o.id ? " senda-carta--elegida" : ""}`}
               data-testid={`senda-botin-ficha-${i}`}
               data-opcion={o.id}
               data-clase={clase ?? ""}
@@ -389,8 +418,8 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
               onMouseEnter={() => setVista(o.id)}
               onMouseLeave={() => setVista(null)}
             >
-              <span className="senda-carta-icono" aria-hidden="true">
-                <Icono id={iconoOpcion(config, o)} size={48} />
+              <span className="senda-carta-icono cv-pedestal" aria-hidden="true">
+                <Icono id={iconoOpcion(config, o)} size={56} />
               </span>
               <h3>
                 {clase && <span className="senda-clase">{CLASE_TEXTO[clase]}: </span>}
@@ -499,14 +528,14 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
       {qp ? (
         <QuePasariaVista ctx={ctx} run={run} qp={qp} testid="senda-botin-que-pasaria" />
       ) : (
-        <p className="senda-nota" data-testid="senda-botin-que-pasaria-vacio">
+        <p className="senda-nota senda-que-pasaria" data-testid="senda-botin-que-pasaria-vacio">
           Pasa por una carta o elígela para ver qué pasaría.
         </p>
       )}
       {lista ? (
         <button
           type="button"
-          className="senda-principal"
+          className="senda-principal c-boton cv-continuar"
           data-testid="senda-botin-continuar"
           onClick={() =>
             opcion && onElegir(opcion.id, opcion.pideUnidad && unidad ? unidad : undefined)
@@ -515,7 +544,7 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
           Continuar
         </button>
       ) : (
-        <p className="senda-nota" data-testid="senda-botin-sin-eleccion">
+        <p className="senda-nota cv-sin-eleccion" data-testid="senda-botin-sin-eleccion">
           {opcion?.pideUnidad
             ? "Elige la unidad que la recibe para continuar."
             : "Elige una carta para continuar."}
@@ -572,42 +601,36 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
   const confirmable = elegida ?? unica ?? null;
   const afinidad = unitAffinity(ctx, u.unitId);
   const acciones = [...new Set(cat.units[battleId]?.actions ?? [])];
+  // EXP-CARTUCHO carril C (mockup pixel-A-isometrico/08-ascenso, DEC-087): el sprite grande de la unidad, de pie
+  // sobre el bloque isométrico, detrás de las tres ventanas (sin retrato de busto); «Confirmar» abajo, grande.
   return (
     <main
-      className="senda-ascenso"
+      className="senda-ascenso ca-ascenso c-escenario"
       data-testid="senda-ascenso"
       data-unidad={u.key}
       data-punto={p.punto}
       data-puntos={p.puntos}
       data-elegida={elegida ?? ""}
     >
-      <h2>
-        {u.nombre} asciende a rango {p.rangoNuevo}
-      </h2>
-      <div className="senda-ascenso-columnas">
-        <section className="senda-tarjeta" data-testid="senda-ascenso-unidad">
-          {def && (
-            <Retrato unit={def} unitId={u.unitId} bando="compania" size={88} etiqueta={def.name} />
-          )}
-          <h3>
-            {u.nombre} <span className="senda-nota">· {def?.name ?? u.unitId}</span>
-          </h3>
-          <p data-testid="senda-ascenso-rango">
-            <Icono id="ui.recurso.rango" size={16} /> Rango {u.rank} → {p.rangoNuevo}
-          </p>
-          <p>
-            Afinidad de luz: {afinidad.afinidad}
-            {afinidad.attr ? ` (${afinidad.attr})` : ""}
-          </p>
-          <p>
-            <Icono id="ui.recurso.pv" size={16} /> PV {u.pv}/
-            {ok ? ok.pvMaxAntes : unitMaxPv(ctx, run, u.key)}
-            {ok && ok.pvMaxDespues !== ok.pvMaxAntes && (
-              <strong className="senda-mejora"> → {ok.pvMaxDespues}</strong>
-            )}{" "}
-            · <Icono id="ui.recurso.pm" size={16} /> PM {Math.round(attrsAhora.AM * PM_PER_AM)}
-          </p>
-          <ul className="senda-ascenso-attrs">
+      <header className="c-ventana ca-titulo">
+        <h2>
+          Ascenso{" "}
+          <span className="ca-titulo-sub">
+            {u.nombre} asciende a rango {p.rangoNuevo}
+          </span>
+        </h2>
+      </header>
+      <div className="senda-ascenso-columnas ca-columnas">
+        <section className="c-ventana ca-unidad" data-testid="senda-ascenso-unidad">
+          <header className="ca-unidad-cabecera">
+            <h3>{u.nombre}</h3>
+            <p className="ca-unidad-clase">{def?.name ?? u.unitId}</p>
+            <p className="ca-unidad-rango" data-testid="senda-ascenso-rango">
+              <Icono id="ui.recurso.rango" size={16} /> Rango {u.rank} →{" "}
+              <strong className="senda-mejora">{p.rangoNuevo}</strong>
+            </p>
+          </header>
+          <ul className="senda-ascenso-attrs ca-attrs">
             {ATTRS.map((a) => {
               const antes = ok ? ok.attrsAntes[a] : attrsAhora[a];
               const despues = ok ? ok.attrsDespues[a] : attrsAhora[a];
@@ -619,12 +642,35 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
                   data-valor={antes}
                   data-nuevo={despues}
                 >
-                  <Icono id={ICONO_ATRIBUTO[a]} size={16} /> {ATTR_TEXTO[a]}: {antes}
-                  {despues !== antes && <strong className="senda-mejora"> → {despues}</strong>}
+                  <Icono id={ICONO_ATRIBUTO[a]} size={18} />
+                  <span className="ca-attr-nombre">{ATTR_TEXTO[a]}:</span>
+                  <span className="ca-attr-valor">
+                    {antes}
+                    {despues !== antes && <strong className="senda-mejora"> → {despues}</strong>}
+                  </span>
                 </li>
               );
             })}
+            <li className="ca-attr-pv">
+              <Icono id="ui.recurso.pv" size={18} />
+              <span className="ca-attr-nombre">PV</span>
+              <span className="ca-attr-valor">
+                {u.pv}/{ok ? ok.pvMaxAntes : unitMaxPv(ctx, run, u.key)}
+                {ok && ok.pvMaxDespues !== ok.pvMaxAntes && (
+                  <strong className="senda-mejora"> → {ok.pvMaxDespues}</strong>
+                )}
+              </span>
+            </li>
+            <li className="ca-attr-pv">
+              <Icono id="ui.recurso.pm" size={18} />
+              <span className="ca-attr-nombre">PM</span>
+              <span className="ca-attr-valor">{Math.round(attrsAhora.AM * PM_PER_AM)}</span>
+            </li>
           </ul>
+          <p className="senda-nota">
+            Afinidad de luz: {afinidad.afinidad}
+            {afinidad.attr ? ` (${afinidad.attr})` : ""}
+          </p>
           <p className="senda-nota">
             {acciones.map((id) => cat.weapons[id]?.name ?? cat.spells[id]?.name ?? id).join(", ") ||
               "Sin acciones"}
@@ -644,8 +690,8 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
             </p>
           )}
         </section>
-        <section className="senda-tarjeta" data-testid="senda-ascenso-eleccion">
-          <h3>
+        <section className="c-ventana ca-eleccion" data-testid="senda-ascenso-eleccion">
+          <h3 className="ca-ventana-titulo">
             Punto {p.punto} de {p.puntos}
           </h3>
           {unica && (
@@ -654,7 +700,7 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
               puede subir más.
             </p>
           )}
-          <div className="senda-ascenso-opciones">
+          <div className="senda-ascenso-opciones ca-opciones">
             {p.opciones.map((a) => {
               const r = previas.get(a);
               const antes = r?.ok ? r.antes.attrs[a] : u.attrs[a];
@@ -663,7 +709,7 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
                 <button
                   key={a}
                   type="button"
-                  className={`senda-ascenso-opcion${elegida === a ? " senda-ascenso-opcion--elegida" : ""}`}
+                  className={`senda-ascenso-opcion ca-opcion${elegida === a ? " senda-ascenso-opcion--elegida" : ""}`}
                   data-testid={`senda-ascenso-${a}`}
                   data-valor={antes}
                   data-nuevo={despues}
@@ -674,31 +720,40 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
                   onFocus={() => setVista(a)}
                   onBlur={() => setVista(null)}
                 >
-                  <Icono id={ICONO_ATRIBUTO[a]} size={28} />
-                  <strong>
-                    {ATTR_TEXTO[a]}: {antes} → {despues}
-                  </strong>
-                  <span className="senda-nota">{ayudaDe(ICONO_ATRIBUTO[a]).texto}</span>
+                  <span className="ca-opcion-icono" aria-hidden="true">
+                    <Icono id={ICONO_ATRIBUTO[a]} size={40} />
+                  </span>
+                  <span className="ca-opcion-texto">
+                    <strong>
+                      {ATTR_TEXTO[a]}: {antes} <span className="ca-flecha">→</span> {despues}
+                    </strong>
+                    <span className="senda-nota">{ayudaDe(ICONO_ATRIBUTO[a]).texto}</span>
+                  </span>
                 </button>
               );
             })}
           </div>
-          <button
-            type="button"
-            className="senda-principal"
-            data-testid="senda-ascenso-confirmar"
-            disabled={confirmable === null}
-            onClick={() => confirmable && onElegir(u.key, confirmable)}
-          >
-            {confirmable ? `Confirmar: +1 ${ATTR_TEXTO[confirmable]}` : "Elige un atributo"}
-          </button>
         </section>
+        <div className="ca-hueco" aria-hidden="true">
+          <EscenaIso cols={5} filas={5} cortado={34} semilla={7} className="ca-escena">
+            {def && (
+              <SpriteUnidad
+                unit={def}
+                unitId={u.unitId}
+                size={300}
+                resolucion={32}
+                bando="compania"
+                className="ca-sprite-grande"
+              />
+            )}
+          </EscenaIso>
+        </div>
         <section
-          className="senda-tarjeta"
+          className="c-ventana ca-cambios"
           data-testid="senda-ascenso-cambios"
           data-attr={foco ?? ""}
         >
-          <h3>Qué cambia</h3>
+          <h3 className="ca-ventana-titulo">Qué cambia</h3>
           {!ok ? (
             <p className="senda-nota">
               Pasa por una opción para ver qué cambia antes de confirmarla.
@@ -708,7 +763,7 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
               <p className="senda-nota" data-testid="senda-ascenso-rival-tipo">
                 Daño y acierto contra un {ok.rivalTipo.unit.name} de rango {ok.rivalTipo.rank}.
               </p>
-              <ul className="senda-ascenso-lista">
+              <ul className="senda-ascenso-lista ca-lista">
                 {cambian.map((c) => (
                   <li
                     key={c.id}
@@ -726,7 +781,10 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
                 </p>
               )}
               <h4>Lo que no cambia</h4>
-              <ul className="senda-ascenso-lista senda-nota" data-testid="senda-ascenso-iguales">
+              <ul
+                className="senda-ascenso-lista senda-nota ca-lista ca-lista--iguales"
+                data-testid="senda-ascenso-iguales"
+              >
                 {iguales.map((c) => (
                   <li key={c.id} data-testid={`senda-ascenso-igual-${c.id}`}>
                     {c.texto}: {c.antes}
@@ -736,6 +794,17 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
             </>
           )}
         </section>
+      </div>
+      <div className="ca-confirmar">
+        <button
+          type="button"
+          className="senda-principal c-boton cv-continuar ca-confirmar-boton"
+          data-testid="senda-ascenso-confirmar"
+          disabled={confirmable === null}
+          onClick={() => confirmable && onElegir(u.key, confirmable)}
+        >
+          {confirmable ? `Confirmar: +1 ${ATTR_TEXTO[confirmable]}` : "Elige un atributo"}
+        </button>
       </div>
     </main>
   );
@@ -770,7 +839,10 @@ interface FinProps {
   readonly onSalir: () => void;
 }
 
-/** Texto para compartir (`shareText` del núcleo) con botón de copiar; sin portapapeles, se copia a mano. */
+/**
+ * Compartir (`shareText` del núcleo). EXP-CARTUCHO carril C: el botón «Compartir» copia directamente; el texto se
+ * enseña en una ventana flotante solo si no se pudo copiar (para copiarlo a mano) o al pedirlo.
+ */
 function Compartir({ texto }: { texto: string }) {
   const [copia, setCopia] = useState<"no" | "copiado" | "error">("no");
   const copiar = () => {
@@ -784,31 +856,100 @@ function Compartir({ texto }: { texto: string }) {
     }
   };
   return (
-    <section className="senda-tarjeta senda-compartir" data-testid="senda-compartir">
-      <h3>Compartir</h3>
-      <textarea
-        readOnly
-        rows={3}
-        value={texto}
-        aria-label="Texto para compartir"
-        data-testid="senda-compartir-texto"
-        onFocus={(e) => e.currentTarget.select()}
-      />
-      <button type="button" data-testid="senda-compartir-copiar" onClick={copiar}>
-        Copiar
+    <section className="senda-compartir cf-compartir" data-testid="senda-compartir">
+      <button
+        type="button"
+        className="c-boton cf-boton"
+        data-testid="senda-compartir-copiar"
+        onClick={copiar}
+      >
+        <Icono id="ui.accion.copiar" size={22} /> Compartir
       </button>
+      <div
+        className={`c-ventana cf-compartir-texto${copia === "error" ? " cf-compartir-texto--abierto" : ""}`}
+      >
+        <h3 className="pd-sr">Texto para compartir</h3>
+        <textarea
+          readOnly
+          rows={3}
+          value={texto}
+          aria-label="Texto para compartir"
+          data-testid="senda-compartir-texto"
+          onFocus={(e) => e.currentTarget.select()}
+        />
+        {copia === "error" && (
+          <p role="alert" className="senda-aviso" data-testid="senda-compartir-error">
+            No se pudo copiar: selecciona el texto de arriba y cópialo a mano.
+          </p>
+        )}
+      </div>
       {copia === "copiado" && (
-        <p role="status" data-testid="senda-compartir-copiado">
+        <p role="status" className="c-etiqueta cf-copiado" data-testid="senda-compartir-copiado">
           Copiado al portapapeles.
-        </p>
-      )}
-      {copia === "error" && (
-        <p role="alert" className="senda-aviso" data-testid="senda-compartir-error">
-          No se pudo copiar: selecciona el texto de arriba y cópialo a mano.
         </p>
       )}
     </section>
   );
+}
+
+/** Héroe de la senda: la unidad (viva o caída) más veces «más valiosa»; desempata por bajas, batallas y rango. */
+function heroeMvp(run: RunState) {
+  const todas = [...run.compania, ...run.muertas];
+  return (
+    [...todas].sort(
+      (a, b) =>
+        b.historial.masValiosa - a.historial.masValiosa ||
+        b.historial.bajas - a.historial.bajas ||
+        b.historial.batallas - a.historial.batallas ||
+        b.rank - a.rank,
+    )[0] ?? null
+  );
+}
+
+interface Logro {
+  readonly id: string;
+  readonly texto: string;
+  readonly icono: string;
+}
+
+/**
+ * Logros de esta senda (ESP-011 §5.10), derivados de lo que ya hay en el RunState y en `runScore` (sin datos nuevos
+ * del motor): solo se enseñan los conseguidos.
+ */
+function logrosDeSenda(
+  run: RunState,
+  score: ReturnType<typeof runScore>,
+  margen: number,
+  muertes: number,
+): readonly Logro[] {
+  const n = (c: string) => score.lineas.find((l) => l.concepto === c)?.cantidad ?? 0;
+  const batallas = n("batalla") + n("elite") + n("jefe");
+  const l: Logro[] = [];
+  if (run.resultado === "victoria")
+    l.push({ id: "jefe-final", texto: "Jefe final vencido", icono: "ui.senda.jefe" });
+  else if (n("jefe") > 0)
+    l.push({ id: "jefes", texto: `Jefes vencidos: ${n("jefe")}`, icono: "ui.senda.jefe" });
+  if (n("elite") > 0)
+    l.push({ id: "elites", texto: `Élites vencidas: ${n("elite")}`, icono: "ui.senda.elite" });
+  if (run.resultado === "victoria" && margen >= 0)
+    l.push({ id: "plazo", texto: "Plazo cumplido", icono: "ui.tiempo.plazo" });
+  if (batallas > 0 && muertes === 0)
+    l.push({ id: "sin-bajas", texto: "Nadie se queda atrás", icono: "ui.recurso.compania" });
+  if (batallas > 0 && n("cicatriz") === 0)
+    l.push({ id: "sin-cicatrices", texto: "Sin cicatrices", icono: "ui.recurso.cicatriz" });
+  if (score.diasPerfectos > 0)
+    l.push({
+      id: "dias-perfectos",
+      texto: `Días perfectos: ${score.diasPerfectos}`,
+      icono: "ui.tiempo.alba",
+    });
+  if (run.reliquias.length >= 3)
+    l.push({ id: "coleccionista", texto: "Coleccionista", icono: "ui.senda.cofre" });
+  if (n("plazaSinComprar") > 0)
+    l.push({ id: "austero", texto: "Sin comprar plazas", icono: "ui.recurso.plaza" });
+  if (score.sendaPerfecta)
+    l.push({ id: "perfecta", texto: "Senda perfecta", icono: "ui.recurso.rango" });
+  return l;
 }
 
 export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
@@ -817,151 +958,307 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   const margen = deadline(ctx, run) - run.reloj;
   const desbloqueos = runUnlocks(ctx, run);
   const muertes = run.cronica.flatMap((e) => (e.tipo === "unidadMuerta" ? [e] : []));
+  const [cronica, setCronica] = useState(false);
+  const mvp = heroeMvp(run);
+  const mvpDef = mvp ? ctx.catalog.units[mvp.unitId] : undefined;
+  const logros = logrosDeSenda(run, score, margen, muertes.length);
+  const cantidad = (c: string) => score.lineas.find((l) => l.concepto === c)?.cantidad ?? 0;
+  const titulo =
+    run.resultado === "victoria"
+      ? "Senda completada"
+      : run.resultado === "derrota"
+        ? "Derrota"
+        : "Fin de la senda";
+  // EXP-CARTUCHO carril C (mockup cartucho-v2/12-fin-b): escena final con la compañía superviviente y las lápidas,
+  // héroe MVP con su sprite (DEC-087), caídos con su epitafio, logros de esta senda y la puntuación con el
+  // multiplicador del modo; el desglose y los desbloqueos, en la ventana «Crónica».
   return (
-    <main className="senda-fin" data-testid="senda-fin" data-resultado={run.resultado}>
-      <h2 data-testid="senda-fin-resultado">{RESULTADO_TEXTO[run.resultado]}</h2>
-      <p>
+    <main className="senda-fin cf-fin" data-testid="senda-fin" data-resultado={run.resultado}>
+      <header className="c-ventana cf-titulo">
+        <Icono id="ui.recurso.muerte" size={28} />
+        <h2>
+          {titulo}
+          <span className="cf-titulo-resultado" data-testid="senda-fin-resultado">
+            {RESULTADO_TEXTO[run.resultado]}
+          </span>
+        </h2>
         <SelloModo muertePermanente={run.muertePermanente} />
-      </p>
-      <p data-testid="senda-fin-reloj" data-reloj={run.reloj}>
-        Terminó el {formatMomento(config, run.reloj).toLowerCase()} ·{" "}
-        {margen >= 0
-          ? `${formatTramos(margen)} antes del plazo`
-          : `${formatTramos(-margen)} después del plazo`}{" "}
-        · tramos de margen que puntúan: {score.tramosDeMargen}
-      </p>
-      <table className="senda-puntos" data-testid="senda-puntuacion">
-        <thead>
-          <tr>
-            <th scope="col">Concepto</th>
-            <th scope="col">Cantidad</th>
-            <th scope="col">Puntos</th>
-          </tr>
-        </thead>
-        <tbody>
-          {score.lineas.map((l) => (
-            <tr
-              key={l.concepto}
-              data-testid={`senda-puntos-${l.concepto}`}
-              data-cantidad={l.cantidad}
-              data-puntos={l.puntos}
-            >
-              <th scope="row">{CONCEPTO_TEXTO[l.concepto] ?? l.concepto}</th>
-              <td>{l.cantidad}</td>
-              <td>{l.puntos}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          {score.multiplicador !== 1 && (
-            <tr data-testid="senda-puntos-multiplicador" data-multiplicador={score.multiplicador}>
-              <th scope="row">Multiplicador del modo</th>
-              <td />
-              <td>× {String(score.multiplicador).replace(".", ",")}</td>
-            </tr>
+      </header>
+      <div className="cf-cuerpo">
+        <Ventana titulo="Héroe MVP" className="cf-mvp" data-testid="senda-fin-mvp">
+          {mvp && mvpDef ? (
+            <div className="cf-mvp-cuerpo" data-unidad={mvp.key}>
+              <span className="cf-mvp-marco">
+                <SpriteUnidad
+                  unit={mvpDef}
+                  unitId={mvp.unitId}
+                  size={150}
+                  resolucion={32}
+                  apagado={run.muertas.some((m) => m.key === mvp.key)}
+                  etiqueta={mvp.nombre}
+                />
+              </span>
+              <p className="cf-mvp-nombre">
+                {mvp.nombre} · {mvpDef.name} · Rango {mvp.rank}
+              </p>
+              <p className="cf-mvp-cifras" data-testid="senda-fin-mvp-cifras">
+                Bajas {mvp.historial.bajas} · Batallas {mvp.historial.batallas} · Más valiosa{" "}
+                {mvp.historial.masValiosa}
+              </p>
+            </div>
+          ) : (
+            <p className="senda-nota">Nadie llegó a combatir.</p>
           )}
-          <tr>
-            <th scope="row">Total</th>
-            <td />
-            <td data-testid="senda-puntos-total" data-total={score.total}>
-              {score.total}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-      <p
-        data-testid="senda-fin-dias"
-        data-perfectos={score.diasPerfectos}
-        data-cerrados={run.diasCerrados}
-      >
-        Días perfectos: {score.diasPerfectos} de {run.diasCerrados}{" "}
-        {run.diasCerrados === 1 ? "día cerrado" : "días cerrados"}.
-      </p>
-      {score.sendaPerfecta ? (
-        <p data-testid="senda-perfecta">¡Senda perfecta!</p>
-      ) : (
-        <p className="senda-nota" data-testid="senda-no-perfecta">
-          No ha sido una senda perfecta: hace falta vencer al jefe final antes del plazo, sin
-          muertes ni cicatrices y con todos los días perfectos.
-        </p>
-      )}
-      <section className="senda-tarjeta" data-testid="senda-fin-cronica">
-        <h3>Crónica de esta senda</h3>
-        {muertes.length > 0 ? (
-          <ul className="senda-lista" data-testid="senda-fin-epitafios">
-            {muertes.map((m, i) => {
-              const u = run.muertas.find((x) => x.key === m.unidad);
-              const def = u ? ctx.catalog.units[u.unitId] : undefined;
-              const parada = run.paradas[m.paradaId];
-              return (
-                <li
-                  key={i}
-                  className="senda-epitafio"
-                  data-testid={`senda-fin-muerta-${m.unidad}`}
-                  data-unidad={m.unidad}
-                >
-                  {u && def && (
-                    <span className="senda-retrato-gris">
-                      <Retrato
-                        unit={def}
-                        unitId={u.unitId}
-                        bando="compania"
-                        size={40}
-                        etiqueta={m.nombre}
-                      />
-                    </span>
-                  )}{" "}
-                  Aquí yace <strong>{m.nombre}</strong>
-                  {u ? `, ${def?.name ?? u.unitId} de rango ${u.rank}` : ""}
-                  {parada ? `, caída en la etapa ${parada.etapa} del acto ${parada.acto}` : ""}
-                  {u
-                    ? ` tras ${u.historial.batallas} ${u.historial.batallas === 1 ? "batalla" : "batallas"}`
-                    : ""}
-                  .
+        </Ventana>
+        <EscenaIso cols={9} filas={9} cortado={44} semilla={run.seed % 89} className="cf-escena">
+          <ul className="cf-supervivientes">
+            {run.compania.map((u) => {
+              const def = ctx.catalog.units[u.unitId];
+              return def ? (
+                <li key={u.key}>
+                  <SpriteUnidad
+                    unit={def}
+                    unitId={u.unitId}
+                    size={run.compania.length > 6 ? 64 : 96}
+                    bando="compania"
+                    etiqueta={u.nombre}
+                  />
                 </li>
-              );
+              ) : null;
             })}
-          </ul>
-        ) : (
-          <p className="senda-nota">Nadie de la compañía ha muerto.</p>
-        )}
-        {desbloqueos.length > 0 ? (
-          <ul data-testid="senda-fin-desbloqueos">
-            {desbloqueos.map((id) => (
-              <li
-                key={id}
-                data-testid={`senda-fin-desbloqueo-${id}`}
-                data-nuevo={cierre?.nuevos.includes(id) ? "true" : "false"}
-              >
-                {cierre?.nuevos.includes(id) ? <strong>¡Nuevo! </strong> : null}
-                {nombreDesbloqueo(ctx, id)}:{" "}
-                {(() => {
-                  const d = ctx.config.desbloqueos.find((x) => x.id === id);
-                  return d ? descripcionDesbloqueo(d) : "";
-                })()}
+            {run.muertas.map((u) => (
+              <li key={u.key} className="cf-lapida" title={`Aquí yace ${u.nombre}`}>
+                <Lapida size={48} />
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="senda-nota" data-testid="senda-fin-sin-desbloqueos">
-            Esta senda no desbloquea nada nuevo.
-          </p>
-        )}
+        </EscenaIso>
+        <div className="cf-der">
+          <Ventana titulo={`Caídos (${muertes.length})`} className="cf-caidos">
+            {muertes.length > 0 ? (
+              <ul className="senda-lista cf-caidos-lista" data-testid="senda-fin-epitafios">
+                {muertes.map((m, i) => {
+                  const u = run.muertas.find((x) => x.key === m.unidad);
+                  const def = u ? ctx.catalog.units[u.unitId] : undefined;
+                  const parada = run.paradas[m.paradaId];
+                  return (
+                    <li
+                      key={i}
+                      className="senda-epitafio cf-caido"
+                      data-testid={`senda-fin-muerta-${m.unidad}`}
+                      data-unidad={m.unidad}
+                    >
+                      {u && def && (
+                        <span className="senda-retrato-gris cf-caido-sprite">
+                          <SpriteUnidad
+                            unit={def}
+                            unitId={u.unitId}
+                            size={48}
+                            apagado
+                            etiqueta={m.nombre}
+                          />
+                        </span>
+                      )}
+                      <span className="cf-caido-texto">
+                        <strong className="cf-caido-nombre">{m.nombre}</strong>
+                        <em className="cf-caido-epitafio">
+                          Aquí yace {m.nombre}
+                          {u ? `, ${def?.name ?? u.unitId} de rango ${u.rank}` : ""}
+                          {parada
+                            ? `, caída en la etapa ${parada.etapa} del acto ${parada.acto}`
+                            : ""}
+                          {u
+                            ? ` tras ${u.historial.batallas} ${u.historial.batallas === 1 ? "batalla" : "batallas"}`
+                            : ""}
+                          .
+                        </em>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="senda-nota">Nadie de la compañía ha muerto.</p>
+            )}
+          </Ventana>
+          <Ventana titulo="Logros de esta senda" className="cf-logros">
+            {logros.length > 0 ? (
+              <ul className="cf-logros-lista" data-testid="senda-fin-logros">
+                {logros.map((l) => (
+                  <li key={l.id} data-testid={`senda-fin-logro-${l.id}`}>
+                    <span className="cf-medalla" aria-hidden="true">
+                      <Icono id={l.icono} size={26} />
+                    </span>
+                    <span>{l.texto}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="senda-nota" data-testid="senda-fin-sin-logros">
+                Ningún logro esta vez.
+              </p>
+            )}
+          </Ventana>
+        </div>
+      </div>
+      <section className="cf-puntuacion">
+        <p className="cf-total">
+          <span className="cf-laurel" aria-hidden="true">
+            ❦
+          </span>
+          <strong data-testid="senda-puntos-total" data-total={score.total}>
+            {score.total.toLocaleString("es-ES")}
+          </strong>
+          <span className="cf-laurel cf-laurel--der" aria-hidden="true">
+            ❦
+          </span>
+        </p>
+        <p className="cf-resumen">
+          Batallas {cantidad("batalla") + cantidad("elite") + cantidad("jefe")} · Jefes{" "}
+          {cantidad("jefe")}
+          {score.multiplicador !== 1
+            ? ` · × ${String(score.multiplicador).replace(".", ",")} muerte permanente`
+            : ""}
+        </p>
+        <p
+          className="senda-nota cf-dias"
+          data-testid="senda-fin-dias"
+          data-perfectos={score.diasPerfectos}
+          data-cerrados={run.diasCerrados}
+        >
+          Días perfectos: {score.diasPerfectos} de {run.diasCerrados}{" "}
+          {run.diasCerrados === 1 ? "día cerrado" : "días cerrados"}.{" "}
+          {score.sendaPerfecta ? (
+            <strong data-testid="senda-perfecta">¡Senda perfecta!</strong>
+          ) : (
+            <span data-testid="senda-no-perfecta">No ha sido una senda perfecta.</span>
+          )}
+        </p>
         {cierre && !cierre.guardada && (
           <p className="senda-aviso" role="status" data-testid="senda-fin-cronica-sin-guardar">
             No se pudo guardar la crónica en este navegador.
           </p>
         )}
       </section>
-      <Compartir texto={shareText(ctx, run)} />
-      <div className="botones">
-        <button type="button" className="senda-principal" data-testid="senda-otra" onClick={onOtra}>
-          Otra senda
+      <nav className="cf-botones" aria-label="Fin de la senda">
+        <button
+          type="button"
+          className="c-boton cf-boton"
+          data-testid="senda-fin-abrir-cronica"
+          aria-expanded={cronica}
+          onClick={() => setCronica((v) => !v)}
+        >
+          <Icono id="ui.senda.ensenanza" size={22} /> Crónica
         </button>
-        <button type="button" data-testid="senda-fin-salir" onClick={onSalir}>
+        <Compartir texto={shareText(ctx, run)} />
+        <button
+          type="button"
+          className="senda-principal c-boton cv-continuar cf-boton"
+          data-testid="senda-otra"
+          onClick={onOtra}
+        >
+          <Icono id="ui.combate.espada" size={22} /> Nueva senda
+        </button>
+        <button
+          type="button"
+          className="c-boton c-boton--plano cf-salir"
+          data-testid="senda-fin-salir"
+          onClick={onSalir}
+        >
           Volver al inicio
         </button>
-      </div>
+      </nav>
+      <section className="c-ventana cf-cronica" data-testid="senda-fin-cronica" hidden={!cronica}>
+        <header className="c-ventana-cabecera">
+          <h3 className="c-ventana-titulo">Crónica de esta senda</h3>
+          <button
+            type="button"
+            className="c-boton c-boton--plano"
+            aria-label="Cerrar la crónica"
+            onClick={() => setCronica(false)}
+          >
+            <Icono id="ui.accion.cerrar" size={16} />
+          </button>
+        </header>
+        <div className="c-ventana-cuerpo">
+          <p data-testid="senda-fin-reloj" data-reloj={run.reloj}>
+            Terminó el {formatMomento(config, run.reloj).toLowerCase()} ·{" "}
+            {margen >= 0
+              ? `${formatTramos(margen)} antes del plazo`
+              : `${formatTramos(-margen)} después del plazo`}{" "}
+            · tramos de margen que puntúan: {score.tramosDeMargen}
+          </p>
+          {!score.sendaPerfecta && (
+            <p className="senda-nota">
+              Una senda perfecta pide vencer al jefe final antes del plazo, sin muertes ni
+              cicatrices y con todos los días perfectos.
+            </p>
+          )}
+          <table className="senda-puntos" data-testid="senda-puntuacion">
+            <thead>
+              <tr>
+                <th scope="col">Concepto</th>
+                <th scope="col">Cantidad</th>
+                <th scope="col">Puntos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {score.lineas.map((l) => (
+                <tr
+                  key={l.concepto}
+                  data-testid={`senda-puntos-${l.concepto}`}
+                  data-cantidad={l.cantidad}
+                  data-puntos={l.puntos}
+                >
+                  <th scope="row">{CONCEPTO_TEXTO[l.concepto] ?? l.concepto}</th>
+                  <td>{l.cantidad}</td>
+                  <td>{l.puntos}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              {score.multiplicador !== 1 && (
+                <tr
+                  data-testid="senda-puntos-multiplicador"
+                  data-multiplicador={score.multiplicador}
+                >
+                  <th scope="row">Multiplicador del modo</th>
+                  <td />
+                  <td>× {String(score.multiplicador).replace(".", ",")}</td>
+                </tr>
+              )}
+              <tr>
+                <th scope="row">Total</th>
+                <td />
+                <td>{score.total}</td>
+              </tr>
+            </tfoot>
+          </table>
+          <h4>Desbloqueos</h4>
+          {desbloqueos.length > 0 ? (
+            <ul data-testid="senda-fin-desbloqueos">
+              {desbloqueos.map((id) => (
+                <li
+                  key={id}
+                  data-testid={`senda-fin-desbloqueo-${id}`}
+                  data-nuevo={cierre?.nuevos.includes(id) ? "true" : "false"}
+                >
+                  {cierre?.nuevos.includes(id) ? <strong>¡Nuevo! </strong> : null}
+                  {nombreDesbloqueo(ctx, id)}:{" "}
+                  {(() => {
+                    const d = ctx.config.desbloqueos.find((x) => x.id === id);
+                    return d ? descripcionDesbloqueo(d) : "";
+                  })()}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="senda-nota" data-testid="senda-fin-sin-desbloqueos">
+              Esta senda no desbloquea nada nuevo.
+            </p>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

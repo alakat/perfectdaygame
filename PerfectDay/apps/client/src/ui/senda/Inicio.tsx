@@ -24,7 +24,8 @@ import {
 } from "../../game/senda/format";
 import { ATTRS } from "@perfectday/content";
 import { Icono } from "../base/Icono";
-import { Retrato } from "../base/Retrato";
+import { SpriteUnidad } from "../cartucho";
+import { EscenaIso, Lapida } from "../cartucho/EscenaIso";
 import { SelloModo } from "./comun";
 import { CronicaVista } from "./Cronica";
 
@@ -338,32 +339,215 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
   const elegida = ascensiones.find((x) => x.a.nivel === ascension);
   const semillaReal = previas.find((p) => p.r.ok)?.r;
   const seedMostrada = semillaReal?.ok ? semillaReal.run.seed : seed;
+  // EXP-CARTUCHO carril C (DEC-086, mockup pixel-A-isometrico/02-compania): compañías lado a lado, cada una con su
+  // escena isométrica y los sprites de sus unidades (DEC-087); debajo, el conmutador del modo con su frase y la
+  // semilla. Cada compañía lleva su botón «Elegir … y empezar con/sin muerte permanente».
+  const modoTexto = muertePermanente ? "con muerte permanente" : "sin muerte permanente";
   return (
     <main
-      className="senda-companias"
+      className="senda-companias cc-companias"
       data-testid="senda-companias"
       data-semilla={seedMostrada}
       data-dia={dia ?? ""}
       data-ascension={ascension}
     >
-      <h2>Elige tu compañía</h2>
-      <p>
-        {dia ? (
-          <>
-            Senda del día <strong data-testid="senda-dia-elegido">{dia}</strong> · semilla{" "}
-            <code data-testid="senda-semilla-elegida">{seedMostrada}</code>.
-          </>
-        ) : (
-          <>
-            Semilla <code data-testid="senda-semilla-elegida">{seed}</code>.
-          </>
-        )}{" "}
-        Cada compañía empieza con menos provisiones cuanto más vale.
-      </p>
-      <section className="senda-tarjeta" data-testid="senda-ascensiones">
-        <h3>Ascensión</h3>
-        <label>
-          Dificultad:{" "}
+      <header className="cc-titulo-pantalla">
+        <span className="cc-titulo-flecha" aria-hidden="true">
+          ➔
+        </span>
+        <h2>Elige tu compañía</h2>
+        <span className="cc-titulo-flecha cc-titulo-flecha--izq" aria-hidden="true">
+          ➔
+        </span>
+      </header>
+      <ul className="senda-lista cc-companias-lista">
+        {previas.map(({ c, r }, ci) => {
+          const requisito = c.desbloqueo
+            ? ctx.config.desbloqueos.find((d) => d.id === c.desbloqueo)
+            : undefined;
+          const bloqueada = !r.ok && r.code === "COMPANIA_BLOQUEADA";
+          const luz = luzDeCompania(c.units.map((ref) => unitAffinity(ctx, ref.unitId).afinidad));
+          return (
+            <li
+              key={c.id}
+              className={`c-ventana cc-compania${bloqueada ? " senda-bloqueada" : ""}`}
+              data-testid={`senda-compania-ficha-${c.id}`}
+              data-bloqueada={bloqueada ? "true" : "false"}
+            >
+              <header className="c-ventana-cabecera cc-compania-cabecera">
+                <span
+                  className="cc-compania-luz"
+                  role="img"
+                  aria-label={`Luz ${AFINIDAD_TEXTO[luz]}`}
+                  title={`Luz ${AFINIDAD_TEXTO[luz]}`}
+                >
+                  <Icono id={AFINIDAD_ICONO[luz]} size={24} />
+                </span>
+                <h3 className="c-ventana-titulo">{c.name}</h3>
+                {bloqueada && <Icono id="ui.accion.candado" size={20} />}
+              </header>
+              <EscenaIso
+                cols={6}
+                filas={6}
+                cortado={28}
+                semilla={31 + ci * 7}
+                tono={luz === "nocturna" ? "noche" : luz === "crepuscular" ? "ocaso" : "pradera"}
+                className="cc-compania-escena"
+              >
+                <ul
+                  className="senda-retratos cc-compania-sprites"
+                  data-testid={`senda-compania-retratos-${c.id}`}
+                >
+                  {c.units.map((ref, i) => {
+                    const def = ctx.catalog.units[ref.unitId];
+                    const af = unitAffinity(ctx, ref.unitId);
+                    return (
+                      <li
+                        key={i}
+                        className="senda-retrato-compania cc-compania-unidad"
+                        data-testid={`senda-compania-retrato-${c.id}-${i}`}
+                        data-unidad={ref.unitId}
+                        data-afinidad={af.afinidad}
+                      >
+                        {def ? (
+                          <SpriteUnidad
+                            unit={def}
+                            unitId={ref.unitId}
+                            bando="compania"
+                            size={c.units.length > 3 ? 44 : 56}
+                            apagado={bloqueada}
+                            etiqueta={def.name}
+                          />
+                        ) : (
+                          <span className="cc-compania-azar" role="img" aria-label="Al azar">
+                            ?
+                          </span>
+                        )}
+                        <span className="cc-compania-nombre">
+                          <span
+                            className="senda-afinidad"
+                            title={`Luz ${AFINIDAD_TEXTO[af.afinidad]}`}
+                            aria-label={`Afinidad de luz ${AFINIDAD_TEXTO[af.afinidad]}`}
+                            role="img"
+                          >
+                            <Icono id={AFINIDAD_ICONO[af.afinidad]} size={14} />
+                          </span>
+                          {def?.name ?? "Al azar"}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </EscenaIso>
+              <div className="c-ventana-cuerpo cc-compania-cuerpo">
+                <p className="cc-compania-descripcion">{c.description}</p>
+                {r.ok ? (
+                  <>
+                    <p
+                      className="c-etiqueta cc-compania-provisiones"
+                      data-testid={`senda-compania-provisiones-${c.id}`}
+                      data-valor={r.run.provisiones}
+                    >
+                      <Icono id="ui.recurso.prov" size={16} /> Provisiones iniciales:{" "}
+                      {r.run.provisiones}
+                    </p>
+                    <details className="cc-compania-detalle">
+                      <summary>Unidades</summary>
+                      <ul className="senda-unidades">
+                        {r.run.compania.map((u) => {
+                          const af = unitAffinity(ctx, u.unitId);
+                          return (
+                            <li key={u.key}>
+                              <strong>{u.nombre}</strong>,{" "}
+                              {ctx.catalog.units[u.unitId]?.name ?? u.unitId} · rango {u.rank} · PV{" "}
+                              {unitMaxPv(ctx, r.run, u.key)} · luz {AFINIDAD_TEXTO[af.afinidad]}
+                              {af.attr ? ` (${ATTR_TEXTO[af.attr]})` : ""}
+                              <br />
+                              <small>
+                                {ATTRS.filter((a) => a !== "VIT")
+                                  .map((a) => `${a} ${u.attrs[a]}`)
+                                  .join(" · ")}
+                              </small>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </details>
+                    <button
+                      type="button"
+                      className="senda-principal c-boton c-boton--principal cc-compania-empezar"
+                      data-testid={`senda-compania-${c.id}`}
+                      onClick={() => onElegir(r.run)}
+                    >
+                      <span className="pd-sr">Elegir {c.name} y </span>
+                      <span className="cc-mayuscula">empezar {modoTexto}</span>
+                    </button>
+                  </>
+                ) : bloqueada ? (
+                  <>
+                    <p className="senda-aviso" data-testid={`senda-compania-bloqueada-${c.id}`}>
+                      Bloqueada.{" "}
+                      {requisito
+                        ? descripcionDesbloqueo(requisito)
+                        : "Se desbloquea en la crónica."}
+                    </p>
+                    <button type="button" data-testid={`senda-compania-${c.id}`} disabled>
+                      Bloqueada
+                    </button>
+                  </>
+                ) : (
+                  <p className="aviso-error">No disponible: {r.message}</p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <section className="c-ventana senda-modo cc-modo" data-testid="senda-modo">
+        <Lapida size={72} className="cc-modo-lapida" />
+        <div className="cc-modo-texto">
+          <h3>Muerte permanente</h3>
+          <p
+            className="senda-nota"
+            data-testid="senda-modo-frase"
+            data-modo={muertePermanente ? "permanente" : "clasico"}
+          >
+            {muertePermanente
+              ? `Quien cae en combate no vuelve. La puntuación vale × ${mult}`
+              : "Las unidades caen y vuelven heridas; pueden quedar con cicatrices"}
+          </p>
+        </div>
+        <label className="senda-modo-selector cc-conmutador">
+          <input
+            type="checkbox"
+            role="switch"
+            data-testid="modo-muerte-permanente"
+            checked={muertePermanente}
+            onChange={(e) => setMuertePermanente(e.target.checked)}
+          />
+          <span className="cc-conmutador-pista" aria-hidden="true">
+            <span className="cc-conmutador-boton" />
+          </span>
+          <span className="pd-sr">Muerte permanente</span>
+          <span className="cc-conmutador-estado" aria-hidden="true">
+            {muertePermanente ? "Activada" : "Desactivada"}
+          </span>
+        </label>
+      </section>
+      <section className="c-ventana cc-pie" data-testid="senda-ascensiones">
+        <p className="cc-semilla">
+          {dia ? (
+            <>
+              Senda del día <strong data-testid="senda-dia-elegido">{dia}</strong> ·{" "}
+            </>
+          ) : null}
+          <span className="cc-semilla-rotulo">Semilla</span>{" "}
+          <code className="cc-semilla-valor" data-testid="senda-semilla-elegida">
+            {dia ? seedMostrada : seed}
+          </code>
+        </p>
+        <label className="cc-ascension">
+          <span className="cc-semilla-rotulo">Ascensión</span>{" "}
           <select
             data-testid="senda-ascension"
             value={ascension}
@@ -383,149 +567,44 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
             ))}
           </select>
         </label>
-        <p className="senda-nota" data-testid="senda-ascension-detalle">
+        <p className="senda-nota cc-ascension-detalle" data-testid="senda-ascension-detalle">
           {elegida
             ? `${elegida.a.description} Las ascensiones se acumulan: valen también las anteriores.${
                 elegida.plazo !== null
                   ? ` Plazo: ${formatMomento(ctx.config, elegida.plazo).toLowerCase()}.`
                   : ""
               }`
-            : "La senda con sus reglas de siempre."}
+            : "La senda con sus reglas de siempre."}{" "}
+          Cada compañía empieza con menos provisiones cuanto más vale.
         </p>
-        <ul className="senda-nota" data-testid="senda-ascensiones-bloqueadas">
-          {ascensiones
-            .filter((x) => !x.abierta)
-            .map((x) => (
-              <li key={x.a.nivel} data-testid={`senda-ascension-bloqueada-${x.a.nivel}`}>
-                {x.a.name}: {x.requisito ? descripcionDesbloqueo(x.requisito) : "bloqueada"}
-              </li>
-            ))}
-        </ul>
+        <details className="cc-ascension-bloqueadas">
+          <summary>Ascensiones bloqueadas</summary>
+          <ul className="senda-nota" data-testid="senda-ascensiones-bloqueadas">
+            {ascensiones
+              .filter((x) => !x.abierta)
+              .map((x) => (
+                <li key={x.a.nivel} data-testid={`senda-ascension-bloqueada-${x.a.nivel}`}>
+                  {x.a.name}: {x.requisito ? descripcionDesbloqueo(x.requisito) : "bloqueada"}
+                </li>
+              ))}
+          </ul>
+        </details>
+        <button type="button" data-testid="senda-companias-volver" onClick={onVolver}>
+          Volver
+        </button>
       </section>
-      <section className="senda-tarjeta senda-modo" data-testid="senda-modo">
-        <h3>Modo</h3>
-        <label className="senda-modo-selector">
-          <input
-            type="checkbox"
-            data-testid="modo-muerte-permanente"
-            checked={muertePermanente}
-            onChange={(e) => setMuertePermanente(e.target.checked)}
-          />{" "}
-          <Icono id="ui.recurso.muerte" size={20} /> Muerte permanente
-        </label>
-        <p
-          className="senda-nota"
-          data-testid="senda-modo-frase"
-          data-modo={muertePermanente ? "permanente" : "clasico"}
-        >
-          {muertePermanente
-            ? `Quien cae en combate no vuelve. La puntuación vale × ${mult}`
-            : "Las unidades caen y vuelven heridas; pueden quedar con cicatrices"}
-        </p>
-      </section>
-      <ul className="senda-lista">
-        {previas.map(({ c, r }) => {
-          const requisito = c.desbloqueo
-            ? ctx.config.desbloqueos.find((d) => d.id === c.desbloqueo)
-            : undefined;
-          return (
-            <li
-              key={c.id}
-              className={`senda-tarjeta${!r.ok && r.code === "COMPANIA_BLOQUEADA" ? " senda-bloqueada" : ""}`}
-              data-testid={`senda-compania-ficha-${c.id}`}
-              data-bloqueada={!r.ok && r.code === "COMPANIA_BLOQUEADA" ? "true" : "false"}
-            >
-              <h3>{c.name}</h3>
-              <p>{c.description}</p>
-              <ul className="senda-retratos" data-testid={`senda-compania-retratos-${c.id}`}>
-                {c.units.map((ref, i) => {
-                  const def = ctx.catalog.units[ref.unitId];
-                  const af = unitAffinity(ctx, ref.unitId);
-                  return (
-                    <li
-                      key={i}
-                      className="senda-retrato-compania"
-                      data-testid={`senda-compania-retrato-${c.id}-${i}`}
-                      data-unidad={ref.unitId}
-                      data-afinidad={af.afinidad}
-                    >
-                      {def && (
-                        <Retrato
-                          unit={def}
-                          unitId={ref.unitId}
-                          bando="compania"
-                          size={48}
-                          etiqueta={def.name}
-                        />
-                      )}
-                      <span
-                        className="senda-afinidad"
-                        title={`Luz ${AFINIDAD_TEXTO[af.afinidad]}`}
-                        aria-label={`Afinidad de luz ${AFINIDAD_TEXTO[af.afinidad]}`}
-                        role="img"
-                      >
-                        <Icono id={AFINIDAD_ICONO[af.afinidad]} size={16} />
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              {r.ok ? (
-                <>
-                  <p
-                    data-testid={`senda-compania-provisiones-${c.id}`}
-                    data-valor={r.run.provisiones}
-                  >
-                    Provisiones iniciales: {r.run.provisiones}
-                  </p>
-                  <ul className="senda-unidades">
-                    {r.run.compania.map((u) => {
-                      const af = unitAffinity(ctx, u.unitId);
-                      return (
-                        <li key={u.key}>
-                          <strong>{u.nombre}</strong>,{" "}
-                          {ctx.catalog.units[u.unitId]?.name ?? u.unitId} · rango {u.rank} · PV{" "}
-                          {unitMaxPv(ctx, r.run, u.key)} · luz {AFINIDAD_TEXTO[af.afinidad]}
-                          {af.attr ? ` (${ATTR_TEXTO[af.attr]})` : ""}
-                          <br />
-                          <small>
-                            {ATTRS.filter((a) => a !== "VIT")
-                              .map((a) => `${a} ${u.attrs[a]}`)
-                              .join(" · ")}
-                          </small>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <button
-                    type="button"
-                    className="senda-principal"
-                    data-testid={`senda-compania-${c.id}`}
-                    onClick={() => onElegir(r.run)}
-                  >
-                    Elegir {c.name} y empezar {muertePermanente ? "con" : "sin"} muerte permanente
-                  </button>
-                </>
-              ) : r.code === "COMPANIA_BLOQUEADA" ? (
-                <>
-                  <p className="senda-aviso" data-testid={`senda-compania-bloqueada-${c.id}`}>
-                    Bloqueada.{" "}
-                    {requisito ? descripcionDesbloqueo(requisito) : "Se desbloquea en la crónica."}
-                  </p>
-                  <button type="button" data-testid={`senda-compania-${c.id}`} disabled>
-                    Bloqueada
-                  </button>
-                </>
-              ) : (
-                <p className="aviso-error">No disponible: {r.message}</p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <button type="button" data-testid="senda-companias-volver" onClick={onVolver}>
-        Volver
-      </button>
     </main>
   );
+}
+
+/** Luz que domina en una compañía (la afinidad más repetida; empate o ninguna = neutra). */
+function luzDeCompania(
+  afinidades: readonly (keyof typeof AFINIDAD_TEXTO)[],
+): keyof typeof AFINIDAD_TEXTO {
+  const cuenta = new Map<keyof typeof AFINIDAD_TEXTO, number>();
+  for (const a of afinidades) if (a !== "neutra") cuenta.set(a, (cuenta.get(a) ?? 0) + 1);
+  const orden = [...cuenta.entries()].sort((x, y) => y[1] - x[1]);
+  const [primera, segunda] = orden;
+  if (!primera || (segunda && segunda[1] === primera[1])) return "neutra";
+  return primera[0];
 }

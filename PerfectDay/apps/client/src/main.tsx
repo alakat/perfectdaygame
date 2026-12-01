@@ -16,6 +16,7 @@ import "./ui/base/base.css"; // DEC-075, DEC-078
 import "./ui/combate/combate.css"; // DEC-077 (carril U)
 import "./ui/cartucho/cartucho.css"; // EXP-CARTUCHO (DEC-086): tema por defecto de la rama experimental
 import "./ui/combate/cartucho-combate.css"; // EXP-CARTUCHO: combate sobre el tablero isométrico
+import "./ui/cartucho/cartucho-pantallas-c.css"; // EXP-CARTUCHO carril C: portada, compañía, botín, ascenso, reliquias y fin
 
 const root = document.getElementById("root");
 if (!root) throw new Error("falta #root");
