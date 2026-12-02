@@ -208,10 +208,16 @@ function cortado(g: G, a: Point, b: Point, h: number, lado: "izq" | "der", k: nu
  * transparente: debajo se ve el fondo discreto de la página). Los árboles y rocas de DENTRO del mapa no van aquí:
  * son objetos aparte para ordenarse con las fichas.
  */
-export function sueloIso(g: G, proj: Projection, map: MatchState["map"]): void {
+export function sueloIso(
+  g: G,
+  proj: Projection,
+  map: MatchState["map"],
+  // EXP-ARTE (DEC-089): lo que ya se pintó con assets no se repite en procedural (respaldo parte a parte).
+  partes: { readonly cortado: boolean; readonly meseta: boolean } = { cortado: true, meseta: true },
+): void {
   const R = proj.relief;
   // 1) Cortado bajo los bordes delanteros (fila de abajo-izquierda y columna de abajo-derecha).
-  if (R > 0) {
+  if (R > 0 && partes.cortado) {
     for (let x = 0; x < map.width; x++) {
       const [, , s, w] = proj.cellPolygon([x, map.height - 1]) as [Point, Point, Point, Point];
       cortado(g, w, s, R, "izq", x);
@@ -221,6 +227,7 @@ export function sueloIso(g: G, proj: Projection, map: MatchState["map"]): void {
       cortado(g, s, e, R, "der", y + 50);
     }
   }
+  if (!partes.meseta) return;
   // 2) Meseta jugable.
   for (let y = 0; y < map.height; y++)
     for (let x = 0; x < map.width; x++) {

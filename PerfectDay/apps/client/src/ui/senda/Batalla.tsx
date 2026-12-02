@@ -42,6 +42,7 @@ import { Popup } from "../base/Popup";
 import { Ajustes, AsaltosRival, AvisosRival, IconoLuz, RelojTramos, SelloModo } from "./comun";
 import { BotonCartucho, Flotante, SelloMuerte, SpriteUnidad } from "../cartucho";
 import { TableroDespliegue, type PiezaTablero } from "./TableroDespliegue";
+import { regionDeActo, type Region } from "../../board/arteTablero"; // EXP-ARTE
 import { bajasTexto, ExperienciaGanada } from "./Fases";
 import { Ventana } from "../cartucho"; // EXP-CARTUCHO carril C (tras la batalla)
 import { EscenaIso, Lapida } from "../cartucho/EscenaIso"; // EXP-CARTUCHO carril C
@@ -63,6 +64,12 @@ import { BattleReportTable } from "../BattleReportTable";
 const MatchScreen = lazy(() => import("../MatchScreen").then((m) => ({ default: m.MatchScreen })));
 
 const TIPO_TEXTO = { batalla: "Batalla", elite: "Élite", jefe: "Jefe del acto" } as const;
+
+/** EXP-ARTE: región que viste el tablero de una parada (la de su acto: La Marca, El Paso o La Ciudadela). */
+export function regionDeParada(ctx: SendaCtx, run: RunState, paradaId: string | undefined): Region {
+  const acto = paradaId ? run.paradas[paradaId]?.acto : undefined;
+  return regionDeActo(acto ? effectiveConfig(ctx, run.ascension).actos[acto - 1]?.id : undefined);
+}
 const ICONO_PARADA_COMBATE = {
   batalla: "ui.senda.batalla",
   elite: "ui.senda.elite",
@@ -312,6 +319,7 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
           marca: `A${i + 1}`,
           bando: "compania" as const,
           vida: u.pv / Math.max(1, unitMaxPv(ctx, run, key)),
+          rango: u.rank, // EXP-ARTE (DEC-090)
         },
       ];
     }),
@@ -329,6 +337,7 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
           marca: `B${i + 1}`,
           bando: "rival" as const,
           vida: null,
+          rango: u.rank, // EXP-ARTE (DEC-090)
         },
       ];
     }),
@@ -361,6 +370,7 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
             zona={zona}
             zonaRival={fueraDeZona ? rivalCasillas : mapa.deployZones.B}
             piezas={piezas}
+            region={regionDeParada(ctx, run, p.paradaId)}
             senalada={selEnTablero ? senalada : null}
             automatico={!aMano}
             onPieza={pulsarPieza}
@@ -1220,7 +1230,12 @@ export function BatallaSenda({
     };
     // onTerminada es estable para cada batalla (la crea el padre con useCallback).
   }, [setup, options.aiDelayMs, onTerminada, storage]);
-  const matchOptions: MatchOptions = { ...options, modo: "senda", seed: setup.seed };
+  const matchOptions: MatchOptions = {
+    ...options,
+    modo: "senda",
+    seed: setup.seed,
+    region: regionDeParada(ctx, run, setup.paradaId), // EXP-ARTE
+  };
   return (
     <div
       className="senda-batalla"

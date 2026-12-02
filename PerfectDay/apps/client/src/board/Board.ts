@@ -14,6 +14,10 @@
  * suavizado; la CSS lo escala pixelado), figuras con el sprite rasterizado a pocos píxeles (`art/pixel.ts`),
  * etiquetas en la fuente pixelada, silueta «rayos X» de la unidad tapada por un árbol (en vez de volver el árbol
  * translúcido) y clic al soltar sin arrastrar (el arrastre desplaza la cámara de `BoardView`).
+ * EXP-ARTE, carril T (DEC-089, DEC-090): en la isométrica, los assets de pixel art aprobados, precargados como
+ * texturas antes de crear la escena (sin parpadeo): sprite PNG de cuerpo entero por bando con los pies en el centro
+ * del rombo, aro de veteranía bajo los pies, suelo de losetas y cortado de la región, y obstáculos de pie con
+ * volumen ordenados por profundidad con las unidades. Lo que no cargue cae al arte procedural (DEC-039).
  */
 import * as Phaser from "phaser";
 import type { Catalog } from "@perfectday/content";
@@ -36,6 +40,19 @@ import { drawArt } from "./artPhaser";
 import { rasterizado } from "../art/pixel"; // EXP-CARTUCHO
 import { arbol, cajaArbol, cajaRocas, rocas, semiejes, sueloIso } from "./iso"; // EXP-ISO
 import type { Point, Projection } from "./projection";
+import { claveTexturaSprite } from "../art/assets"; // DEC-089
+import {
+  ANCLA,
+  anclaObstaculo,
+  aroDe,
+  escalaAro,
+  escalaObstaculo,
+  imagenesTablero,
+  obstaculoDe,
+  REGION_POR_DEFECTO,
+  type Region,
+} from "./arteTablero"; // EXP-ARTE
+import { pintarSueloArte } from "./sueloArte"; // EXP-ARTE
 
 export interface BoardOptions {
   readonly projection: Projection;
@@ -52,6 +69,8 @@ export interface BoardOptions {
   readonly reducedMotion?: boolean;
   /** DEC-042: aviso en el momento en que cada evento se muestra (lo usa el sonido). */
   readonly onEvent?: (e: DomainEvent) => void;
+  /** EXP-ARTE: región de La Senda que viste el suelo, el cortado y los obstáculos; por defecto, La Marca. */
+  readonly region?: Region;
 }
 
 /** DEC-084: colores del apoyo: verde (mejora) el ofensivo y turquesa el defensivo. */
@@ -151,7 +170,10 @@ function bounds(poly: readonly Point[]) {
 
 /** EXP-ISO: árbol o roca de dentro del mapa, objeto propio para ordenarse con las fichas. */
 interface Decor {
-  readonly obj: Phaser.GameObjects.Graphics;
+  /** EXP-ARTE: imagen del obstáculo aprobado o, de respaldo, el dibujo procedural. */
+  readonly obj: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
+  /** EXP-ARTE: clave de textura del asset (null = procedural). */
+  readonly arte: string | null;
   readonly cell: Cell;
   /** Caja en coordenadas de mundo. */
   readonly caja: { x0: number; x1: number; y0: number; y1: number };
@@ -171,7 +193,8 @@ interface Token {
    * se ordena por profundidad y puede quedar detrás de un árbol). Null en la cenital.
    */
   readonly hud: Phaser.GameObjects.Container | null;
-  readonly flash: Phaser.GameObjects.Arc;
+  /** Destello del golpe: círculo blanco o, con sprite PNG, el sprite teñido de blanco (EXP-ARTE). */
+  readonly flash: Phaser.GameObjects.Arc | Phaser.GameObjects.Image;
   readonly pvText: Phaser.GameObjects.Text;
   /** EXP-CARTUCHO: etiqueta del id (para refrescarla cuando carga la fuente). */
   readonly idText: Phaser.GameObjects.Text;
@@ -183,6 +206,14 @@ interface Token {
   readonly sprite: string | null;
   /** Sprite con el que se pinta de verdad (`spriteFor`, nunca vacío; DEC-077). */
   readonly figura: string;
+  /** EXP-ARTE: textura del sprite PNG con que se pinta (null = receta procedural de respaldo). */
+  readonly arte: string | null;
+  /** EXP-ARTE: aro de veteranía bajo los pies (null = sin aro). */
+  readonly aro: string | null;
+  /** EXP-ARTE: alto y medio ancho de la figura (px de mundo) y altura de sus pies respecto al centro del rombo. */
+  readonly alto: number;
+  readonly medioAncho: number;
+  readonly pies: number;
   maxPv: number;
 }
 
@@ -217,6 +248,30 @@ class BoardScene extends Phaser.Scene {
     this.current = opts.state;
   }
 
+  /** EXP-ARTE: texturas que no han cargado (se pintan en procedural). */
+  readonly fallidas: string[] = [];
+
+  /**
+   * EXP-ARTE (DEC-089): precarga de los assets del tablero como texturas. Phaser no llama a `create` hasta que
+   * terminan (o fallan), así que la primera imagen ya sale con el arte definitivo: sin parpadeo procedural → PNG.
+   * Con `pixelArt` el filtro es NEAREST. Una textura que falla queda fuera y su pieza cae al procedural.
+   */
+  preload(): void {
+    if (!this.iso) return;
+    this.load.on("loaderror", (f: { key: string }) => this.fallidas.push(f.key));
+    for (const { clave, imagen } of imagenesTablero())
+      if (!this.textures.exists(clave)) this.load.image(clave, imagen.src);
+  }
+
+  private get region(): Region {
+    return this.opts.region ?? REGION_POR_DEFECTO;
+  }
+
+  /** EXP-ARTE: la textura existe y cargó bien. */
+  private hayTextura(clave: string | undefined): clave is string {
+    return !!clave && this.textures.exists(clave) && !this.fallidas.includes(clave);
+  }
+
   create(): void {
     this.drawTerrain();
     this.threatGfx = this.add.graphics().setDepth(0.5);
@@ -241,10 +296,16 @@ class BoardScene extends Phaser.Scene {
       const r = u * 0.28;
       return { r, cy: -u * 0.1, size: r * 1.05 };
     }
-    // EXP-ISO: de pie sobre el centro del rombo y más grande respecto a la casilla (sobresale hacia arriba).
+    // EXP-ARTE: figura de referencia, el Soldado (96 px a escala 1) con los pies algo por delante del centro del
+    // rombo; las insignias y los números flotantes se colocan respecto a ella.
     const r = u * 0.33;
-    const size = r * 1.45;
-    return { r, cy: -size * 0.9, size };
+    const size = 48;
+    return { r, cy: this.piesIso() - size, size };
+  }
+
+  /** EXP-ARTE: altura (px) de los pies respecto al centro del rombo. */
+  private piesIso(): number {
+    return Math.round(semiejes(this.opts.projection).hh * ANCLA.pies);
   }
 
   /** Profundidad de dibujo de una ficha (y de los árboles y rocas en la isométrica). */
@@ -267,28 +328,69 @@ class BoardScene extends Phaser.Scene {
   private drawTerrainIso(): void {
     const proj = this.opts.projection;
     const map = this.current.map;
-    const g = this.add.graphics();
-    sueloIso(g, proj, map);
-    g.generateTexture("terreno", proj.width, proj.height);
-    g.destroy();
-    this.add.image(0, 0, "terreno").setOrigin(0, 0).setDepth(0);
-    const { hw } = semiejes(proj);
+    const region = this.region;
+    // EXP-ARTE (DEC-089): suelo y cortado con los assets de la región en un lienzo 2D; lo que falte, procedural.
+    let hecho = { meseta: false, cortado: false };
+    if (typeof document !== "undefined") {
+      const lienzo = document.createElement("canvas");
+      lienzo.width = Math.ceil(proj.width);
+      lienzo.height = Math.ceil(proj.height);
+      const ctx = lienzo.getContext("2d");
+      if (ctx) {
+        hecho = pintarSueloArte(ctx, proj, map, region, (k) =>
+          this.hayTextura(k) ? (this.textures.get(k).getSourceImage() as CanvasImageSource) : null,
+        );
+        if (hecho.meseta || hecho.cortado) {
+          this.textures.addCanvas("terreno-arte", lienzo);
+        }
+      }
+    }
+    if (!hecho.meseta || !hecho.cortado) {
+      const g = this.add.graphics();
+      sueloIso(g, proj, map, { cortado: !hecho.cortado, meseta: !hecho.meseta });
+      g.generateTexture("terreno", proj.width, proj.height);
+      g.destroy();
+      this.add.image(0, 0, "terreno").setOrigin(0, 0).setDepth(0);
+    }
+    if (hecho.meseta || hecho.cortado)
+      this.add
+        .image(0, 0, "terreno-arte")
+        .setOrigin(0, 0)
+        .setDepth(hecho.meseta ? 0.1 : 0);
+    const { hw, hh } = semiejes(proj);
     for (let y = 0; y < map.height; y++)
       for (let x = 0; x < map.width; x++) {
         const tid = map.terrain[y]?.[x] ?? "";
         if (tid !== "terrain.tree" && tid !== "terrain.rock") continue;
         const c = proj.cellToWorld([x, y]);
-        const obj = this.add.graphics({ x: c.x, y: c.y });
         const k = x * 31 + y * 7;
-        if (tid === "terrain.tree") arbol(obj, hw, k);
-        else rocas(obj, hw, k);
-        const b = tid === "terrain.tree" ? cajaArbol(hw) : cajaRocas(hw);
+        const clave = obstaculoDe(region, tid);
+        let obj: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
+        let caja: { x0: number; x1: number; y0: number; y1: number };
+        if (this.hayTextura(clave)) {
+          // EXP-ARTE: obstáculo de pie con su volumen: la base, algo por delante del centro del rombo; a veces en
+          // espejo para que no se repita.
+          const base = anclaObstaculo(clave, hh);
+          obj = this.add
+            .image(Math.round(c.x), Math.round(c.y + base), clave)
+            .setOrigin(0.5, 1)
+            .setScale(escalaObstaculo(clave))
+            .setFlipX(cellNoise(x, y, 5) < 0.5);
+          const { displayWidth: w, displayHeight: h } = obj;
+          caja = { x0: -w * 0.42, x1: w * 0.42, y0: base - h * 0.95, y1: base };
+        } else {
+          obj = this.add.graphics({ x: c.x, y: c.y });
+          if (tid === "terrain.tree") arbol(obj, hw, k);
+          else rocas(obj, hw, k);
+          caja = tid === "terrain.tree" ? cajaArbol(hw) : cajaRocas(hw);
+        }
         // Justo por debajo de una ficha en la misma casilla: la ficha queda delante de su árbol.
         obj.setDepth(this.depthOf([x, y]) - 0.0004);
         this.decor.push({
           obj,
+          arte: this.hayTextura(clave) ? clave : null,
           cell: [x, y],
-          caja: { x0: c.x + b.x0, x1: c.x + b.x1, y0: c.y + b.y0, y1: c.y + b.y1 },
+          caja: { x0: c.x + caja.x0, x1: c.x + caja.x1, y0: c.y + caja.y0, y1: c.y + caja.y1 },
         });
       }
   }
@@ -299,19 +401,22 @@ class BoardScene extends Phaser.Scene {
    */
   private updateXray(): void {
     if (this.decor.length === 0) return;
-    const { r, cy, size } = this.figura();
+    // EXP-ARTE: caja real de cada figura (pies y alto de su sprite).
     const cajas = [...this.tokens.values()].map((t) => ({
-      x0: t.container.x - r * 1.1,
-      x1: t.container.x + r * 1.1,
-      y0: t.container.y + cy - size,
-      y1: t.container.y,
+      x0: t.container.x - t.medioAncho * 0.8,
+      x1: t.container.x + t.medioAncho * 0.8,
+      // Solo cuenta como tapada si el obstáculo le cubre más de la mitad del cuerpo (no por tapar los pies).
+      y0: t.container.y + t.pies - t.alto,
+      y1: t.container.y + t.pies - t.alto * 0.5,
+      cx: t.container.x,
       depth: t.container.depth,
     }));
     const tapadas = new Set<number>();
     for (const d of this.decor) {
       let tapa = false;
-      // Las rocas son bajas: solo tapan los pies (no hace falta silueta).
-      const alto = d.caja.y1 - d.caja.y0 > this.opts.projection.unit;
+      // Las rocas procedurales son bajas: solo tapan los pies (no hace falta silueta). Las de los assets tienen
+      // volumen (96 px) y sí pueden tapar a una unidad.
+      const alto = d.arte !== null || d.caja.y1 - d.caja.y0 > this.opts.projection.unit;
       cajas.forEach((b, i) => {
         if (
           alto &&
@@ -319,7 +424,10 @@ class BoardScene extends Phaser.Scene {
           d.caja.x0 < b.x1 &&
           b.x0 < d.caja.x1 &&
           d.caja.y0 < b.y1 &&
-          b.y0 < d.caja.y1
+          b.y0 < d.caja.y1 &&
+          // EXP-ARTE: el eje de la unidad cae detrás del obstáculo (no basta con rozar su borde).
+          b.cx > d.caja.x0 &&
+          b.cx < d.caja.x1
         ) {
           tapa = true;
           tapadas.add(i);
@@ -328,7 +436,9 @@ class BoardScene extends Phaser.Scene {
       // EXP-CARTUCHO: el árbol que tapa apenas se aclara (ya no queda «fantasma»): la unidad se ve por su
       // silueta en la capa del HUD. Sobre una casilla con capa se aclara un poco para que se lea la capa.
       const conCapa = this.celdasConCapa.has(`${d.cell[0]},${d.cell[1]}`);
-      d.obj.setAlpha(tapa ? 0.82 : conCapa ? 0.78 : 1);
+      // EXP-ARTE: con assets, el obstáculo que tapa baja a 0,72 (la unidad se adivina detrás y su silueta de bando
+      // la remarca) sin llegar a «árbol fantasma».
+      d.obj.setAlpha(tapa ? (d.arte ? 0.72 : 0.82) : conCapa ? 0.78 : 1);
     }
     [...this.tokens.values()].forEach((t, i) => t.silueta?.setVisible(tapadas.has(i)));
   }
@@ -361,14 +471,16 @@ class BoardScene extends Phaser.Scene {
   pick(p: Point): Cell | null {
     const proj = this.opts.projection;
     if (!this.iso) return proj.worldToCell(p);
-    const { r, cy, size } = this.figura();
     let best: { cell: Cell; depth: number } | null = null;
     for (const [id, t] of this.tokens) {
       const unit = this.current.units[id];
       if (!unit?.alive) continue;
       const { x, y } = t.container;
+      // EXP-ARTE: la caja real del sprite (de los pies a la cabeza).
       const dentro =
-        Math.abs(p.x - x) <= r * 1.05 && p.y >= y + cy - size && p.y <= y + cy + size * 0.6;
+        Math.abs(p.x - x) <= Math.max(t.medioAncho * 0.75, 18) &&
+        p.y >= y + t.pies - t.alto &&
+        p.y <= y + t.pies + 6;
       if (dentro && (!best || t.container.depth > best.depth))
         best = { cell: unit.pos, depth: t.container.depth };
     }
@@ -552,6 +664,11 @@ class BoardScene extends Phaser.Scene {
       barWidth,
       sprite: declared?.id ?? null,
       figura: art.id,
+      arte: null,
+      aro: null,
+      alto: r * 2.1,
+      medioAncho: r,
+      pies: cy + r,
       maxPv: unit.maxPv,
     };
     this.setPv(token, unit.maxPv - unit.damage);
@@ -567,53 +684,102 @@ class BoardScene extends Phaser.Scene {
     const { r, cy, size } = this.figura();
     const u = this.opts.projection.unit;
     const at = this.opts.projection.cellToWorld(unit.pos);
+    const pies = this.piesIso();
     const bando = BASE_BANDO[unit.side];
-    const base = this.add.graphics();
-    base.fillStyle(0x000000, 0.3);
-    base.fillEllipse(0, r * 0.12, r * 2.6, r * 1.2);
-    if (bando.forma === "ovalo") {
-      base.fillStyle(LINEA_OSCURA, 0.85);
-      base.fillEllipse(0, 0, r * 2.2, r * 1.0);
-      base.fillStyle(bando.color, 1);
-      base.fillEllipse(0, 0, r * 1.85, r * 0.72);
-    } else {
-      const dia = (w: number) =>
-        [
-          new Phaser.Math.Vector2(0, -w / 2),
-          new Phaser.Math.Vector2(w, 0),
-          new Phaser.Math.Vector2(0, w / 2),
-          new Phaser.Math.Vector2(-w, 0),
-        ] as Phaser.Math.Vector2[];
-      base.fillStyle(LINEA_OSCURA, 0.85);
-      base.fillPoints(dia(r * 1.2), true);
-      base.fillStyle(bando.color, 1);
-      base.fillPoints(dia(r * 0.98), true);
-    }
-    const flash = this.add.circle(0, cy, size, 0xffffff).setAlpha(0);
     const def = this.opts.catalog.units[unit.unitId];
     const declared = def ? artFor(def) : undefined;
     const art = spriteFor(def ?? { classId: "" }, unit.unitId);
-    // EXP-CARTUCHO (DEC-087): el sprite, rasterizado a pocos píxeles (la caja de la receta mide 2,2 radios).
-    const clave = this.texturaSprite(art);
-    const figure: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image = clave
-      ? this.add.image(0, cy, clave).setDisplaySize(size * 2.2, size * 2.2)
-      : this.add.graphics();
-    if (figure instanceof Phaser.GameObjects.Graphics) drawArt(figure, art.ops, 0, cy, size);
-    if (unit.side === "B" && figure instanceof Phaser.GameObjects.Image) figure.setFlipX(true);
+    // EXP-ARTE (DEC-087, DEC-089): sprite PNG de cuerpo entero con el color de su bando (A azul, B rojo).
+    const claveArte = claveTexturaSprite(
+      unit.unitId,
+      def?.classId,
+      unit.side === "A" ? "azul" : "rojo",
+    );
+    const arte = this.hayTextura(claveArte) ? claveArte : null;
+    // EXP-ARTE (DEC-090): aro de veteranía según el rango de la unidad en la partida.
+    const claveAro = aroDe(unit.rank);
+    const aro = this.hayTextura(claveAro) ? claveAro : null;
+    const tex = arte ? this.textures.get(arte).getSourceImage() : null;
+    const alto = tex ? tex.height : size * 2;
+    const medioAncho = tex ? tex.width / 2 : r * 1.1;
+    // Base del bando (DEC-077: nunca solo el color): sombra y óvalo azul (A) o rombo rojo (B) a ras de suelo,
+    // algo más ancha que el aro para que asome alrededor.
+    const base = this.add.graphics();
+    const anchoBase = Math.max(r * 2.2, medioAncho * 1.5);
+    base.fillStyle(0x000000, 0.32);
+    base.fillEllipse(0, pies + 2, anchoBase * 1.2, anchoBase * 0.55);
+    if (bando.forma === "ovalo") {
+      base.fillStyle(LINEA_OSCURA, 0.85);
+      base.fillEllipse(0, pies, anchoBase, anchoBase * 0.46);
+      base.fillStyle(bando.color, 1);
+      base.fillEllipse(0, pies, anchoBase * 0.84, anchoBase * 0.33);
+    } else {
+      const dia = (w: number) =>
+        [
+          new Phaser.Math.Vector2(0, pies - w / 2),
+          new Phaser.Math.Vector2(w, pies),
+          new Phaser.Math.Vector2(0, pies + w / 2),
+          new Phaser.Math.Vector2(-w, pies),
+        ] as Phaser.Math.Vector2[];
+      base.fillStyle(LINEA_OSCURA, 0.85);
+      base.fillPoints(dia(anchoBase * 0.55), true);
+      base.fillStyle(bando.color, 1);
+      base.fillPoints(dia(anchoBase * 0.45), true);
+    }
+    const piezas: Phaser.GameObjects.GameObject[] = [base];
+    if (aro) {
+      // Detrás del sprite, centrado en los pies; a escala entera (doble bajo el Goliath).
+      const img = this.add.image(0, pies, aro).setScale(escalaAro(medioAncho * 2));
+      img.setData("aro", aro);
+      piezas.push(img);
+    }
+    let figure: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
+    let silueta: Phaser.GameObjects.Image | null;
+    let flash: Phaser.GameObjects.Arc | Phaser.GameObjects.Image;
+    const espejo = unit.side === "B";
+    if (arte) {
+      // Los pies (borde inferior del PNG) en el centro del rombo, a escala 1 (pixel art nítido).
+      figure = this.add.image(0, pies, arte).setOrigin(0.5, 1).setFlipX(espejo);
+      flash = this.add
+        .image(0, pies, arte)
+        .setOrigin(0.5, 1)
+        .setFlipX(espejo)
+        .setTint(0xffffff)
+        .setTintMode(Phaser.TintModes.FILL)
+        .setAlpha(0);
+      silueta = this.add
+        .image(0, pies, arte)
+        .setOrigin(0.5, 1)
+        .setFlipX(espejo)
+        .setTint(unit.side === "A" ? 0x9cc8ff : 0xffa49a)
+        .setTintMode(Phaser.TintModes.FILL)
+        .setAlpha(0.45)
+        .setVisible(false);
+    } else {
+      // Respaldo (DEC-039): la receta procedural rasterizada a pocos píxeles.
+      flash = this.add.circle(0, cy, size, 0xffffff).setAlpha(0);
+      const clave = this.texturaSprite(art);
+      figure = clave
+        ? this.add.image(0, cy, clave).setDisplaySize(size * 2.2, size * 2.2)
+        : this.add.graphics();
+      if (figure instanceof Phaser.GameObjects.Graphics) drawArt(figure, art.ops, 0, cy, size);
+      if (espejo && figure instanceof Phaser.GameObjects.Image) figure.setFlipX(true);
+      silueta = clave
+        ? this.add
+            .image(0, cy, clave)
+            .setDisplaySize(size * 2.2, size * 2.2)
+            .setFlipX(espejo)
+            .setTint(unit.side === "A" ? 0x9cc8ff : 0xffa49a)
+            .setTintMode(Phaser.TintModes.FILL)
+            .setAlpha(0.42)
+            .setVisible(false)
+        : null;
+    }
     figure.setData("sprite", art.id);
-    const silueta = clave
-      ? this.add
-          .image(0, cy, clave)
-          .setDisplaySize(size * 2.2, size * 2.2)
-          .setFlipX(unit.side === "B")
-          .setTint(unit.side === "A" ? 0x9cc8ff : 0xffa49a)
-          .setTintMode(Phaser.TintModes.FILL)
-          .setAlpha(0.42)
-          .setVisible(false)
-      : null;
+    piezas.push(figure, flash);
     const fs = Math.max(11, Math.round(u * 0.2));
     const idText = this.add
-      .text(0, cy - size - fs * 0.6, unit.id, {
+      .text(0, pies - alto - fs * 0.7, unit.id, {
         fontFamily: FUENTE,
         fontSize: `${fs}px`,
         color: "#ffffff",
@@ -622,7 +788,7 @@ class BoardScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     const barWidth = u * 0.62;
-    const barY = r * 0.62;
+    const barY = pies + r * 0.5;
     const barBg = this.add
       .rectangle(0, barY, barWidth + 4, 8, LINEA_OSCURA, 0.95)
       .setStrokeStyle(2, 0x0b1030, 1);
@@ -640,7 +806,7 @@ class BoardScene extends Phaser.Scene {
       // EXP-CARTUCHO: sin cifra de PV en el tablero (se pisaba con las vecinas); la dan la ventana de la unidad,
       // el pronóstico y la ficha.
       .setVisible(false);
-    const container = this.add.container(at.x, at.y, [base, figure, flash]);
+    const container = this.add.container(at.x, at.y, piezas);
     const hud = this.add.container(at.x, at.y, [
       ...(silueta ? [silueta] : []),
       idText,
@@ -659,11 +825,38 @@ class BoardScene extends Phaser.Scene {
       barWidth,
       sprite: declared?.id ?? null,
       figura: art.id,
+      arte,
+      aro,
+      alto,
+      medioAncho,
+      pies: arte ? pies : cy + size,
       maxPv: unit.maxPv,
     };
     this.setTokenDepth(token, unit.pos);
     this.setPv(token, unit.maxPv - unit.damage);
     return token;
+  }
+
+  /** EXP-ARTE: textura PNG y aro con que se pinta cada unidad viva (null = procedural / sin aro); E2E. */
+  arteUnidades(): Record<string, { readonly sprite: string | null; readonly aro: string | null }> {
+    return Object.fromEntries(
+      [...this.tokens].map(([id, t]) => [id, { sprite: t.arte, aro: t.aro }]),
+    );
+  }
+
+  /** EXP-ARTE: obstáculos con asset y con respaldo procedural, y texturas fallidas; E2E. */
+  arteTerreno(): {
+    readonly obstaculos: readonly (string | null)[];
+    readonly fallidas: readonly string[];
+    readonly tapadas: readonly string[];
+    readonly translucidos: number;
+  } {
+    return {
+      obstaculos: this.decor.map((d) => d.arte),
+      fallidas: [...this.fallidas],
+      tapadas: [...this.tokens].filter(([, t]) => t.silueta?.visible).map(([id]) => id),
+      translucidos: this.translucidos(),
+    };
   }
 
   /** Sprite que declara cada unidad viva (null = el de su unidad o clase); E2E y depuración (DEC-039). */
@@ -943,8 +1136,10 @@ class BoardScene extends Phaser.Scene {
       const at = posOf(id);
       if (!at) continue;
       const g = ig;
-      const bx = iso ? at.x - fig.size * 1.05 : at.x - u * 0.3;
-      const by = iso ? at.y + fig.cy - fig.size * 0.55 : at.y - u * 0.42;
+      // EXP-ARTE: con sprite PNG, a la derecha de la etiqueta del id (sobre la cabeza, sin tapar a la vecina).
+      const sobre = iso ? this.junto(id, 1) : null;
+      const bx = sobre ? sobre.x : iso ? at.x - fig.size * 1.05 : at.x - u * 0.3;
+      const by = sobre ? sobre.y : iso ? at.y + fig.cy - fig.size * 0.55 : at.y - u * 0.42;
       g.fillStyle(LINEA_OSCURA, 0.9);
       g.fillCircle(bx, by, u * 0.15);
       g.lineStyle(2, CAPAS.alcance.color, 1);
@@ -965,6 +1160,20 @@ class BoardScene extends Phaser.Scene {
   /** Unidades con insignia de preparación (E2E y depuración). */
   preparing: string[] = [];
 
+  /**
+   * EXP-ARTE: punto (mundo) junto a la etiqueta del id de una unidad con sprite PNG, a su izquierda (`lado` -1) o
+   * derecha (1), para las insignias de apoyo y de preparación; null si la unidad no tiene sprite PNG.
+   */
+  private junto(id: string, lado: -1 | 1): Point | null {
+    const t = this.tokens.get(id);
+    if (!t?.arte || !t.hud) return null;
+    const r = this.opts.projection.unit * 0.15;
+    return {
+      x: t.hud.x + t.idText.x + lado * (t.idText.displayWidth / 2 + r + 3),
+      y: t.hud.y + t.idText.y,
+    };
+  }
+
   /** DEC-084: insignia de apoyo (icono de apoyo en verde) a la izquierda de cada unidad apoyada. */
   private drawSupportBadges(posOf: (id: string) => Point | null): void {
     const g = this.apoyoGfx;
@@ -977,8 +1186,10 @@ class BoardScene extends Phaser.Scene {
       const at = posOf(id);
       if (!at) continue;
       const fig = this.figura();
-      const bx = this.iso ? at.x - fig.size * 1.1 : at.x - u * 0.36;
-      const by = this.iso ? at.y + fig.cy + fig.size * 0.4 : at.y + u * 0.04;
+      // EXP-ARTE: con sprite PNG, a la izquierda de la etiqueta del id (antes caía sobre el cuerpo de la vecina).
+      const sobre = this.iso ? this.junto(id, -1) : null;
+      const bx = sobre ? sobre.x : this.iso ? at.x - fig.size * 1.1 : at.x - u * 0.36;
+      const by = sobre ? sobre.y : this.iso ? at.y + fig.cy + fig.size * 0.4 : at.y + u * 0.04;
       g.fillStyle(LINEA_OSCURA, 0.9);
       g.fillCircle(bx, by, u * 0.13);
       g.lineStyle(2, APOYO_OFENSIVO, 1);
@@ -1280,6 +1491,7 @@ export class Board {
       // EXP-CARTUCHO: en la isométrica el lienzo es transparente (el bloque flota sobre el fondo de la página).
       transparent: opts.projection.kind === "isometrica",
       pixelArt: true,
+      roundPixels: true, // EXP-ARTE: pixel art sin medios píxeles
       banner: false,
       scene: this.scene,
       // Conserva el último fotograma: el bucle se duerme en reposo y las capturas E2E lo necesitan.
@@ -1416,6 +1628,16 @@ export class Board {
       this.kick();
       setTimeout(() => this.kick(), ms + 50);
     });
+  }
+
+  /** EXP-ARTE: textura PNG y aro de cada unidad del tablero; E2E. */
+  arteUnidades(): Record<string, { readonly sprite: string | null; readonly aro: string | null }> {
+    return this.scene.arteUnidades();
+  }
+
+  /** EXP-ARTE: obstáculos (clave del asset o null si procedural), texturas que no cargaron y unidades tapadas; E2E. */
+  arteTerreno(): ReturnType<BoardScene["arteTerreno"]> {
+    return this.scene.arteTerreno();
   }
 
   /** EXP-ISO: árboles y rocas translúcidos por tapar una ficha; E2E. */
