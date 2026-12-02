@@ -22,6 +22,7 @@ import {
 import type { Cell } from "@perfectday/rules-core";
 import { Board } from "../board/Board";
 import { makeProjection, type ProjectionKind } from "../board/projection";
+import type { Region } from "../board/arteTablero"; // EXP-ARTE
 import { sound } from "../audio/player";
 import type { SoundId } from "../audio/recipes";
 import { soundFor } from "../audio/soundMap";
@@ -87,6 +88,17 @@ declare global {
     };
     /** DEC-042: respuestas a golpes mostradas en el tablero (E2E). */
     __pdGolpes?: () => readonly Feedback[];
+    /** EXP-ARTE: región, textura PNG y aro de cada unidad, obstáculos y texturas fallidas del tablero (E2E). */
+    __pdArte?: () => {
+      readonly region: string;
+      readonly unidades: Readonly<
+        Record<string, { readonly sprite: string | null; readonly aro: string | null }>
+      >;
+      readonly obstaculos: readonly (string | null)[];
+      readonly fallidas: readonly string[];
+      readonly tapadas: readonly string[];
+      readonly translucidos: number;
+    };
     /** DEC-042: estado del sonido y sonidos pedidos (E2E; bajo automatización no hay AudioContext). */
     __pdSonido?: () => { silenciado: boolean; contexto: boolean; pedidos: readonly SoundId[] };
   }
@@ -100,6 +112,8 @@ interface Props {
   readonly threat: ThreatZone | null;
   readonly animSpeed: number;
   readonly vista: ProjectionKind;
+  /** EXP-ARTE: región que viste el tablero (La Senda: la del acto); por defecto, La Marca. */
+  readonly region?: Region;
   /** DEC-053: `pointerType` («touch», «mouse»…) para el doble toque del pronóstico en táctil. */
   readonly onCellClick: (cell: Cell, boardIdle: boolean, pointerType?: string) => void;
   /** DEC-048: casilla bajo el puntero, para el pronóstico de combate. */
@@ -125,7 +139,7 @@ export const TESELA_COMBATE = 72;
 const SIN_AVISOS: readonly AvisoUnidad[] = [];
 
 export function BoardView(props: Props) {
-  const { connection, highlights, hoverUnit, threat, animSpeed, vista } = props;
+  const { connection, highlights, hoverUnit, threat, animSpeed, vista, region } = props;
   const guideCells = props.guideCells ?? NO_CELLS;
   const avisos = props.avisos ?? SIN_AVISOS;
   const host = useRef<HTMLDivElement>(null);
@@ -148,6 +162,7 @@ export function BoardView(props: Props) {
       catalog: connection.catalog,
       state,
       animSpeed,
+      ...(region ? { region } : {}), // EXP-ARTE
       reducedMotion:
         typeof window.matchMedia === "function" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -177,6 +192,11 @@ export function BoardView(props: Props) {
     window.__pdPreparando = () => b.preparando();
     window.__pdApoyos = () => b.apoyos();
     window.__pdGolpes = () => b.feedbackShown();
+    window.__pdArte = () => ({
+      region: region ?? "marca",
+      unidades: b.arteUnidades(),
+      ...b.arteTerreno(),
+    });
     window.__pdSonido = () => ({
       silenciado: sound.muted,
       contexto: sound.hasContext,
@@ -194,11 +214,12 @@ export function BoardView(props: Props) {
       delete window.__pdPreparando;
       delete window.__pdApoyos;
       delete window.__pdGolpes;
+      delete window.__pdArte;
       delete window.__pdSonido;
       b.destroy();
       board.current = null;
     };
-  }, [connection, animSpeed, vista]);
+  }, [connection, animSpeed, vista, region]);
 
   useEffect(() => board.current?.setHighlights(highlights), [highlights]);
   useEffect(() => board.current?.setHoverUnit(hoverUnit), [hoverUnit]);

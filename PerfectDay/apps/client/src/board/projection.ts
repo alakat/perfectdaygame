@@ -121,14 +121,22 @@ export function isometrica(d: Dims, tile: number, opts: IsoOptions = {}): Projec
 }
 
 /**
- * Proyección del tablero. La isométrica usa rombos de 1,6 × `tile` de ancho para que el mapa ocupe un
- * ancho parecido al de la cenital, con aire arriba para árboles y figuras y canto de bloque abajo; las
- * fichas, más grandes respecto a la casilla (de pie, sobresalen hacia arriba como en un diorama).
+ * EXP-ARTE (DEC-089): lado del rombo isométrico en px de mundo. Los rombos de suelo aprobados miden 256 × 128: a 128
+ * cada píxel del lienzo toma uno de cada dos de la textura (reducción entera) y sprites, aros y obstáculos se pintan
+ * a su tamaño real (el Soldado, 96 px: 1,5 alturas de rombo). La cámara o la CSS escalan el lienzo entero.
+ */
+export const TESELA_ISO = 128;
+
+/**
+ * Proyección del tablero. La cenital usa `tile`; la isométrica, rombos de `TESELA_ISO` (fijo, ver arriba), con
+ * aire arriba para árboles y figuras y canto de bloque abajo; las fichas, más grandes respecto a la casilla (de
+ * pie, sobresalen hacia arriba como en un diorama).
  */
 export function makeProjection(kind: ProjectionKind, d: Dims, tile = 56): Projection {
   if (kind !== "isometrica") return cenital(d, tile);
-  const t = tile * 1.6;
-  // EXP-CARTUCHO (DEC-086, regla 2): el canto es un cortado que cae hacia la oscuridad (más alto que el bloque
-  // de EXP-ISO); solo cambia el alto del lienzo, no la rejilla.
-  return isometrica(d, t, { top: t * 0.55, relief: t * 1.1, unitScale: 0.56 });
+  const t = TESELA_ISO;
+  // EXP-CARTUCHO (DEC-086, regla 2): el canto es un cortado que cae hacia la oscuridad; EXP-ARTE: lo bastante alto
+  // para que la tira del cortado (a escala 1) llegue a su franja oscura antes de fundirse. Solo cambia el alto del
+  // lienzo, no la rejilla. Arriba, aire para el árbol (144 px) de la fila del fondo.
+  return isometrica(d, t, { top: t * 0.9, relief: t * 1.9, unitScale: 0.56 });
 }

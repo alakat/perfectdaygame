@@ -621,6 +621,7 @@ export function MatchScreen({
               threat={threat}
               animSpeed={options.animSpeed}
               vista={options.vista}
+              {...(options.region ? { region: options.region } : {})}
               onCellClick={onCellClick}
               onCellHover={setHoverCell}
               onIdleChange={setBoardIdle}

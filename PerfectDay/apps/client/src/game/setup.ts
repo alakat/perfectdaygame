@@ -9,6 +9,7 @@ import catalogJson from "../../../../packages/content/data/catalog.json";
 import mapJson from "../../../../packages/content/data/maps/original-10x10.tmj?raw";
 import type { Controller, LocalConnectionOptions } from "../net/LocalConnection";
 import type { ProjectionKind } from "../board/projection";
+import { regionDeActo, type Region } from "../board/arteTablero"; // EXP-ARTE
 import {
   challengeArmies,
   generateChallenge,
@@ -52,6 +53,11 @@ export interface MatchOptions {
    * válida por una al azar; La Senda valida la suya aparte y avisa.
    */
   readonly semillaTexto?: string | null;
+  /**
+   * EXP-ARTE: región que viste el tablero isométrico (suelo, cortado y obstáculos). La Senda la fija por el acto de
+   * la parada; en los demás modos, `?region=marca|paso|ciudadela` (por defecto, La Marca).
+   */
+  readonly region?: Region;
 }
 
 const INTENT_TYPES: readonly Intent["type"][] = [
@@ -106,6 +112,7 @@ export function parseOptions(search: string): MatchOptions {
     dia: q.get("dia"),
     rival: isProfileId(rival) ? rival : null,
     puzleId: q.get("id"),
+    region: regionDeActo(q.get("region")), // EXP-ARTE
     ...(modo === "senda" ? { semillaTexto: q.get("semilla") } : {}), // DEC-054
   };
 }
