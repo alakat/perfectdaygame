@@ -1129,3 +1129,30 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Cortado infinito
 - **Definición:** borde del tablero isométrico que cae en vertical hacia la oscuridad, como un bloque de tierra flotante; se usa en el despliegue y en el combate ([[DEC-086]]).
 - **Sinónimos detectados:** cortado.
+
+### Aro de veteranía
+- **Definición:** peana elíptica que se dibuja bajo los pies de una mini en el tablero y marca su rango (1 a 6) por material y número de tachones (rangos 1-3) o estrellas (rangos 4-6); no lleva colores de bando. En las pantallas sustituye a la peana de bando (DEC-091) ([[DEC-090]]).
+- **Sinónimos detectados:** aro, detalle de veteranía, anillo de rango.
+- **No confundir con:** el anillo dorado liso de la unidad activa, ni con la peana de bando del sprite procedural.
+
+### Tela de bando
+- **Definición:** prenda grande de la mini (tabardo, capa, túnica, capucha, campo del escudo) pintada del color del bando: carmesí en el original generado y azul en el derivado por programa. Es lo único rojo de la mini ([[DEC-089]]).
+- **Sinónimos detectados:** color de bando, variante de color.
+
+### Sprite ancla
+- **Definición:** el sprite del Soldado, ya validado, que se adjunta como referencia al generar todas las demás minis para igualar escala, ángulo, contorno y densidad de píxel ([[DEC-089]]).
+- **Sinónimos detectados:** ancla.
+
+### Inventario de assets
+- **Definición:** lista de todos los assets gráficos del juego con su descripción (el prompt), su checklist de validación y sus datos de producción, en `okf/arte/assets/inventario/`; sus descripciones se puntúan y mejoran antes de generar ([[DEC-089]]).
+- **Sinónimos detectados:** inventario de assets gráficos, inventario.
+
+### Mini
+- **Definición:** figura de cuerpo entero de una unidad, es decir, su sprite ([[DEC-087]]); hay un modelo por unidad del catálogo y por unidad rival de La Senda, cada uno en los bandos que necesita.
+- **Sinónimos detectados:** modelo de mini, miniatura, sprite de unidad.
+- **No confundir con:** unidad (la pieza de juego con atributos) ni retrato.
+
+### Arte de respaldo
+- **Definición:** el arte procedural (DEC-039) que el cliente pinta cuando un asset de pixel art falta o no carga; en el tablero sustituye pieza a pieza y en una escena compuesta, la escena entera (DEC-091).
+- **Sinónimos detectados:** respaldo procedural, fallback.
+- **No confundir con:** el **Sprite ancla**, que fija la escala de los assets.
