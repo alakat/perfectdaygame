@@ -1,0 +1,2456 @@
+{
+  "version": 1,
+  "nota": "Generado por okf/arte/assets/tools/promover.py; no editar a mano.",
+  "assets": {
+    "aro-rango-1": {
+      "tipo": "aro",
+      "nombre": "Aro de veteranía 1 · Soldado raso",
+      "alto_final": 64,
+      "img": {
+        "src": "arte/sprites/aro-rango-1.png",
+        "w": 64,
+        "h": 32
+      }
+    },
+    "aro-rango-2": {
+      "tipo": "aro",
+      "nombre": "Aro de veteranía 2 · Sargento",
+      "alto_final": 64,
+      "img": {
+        "src": "arte/sprites/aro-rango-2.png",
+        "w": 64,
+        "h": 31
+      }
+    },
+    "aro-rango-3": {
+      "tipo": "aro",
+      "nombre": "Aro de veteranía 3 · Centurión",
+      "alto_final": 64,
+      "img": {
+        "src": "arte/sprites/aro-rango-3.png",
+        "w": 64,
+        "h": 33
+      }
+    },
+    "aro-rango-4": {
+      "tipo": "aro",
+      "nombre": "Aro de veteranía 4 · Capitán",
+      "alto_final": 64,
+      "img": {
+        "src": "arte/sprites/aro-rango-4.png",
+        "w": 64,
+        "h": 34
+      }
+    },
+    "aro-rango-5": {
+      "tipo": "aro",
+      "nombre": "Aro de veteranía 5 · Héroe",
+      "alto_final": 76,
+      "img": {
+        "src": "arte/sprites/aro-rango-5.png",
+        "w": 76,
+        "h": 36
+      }
+    },
+    "aro-rango-6": {
+      "tipo": "aro",
+      "nombre": "Aro de veteranía 6 · Héroe legendario",
+      "alto_final": 80,
+      "img": {
+        "src": "arte/sprites/aro-rango-6.png",
+        "w": 80,
+        "h": 40
+      }
+    },
+    "cortado-ciudadela": {
+      "tipo": "tira",
+      "nombre": "La Ciudadela: cortado infinito (tira)",
+      "aspecto": "tall 1:2 portrait",
+      "img": {
+        "src": "arte/mundo/cortado-ciudadela.png",
+        "w": 192,
+        "h": 384
+      }
+    },
+    "cortado-marca": {
+      "tipo": "tira",
+      "nombre": "La Marca: cortado infinito (tira)",
+      "aspecto": "tall 1:2 portrait",
+      "img": {
+        "src": "arte/mundo/cortado-marca.png",
+        "w": 192,
+        "h": 384
+      }
+    },
+    "cortado-paso": {
+      "tipo": "tira",
+      "nombre": "El Paso: cortado infinito (tira)",
+      "aspecto": "tall 1:2 portrait",
+      "img": {
+        "src": "arte/mundo/cortado-paso.png",
+        "w": 192,
+        "h": 384
+      }
+    },
+    "escena-campamento": {
+      "tipo": "escena",
+      "nombre": "Fondo del campamento",
+      "img": {
+        "src": "arte/mundo/escena-campamento.png",
+        "w": 1600,
+        "h": 900
+      }
+    },
+    "escena-fin-derrota": {
+      "tipo": "escena",
+      "nombre": "Fondo del fin de la senda: derrota",
+      "img": {
+        "src": "arte/mundo/escena-fin-derrota.png",
+        "w": 1600,
+        "h": 900
+      }
+    },
+    "escena-fin-victoria": {
+      "tipo": "escena",
+      "nombre": "Fondo del fin de la senda: victoria",
+      "img": {
+        "src": "arte/mundo/escena-fin-victoria.png",
+        "w": 1600,
+        "h": 900
+      }
+    },
+    "escena-mapa-ciudadela": {
+      "tipo": "escena",
+      "nombre": "Fondo del mapa de la senda: La Ciudadela",
+      "img": {
+        "src": "arte/mundo/escena-mapa-ciudadela.png",
+        "w": 1600,
+        "h": 900
+      }
+    },
+    "escena-mapa-marca": {
+      "tipo": "escena",
+      "nombre": "Fondo del mapa de la senda: La Marca",
+      "img": {
+        "src": "arte/mundo/escena-mapa-marca.png",
+        "w": 1600,
+        "h": 900
+      }
+    },
+    "escena-mapa-paso": {
+      "tipo": "escena",
+      "nombre": "Fondo del mapa de la senda: El Paso",
+      "img": {
+        "src": "arte/mundo/escena-mapa-paso.png",
+        "w": 1600,
+        "h": 900
+      }
+    },
+    "escena-portada": {
+      "tipo": "escena",
+      "nombre": "Portada (fondo)",
+      "img": {
+        "src": "arte/mundo/escena-portada.png",
+        "w": 1600,
+        "h": 900
+      }
+    },
+    "logo-perfectday": {
+      "tipo": "logo",
+      "nombre": "Logotipo PerfectDay",
+      "img": {
+        "src": "arte/mundo/logo-perfectday.png",
+        "w": 502,
+        "h": 160
+      }
+    },
+    "loseta-ciudadela-suelo-a": {
+      "tipo": "textura",
+      "nombre": "La Ciudadela: suelo A (textura base)",
+      "img": {
+        "src": "arte/mundo/loseta-ciudadela-suelo-a.png",
+        "w": 128,
+        "h": 128
+      },
+      "rombo": {
+        "src": "arte/mundo/loseta-ciudadela-suelo-a-rombo.png",
+        "w": 256,
+        "h": 128
+      }
+    },
+    "loseta-ciudadela-suelo-b": {
+      "tipo": "textura",
+      "nombre": "La Ciudadela: suelo B (acento)",
+      "img": {
+        "src": "arte/mundo/loseta-ciudadela-suelo-b.png",
+        "w": 128,
+        "h": 128
+      },
+      "rombo": {
+        "src": "arte/mundo/loseta-ciudadela-suelo-b-rombo.png",
+        "w": 256,
+        "h": 128
+      }
+    },
+    "loseta-marca-suelo-a": {
+      "tipo": "textura",
+      "nombre": "La Marca: suelo A (textura base)",
+      "img": {
+        "src": "arte/mundo/loseta-marca-suelo-a.png",
+        "w": 128,
+        "h": 128
+      },
+      "rombo": {
+        "src": "arte/mundo/loseta-marca-suelo-a-rombo.png",
+        "w": 256,
+        "h": 128
+      }
+    },
+    "loseta-marca-suelo-b": {
+      "tipo": "textura",
+      "nombre": "La Marca: suelo B (acento)",
+      "img": {
+        "src": "arte/mundo/loseta-marca-suelo-b.png",
+        "w": 128,
+        "h": 128
+      },
+      "rombo": {
+        "src": "arte/mundo/loseta-marca-suelo-b-rombo.png",
+        "w": 256,
+        "h": 128
+      }
+    },
+    "loseta-paso-suelo-a": {
+      "tipo": "textura",
+      "nombre": "El Paso: suelo A (textura base)",
+      "img": {
+        "src": "arte/mundo/loseta-paso-suelo-a.png",
+        "w": 128,
+        "h": 128
+      },
+      "rombo": {
+        "src": "arte/mundo/loseta-paso-suelo-a-rombo.png",
+        "w": 256,
+        "h": 128
+      }
+    },
+    "loseta-paso-suelo-b": {
+      "tipo": "textura",
+      "nombre": "El Paso: suelo B (acento)",
+      "img": {
+        "src": "arte/mundo/loseta-paso-suelo-b.png",
+        "w": 128,
+        "h": 128
+      },
+      "rombo": {
+        "src": "arte/mundo/loseta-paso-suelo-b-rombo.png",
+        "w": 256,
+        "h": 128
+      }
+    },
+    "objeto-cofre-abierto": {
+      "tipo": "objeto",
+      "nombre": "Cofre abierto",
+      "alto_final": 84,
+      "img": {
+        "src": "arte/mundo/objeto-cofre-abierto.png",
+        "w": 83,
+        "h": 84
+      }
+    },
+    "objeto-cofre-cerrado": {
+      "tipo": "objeto",
+      "nombre": "Cofre cerrado",
+      "alto_final": 64,
+      "img": {
+        "src": "arte/mundo/objeto-cofre-cerrado.png",
+        "w": 82,
+        "h": 64
+      }
+    },
+    "objeto-estandarte-victoria": {
+      "tipo": "objeto",
+      "nombre": "Estandarte de victoria",
+      "alto_final": 192,
+      "img": {
+        "src": "arte/mundo/objeto-estandarte-victoria.png",
+        "w": 71,
+        "h": 192
+      }
+    },
+    "objeto-hoguera": {
+      "tipo": "objeto",
+      "nombre": "Hoguera del campamento",
+      "alto_final": 64,
+      "img": {
+        "src": "arte/mundo/objeto-hoguera.png",
+        "w": 66,
+        "h": 64
+      }
+    },
+    "objeto-lapida": {
+      "tipo": "objeto",
+      "nombre": "Lápida de caído",
+      "alto_final": 72,
+      "img": {
+        "src": "arte/mundo/objeto-lapida.png",
+        "w": 54,
+        "h": 72
+      }
+    },
+    "objeto-peana-parada": {
+      "tipo": "objeto",
+      "nombre": "Peana de parada del mapa",
+      "alto_final": 80,
+      "img": {
+        "src": "arte/mundo/objeto-peana-parada.png",
+        "w": 151,
+        "h": 80
+      }
+    },
+    "objeto-pedestal-mvp": {
+      "tipo": "objeto",
+      "nombre": "Pedestal de la unidad más valiosa (MVP)",
+      "alto_final": 84,
+      "img": {
+        "src": "arte/mundo/objeto-pedestal-mvp.png",
+        "w": 130,
+        "h": 84
+      }
+    },
+    "objeto-puesto-mercado": {
+      "tipo": "objeto",
+      "nombre": "Puesto del mercado",
+      "alto_final": 192,
+      "img": {
+        "src": "arte/mundo/objeto-puesto-mercado.png",
+        "w": 214,
+        "h": 192
+      }
+    },
+    "objeto-tienda": {
+      "tipo": "objeto",
+      "nombre": "Tienda de campaña",
+      "alto_final": 144,
+      "img": {
+        "src": "arte/mundo/objeto-tienda.png",
+        "w": 196,
+        "h": 144
+      }
+    },
+    "obstaculo-ciudadela-alto": {
+      "tipo": "objeto",
+      "nombre": "La Ciudadela: árbol (obstáculo alto, columna rota)",
+      "alto_final": 144,
+      "img": {
+        "src": "arte/mundo/obstaculo-ciudadela-alto.png",
+        "w": 72,
+        "h": 144
+      }
+    },
+    "obstaculo-ciudadela-roca": {
+      "tipo": "objeto",
+      "nombre": "La Ciudadela: roca (obstáculo, escombros)",
+      "alto_final": 96,
+      "img": {
+        "src": "arte/mundo/obstaculo-ciudadela-roca.png",
+        "w": 138,
+        "h": 96
+      }
+    },
+    "obstaculo-marca-alto": {
+      "tipo": "objeto",
+      "nombre": "La Marca: árbol (obstáculo alto, roble)",
+      "alto_final": 144,
+      "img": {
+        "src": "arte/mundo/obstaculo-marca-alto.png",
+        "w": 124,
+        "h": 144
+      }
+    },
+    "obstaculo-marca-roca": {
+      "tipo": "objeto",
+      "nombre": "La Marca: roca (obstáculo)",
+      "alto_final": 96,
+      "img": {
+        "src": "arte/mundo/obstaculo-marca-roca.png",
+        "w": 112,
+        "h": 96
+      }
+    },
+    "obstaculo-paso-alto": {
+      "tipo": "objeto",
+      "nombre": "El Paso: árbol (obstáculo alto, pino nevado)",
+      "alto_final": 144,
+      "img": {
+        "src": "arte/mundo/obstaculo-paso-alto.png",
+        "w": 102,
+        "h": 144
+      }
+    },
+    "obstaculo-paso-roca": {
+      "tipo": "objeto",
+      "nombre": "El Paso: roca (obstáculo)",
+      "alto_final": 96,
+      "img": {
+        "src": "arte/mundo/obstaculo-paso-roca.png",
+        "w": 136,
+        "h": 96
+      }
+    },
+    "sprite-arquero": {
+      "tipo": "sprite",
+      "nombre": "Arquero",
+      "alto_final": 96,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-arquero-rojo.png",
+        "w": 65,
+        "h": 96
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-arquero-azul.png",
+        "w": 65,
+        "h": 96
+      }
+    },
+    "sprite-arquero-sentado": {
+      "tipo": "sprite",
+      "nombre": "Arquero sentado",
+      "alto_final": 70,
+      "pose": "sentado",
+      "rojo": {
+        "src": "arte/sprites/sprite-arquero-sentado-rojo.png",
+        "w": 72,
+        "h": 70
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-arquero-sentado-azul.png",
+        "w": 72,
+        "h": 70
+      }
+    },
+    "sprite-asesino": {
+      "tipo": "sprite",
+      "nombre": "Asesino",
+      "alto_final": 96,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-asesino-rojo.png",
+        "w": 64,
+        "h": 96
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-asesino-azul.png",
+        "w": 64,
+        "h": 96
+      }
+    },
+    "sprite-asesino-sentado": {
+      "tipo": "sprite",
+      "nombre": "Asesino sentado",
+      "alto_final": 70,
+      "pose": "sentado",
+      "rojo": {
+        "src": "arte/sprites/sprite-asesino-sentado-rojo.png",
+        "w": 43,
+        "h": 70
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-asesino-sentado-azul.png",
+        "w": 43,
+        "h": 70
+      }
+    },
+    "sprite-druida": {
+      "tipo": "sprite",
+      "nombre": "Druida",
+      "alto_final": 106,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-druida-rojo.png",
+        "w": 75,
+        "h": 106
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-druida-azul.png",
+        "w": 75,
+        "h": 106
+      }
+    },
+    "sprite-druida-sentado": {
+      "tipo": "sprite",
+      "nombre": "Druida sentado",
+      "alto_final": 82,
+      "pose": "sentado",
+      "rojo": {
+        "src": "arte/sprites/sprite-druida-sentado-rojo.png",
+        "w": 88,
+        "h": 82
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-druida-sentado-azul.png",
+        "w": 88,
+        "h": 82
+      }
+    },
+    "sprite-goliat": {
+      "tipo": "sprite",
+      "nombre": "Goliath (Defensor)",
+      "alto_final": 132,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-goliat-rojo.png",
+        "w": 120,
+        "h": 132
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-goliat-azul.png",
+        "w": 120,
+        "h": 132
+      }
+    },
+    "sprite-goliat-sentado": {
+      "tipo": "sprite",
+      "nombre": "Goliath (Defensor) sentado",
+      "alto_final": 84,
+      "pose": "sentado",
+      "rojo": {
+        "src": "arte/sprites/sprite-goliat-sentado-rojo.png",
+        "w": 87,
+        "h": 84
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-goliat-sentado-azul.png",
+        "w": 87,
+        "h": 84
+      }
+    },
+    "sprite-lancero": {
+      "tipo": "sprite",
+      "nombre": "Lancero",
+      "alto_final": 128,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-lancero-rojo.png",
+        "w": 73,
+        "h": 128
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-lancero-azul.png",
+        "w": 73,
+        "h": 128
+      }
+    },
+    "sprite-lancero-sentado": {
+      "tipo": "sprite",
+      "nombre": "Lancero sentado",
+      "alto_final": 120,
+      "pose": "sentado",
+      "rojo": {
+        "src": "arte/sprites/sprite-lancero-sentado-rojo.png",
+        "w": 89,
+        "h": 120
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-lancero-sentado-azul.png",
+        "w": 89,
+        "h": 120
+      }
+    },
+    "sprite-mago": {
+      "tipo": "sprite",
+      "nombre": "Mago",
+      "alto_final": 120,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-mago-rojo.png",
+        "w": 76,
+        "h": 120
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-mago-azul.png",
+        "w": 76,
+        "h": 120
+      }
+    },
+    "sprite-mago-sentado": {
+      "tipo": "sprite",
+      "nombre": "Mago sentado",
+      "alto_final": 70,
+      "pose": "sentado",
+      "rojo": {
+        "src": "arte/sprites/sprite-mago-sentado-rojo.png",
+        "w": 58,
+        "h": 70
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-mago-sentado-azul.png",
+        "w": 58,
+        "h": 70
+      }
+    },
+    "sprite-mercader": {
+      "tipo": "personaje",
+      "nombre": "Mercader",
+      "alto_final": 96,
+      "img": {
+        "src": "arte/mundo/sprite-mercader.png",
+        "w": 83,
+        "h": 96
+      }
+    },
+    "sprite-rival-acechador": {
+      "tipo": "sprite",
+      "nombre": "Acechador",
+      "alto_final": 106,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-acechador-rojo.png",
+        "w": 70,
+        "h": 106
+      }
+    },
+    "sprite-rival-artillero": {
+      "tipo": "sprite",
+      "nombre": "Artillero",
+      "alto_final": 96,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-artillero-rojo.png",
+        "w": 77,
+        "h": 96
+      }
+    },
+    "sprite-rival-bruto": {
+      "tipo": "sprite",
+      "nombre": "Bruto",
+      "alto_final": 96,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-bruto-rojo.png",
+        "w": 68,
+        "h": 96
+      }
+    },
+    "sprite-rival-campeon": {
+      "tipo": "sprite",
+      "nombre": "Campeón",
+      "alto_final": 108,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-campeon-rojo.png",
+        "w": 86,
+        "h": 108
+      }
+    },
+    "sprite-rival-chaman": {
+      "tipo": "sprite",
+      "nombre": "Chamán",
+      "alto_final": 112,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-chaman-rojo.png",
+        "w": 68,
+        "h": 112
+      }
+    },
+    "sprite-rival-escudero": {
+      "tipo": "sprite",
+      "nombre": "Escudero",
+      "alto_final": 128,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-escudero-rojo.png",
+        "w": 78,
+        "h": 128
+      }
+    },
+    "sprite-rival-hechicero": {
+      "tipo": "sprite",
+      "nombre": "Hechicero",
+      "alto_final": 110,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-hechicero-rojo.png",
+        "w": 75,
+        "h": 110
+      }
+    },
+    "sprite-rival-hondero": {
+      "tipo": "sprite",
+      "nombre": "Hondero",
+      "alto_final": 88,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-hondero-rojo.png",
+        "w": 53,
+        "h": 88
+      }
+    },
+    "sprite-rival-hostigador": {
+      "tipo": "sprite",
+      "nombre": "Hostigador",
+      "alto_final": 120,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-hostigador-rojo.png",
+        "w": 82,
+        "h": 120
+      }
+    },
+    "sprite-rival-morralla": {
+      "tipo": "sprite",
+      "nombre": "Morralla",
+      "alto_final": 96,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-morralla-rojo.png",
+        "w": 47,
+        "h": 96
+      }
+    },
+    "sprite-rival-portaestandarte": {
+      "tipo": "sprite",
+      "nombre": "Portaestandarte",
+      "alto_final": 144,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-portaestandarte-rojo.png",
+        "w": 83,
+        "h": 144
+      }
+    },
+    "sprite-rival-tirador": {
+      "tipo": "sprite",
+      "nombre": "Tirador",
+      "alto_final": 110,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-tirador-rojo.png",
+        "w": 59,
+        "h": 110
+      }
+    },
+    "sprite-rival-tirador-sombras": {
+      "tipo": "sprite",
+      "nombre": "Tirador de sombras",
+      "alto_final": 96,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-tirador-sombras-rojo.png",
+        "w": 59,
+        "h": 96
+      }
+    },
+    "sprite-rival-verdugo": {
+      "tipo": "sprite",
+      "nombre": "Verdugo",
+      "alto_final": 96,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-rival-verdugo-rojo.png",
+        "w": 71,
+        "h": 96
+      }
+    },
+    "sprite-sanador": {
+      "tipo": "sprite",
+      "nombre": "Curandero",
+      "alto_final": 96,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-sanador-rojo.png",
+        "w": 56,
+        "h": 96
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-sanador-azul.png",
+        "w": 56,
+        "h": 96
+      }
+    },
+    "sprite-sanador-sentado": {
+      "tipo": "sprite",
+      "nombre": "Curandero sentado",
+      "alto_final": 70,
+      "pose": "sentado",
+      "rojo": {
+        "src": "arte/sprites/sprite-sanador-sentado-rojo.png",
+        "w": 62,
+        "h": 70
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-sanador-sentado-azul.png",
+        "w": 62,
+        "h": 70
+      }
+    },
+    "sprite-soldado": {
+      "tipo": "sprite",
+      "nombre": "Soldado",
+      "alto_final": 96,
+      "pose": "idle",
+      "rojo": {
+        "src": "arte/sprites/sprite-soldado-rojo.png",
+        "w": 58,
+        "h": 96
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-soldado-azul.png",
+        "w": 58,
+        "h": 96
+      }
+    },
+    "sprite-soldado-sentado": {
+      "tipo": "sprite",
+      "nombre": "Soldado sentado",
+      "alto_final": 70,
+      "pose": "sentado",
+      "rojo": {
+        "src": "arte/sprites/sprite-soldado-sentado-rojo.png",
+        "w": 69,
+        "h": 70
+      },
+      "azul": {
+        "src": "arte/sprites/sprite-soldado-sentado-azul.png",
+        "w": 69,
+        "h": 70
+      }
+    }
+  },
+  "iconos": {
+    "ui.accion.cerrar": {
+      "src": "arte/iconos/ui.accion.cerrar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.flecha": {
+      "src": "arte/iconos/ui.accion.flecha.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.candado": {
+      "src": "arte/iconos/ui.accion.candado.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.info": {
+      "src": "arte/iconos/ui.accion.info.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.mas": {
+      "src": "arte/iconos/ui.accion.mas.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.menos": {
+      "src": "arte/iconos/ui.accion.menos.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.copiar": {
+      "src": "arte/iconos/ui.accion.copiar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.sonido": {
+      "src": "arte/iconos/ui.accion.sonido.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.silencio": {
+      "src": "arte/iconos/ui.accion.silencio.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.acercar": {
+      "src": "arte/iconos/ui.accion.acercar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.alejar": {
+      "src": "arte/iconos/ui.accion.alejar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.encuadrar": {
+      "src": "arte/iconos/ui.accion.encuadrar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.deshacer": {
+      "src": "arte/iconos/ui.accion.deshacer.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.ajustes": {
+      "src": "arte/iconos/ui.accion.ajustes.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.cronica": {
+      "src": "arte/iconos/ui.accion.cronica.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "ui.accion.abandonar": {
+      "src": "arte/iconos/ui.accion.abandonar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-acciones-ui"
+    },
+    "afliccion.fiebre": {
+      "src": "arte/iconos/afliccion.fiebre.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "afliccion.torcedura": {
+      "src": "arte/iconos/afliccion.torcedura.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "afliccion.miedo_a_la_oscuridad": {
+      "src": "arte/iconos/afliccion.miedo_a_la_oscuridad.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "afliccion.deslumbrada": {
+      "src": "arte/iconos/afliccion.deslumbrada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "afliccion.agotamiento": {
+      "src": "arte/iconos/afliccion.agotamiento.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "afliccion.desanimo": {
+      "src": "arte/iconos/afliccion.desanimo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "cicatriz.cojera": {
+      "src": "arte/iconos/cicatriz.cojera.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "cicatriz.brazo_roto": {
+      "src": "arte/iconos/cicatriz.brazo_roto.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "cicatriz.costilla_hundida": {
+      "src": "arte/iconos/cicatriz.costilla_hundida.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "cicatriz.susto_en_el_cuerpo": {
+      "src": "arte/iconos/cicatriz.susto_en_el_cuerpo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "mod.emboscada": {
+      "src": "arte/iconos/mod.emboscada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "mod.barro": {
+      "src": "arte/iconos/mod.barro.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "mod.moral_alta": {
+      "src": "arte/iconos/mod.moral_alta.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "mod.enemigo_exhausto": {
+      "src": "arte/iconos/mod.enemigo_exhausto.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "mod.refuerzos": {
+      "src": "arte/iconos/mod.refuerzos.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "mal.pesadillas": {
+      "src": "arte/iconos/mal.pesadillas.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-aflicciones-cicatrices"
+    },
+    "support.blader": {
+      "src": "arte/iconos/support.blader.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.fire_weapons": {
+      "src": "arte/iconos/support.fire_weapons.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.shields": {
+      "src": "arte/iconos/support.shields.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_coro_funebre": {
+      "src": "arte/iconos/support.rival_coro_funebre.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_custodia_arcana": {
+      "src": "arte/iconos/support.rival_custodia_arcana.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_egida": {
+      "src": "arte/iconos/support.rival_egida.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_estandarte_de_sangre": {
+      "src": "arte/iconos/support.rival_estandarte_de_sangre.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_falange": {
+      "src": "arte/iconos/support.rival_falange.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_foco_arcano": {
+      "src": "arte/iconos/support.rival_foco_arcano.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_furia_de_la_manada": {
+      "src": "arte/iconos/support.rival_furia_de_la_manada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_guardia_del_alba": {
+      "src": "arte/iconos/support.rival_guardia_del_alba.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_manto_nocturno": {
+      "src": "arte/iconos/support.rival_manto_nocturno.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_muro_viviente": {
+      "src": "arte/iconos/support.rival_muro_viviente.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_ojo_del_halcon": {
+      "src": "arte/iconos/support.rival_ojo_del_halcon.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_piel_de_piedra": {
+      "src": "arte/iconos/support.rival_piel_de_piedra.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "support.rival_tambor_de_guerra": {
+      "src": "arte/iconos/support.rival_tambor_de_guerra.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-apoyos"
+    },
+    "weapon.poisoned_knife": {
+      "src": "arte/iconos/weapon.poisoned_knife.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.paralyzing_knife": {
+      "src": "arte/iconos/weapon.paralyzing_knife.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.cannon": {
+      "src": "arte/iconos/weapon.cannon.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "luz.hoja_del_alba": {
+      "src": "arte/iconos/luz.hoja_del_alba.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "luz.daga_de_sombra": {
+      "src": "arte/iconos/luz.daga_de_sombra.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "luz.arco_del_ocaso": {
+      "src": "arte/iconos/luz.arco_del_ocaso.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_alabarda": {
+      "src": "arte/iconos/weapon.rival_alabarda.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_arco_de_sombras": {
+      "src": "arte/iconos/weapon.rival_arco_de_sombras.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_ballesta_pesada": {
+      "src": "arte/iconos/weapon.rival_ballesta_pesada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_bombarda": {
+      "src": "arte/iconos/weapon.rival_bombarda.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_cerbatana": {
+      "src": "arte/iconos/weapon.rival_cerbatana.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_escudo_con_puas": {
+      "src": "arte/iconos/weapon.rival_escudo_con_puas.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_espadon": {
+      "src": "arte/iconos/weapon.rival_espadon.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_garrote": {
+      "src": "arte/iconos/weapon.rival_garrote.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_honda": {
+      "src": "arte/iconos/weapon.rival_honda.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_latigo": {
+      "src": "arte/iconos/weapon.rival_latigo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-1"
+    },
+    "weapon.rival_arco_largo": {
+      "src": "arte/iconos/weapon.rival_arco_largo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_colmillo_ponzonoso": {
+      "src": "arte/iconos/weapon.rival_colmillo_ponzonoso.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_daga_de_verdugo": {
+      "src": "arte/iconos/weapon.rival_daga_de_verdugo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_flechas_incendiarias": {
+      "src": "arte/iconos/weapon.rival_flechas_incendiarias.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_hacha_de_carnicero": {
+      "src": "arte/iconos/weapon.rival_hacha_de_carnicero.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_hoz_mellada": {
+      "src": "arte/iconos/weapon.rival_hoz_mellada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_jabalina": {
+      "src": "arte/iconos/weapon.rival_jabalina.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_mangual_aturdidor": {
+      "src": "arte/iconos/weapon.rival_mangual_aturdidor.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_martillo_de_guerra": {
+      "src": "arte/iconos/weapon.rival_martillo_de_guerra.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_maza_rompescudos": {
+      "src": "arte/iconos/weapon.rival_maza_rompescudos.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_pica_larga": {
+      "src": "arte/iconos/weapon.rival_pica_larga.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "weapon.rival_red_y_tridente": {
+      "src": "arte/iconos/weapon.rival_red_y_tridente.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "ui.senda.marcha": {
+      "src": "arte/iconos/ui.senda.marcha.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "ui.senda.entrenar": {
+      "src": "arte/iconos/ui.senda.entrenar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "ui.senda.reserva": {
+      "src": "arte/iconos/ui.senda.reserva.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "ui.senda.recargo": {
+      "src": "arte/iconos/ui.senda.recargo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-armas-2"
+    },
+    "ui.attr.atq": {
+      "src": "arte/iconos/ui.attr.atq.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.attr.def": {
+      "src": "arte/iconos/ui.attr.def.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.attr.fue": {
+      "src": "arte/iconos/ui.attr.fue.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.attr.res": {
+      "src": "arte/iconos/ui.attr.res.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.attr.ini": {
+      "src": "arte/iconos/ui.attr.ini.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.attr.vit": {
+      "src": "arte/iconos/ui.attr.vit.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.attr.am": {
+      "src": "arte/iconos/ui.attr.am.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.attr.mov": {
+      "src": "arte/iconos/ui.attr.mov.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.recurso.pv": {
+      "src": "arte/iconos/ui.recurso.pv.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.recurso.pm": {
+      "src": "arte/iconos/ui.recurso.pm.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.recurso.exp": {
+      "src": "arte/iconos/ui.recurso.exp.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.recurso.rango": {
+      "src": "arte/iconos/ui.recurso.rango.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.recurso.prov": {
+      "src": "arte/iconos/ui.recurso.prov.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.recurso.plaza": {
+      "src": "arte/iconos/ui.recurso.plaza.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.recurso.compania": {
+      "src": "arte/iconos/ui.recurso.compania.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.recurso.muerte": {
+      "src": "arte/iconos/ui.recurso.muerte.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-atributos-recursos"
+    },
+    "ui.combate.alcance": {
+      "src": "arte/iconos/ui.combate.alcance.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.espada": {
+      "src": "arte/iconos/ui.combate.espada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.lanza": {
+      "src": "arte/iconos/ui.combate.lanza.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.arco": {
+      "src": "arte/iconos/ui.combate.arco.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.hacha": {
+      "src": "arte/iconos/ui.combate.hacha.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.daga": {
+      "src": "arte/iconos/ui.combate.daga.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.hechizo": {
+      "src": "arte/iconos/ui.combate.hechizo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.apoyo": {
+      "src": "arte/iconos/ui.combate.apoyo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.peligro": {
+      "src": "arte/iconos/ui.combate.peligro.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.esperar": {
+      "src": "arte/iconos/ui.combate.esperar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.cargar": {
+      "src": "arte/iconos/ui.combate.cargar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.terminar": {
+      "src": "arte/iconos/ui.combate.terminar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.contraataque": {
+      "src": "arte/iconos/ui.combate.contraataque.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.critico": {
+      "src": "arte/iconos/ui.combate.critico.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.roce": {
+      "src": "arte/iconos/ui.combate.roce.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "ui.combate.fallo": {
+      "src": "arte/iconos/ui.combate.fallo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-combate"
+    },
+    "compania.guardia": {
+      "src": "arte/iconos/compania.guardia.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "compania.cazadores": {
+      "src": "arte/iconos/compania.cazadores.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "compania.circulo": {
+      "src": "arte/iconos/compania.circulo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "compania.errantes": {
+      "src": "arte/iconos/compania.errantes.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "compania.vieja_guardia": {
+      "src": "arte/iconos/compania.vieja_guardia.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "compania.noctambulos": {
+      "src": "arte/iconos/compania.noctambulos.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "acto.marca": {
+      "src": "arte/iconos/acto.marca.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "acto.paso": {
+      "src": "arte/iconos/acto.paso.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "acto.ciudadela": {
+      "src": "arte/iconos/acto.ciudadela.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "ascension": {
+      "src": "arte/iconos/ascension.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "ascension.media": {
+      "src": "arte/iconos/ascension.media.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "ascension.alta": {
+      "src": "arte/iconos/ascension.alta.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "ui.senda.victoria": {
+      "src": "arte/iconos/ui.senda.victoria.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "ui.senda.derrota": {
+      "src": "arte/iconos/ui.senda.derrota.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "ui.senda.dia_perfecto": {
+      "src": "arte/iconos/ui.senda.dia_perfecto.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "ui.senda.semilla": {
+      "src": "arte/iconos/ui.senda.semilla.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-emblemas"
+    },
+    "enc.puente_roto": {
+      "src": "arte/iconos/enc.puente_roto.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.desertor": {
+      "src": "arte/iconos/enc.desertor.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.curandera": {
+      "src": "arte/iconos/enc.curandera.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.desfiladero": {
+      "src": "arte/iconos/enc.desfiladero.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.hoguera": {
+      "src": "arte/iconos/enc.hoguera.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.mercader": {
+      "src": "arte/iconos/enc.mercader.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.entrenamiento_alba": {
+      "src": "arte/iconos/enc.entrenamiento_alba.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.ofrenda_tumulo": {
+      "src": "arte/iconos/enc.ofrenda_tumulo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.veterano": {
+      "src": "arte/iconos/enc.veterano.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.tormenta": {
+      "src": "arte/iconos/enc.tormenta.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.ermita": {
+      "src": "arte/iconos/enc.ermita.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "enc.cofre": {
+      "src": "arte/iconos/enc.cofre.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "mal.ladrones": {
+      "src": "arte/iconos/mal.ladrones.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "mal.lobos": {
+      "src": "arte/iconos/mal.lobos.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "mal.niebla_cerrada": {
+      "src": "arte/iconos/mal.niebla_cerrada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "mal.idolo_del_camino": {
+      "src": "arte/iconos/mal.idolo_del_camino.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-encuentros"
+    },
+    "state.paralyzed": {
+      "src": "arte/iconos/state.paralyzed.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.poisoned": {
+      "src": "arte/iconos/state.poisoned.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_aturdido": {
+      "src": "arte/iconos/state.senda_aturdido.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_cegado": {
+      "src": "arte/iconos/state.senda_cegado.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_coraza_arcana": {
+      "src": "arte/iconos/state.senda_coraza_arcana.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_en_llamas": {
+      "src": "arte/iconos/state.senda_en_llamas.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_enredado": {
+      "src": "arte/iconos/state.senda_enredado.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_escudo_roto": {
+      "src": "arte/iconos/state.senda_escudo_roto.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_lastre": {
+      "src": "arte/iconos/state.senda_lastre.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_marchito": {
+      "src": "arte/iconos/state.senda_marchito.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_sangrado": {
+      "src": "arte/iconos/state.senda_sangrado.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_somnolencia": {
+      "src": "arte/iconos/state.senda_somnolencia.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_trabado": {
+      "src": "arte/iconos/state.senda_trabado.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "state.senda_veneno_fuerte": {
+      "src": "arte/iconos/state.senda_veneno_fuerte.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "mal.fiebres_del_pantano": {
+      "src": "arte/iconos/mal.fiebres_del_pantano.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "mal.raciones_echadas_a_perder": {
+      "src": "arte/iconos/mal.raciones_echadas_a_perder.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-estados"
+    },
+    "fx.golpe": {
+      "src": "arte/iconos/fx.golpe.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.flecha": {
+      "src": "arte/iconos/fx.flecha.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.virote": {
+      "src": "arte/iconos/fx.virote.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.dardo": {
+      "src": "arte/iconos/fx.dardo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.proyectil_magico": {
+      "src": "arte/iconos/fx.proyectil_magico.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.bola_de_fuego": {
+      "src": "arte/iconos/fx.bola_de_fuego.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.bala": {
+      "src": "arte/iconos/fx.bala.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.piedra": {
+      "src": "arte/iconos/fx.piedra.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.red": {
+      "src": "arte/iconos/fx.red.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.cura": {
+      "src": "arte/iconos/fx.cura.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.veneno": {
+      "src": "arte/iconos/fx.veneno.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.paralisis": {
+      "src": "arte/iconos/fx.paralisis.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.fuego": {
+      "src": "arte/iconos/fx.fuego.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.explosion": {
+      "src": "arte/iconos/fx.explosion.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.fallo": {
+      "src": "arte/iconos/fx.fallo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "fx.ascenso": {
+      "src": "arte/iconos/fx.ascenso.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-fx"
+    },
+    "spell.heal": {
+      "src": "arte/iconos/spell.heal.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.magic_missile": {
+      "src": "arte/iconos/spell.magic_missile.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.paralyze": {
+      "src": "arte/iconos/spell.paralyze.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "luz.fuego_solar": {
+      "src": "arte/iconos/luz.fuego_solar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "luz.luz_de_luna": {
+      "src": "arte/iconos/luz.luz_de_luna.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "luz.velo_del_crepusculo": {
+      "src": "arte/iconos/luz.velo_del_crepusculo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.rival_ceguera": {
+      "src": "arte/iconos/spell.rival_ceguera.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.rival_coraza_arcana": {
+      "src": "arte/iconos/spell.rival_coraza_arcana.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.rival_cura_en_corro": {
+      "src": "arte/iconos/spell.rival_cura_en_corro.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.rival_cura_mayor": {
+      "src": "arte/iconos/spell.rival_cura_mayor.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.rival_drenar_magia": {
+      "src": "arte/iconos/spell.rival_drenar_magia.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.rival_lluvia_de_fuego": {
+      "src": "arte/iconos/spell.rival_lluvia_de_fuego.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.rival_marchitar": {
+      "src": "arte/iconos/spell.rival_marchitar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.rival_plomo_en_las_botas": {
+      "src": "arte/iconos/spell.rival_plomo_en_las_botas.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.rival_rayo_encadenado": {
+      "src": "arte/iconos/spell.rival_rayo_encadenado.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "spell.rival_sentencia": {
+      "src": "arte/iconos/spell.rival_sentencia.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-hechizos"
+    },
+    "ui.recurso.herida": {
+      "src": "arte/iconos/ui.recurso.herida.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.recurso.cicatriz": {
+      "src": "arte/iconos/ui.recurso.cicatriz.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.recurso.afliccion": {
+      "src": "arte/iconos/ui.recurso.afliccion.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.alba": {
+      "src": "arte/iconos/ui.tiempo.alba.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.dia": {
+      "src": "arte/iconos/ui.tiempo.dia.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.ocaso": {
+      "src": "arte/iconos/ui.tiempo.ocaso.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.noche": {
+      "src": "arte/iconos/ui.tiempo.noche.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.crepusculo": {
+      "src": "arte/iconos/ui.tiempo.crepusculo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.neutra": {
+      "src": "arte/iconos/ui.tiempo.neutra.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.tramo": {
+      "src": "arte/iconos/ui.tiempo.tramo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.plazo": {
+      "src": "arte/iconos/ui.tiempo.plazo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.vigilia": {
+      "src": "arte/iconos/ui.tiempo.vigilia.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.descanso": {
+      "src": "arte/iconos/ui.tiempo.descanso.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.ut": {
+      "src": "arte/iconos/ui.tiempo.ut.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.carga": {
+      "src": "arte/iconos/ui.tiempo.carga.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "ui.tiempo.impacto": {
+      "src": "arte/iconos/ui.tiempo.impacto.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-heridas-tiempo"
+    },
+    "rango.1": {
+      "src": "arte/iconos/rango.1.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "rango.2": {
+      "src": "arte/iconos/rango.2.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "rango.3": {
+      "src": "arte/iconos/rango.3.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "rango.4": {
+      "src": "arte/iconos/rango.4.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "rango.5": {
+      "src": "arte/iconos/rango.5.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "rango.6": {
+      "src": "arte/iconos/rango.6.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "modo.sin_muerte": {
+      "src": "arte/iconos/modo.sin_muerte.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "ui.senda.asalto": {
+      "src": "arte/iconos/ui.senda.asalto.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "logro.jefe_final": {
+      "src": "arte/iconos/logro.jefe_final.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "logro.plazo": {
+      "src": "arte/iconos/logro.plazo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "logro.sin_bajas": {
+      "src": "arte/iconos/logro.sin_bajas.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "logro.sin_cicatrices": {
+      "src": "arte/iconos/logro.sin_cicatrices.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "logro.coleccionista": {
+      "src": "arte/iconos/logro.coleccionista.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "logro.austero": {
+      "src": "arte/iconos/logro.austero.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "logro.perfecta": {
+      "src": "arte/iconos/logro.perfecta.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "ui.senda.mvp": {
+      "src": "arte/iconos/ui.senda.mvp.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-rangos-logros"
+    },
+    "ui.reliquia.piedra_de_afilar": {
+      "src": "arte/iconos/ui.reliquia.piedra_de_afilar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.botas_de_marcha": {
+      "src": "arte/iconos/ui.reliquia.botas_de_marcha.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.reloj_de_arena": {
+      "src": "arte/iconos/ui.reliquia.reloj_de_arena.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.estandarte": {
+      "src": "arte/iconos/ui.reliquia.estandarte.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.amuleto_del_novato": {
+      "src": "arte/iconos/ui.reliquia.amuleto_del_novato.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.grimorio": {
+      "src": "arte/iconos/ui.reliquia.grimorio.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.cantimplora": {
+      "src": "arte/iconos/ui.reliquia.cantimplora.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.vendajes_de_campana": {
+      "src": "arte/iconos/ui.reliquia.vendajes_de_campana.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.bolsa_del_intendente": {
+      "src": "arte/iconos/ui.reliquia.bolsa_del_intendente.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.olla_de_campana": {
+      "src": "arte/iconos/ui.reliquia.olla_de_campana.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.cuerno_de_guerra": {
+      "src": "arte/iconos/ui.reliquia.cuerno_de_guerra.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.farol": {
+      "src": "arte/iconos/ui.reliquia.farol.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.capa_de_medianoche": {
+      "src": "arte/iconos/ui.reliquia.capa_de_medianoche.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.gallo_de_la_compania": {
+      "src": "arte/iconos/ui.reliquia.gallo_de_la_compania.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.reloj_de_sol": {
+      "src": "arte/iconos/ui.reliquia.reloj_de_sol.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.brasero": {
+      "src": "arte/iconos/ui.reliquia.brasero.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-1"
+    },
+    "ui.reliquia.clepsidra": {
+      "src": "arte/iconos/ui.reliquia.clepsidra.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.cuerno_de_llamada": {
+      "src": "arte/iconos/ui.reliquia.cuerno_de_llamada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.ultimo_aliento": {
+      "src": "arte/iconos/ui.reliquia.ultimo_aliento.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.corona_del_eclipse": {
+      "src": "arte/iconos/ui.reliquia.corona_del_eclipse.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.tambor_de_marcha_forzada": {
+      "src": "arte/iconos/ui.reliquia.tambor_de_marcha_forzada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.caliz_del_usurero": {
+      "src": "arte/iconos/ui.reliquia.caliz_del_usurero.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.reloj_del_coloso": {
+      "src": "arte/iconos/ui.reliquia.reloj_del_coloso.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.leva_forzosa": {
+      "src": "arte/iconos/ui.reliquia.leva_forzosa.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.bolsa_agujereada": {
+      "src": "arte/iconos/ui.reliquia.bolsa_agujereada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.estandarte_roto": {
+      "src": "arte/iconos/ui.reliquia.estandarte_roto.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.reloj_maldito": {
+      "src": "arte/iconos/ui.reliquia.reloj_maldito.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.arena_espesa": {
+      "src": "arte/iconos/ui.reliquia.arena_espesa.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.raciones_podridas": {
+      "src": "arte/iconos/ui.reliquia.raciones_podridas.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.luna_de_sangre": {
+      "src": "arte/iconos/ui.reliquia.luna_de_sangre.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.mal_de_ojo": {
+      "src": "arte/iconos/ui.reliquia.mal_de_ojo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.reliquia.filas_rotas": {
+      "src": "arte/iconos/ui.reliquia.filas_rotas.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-2"
+    },
+    "ui.senda.batalla": {
+      "src": "arte/iconos/ui.senda.batalla.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.elite": {
+      "src": "arte/iconos/ui.senda.elite.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.jefe": {
+      "src": "arte/iconos/ui.senda.jefe.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.campamento": {
+      "src": "arte/iconos/ui.senda.campamento.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.mercado": {
+      "src": "arte/iconos/ui.senda.mercado.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.encrucijada": {
+      "src": "arte/iconos/ui.senda.encrucijada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.malencuentro": {
+      "src": "arte/iconos/ui.senda.malencuentro.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.cofre": {
+      "src": "arte/iconos/ui.senda.cofre.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.reliquia": {
+      "src": "arte/iconos/ui.senda.reliquia.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.pacto": {
+      "src": "arte/iconos/ui.senda.pacto.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.maldicion": {
+      "src": "arte/iconos/ui.senda.maldicion.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.ensenanza": {
+      "src": "arte/iconos/ui.senda.ensenanza.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.recluta": {
+      "src": "arte/iconos/ui.senda.recluta.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.curar": {
+      "src": "arte/iconos/ui.senda.curar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.acampar": {
+      "src": "arte/iconos/ui.senda.acampar.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    },
+    "ui.senda.descanso_alto": {
+      "src": "arte/iconos/ui.senda.descanso_alto.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-senda-paradas"
+    }
+  }
+}
