@@ -28,6 +28,26 @@
   position: relative;
 }
 
+/* EXP-ARTE (DEC-089): la escena de la región desborda el grafo; el escenario la recorta. */
+.cm-escenario:has(.cm-escena) {
+  position: relative;
+  overflow: hidden;
+  background: #080a16;
+}
+
+.cm-escena,
+.cm-peana {
+  image-rendering: pixelated;
+}
+
+.cm-escena {
+  filter: brightness(0.85) saturate(0.9);
+}
+
+.cm-nodo--visitada .cm-peana {
+  filter: brightness(0.6) saturate(0.6);
+}
+
 .cm-mundo .senda-mapa-svg.cm-svg {
   display: block;
   width: 100%;
@@ -1331,4 +1351,60 @@
 
 .cdp-menu-ancla {
   pointer-events: none;
+}
+
+/* EXP-ARTE (DEC-089): hoguera, tiendas y compañía sentada con los assets aprobados, sobre el cielo del campamento. */
+.cd-cielo {
+  z-index: 0;
+}
+
+.cd-escena > .cd-svg {
+  z-index: 0;
+}
+
+.cd-objeto {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 45%));
+}
+
+.cd-objeto--hoguera {
+  filter: drop-shadow(0 0 14px rgb(255 170 60 / 55%));
+}
+
+.cd-espejo {
+  transform: scaleX(-1);
+}
+
+.cd-unidad--sentada {
+  transform: translate(-50%, -92%);
+}
+
+/* EXP-ARTE (DEC-089): puesto y mercader con los assets aprobados; el mercader en el hueco derecho del toldo. */
+.cmk-puesto-arte {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 45%));
+}
+
+.cmk-mercader {
+  position: absolute;
+  right: 6%;
+  bottom: 4px;
+}
+
+.cmk-unidad {
+  z-index: 2;
+}
+
+/* EXP-ARTE (DEC-089): losetas y obstáculos del despliegue, nítidos. */
+.cdp-loseta,
+.cdp-obstaculo {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.cdp-obstaculo {
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 35%));
 }

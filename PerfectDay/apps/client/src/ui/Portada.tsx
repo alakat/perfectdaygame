@@ -4,6 +4,10 @@
  * isométrica con los sprites de la primera compañía (DEC-087), la tarjeta «Continuar senda» con el sello del modo
  * (si hay una senda guardada) y las ventanas del reto diario y del juego en línea. Conserva todas las opciones y
  * los `data-testid` de la portada anterior.
+ *
+ * EXP-ARTE (DEC-089): la escena aprobada `escena-portada` cubre toda la pantalla (el menú queda sobre el follaje
+ * oscuro de la izquierda, como se pidió al generarla) y la compañía sube por el camino hacia la ciudadela con sus
+ * sprites; el logotipo es la PNG `logo-perfectday`. Sin assets, la escena isométrica procedural de respaldo.
  */
 import { useMemo, type ReactNode } from "react";
 import { effectiveConfig } from "@perfectday/senda";
@@ -14,6 +18,15 @@ import { loadRun } from "../game/senda/storage";
 import { Icono } from "./base/Icono";
 import { SelloMuerte, SpriteUnidad, Ventana } from "./cartucho";
 import { EscenaIso } from "./cartucho/EscenaIso";
+import { EnEscena, EscenaFondo, Objeto, useArte } from "./cartucho/Arte";
+
+/** Puntos de apoyo sobre el camino de `escena-portada` (px de la imagen, 1600×900), de cerca a lejos. */
+const CAMINO_PORTADA: readonly (readonly [number, number])[] = [
+  [842, 808],
+  [900, 712],
+  [972, 628],
+  [1046, 544],
+];
 
 interface OpcionMenu {
   readonly testId: string;
@@ -62,6 +75,7 @@ export function Portada(p: PortadaProps) {
     });
   }, [ctx]);
   const enLineaVisible = p.enLinea !== null;
+  const conEscena = useArte("escena-portada"); // DEC-089
   const menu: OpcionMenu[] = [
     {
       testId: "senda",
@@ -108,12 +122,18 @@ export function Portada(p: PortadaProps) {
     },
   ];
   return (
-    <main className="inicio portada" data-testid="inicio">
+    <main className={`inicio portada${conEscena ? " portada--escena" : ""}`} data-testid="inicio">
       <div className="portada-izq">
         <div className="portada-logo" role="img" aria-label="PerfectDay · La Senda">
-          <span className="portada-logo-titulo" aria-hidden="true">
-            PerfectDay
-          </span>
+          <Objeto
+            id="logo-perfectday"
+            className="portada-logo-png"
+            respaldo={
+              <span className="portada-logo-titulo" aria-hidden="true">
+                PerfectDay
+              </span>
+            }
+          />
           <span className="portada-logo-cinta" aria-hidden="true">
             La Senda
           </span>
@@ -145,22 +165,43 @@ export function Portada(p: PortadaProps) {
           )}
         </nav>
       </div>
+      {conEscena && (
+        <EscenaFondo id="escena-portada" fijo atenuar={0.12} testId="portada-escena">
+          {actores.map((a, i) => {
+            const [x, y] = CAMINO_PORTADA[i] ?? [0, 0];
+            return (
+              <EnEscena key={i} x={x} y={y} className="portada-actor">
+                <SpriteUnidad
+                  unit={a.def}
+                  unitId={a.id}
+                  size={96}
+                  proporcional
+                  color="azul"
+                  etiqueta={a.def.name}
+                />
+              </EnEscena>
+            );
+          })}
+        </EscenaFondo>
+      )}
       <div className="portada-der">
-        <div className="portada-escena c-escenario">
-          <EscenaIso cols={9} filas={7} semilla={11} className="portada-diorama">
-            {actores.map((a, i) => (
-              <SpriteUnidad
-                key={i}
-                unit={a.def}
-                unitId={a.id}
-                size={128}
-                resolucion={32}
-                bando="compania"
-                espejo={i % 2 === 1}
-                etiqueta={a.def.name}
-              />
-            ))}
-          </EscenaIso>
+        <div className={`portada-escena c-escenario${conEscena ? " portada-escena--png" : ""}`}>
+          {!conEscena && (
+            <EscenaIso cols={9} filas={7} semilla={11} className="portada-diorama">
+              {actores.map((a, i) => (
+                <SpriteUnidad
+                  key={i}
+                  unit={a.def}
+                  unitId={a.id}
+                  size={128}
+                  resolucion={32}
+                  bando="compania"
+                  espejo={i % 2 === 1}
+                  etiqueta={a.def.name}
+                />
+              ))}
+            </EscenaIso>
+          )}
           {run && ctx && (
             <div className="portada-continuar" data-testid="portada-senda-guardada">
               <SelloMuerte permanente={run.muertePermanente} testId="portada-sello-modo" />

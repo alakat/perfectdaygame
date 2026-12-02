@@ -38,6 +38,8 @@ import { Popup } from "../base/Popup";
 import { BarraTramos, BotonCartucho, Flotante, SpriteUnidad, Ventana } from "../cartucho";
 import { Ajustes, AsaltosRival, AvisosRival, IconoLuz } from "./comun";
 import { Arbol, Bloque, DefsIso, Meseta, pts, rejilla, Rocas, ruido, tono } from "./isoSvg";
+import { arteImagen } from "../../art/assets";
+import { EscenaFondo, Objeto, useArte } from "../cartucho/Arte";
 import "./cartucho-senda-b.css"; // EXP-CARTUCHO carril B (DEC-086)
 
 export const TIPO_TEXTO: Readonly<Record<TipoParada, string>> = {
@@ -212,6 +214,72 @@ function Relieve({
   );
 }
 
+/**
+ * EXP-ARTE (DEC-089): relieve del acto con la escena aprobada de su región (`escena-mapa-<acto>`): una isla flotante
+ * cuya pradera vacía (un rombo de 1190×355 px centrado en (800, 522) de la imagen) se escala para que el grafo quepa
+ * dentro, con su vacío oscuro alrededor. Sin escena, el relieve procedural.
+ */
+const ISLA = { cx: 800, cy: 522, ancho: 1190 };
+
+function RelieveEscena({
+  id,
+  ancho,
+  medio,
+  respaldo,
+}: {
+  id: string;
+  ancho: number;
+  medio: number;
+  respaldo: ReactNode;
+}) {
+  const img = arteImagen(id);
+  const disponible = useArte(id);
+  if (!img || !disponible) return <>{respaldo}</>;
+  const k = (ancho * 1.25) / ISLA.ancho;
+  return (
+    <image
+      href={img.src}
+      x={ancho / 2 - ISLA.cx * k}
+      y={medio - ISLA.cy * k}
+      width={img.w * k}
+      height={img.h * k}
+      className="cm-escena"
+      data-escena={id}
+      preserveAspectRatio="none"
+    />
+  );
+}
+
+/** Peana de piedra de una parada (`objeto-peana-parada`), centrada en su cara de arriba; si falta, el bloque. */
+function PeanaParada({
+  c,
+  hw,
+  className,
+  respaldo,
+}: {
+  c: Punto;
+  hw: number;
+  className?: string;
+  respaldo: ReactNode;
+}) {
+  const img = arteImagen("objeto-peana-parada");
+  const disponible = useArte("objeto-peana-parada");
+  if (!img || !disponible) return <>{respaldo}</>;
+  const w = hw * 2.6;
+  const h = (w * img.h) / img.w;
+  return (
+    <image
+      href={img.src}
+      x={c.x - w / 2}
+      y={c.y - h * 0.34}
+      width={w}
+      height={h}
+      className={["cm-peana", className].filter(Boolean).join(" ")}
+      data-objeto="objeto-peana-parada"
+    />
+  );
+}
+
 /** Mapa del acto en curso (ESP-008 §5; ESP-011 §5.5): grafo, ventana de la parada elegida y lista de compañía. */
 export function Mapa({
   ctx,
@@ -339,11 +407,18 @@ export function Mapa({
             aria-label={`Mapa de ${acto?.name ?? "la senda"}`}
           >
             <DefsIso id="cm" />
-            <Relieve
+            <RelieveEscena
+              id={`escena-mapa-${acto?.id ?? "marca"}`} // DEC-089: la escena de la región del acto
               ancho={ancho}
-              alto={ALTO}
-              puntos={[entrada, ...pos.values()]}
-              caminos={caminos}
+              medio={medio}
+              respaldo={
+                <Relieve
+                  ancho={ancho}
+                  alto={ALTO}
+                  puntos={[entrada, ...pos.values()]}
+                  caminos={caminos}
+                />
+              }
             />
             {caminos.map((c) => (
               <g
@@ -359,12 +434,18 @@ export function Mapa({
               </g>
             ))}
             <g data-testid="senda-nodo-entrada" className="cm-nodo cm-nodo--entrada">
-              <Bloque
+              <PeanaParada
                 c={{ x: entrada.x, y: entrada.y + 6 }}
                 hw={PEDESTAL.hw * 0.8}
-                hh={PEDESTAL.hh * 0.8}
-                alto={PEDESTAL.alto}
-                color={0x6c6a75}
+                respaldo={
+                  <Bloque
+                    c={{ x: entrada.x, y: entrada.y + 6 }}
+                    hw={PEDESTAL.hw * 0.8}
+                    hh={PEDESTAL.hh * 0.8}
+                    alto={PEDESTAL.alto}
+                    color={0x6c6a75}
+                  />
+                }
               />
               <Placa
                 x={entrada.x}
@@ -421,13 +502,20 @@ export function Mapa({
                       className="senda-nodo-latido cm-latido"
                     />
                   )}
-                  <Bloque
+                  <PeanaParada
                     c={{ x: q.x, y: q.y + 6 }}
                     hw={PEDESTAL.hw * grande}
-                    hh={PEDESTAL.hh * grande}
-                    alto={PEDESTAL.alto}
-                    color={e === "visitada" ? 0x55535c : 0x8a8794}
                     className="cm-pedestal"
+                    respaldo={
+                      <Bloque
+                        c={{ x: q.x, y: q.y + 6 }}
+                        hw={PEDESTAL.hw * grande}
+                        hh={PEDESTAL.hh * grande}
+                        alto={PEDESTAL.alto}
+                        color={e === "visitada" ? 0x55535c : 0x8a8794}
+                        className="cm-pedestal"
+                      />
+                    }
                   />
                   <foreignObject
                     x={q.x - 24 * grande}
@@ -824,7 +912,15 @@ function TiraCompania({
                 disabled={!onFicha}
                 onClick={() => onFicha?.(u.key)}
               >
-                {def && <SpriteUnidad unit={def} unitId={u.unitId} size={44} bando="compania" />}
+                {def && (
+                  <SpriteUnidad
+                    unit={def}
+                    unitId={u.unitId}
+                    size={48}
+                    bando="compania"
+                    rango={u.rank} // DEC-090
+                  />
+                )}
                 <span className="senda-tira-datos">
                   <strong>{u.nombre}</strong>
                   <span className="senda-nota">
@@ -1047,6 +1143,10 @@ export function TarjetaDescanso({
  * EXP-CARTUCHO (DEC-086, DEC-087; mockup cartucho-v2/10-descanso-a): escena de la hoguera, un claro isométrico
  * flotante con cortado infinito y las unidades de la compañía, cada una con su sprite, sentadas en troncos alrededor
  * del fuego. Es la propia compañía, no una imagen fija: cambia con quién la forma.
+ *
+ * EXP-ARTE (DEC-089): con los assets aprobados, el cielo es `escena-campamento`, la hoguera y las tiendas son
+ * `objeto-hoguera` y `objeto-tienda`, y cada unidad se sienta en el suelo con su sprite en pose «sentado» (sin
+ * troncos). Sin assets, todo procedural como antes.
  */
 export function Hoguera({
   ctx,
@@ -1073,6 +1173,12 @@ export function Hoguera({
       celdas.push({ c, k, color: tono(0x5b8f34, -0.08 - 0.14 * ruido(i, j, 3)) });
     }
   const unidades = run.compania.slice(0, 10);
+  const conArte = useArte("objeto-hoguera"); // DEC-089
+  const tiendas = [
+    { x: centro.x - 150, y: centro.y - 95 },
+    { x: centro.x + 140, y: centro.y - 85 },
+  ];
+  const enPct = (x: number, y: number) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
   const n = Math.max(1, unidades.length);
   const sitios = unidades.map((u, i) => {
     const a = Math.PI * 0.5 + (i * 2 * Math.PI) / n + 0.3;
@@ -1086,6 +1192,7 @@ export function Hoguera({
       role="img"
       aria-label={`La compañía descansa junto a la hoguera: ${unidades.map((u) => u.nombre).join(", ")}`}
     >
+      {conArte && <EscenaFondo id="escena-campamento" className="cd-cielo" />}
       <svg viewBox={`0 0 ${W} ${H}`} className="cd-svg" aria-hidden="true">
         <DefsIso id="cd" />
         <defs>
@@ -1094,8 +1201,8 @@ export function Hoguera({
             <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
           </radialGradient>
         </defs>
-        {noche && <circle cx={W * 0.78} cy={56} r={22} className="cd-luna" />}
-        {Array.from({ length: 24 }, (_, i) => (
+        {noche && !conArte && <circle cx={W * 0.78} cy={56} r={22} className="cd-luna" />}
+        {Array.from({ length: conArte ? 0 : 24 }, (_, i) => (
           <rect
             key={i}
             x={ruido(i, 1, 1) * W}
@@ -1108,10 +1215,7 @@ export function Hoguera({
         <Meseta celdas={celdas} hw={hw} hh={hh} caida={140} id="cd" color={0x5b8f34} />
         <ellipse cx={centro.x} cy={centro.y} rx={190} ry={100} fill="url(#cd-luz)" />
         {/* Tiendas al fondo */}
-        {[
-          { x: centro.x - 150, y: centro.y - 95 },
-          { x: centro.x + 140, y: centro.y - 85 },
-        ].map((t, i) => (
+        {(conArte ? [] : tiendas).map((t, i) => (
           <g key={i} className="cd-tienda">
             <polygon
               points={pts([
@@ -1148,12 +1252,12 @@ export function Hoguera({
           <Arbol key={i} c={p} hw={hw * 1.3} k={i + 3} apagado={-0.25} />
         ))}
         <Rocas c={{ x: centro.x - 205, y: centro.y + 95 }} hw={hw} k={5} />
-        {/* Troncos donde se sientan */}
-        {sitios.map((s, i) => (
+        {/* Troncos donde se sientan (solo el respaldo procedural: los sprites sentados van en el suelo) */}
+        {(conArte ? [] : sitios).map((s, i) => (
           <Bloque key={i} c={{ x: s.x, y: s.y + 4 }} hw={18} hh={9} alto={8} color={0x7a5230} />
         ))}
         {/* La hoguera */}
-        <g className="cd-fuego">
+        <g className="cd-fuego" display={conArte ? "none" : undefined}>
           <Rocas c={{ x: centro.x, y: centro.y + 8 }} hw={22} k={9} />
           <polygon
             className="cd-llama cd-llama--1"
@@ -1175,17 +1279,47 @@ export function Hoguera({
           />
         </g>
       </svg>
+      {conArte && (
+        <>
+          {tiendas.map((t, i) => (
+            <span
+              key={`t${i}`}
+              className="cd-objeto cd-objeto--tienda"
+              style={{ ...enPct(t.x + 6, t.y + 30), zIndex: Math.round(t.y) }}
+            >
+              <Objeto
+                id="objeto-tienda"
+                escala={0.75}
+                className={i === 1 ? "cd-espejo" : undefined}
+              />
+            </span>
+          ))}
+          <span
+            className="cd-objeto cd-objeto--hoguera"
+            style={{ ...enPct(centro.x, centro.y + 14), zIndex: Math.round(centro.y) }}
+          >
+            <Objeto id="objeto-hoguera" escala={1} />
+          </span>
+        </>
+      )}
       {sitios.map(({ u, x, y }) => {
         const def = ctx.catalog.units[u.unitId];
         if (!def) return null;
         return (
           <span
             key={u.key}
-            className="cd-unidad"
-            style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, zIndex: Math.round(y) }}
+            className={`cd-unidad${conArte ? " cd-unidad--sentada" : ""}`}
+            style={{ ...enPct(x, y), zIndex: Math.round(y) }}
             data-testid={`senda-hoguera-${u.key}`}
           >
-            <SpriteUnidad unit={def} unitId={u.unitId} size={64} espejo={x > centro.x} />
+            <SpriteUnidad
+              unit={def}
+              unitId={u.unitId}
+              size={conArte ? 72 : 64}
+              pose="sentado" // DEC-089: la compañía sentada alrededor del fuego
+              proporcional={conArte}
+              espejo={x > centro.x}
+            />
           </span>
         );
       })}

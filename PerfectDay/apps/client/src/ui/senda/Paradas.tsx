@@ -28,6 +28,7 @@ import { Popup } from "../base/Popup";
 import { PantallaDescanso, TarjetaDescanso } from "./Mapa";
 import { BotonCartucho, Pestanas, SpriteUnidad, Ventana } from "../cartucho";
 import { Bloque, DefsIso, Meseta, pts, ruido, tono } from "./isoSvg";
+import { Objeto, useArte } from "../cartucho/Arte";
 import { FichaReliquia, PopupReliquia } from "./Reliquias";
 import type { Paso } from "../../game/senda/session";
 import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
@@ -637,6 +638,7 @@ function ImagenArticulo({
           unitId={a.unidad.unitId}
           size={Math.round(size * 1.3)}
           bando="compania"
+          rango={a.unidad.rank} // DEC-090
           etiqueta={u.name}
         />
       );
@@ -668,7 +670,10 @@ const PUESTO_FRASE: Readonly<Record<Puesto, string>> = {
 /**
  * EXP-CARTUCHO (mockup cartucho-v3/09-mercado): el puesto del mercader sobre un bloque de piedra flotante con
  * cortado, y la compañía (sus sprites) delante. Decorativo.
+ * EXP-ARTE (DEC-089): con los assets aprobados, el puesto es `objeto-puesto-mercado` con el mercader
+ * (`sprite-mercader`, personaje neutral, sin color de bando) de pie en el hueco de la derecha bajo el toldo.
  */
+const ESCALA_MERCADO = 0.75;
 function EscenaMercado({ ctx, run, frase }: { ctx: SendaCtx; run: RunState; frase: string }) {
   const W = 560;
   const H = 230;
@@ -688,6 +693,7 @@ function EscenaMercado({ ctx, run, frase }: { ctx: SendaCtx; run: RunState; fras
     }
   const t = { x: centro.x + 10, y: centro.y - 30 };
   const quienes = run.compania.slice(0, 3);
+  const conArte = useArte("objeto-puesto-mercado"); // DEC-089
   return (
     <div className="cmk-escena c-escenario" aria-hidden="true">
       <svg viewBox={`0 0 ${W} ${H}`} className="cmk-svg">
@@ -701,27 +707,38 @@ function EscenaMercado({ ctx, run, frase }: { ctx: SendaCtx; run: RunState; fras
           color={0x6d665e}
           hierba={0x4f6b36}
         />
-        {/* Puesto: mostrador, postes y toldo a rayas */}
-        <Bloque c={{ x: t.x, y: t.y + 24 }} hw={64} hh={20} alto={22} color={0x6a2f7a} />
-        <rect x={t.x - 70} y={t.y - 50} width={5} height={70} fill="#5a3b1e" />
-        <rect x={t.x + 64} y={t.y - 50} width={5} height={70} fill="#5a3b1e" />
-        {Array.from({ length: 8 }, (_, i) => (
-          <polygon
-            key={i}
-            points={pts([
-              { x: t.x - 78 + i * 19, y: t.y - 52 },
-              { x: t.x - 59 + i * 19, y: t.y - 52 },
-              { x: t.x - 55 + i * 19, y: t.y - 34 },
-              { x: t.x - 74 + i * 19, y: t.y - 34 },
-            ])}
-            fill={i % 2 === 0 ? "#8e3fa3" : "#e8d9b0"}
-          />
-        ))}
-        <rect x={t.x - 10} y={t.y - 30} width={20} height={18} fill="#c8a27a" />
-        <rect x={t.x - 12} y={t.y - 36} width={24} height={8} fill="#5b2f6e" />
-        <circle cx={t.x - 30} cy={t.y - 2} r={5} fill="#ffcf5a" className="cmk-vela" />
-        <circle cx={t.x + 34} cy={t.y - 2} r={5} fill="#ffcf5a" className="cmk-vela" />
+        {/* Puesto: mostrador, postes y toldo a rayas (respaldo procedural) */}
+        <g display={conArte ? "none" : undefined}>
+          <Bloque c={{ x: t.x, y: t.y + 24 }} hw={64} hh={20} alto={22} color={0x6a2f7a} />
+          <rect x={t.x - 70} y={t.y - 50} width={5} height={70} fill="#5a3b1e" />
+          <rect x={t.x + 64} y={t.y - 50} width={5} height={70} fill="#5a3b1e" />
+          {Array.from({ length: 8 }, (_, i) => (
+            <polygon
+              key={i}
+              points={pts([
+                { x: t.x - 78 + i * 19, y: t.y - 52 },
+                { x: t.x - 59 + i * 19, y: t.y - 52 },
+                { x: t.x - 55 + i * 19, y: t.y - 34 },
+                { x: t.x - 74 + i * 19, y: t.y - 34 },
+              ])}
+              fill={i % 2 === 0 ? "#8e3fa3" : "#e8d9b0"}
+            />
+          ))}
+          <rect x={t.x - 10} y={t.y - 30} width={20} height={18} fill="#c8a27a" />
+          <rect x={t.x - 12} y={t.y - 36} width={24} height={8} fill="#5b2f6e" />
+          <circle cx={t.x - 30} cy={t.y - 2} r={5} fill="#ffcf5a" className="cmk-vela" />
+          <circle cx={t.x + 34} cy={t.y - 2} r={5} fill="#ffcf5a" className="cmk-vela" />
+        </g>
       </svg>
+      {conArte && (
+        <span
+          className="cmk-puesto-arte"
+          style={{ left: `${(t.x / W) * 100}%`, top: `${((t.y + 40) / H) * 100}%` }}
+        >
+          <Objeto id="objeto-puesto-mercado" escala={ESCALA_MERCADO} />
+          <Objeto id="sprite-mercader" escala={ESCALA_MERCADO} className="cmk-mercader" />
+        </span>
+      )}
       {quienes.map((u, i) => {
         const def = ctx.catalog.units[u.unitId];
         if (!def) return null;
@@ -733,7 +750,13 @@ function EscenaMercado({ ctx, run, frase }: { ctx: SendaCtx; run: RunState; fras
             className="cmk-unidad"
             style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` }}
           >
-            <SpriteUnidad unit={def} unitId={u.unitId} size={58} espejo={i === 2} />
+            <SpriteUnidad
+              unit={def}
+              unitId={u.unitId}
+              size={conArte ? 72 : 58}
+              proporcional={conArte}
+              espejo={i === 2}
+            />
           </span>
         );
       })}

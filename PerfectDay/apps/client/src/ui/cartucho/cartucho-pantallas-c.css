@@ -314,6 +314,86 @@
   }
 }
 
+/* EXP-ARTE (DEC-089): portada sobre la escena aprobada. El menú va sobre el follaje oscuro de la izquierda, el
+   centro deja ver el camino con la compañía y las ventanas se apilan a la derecha. */
+.app:has(> .portada--escena) > .cabecera {
+  position: relative;
+  z-index: 1;
+}
+
+.portada--escena {
+  grid-template-columns: minmax(320px, 520px) 1fr minmax(300px, 380px);
+  max-width: none;
+}
+
+.portada--escena > :not(.c-escena-fondo) {
+  position: relative;
+  z-index: 1;
+}
+
+.portada--escena .portada-der {
+  grid-column: 3;
+  align-self: end;
+}
+
+.portada--escena .portada-logo {
+  padding: 4px 0 18px;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.portada-logo-png {
+  max-width: 100%;
+  height: auto;
+  filter: drop-shadow(4px 5px 0 rgb(0 0 0 / 55%));
+}
+
+.portada--escena .portada-lema {
+  color: var(--c-texto);
+  text-shadow: 2px 2px 0 #000;
+}
+
+.portada-escena--png {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  overflow: visible;
+}
+
+.portada-escena--png .portada-continuar {
+  position: static;
+}
+
+.portada--escena .portada-ventanas {
+  grid-template-columns: 1fr;
+}
+
+.portada-actor .c-sprite {
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 35%));
+}
+
+@media (width <= 1100px) {
+  .portada--escena {
+    grid-template-columns: minmax(300px, 440px) 1fr;
+  }
+
+  .portada--escena .portada-der {
+    grid-column: 2;
+  }
+}
+
+@media (width <= 820px) {
+  .portada--escena {
+    grid-template-columns: 1fr;
+  }
+
+  .portada--escena .portada-der {
+    grid-column: 1;
+  }
+}
+
 /* ---- Elegir compañía y modo (mockup pixel-A-isometrico/02-compania) ---- */
 .cc-companias {
   max-width: 1500px;
@@ -1554,4 +1634,67 @@
   cursor: pointer;
   color: var(--c-oro-claro);
   font-family: var(--c-fuente);
+}
+
+/* EXP-ARTE (DEC-089): el cofre del botín asoma sobre la esquina de la ventana. */
+.cv-cofre {
+  position: absolute;
+  top: -58px;
+  left: 28px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  height: 84px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 0 rgb(0 0 0 / 50%));
+}
+
+/* EXP-ARTE (DEC-089): fin de la senda sobre su escena, héroe MVP en el pedestal y estandarte de victoria. */
+.cf-fin {
+  position: relative;
+  isolation: isolate;
+}
+
+.cf-fin > :not(.cf-fondo) {
+  position: relative;
+  z-index: 1;
+}
+
+.cf-fondo {
+  z-index: 0;
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+}
+
+.cf-podio {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  min-width: 200px;
+}
+
+.cf-podio-pedestal {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.cf-podio-heroe {
+  position: relative;
+  display: inline-flex;
+}
+
+.cf-mvp-marco:has(.cf-podio) {
+  padding: 64px 0 6px;
+}
+
+.cf-estandarte {
+  display: flex;
+  align-items: flex-end;
+  margin-left: 6px;
+  filter: drop-shadow(2px 3px 0 rgb(0 0 0 / 45%));
+}
+
+.cf-lapida .c-lapida {
+  filter: drop-shadow(2px 3px 0 rgb(0 0 0 / 45%));
 }

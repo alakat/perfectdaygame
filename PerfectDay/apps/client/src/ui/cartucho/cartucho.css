@@ -80,8 +80,16 @@ h3 {
 
 .c-pixel,
 .c-pixel canvas,
+.c-pixel-img,
 canvas {
   image-rendering: pixelated;
+}
+
+/* EXP-ARTE (DEC-089): los assets de pixel art nunca se suavizan. */
+.c-pixel-img {
+  display: block;
+  max-width: none;
+  user-select: none;
 }
 
 /* ---- Ventana: marco azul marino con esquinas doradas (solo CSS) ---- */
@@ -380,6 +388,31 @@ button[aria-pressed="true"],
   transform: scaleX(-1);
 }
 
+/* EXP-ARTE (DEC-089, DEC-090): la PNG aprobada, de pie sobre el borde inferior de la caja (los altos sobresalen
+   por arriba en modo proporcional) y el aro de veteranía bajo los pies. */
+.c-sprite--png {
+  overflow: visible;
+}
+
+.c-sprite-img,
+.c-sprite-aro {
+  position: absolute;
+  left: 50%;
+  max-width: none;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+}
+
+.c-sprite-aro {
+  bottom: 0;
+}
+
+.c-sprite--espejo .c-sprite-img {
+  transform: translateX(-50%) scaleX(-1);
+}
+
 .c-sprite--apagado {
   filter: grayscale(1) brightness(0.8);
   opacity: 0.6;
@@ -532,4 +565,61 @@ button[aria-pressed="true"],
   button {
     transition: none;
   }
+}
+
+/* ---- EXP-ARTE (DEC-089): iconos de pixel art ----
+   Son a color y algo oscuros: un contorno claro de 1 px los separa del azul marino sin cambiar su dibujo. */
+.pd-icono-png {
+  display: block;
+  max-width: none;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 1px rgb(255 240 205 / 45%));
+  user-select: none;
+}
+
+button:disabled .pd-icono-png,
+[aria-disabled="true"] .pd-icono-png {
+  filter: grayscale(0.7) brightness(0.8);
+}
+
+/* ---- EXP-ARTE (DEC-089): escena de fondo que cubre su contenedor ---- */
+.c-escena-fondo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #080a16;
+}
+
+.c-escena-fondo--fijo {
+  position: fixed;
+  z-index: -1;
+}
+
+.c-escena-fondo-lienzo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: 50% 50%;
+}
+
+.c-escena-fondo-img {
+  position: absolute;
+  inset: 0;
+}
+
+.c-escena-fondo-velo {
+  position: absolute;
+  inset: 0;
+  background: #070912;
+}
+
+/* La pieza se apoya por los pies en (x, y). */
+.c-en-escena {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform: translate(-50%, -100%);
 }

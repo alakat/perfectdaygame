@@ -107,9 +107,17 @@ export function aroImagen(rango: number): ImagenArte | undefined {
   return servir(M.assets[`aro-rango-${Math.round(rango)}`]?.img);
 }
 
+/**
+ * Iconos de `art/ui.ts` sin hoja propia en el inventario que comparten dibujo con otro aprobado (EXP-ARTE):
+ * «Mover» del combate es la bota del atributo Movimiento.
+ */
+const ALIAS_ICONO: Readonly<Record<string, string>> = {
+  "ui.combate.mov": "ui.attr.mov",
+};
+
 /** Icono de interfaz por su id `ui.<grupo>.<nombre>` (el mismo de `art/ui.ts`). */
 export function iconoImagen(id: string): ImagenArte | undefined {
-  return servir(M.iconos[id]);
+  return servir(M.iconos[id] ?? M.iconos[ALIAS_ICONO[id] ?? ""]);
 }
 
 /** Cualquier otro asset por id del inventario (escenas, logo, objetos, texturas, cortados, obstáculos). */
