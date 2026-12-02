@@ -4,10 +4,6 @@
  * la del rival en rojo, las unidades como sprites de cuerpo entero y la cámara del combate (`ui/combate/camara.ts`:
  * encuadre, rueda para el zoom y arrastre). Las casillas de la zona propia son botones (Tabulador, Intro, Espacio).
  * Solo presentación: las casillas válidas salen de `deployableCells` (la misma que valida el núcleo).
- *
- * EXP-ARTE (DEC-089): con los assets aprobados, cada casilla es la loseta en rombo de la región del acto
- * (`loseta-<región>-suelo-a|b`, alternas) y los árboles y rocas son `obstaculo-<región>-alto|roca`, a la misma escala
- * que los sprites. Sin assets, el terreno procedural de siempre.
  */
 import {
   useLayoutEffect,
@@ -24,8 +20,6 @@ import { isometrica } from "../../board/projection";
 import { acotar, escalaTodo, zoomEn, type Camara } from "../combate/camara";
 import { SpriteUnidad } from "../cartucho";
 import { Arbol, DefsIso, Meseta, pts, rombo, Rocas, tono } from "./isoSvg";
-import { arteImagen } from "../../art/assets";
-import { useArte } from "../cartucho/Arte";
 
 const TILE = 76;
 const SUELO: Readonly<Record<string, number>> = {
@@ -62,12 +56,7 @@ interface Props {
   /** Menú contextual junto a la pieza señalada (posición de pantalla la pone este componente). */
   readonly menu?: ReactNode;
   readonly etiquetaCasilla: (cell: Cell) => string;
-  /** Región del acto (`marca`, `paso`, `ciudadela`): losetas y obstáculos de su bioma (DEC-089). */
-  readonly region?: string;
 }
-
-/** Escala de los obstáculos: algo menor que la de las piezas, para que no tapen el tablero (DEC-086 regla 2). */
-const ESCALA_OBSTACULO = (TILE * 0.7) / 96;
 
 const k = (c: readonly [number, number]) => `${c[0]},${c[1]}`;
 
@@ -82,14 +71,7 @@ export function TableroDespliegue({
   onCasilla,
   menu,
   etiquetaCasilla,
-  region = "marca",
 }: Props) {
-  // DEC-089: losetas y obstáculos de la región, si sus imágenes están y cargan (hooks siempre en el mismo orden).
-  const losetaA = useArte(`loseta-${region}-suelo-a`);
-  const obstAlto = useArte(`obstaculo-${region}-alto`);
-  const obstRoca = useArte(`obstaculo-${region}-roca`);
-  const conLosetas = losetaA && arteImagen(`loseta-${region}-suelo-b`, "rombo") !== undefined;
-  const conObstaculos = obstAlto && obstRoca;
   const proj = isometrica({ cols: mapa.width, rows: mapa.height }, TILE, {
     top: TILE * 0.9,
     relief: TILE * 1.6,
@@ -214,22 +196,6 @@ export function TableroDespliegue({
         >
           <DefsIso id="cdp" />
           <Meseta celdas={celdas} hw={hw} hh={hh} caida={proj.relief} id="cdp" color={0x6fae3e} />
-          {conLosetas &&
-            celdas.map(({ c: w, k: n }) => {
-              const img = arteImagen(`loseta-${region}-suelo-${n % 3 === 0 ? "b" : "a"}`, "rombo");
-              return img ? (
-                <image
-                  key={`l${n}`}
-                  href={img.src}
-                  x={w.x - hw}
-                  y={w.y - hh}
-                  width={hw * 2}
-                  height={hh * 2}
-                  className="cdp-loseta"
-                  preserveAspectRatio="none"
-                />
-              ) : null;
-            })}
           {mapa.terrain.map((fila, y) =>
             fila.map((t, x) => {
               const cell: Cell = [x, y];
@@ -268,32 +234,13 @@ export function TableroDespliegue({
           )}
           {adornos
             .sort((a, b) => a.c.y - b.c.y)
-            .map((a) => {
-              const obst = conObstaculos
-                ? arteImagen(`obstaculo-${region}-${a.t === "terrain.tree" ? "alto" : "roca"}`)
-                : undefined;
-              if (obst) {
-                const w = obst.w * ESCALA_OBSTACULO;
-                const h = obst.h * ESCALA_OBSTACULO;
-                return (
-                  <image
-                    key={`${a.x}-${a.y}`}
-                    href={obst.src}
-                    x={a.c.x - w / 2}
-                    y={a.c.y + hh * 0.45 - h}
-                    width={w}
-                    height={h}
-                    className="cdp-obstaculo"
-                    data-objeto={`obstaculo-${region}`}
-                  />
-                );
-              }
-              return a.t === "terrain.tree" ? (
+            .map((a) =>
+              a.t === "terrain.tree" ? (
                 <Arbol key={`${a.x}-${a.y}`} c={a.c} hw={hw} k={a.x * 7 + a.y} />
               ) : (
                 <Rocas key={`${a.x}-${a.y}`} c={a.c} hw={hw} k={a.x * 7 + a.y} />
-              );
-            })}
+              ),
+            )}
         </svg>
         {[...piezas]
           .sort((a, b) => a.cell[0] + a.cell[1] - (b.cell[0] + b.cell[1]))

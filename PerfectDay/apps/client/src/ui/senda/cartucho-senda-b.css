@@ -1397,14 +1397,3 @@
 .cmk-unidad {
   z-index: 2;
 }
-
-/* EXP-ARTE (DEC-089): losetas y obstáculos del despliegue, nítidos. */
-.cdp-loseta,
-.cdp-obstaculo {
-  image-rendering: pixelated;
-  pointer-events: none;
-}
-
-.cdp-obstaculo {
-  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 35%));
-}

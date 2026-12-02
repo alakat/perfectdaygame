@@ -46,6 +46,7 @@ export function Icono({
           width={size}
           height={size}
           className="pd-icono-png"
+          data-arte={id}
           alt={etiqueta ?? ""}
           role={etiqueta === undefined ? undefined : "img"}
           aria-label={etiqueta}

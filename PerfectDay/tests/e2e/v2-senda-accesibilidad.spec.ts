@@ -71,9 +71,10 @@ async function botonesSinNombre(page: Page): Promise<string[]> {
 async function iconosVisiblesAlLector(page: Page): Promise<number> {
   return page.evaluate(
     () =>
-      [...document.querySelectorAll(".pd-icono svg")].filter(
-        (s) => s.getAttribute("aria-hidden") !== "true" && !s.getAttribute("aria-label"),
-      ).length,
+      [
+        ...document.querySelectorAll(".pd-icono svg, .pd-icono img") /* EXP-ARTE: PNG o SVG */,
+      ].filter((s) => s.getAttribute("aria-hidden") !== "true" && !s.getAttribute("aria-label"))
+        .length,
   );
 }
 

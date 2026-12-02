@@ -1698,3 +1698,10 @@
 .cf-lapida .c-lapida {
   filter: drop-shadow(2px 3px 0 rgb(0 0 0 / 45%));
 }
+
+/* EXP-ARTE: la lápida PNG del modo encoge en pantallas estrechas como lo hacía la SVG (sin desplazamiento lateral). */
+.cc-modo .cc-modo-lapida {
+  flex-shrink: 1;
+  min-width: 0;
+  object-fit: contain;
+}
