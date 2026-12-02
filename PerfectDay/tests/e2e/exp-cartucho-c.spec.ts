@@ -60,7 +60,8 @@ test.describe("EXP-CARTUCHO carril C (experimento)", () => {
       "reto-diario",
     ])
       await expect(page.getByTestId(id)).toBeVisible();
-    await expect(page.locator(".portada-diorama canvas[data-arte]").first()).toBeVisible();
+    // EXP-ARTE (DEC-089): la escena de la portada es la PNG aprobada con los sprites encima.
+    await expect(page.locator('[data-testid="portada-escena"] [data-arte]').first()).toBeVisible();
     await expect(page.getByTestId("portada-continuar-senda")).toHaveCount(0);
     await foto(page, "01-portada");
 
@@ -78,7 +79,7 @@ test.describe("EXP-CARTUCHO carril C (experimento)", () => {
     await page.getByTestId("senda-nueva").click();
     await expect(page.getByTestId("senda-companias")).toBeVisible();
     await expect(page.getByTestId("modo-muerte-permanente")).toBeChecked();
-    await expect(page.locator(".cc-compania-escena canvas[data-arte]").first()).toBeVisible();
+    await expect(page.locator(".cc-compania-escena [data-arte]").first()).toBeVisible();
     await page.getByTestId("senda-compania-ficha-guardia").hover();
     await foto(page, "02-compania");
     await foto(page, "02-compania-completa", true);
@@ -117,7 +118,7 @@ test.describe("EXP-CARTUCHO carril C (experimento)", () => {
     await inyectar(page, enAscenso());
     await continuar(page);
     await expect(page.getByTestId("senda-ascenso")).toBeVisible();
-    await expect(page.locator(".ca-sprite-grande canvas[data-arte]")).toBeVisible();
+    await expect(page.locator(".ca-sprite-grande [data-arte]")).toBeVisible();
     await expect(page.getByTestId("senda-ascenso").locator(".pd-retrato")).toHaveCount(0);
     const opcion = page.getByTestId("senda-ascenso-eleccion").locator("button[data-valor]").first();
     await opcion.click();

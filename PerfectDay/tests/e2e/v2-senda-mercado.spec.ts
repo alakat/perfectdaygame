@@ -53,7 +53,8 @@ test.describe("La Senda v2: mercado, campamento y descanso", () => {
     const recluta = p.articulos.find((a) => a.tipo === "recluta" && a.disponible);
     if (!reliquia || !recluta) throw new Error("sin reliquia o recluta a la venta");
     await expect(
-      page.getByTestId(`senda-articulo-${recluta.id}`).locator("canvas").first(),
+      // EXP-ARTE (DEC-089): el sprite del recluta es la PNG aprobada (o el lienzo procedural de respaldo).
+      page.getByTestId(`senda-articulo-${recluta.id}`).locator(".c-sprite [data-arte]").first(),
     ).toBeVisible();
     await expect(page.getByTestId(`senda-articulo-quedarian-${recluta.id}`)).toHaveAttribute(
       "data-quedarian",

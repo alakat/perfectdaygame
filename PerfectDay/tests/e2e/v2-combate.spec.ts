@@ -643,7 +643,9 @@ test.describe("DEC-077 panel de unidad, barra de acciones, pronóstico y registr
     expect(await lineas.count()).toBeGreaterThan(1);
     for (const l of await lineas.all()) {
       await expect(l).toHaveAttribute("data-icono", /^ui\./);
-      await expect(l.locator(".registro-icono svg")).toHaveCount(1);
+      await expect(l.locator(".registro-icono [data-arte]") /* EXP-ARTE: PNG o SVG */).toHaveCount(
+        1,
+      );
     }
     await expect(
       page.locator('[data-testid="registro-linea"][data-icono="ui.combate.terminar"]'),

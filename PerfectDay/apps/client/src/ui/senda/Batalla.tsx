@@ -757,7 +757,13 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
                   >
                     {on && <span className="cdp-marca cdp-marca--compania">A{i + 1}</span>}
                     {def && (
-                      <SpriteUnidad unit={def} unitId={u.unitId} size={54} apagado={bloqueada} />
+                      <SpriteUnidad
+                        unit={def}
+                        unitId={u.unitId}
+                        size={54}
+                        apagado={bloqueada}
+                        rango={u.rank} // DEC-090
+                      />
                     )}
                     <span className="cdp-miembro-nombre">{u.nombre}</span>
                     {u.pv < max && !bloqueada && (

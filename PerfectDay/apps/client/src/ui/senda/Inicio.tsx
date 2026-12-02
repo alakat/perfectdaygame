@@ -414,7 +414,8 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
                             unit={def}
                             unitId={ref.unitId}
                             bando="compania"
-                            size={c.units.length > 3 ? 44 : 56}
+                            size={48} // EXP-ARTE (DEC-089): media escala exacta, proporcionadas
+                            proporcional
                             apagado={bloqueada}
                             etiqueta={def.name}
                           />

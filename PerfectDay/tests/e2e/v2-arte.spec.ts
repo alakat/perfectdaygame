@@ -130,7 +130,8 @@ test.describe("La Senda v2, carril A: lenguaje visual y componentes base", () =>
     if (!fue) throw new Error("sin ayuda de Fuerza");
     await page.goto(PRUEBAS);
     await expect(page.getByTestId("pruebas-ui")).toBeVisible();
-    await expect(page.getByTestId("icono-ui.recurso.prov").locator("svg")).toHaveAttribute(
+    // EXP-ARTE (DEC-089): el icono es la PNG aprobada (img) o, sin ella, el SVG procedural.
+    await expect(page.getByTestId("icono-ui.recurso.prov").locator("img, svg")).toHaveAttribute(
       "aria-label",
       "Provisiones",
     );
@@ -253,7 +254,8 @@ test.describe("La Senda v2, carril A: lenguaje visual y componentes base", () =>
         const fila = leyenda.getByTestId(`leyenda-${id}`);
         await expect(fila.locator("strong")).toHaveText(e?.nombre ?? "");
         await expect(fila.locator(".pd-leyenda-texto")).toHaveText(e?.texto ?? "");
-        await expect(fila.locator(`svg[data-arte="${id}"]`)).toHaveCount(1);
+        // EXP-ARTE (DEC-089): PNG aprobada (img) o SVG de respaldo, con el mismo data-arte.
+        await expect(fila.locator(`[data-arte="${id}"]`)).toHaveCount(1);
       }
     }
     const sprites = leyenda.locator('[data-grupo="sprites"] li');

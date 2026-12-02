@@ -41,6 +41,8 @@ import { cambiosAscenso } from "../../game/senda/ficha";
 import { Icono } from "../base/Icono";
 import { SpriteUnidad, Ventana } from "../cartucho";
 import { EscenaIso, Lapida } from "../cartucho/EscenaIso";
+import { EscenaFondo, Objeto, ALTO_REFERENCIA, useArte } from "../cartucho/Arte";
+import { arteImagen, spriteImagen } from "../../art/assets";
 import { SelloModo } from "./comun";
 import { PopupReliquia } from "./Reliquias";
 import { DetallePacto } from "./Compania";
@@ -104,7 +106,8 @@ export function ExperienciaGanada({
   // la Experiencia flotando sobre cada una y su barra bajo los pies; con muchas unidades, los sprites encogen y la
   // fila se parte en dos.
   const n = run.compania.length + (caidos?.length ?? 0);
-  const lado = n <= 4 ? 96 : n <= 6 ? 80 : n <= 9 ? 64 : 52;
+  // EXP-ARTE (DEC-089): escalas 1, ¾ y ½ del sprite, proporcionadas entre sí (`alto_final`).
+  const lado = n <= 4 ? 96 : n <= 7 ? 72 : 48;
   return (
     <section className="cv-experiencia" data-testid="senda-tras-experiencia" data-unidades={n}>
       <h3 className="pd-sr">Experiencia</h3>
@@ -120,6 +123,14 @@ export function ExperienciaGanada({
             const asciende = siguiente !== undefined && u.experiencia >= siguiente;
             const mvp = g.some((x) => x.causa === "masValiosa");
             const def = ctx.catalog.units[u.unitId];
+            // EXP-ARTE: las minis altas sobresalen de su caja; lo que flota encima sube con ellas.
+            const alto = def ? (spriteImagen(u.unitId, def.classId, "azul")?.h ?? 0) : 0;
+            const sobre = {
+              marginBottom: Math.max(
+                0,
+                Math.round(((alto - ALTO_REFERENCIA) * lado) / ALTO_REFERENCIA),
+              ),
+            };
             const desglose = g
               .map((x) => `+${x.cantidad} ${CAUSA_EXP[x.causa] ?? x.causa}`)
               .join(" · ");
@@ -130,6 +141,8 @@ export function ExperienciaGanada({
                   unitId={u.unitId}
                   bando="compania"
                   size={lado}
+                  proporcional
+                  rango={u.rank} // DEC-090
                   apagado={apagado}
                   etiqueta={u.nombre}
                   className={asciende ? "cv-sprite-ascenso" : undefined}
@@ -145,7 +158,7 @@ export function ExperienciaGanada({
                   data-motivo={motivo}
                   title={`${u.nombre}: ${motivo}`}
                 >
-                  <span className="cv-sobre">
+                  <span className="cv-sobre" style={sobre}>
                     <span className="cv-motivo">{motivo.split(":")[0]}</span>
                   </span>
                   {sprite(true)}
@@ -166,7 +179,7 @@ export function ExperienciaGanada({
                 data-siguiente={siguiente ?? ""}
                 title={`${u.nombre}: +${total} de Experiencia (${desglose})`}
               >
-                <span className="cv-sobre">
+                <span className="cv-sobre" style={sobre}>
                   {mvp && <span className="cv-mvp">MVP</span>}
                   {asciende && (
                     <span className="cv-ascenso" data-testid={`senda-tras-asciende-${u.key}`}>
@@ -389,6 +402,10 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
       data-origen={p.origen}
       data-elegida={elegida ?? ""}
     >
+      {/* EXP-ARTE (DEC-089): el cofre del botín, cerrado hasta elegir y abierto con la carta elegida. */}
+      <span className="cv-cofre" data-cofre={elegida ? "abierto" : "cerrado"} aria-hidden="true">
+        <Objeto id={elegida ? "objeto-cofre-abierto" : "objeto-cofre-cerrado"} />
+      </span>
       <h2 className="cv-botin-titulo">
         {conReliquias ? `Botín de ${p.origen === "jefe" ? "jefe" : "élite"}` : "Elige un botín"}
       </h2>
@@ -610,6 +627,7 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
       data-unidad={u.key}
       data-punto={p.punto}
       data-puntos={p.puntos}
+      data-rango-nuevo={p.rangoNuevo}
       data-elegida={elegida ?? ""}
     >
       <header className="c-ventana ca-titulo">
@@ -740,9 +758,10 @@ export function Ascenso({ ctx, run, onElegir }: AscensoProps) {
               <SpriteUnidad
                 unit={def}
                 unitId={u.unitId}
-                size={300}
+                size={288} // EXP-ARTE: ×3 exacto
                 resolucion={32}
                 bando="compania"
+                rango={p.rangoNuevo} // DEC-090: luce ya el aro del rango nuevo
                 className="ca-sprite-grande"
               />
             )}
@@ -952,6 +971,24 @@ function logrosDeSenda(
   return l;
 }
 
+/**
+ * EXP-ARTE (DEC-089): el héroe MVP de pie sobre `objeto-pedestal-mvp`, con los pies (y su aro) en el centro de la
+ * cara de arriba. Sin el asset, el sprite solo.
+ */
+function Podio({ children }: { children: ReactNode }) {
+  const img = arteImagen("objeto-pedestal-mvp");
+  const disponible = useArte("objeto-pedestal-mvp");
+  if (!img || !disponible) return <>{children}</>;
+  const k = 1.5;
+  const alto = Math.round(img.h * k);
+  return (
+    <span className="cf-podio" style={{ paddingBottom: Math.round(alto * 0.62) }}>
+      <Objeto id="objeto-pedestal-mvp" escala={k} className="cf-podio-pedestal" />
+      <span className="cf-podio-heroe">{children}</span>
+    </span>
+  );
+}
+
 export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   const score = runScore(ctx, run);
   const config = effectiveConfig(ctx, run.ascension);
@@ -962,6 +999,8 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   const mvp = heroeMvp(run);
   const mvpDef = mvp ? ctx.catalog.units[mvp.unitId] : undefined;
   const logros = logrosDeSenda(run, score, margen, muertes.length);
+  // EXP-ARTE (DEC-089): escala 1 o ½ de los sprites (y de lápidas y estandarte) según cuántos caben.
+  const ladoFin = run.compania.length + run.muertas.length > 6 ? 48 : 96;
   const cantidad = (c: string) => score.lineas.find((l) => l.concepto === c)?.cantidad ?? 0;
   const titulo =
     run.resultado === "victoria"
@@ -974,6 +1013,12 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   // multiplicador del modo; el desglose y los desbloqueos, en la ventana «Crónica».
   return (
     <main className="senda-fin cf-fin" data-testid="senda-fin" data-resultado={run.resultado}>
+      {/* EXP-ARTE (DEC-089): el alba sobre la ciudadela si se completa; el campo abandonado si no. */}
+      <EscenaFondo
+        id={run.resultado === "victoria" ? "escena-fin-victoria" : "escena-fin-derrota"}
+        atenuar={0.2}
+        className="cf-fondo"
+      />
       <header className="c-ventana cf-titulo">
         <Icono id="ui.recurso.muerte" size={28} />
         <h2>
@@ -989,14 +1034,19 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
           {mvp && mvpDef ? (
             <div className="cf-mvp-cuerpo" data-unidad={mvp.key}>
               <span className="cf-mvp-marco">
-                <SpriteUnidad
-                  unit={mvpDef}
-                  unitId={mvp.unitId}
-                  size={150}
-                  resolucion={32}
-                  apagado={run.muertas.some((m) => m.key === mvp.key)}
-                  etiqueta={mvp.nombre}
-                />
+                <Podio>
+                  <SpriteUnidad
+                    unit={mvpDef}
+                    unitId={mvp.unitId}
+                    size={144}
+                    proporcional
+                    resolucion={32}
+                    bando="compania"
+                    rango={mvp.rank} // DEC-090
+                    apagado={run.muertas.some((m) => m.key === mvp.key)}
+                    etiqueta={mvp.nombre}
+                  />
+                </Podio>
               </span>
               <p className="cf-mvp-nombre">
                 {mvp.nombre} · {mvpDef.name} · Rango {mvp.rank}
@@ -1019,8 +1069,10 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
                   <SpriteUnidad
                     unit={def}
                     unitId={u.unitId}
-                    size={run.compania.length > 6 ? 64 : 96}
+                    size={ladoFin}
+                    proporcional // EXP-ARTE: altura relativa entre minis
                     bando="compania"
+                    rango={u.rank} // DEC-090
                     etiqueta={u.nombre}
                   />
                 </li>
@@ -1028,9 +1080,18 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
             })}
             {run.muertas.map((u) => (
               <li key={u.key} className="cf-lapida" title={`Aquí yace ${u.nombre}`}>
-                <Lapida size={48} />
+                <Lapida size={Math.round((ladoFin * 72) / 96)} />
               </li>
             ))}
+            {run.resultado === "victoria" && (
+              <li className="cf-estandarte">
+                <Objeto
+                  id="objeto-estandarte-victoria"
+                  escala={ladoFin / 96}
+                  etiqueta="Estandarte de victoria"
+                />
+              </li>
+            )}
           </ul>
         </EscenaIso>
         <div className="cf-der">

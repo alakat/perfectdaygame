@@ -33,7 +33,7 @@ test.describe("La Senda v2: inicio, fin y crónica", () => {
         const r = page.getByTestId(`senda-compania-retrato-${c.id}-${i}`);
         await expect(r).toHaveAttribute("data-unidad", ref.unitId);
         await expect(r).toHaveAttribute("data-afinidad", unitAffinity(ctx, ref.unitId).afinidad);
-        await expect(r.locator("svg").first()).toBeVisible();
+        await expect(r.locator("[data-arte]").first()).toBeVisible(); // EXP-ARTE: PNG o SVG
       }
       await expect(page.getByTestId(`senda-compania-${c.id}`)).toBeEnabled();
     }

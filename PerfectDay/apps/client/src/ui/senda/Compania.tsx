@@ -284,6 +284,7 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
               bando={propia ? "compania" : "rival"}
               size={150} // EXP-CARTUCHO (DEC-087, mockup 06-ficha): sprite grande de cuerpo entero
               etiqueta={def.name}
+              {...(propia ? { rango: rank } : {})} // DEC-090: aro de veteranía de la compañía
             />
           )}
           <h3>

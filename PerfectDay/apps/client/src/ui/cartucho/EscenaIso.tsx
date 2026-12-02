@@ -6,6 +6,7 @@
  * Todo es SVG con bordes duros (`crispEdges`): no hay arte de IA. `Lapida` es la tumba pixelada de los caídos.
  */
 import type { CSSProperties, ReactNode } from "react";
+import { Objeto } from "./Arte";
 
 /** Paleta del terreno: césped claro/oscuro, borde, tierra del cortado y estratos. */
 const TONOS = {
@@ -186,8 +187,22 @@ export function EscenaIso({
   );
 }
 
-/** Lápida pixelada (caídos con muerte permanente): piedra gris con cruz y matas a los pies. */
+/**
+ * Lápida de los caídos con muerte permanente. EXP-ARTE (DEC-089): la PNG aprobada `objeto-lapida` (con el casco
+ * colgado), de `size` px de alto; si falta, la piedra gris con cruz procedural.
+ */
 export function Lapida({ size = 56, className }: { size?: number; className?: string }) {
+  return (
+    <Objeto
+      id="objeto-lapida"
+      alto={size}
+      className={["c-lapida", className].filter(Boolean).join(" ")}
+      respaldo={<LapidaProcedural size={size} className={className} />}
+    />
+  );
+}
+
+function LapidaProcedural({ size, className }: { size: number; className?: string | undefined }) {
   return (
     <svg
       className={["c-lapida", className].filter(Boolean).join(" ")}

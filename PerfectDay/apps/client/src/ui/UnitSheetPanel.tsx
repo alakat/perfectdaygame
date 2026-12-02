@@ -66,6 +66,7 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
           size={136}
           resolucion={40}
           bando={s.side === "A" ? "compania" : "rival"}
+          rango={s.rank} // DEC-090
           etiqueta={`${s.name} ${s.id}`}
         />
       </div>
