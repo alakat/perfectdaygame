@@ -8,6 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { APIResponse, Browser, Page } from "@playwright/test";
 import { expect, FECHA, test } from "./evidence";
+import { iaPorMi } from "./ajustes";
 
 test.describe.configure({ mode: "serial" });
 
@@ -56,8 +57,7 @@ const hastaFase = (page: Page, f: string, timeout = 15_000) =>
   expect(page.getByTestId("sala")).toHaveAttribute("data-fase", f, { timeout });
 
 const autoplay = async (p: Page) => {
-  const box = p.getByTestId("ia-por-mi");
-  if (!(await box.isChecked())) await box.check();
+  await iaPorMi(p);
 };
 
 /** Evidencia no visual (peticiones y respuestas HTTP) junto a las capturas del caso. */

@@ -20,6 +20,7 @@ import {
   sendaCtx,
 } from "./senda-fixtures";
 import type { RunState } from "../../packages/senda/src/index";
+import { iaPorMi, jugadaIa } from "./ajustes";
 
 type Caja = { x: number; y: number; width: number; height: number };
 type Golpe = {
@@ -316,7 +317,7 @@ test.describe("DEC-084 pantalla de combate común", () => {
       const n = Number(
         await page.getByTestId("panel-acciones").getAttribute("data-intenciones-enviadas"),
       );
-      await page.getByTestId("ia-paso").click();
+      await jugadaIa(page);
       await expect
         .poll(async () =>
           Number(
@@ -360,9 +361,9 @@ test.describe("DEC-084 pantalla de combate común", () => {
     expect(reg.width).toBeGreaterThanOrEqual(vw - 2 * 16 - 2);
     // «IA juega por mí» hasta que haya un golpe en el registro; después se para.
     const golpes = page.locator('[data-testid="registro-linea"][data-categoria="golpe"]');
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     await expect.poll(() => golpes.count(), { timeout: 180_000 }).toBeGreaterThan(0);
-    await page.getByTestId("ia-por-mi").uncheck();
+    await iaPorMi(page, false);
     await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
     expect(await golpes.count()).toBeGreaterThan(0);
     // Cada línea lleva icono y categoría; las de una unidad, su bando.

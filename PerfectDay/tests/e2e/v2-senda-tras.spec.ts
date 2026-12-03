@@ -19,6 +19,7 @@ import {
   nueva,
   sendaCtx,
 } from "./senda-fixtures";
+import { iaPorMi } from "./ajustes";
 
 const CARGA = { timeout: 60_000 };
 
@@ -178,7 +179,7 @@ test.describe("La Senda v2: tras la batalla y medidor del tramo", () => {
     await evidencia(page, "medidor-al-empezar");
     const tramos0 = Number(await medidor.getAttribute("data-tramos"));
     await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", CARGA);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     // Avanza: las UT suben y, al llenarse la barra (un múltiplo de utPerStretch), el contador sube.
     await expect
       .poll(async () => Number(await medidor.getAttribute("data-ut")), { timeout: 150_000 })

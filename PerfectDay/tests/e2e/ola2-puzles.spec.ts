@@ -3,6 +3,7 @@
 // terminar la activación sin actuar lo falla (lo comprueba también el test unitario TC-393).
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { abrirAjustes, cerrarAjustes } from "./ajustes";
 
 const CLAVE = "perfectday.puzles.v1";
 const PUZLE = "alcance";
@@ -53,7 +54,8 @@ async function resolver(page: Page): Promise<void> {
   await esperarMiTurno(page);
   const resultado = page.getByTestId("puzle-resultado");
   for (let i = 0; i < 4 && !(await resultado.isVisible()); i++) {
-    const paso = page.getByTestId("ia-paso");
+    // EXP-CARTUCHO (DEC-086 modificada): «Jugada de la IA» está en el menú «Ajustes».
+    const paso = (await abrirAjustes(page)).getByTestId("ia-paso");
     await expect(paso).toBeEnabled({ timeout: 30_000 });
     const antes = await page
       .getByTestId("panel-acciones")
@@ -70,6 +72,7 @@ async function resolver(page: Page): Promise<void> {
         .catch(() => undefined),
     ]);
   }
+  await cerrarAjustes(page);
   await expect(resultado).toBeVisible({ timeout: 30_000 });
 }
 

@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, FECHA, tcDe, test } from "./evidence";
+import { iaPorMi, jugadaIa } from "./ajustes";
 
 type Cell = readonly [number, number];
 
@@ -231,7 +232,7 @@ test.describe("HU-032 pila de activación visible", () => {
     const preparado = page.locator('[data-testid="pila-entrada"][data-tipo="ataque-preparado"]');
     for (let i = 0; i < 400 && (await preparado.count()) === 0; i++) {
       if ((await page.getByTestId("fin-partida").count()) > 0) break;
-      await page.getByTestId("ia-paso").click();
+      await jugadaIa(page);
     }
     await expect(preparado.first()).toBeVisible();
     await expect(preparado.first()).toContainText("Hacha");
@@ -258,7 +259,7 @@ test.describe("HU-032 pila de activación visible", () => {
       const activa = await page.getByTestId("pila-activa").getAttribute("data-unidad");
       if (activa) pendientesAntes.push(activa);
       const n = await enviadas(page);
-      await page.getByTestId("ia-paso").click();
+      await jugadaIa(page);
       await expect.poll(() => enviadas(page)).toBe(n + 1);
     }
     await expect(muertes.first()).toBeVisible();
@@ -292,7 +293,7 @@ test.describe("T2.3 partida de práctica", () => {
     await page.getByTestId("iniciar-practica").click();
     await esperarMiTurno(page);
     await evidencia(page, "partida-iniciada");
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     const fin = page.getByTestId("fin-partida");
     await expect(fin).toBeVisible({ timeout: 150_000 });
     const ganador = await fin.getAttribute("data-ganador");
@@ -318,7 +319,7 @@ test.describe("T2.3 partida de práctica", () => {
     await page.goto("/?semilla=11&anim=0&ia=0");
     await page.getByTestId("iniciar-practica").click();
     await esperarMiTurno(page);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 120_000 });
     await evidencia(page, "fin-sin-avisos");
     expect(avisos).toEqual([]);

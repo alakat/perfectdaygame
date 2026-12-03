@@ -1095,9 +1095,14 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** supervivencia de la compañía ([[DEC-083]], que solo cambia la VIT de partida de la compañía).
 
 ### Barra de acciones
-- **Definición:** fila de botones de la pantalla de combate, uno por acción de la unidad activa (icono, nombre, coste en UT y motivo si no está disponible), con los conmutadores (zona de peligro, IA) y la barra de coste en UT. Desde [[DEC-084]] va encima del tablero ([[ESP-011]] §5.1).
-- **Sinónimos detectados:** botonera (Miki), panel de acciones.
-- **No confundir con:** barra de coste en UT (parte de ella) ni panel de unidad.
+- **Definición:** fila de botones de la pantalla de combate, uno por acción de la unidad activa (icono, nombre, coste en UT y motivo si no está disponible), con los conmutadores (zona de peligro, IA) y la barra de coste en UT. Desde [[DEC-084]] va encima del tablero ([[ESP-011]] §5.1). En la rama experimental del Cartucho isométrico ([[DEC-086]]) es el menú de acciones, primero flotante junto a la unidad activa y, desde la petición de Miki del 2026-12-03, fijo en la columna izquierda encima de la ventana de la unidad; sus conmutadores pasan al menú «Ajustes» de la partida.
+- **Sinónimos detectados:** botonera (Miki), panel de acciones, menú contextual, cuadro flotante (Miki, por el menú flotante del Cartucho).
+- **No confundir con:** barra de coste en UT (parte de ella), panel de unidad ni menú «Ajustes» de la partida.
+
+### Menú «Ajustes» de la partida
+- **Definición:** ventana emergente de la pantalla de combate (botón «Ajustes» en lo alto de la columna de la iniciativa) que reúne los conmutadores: sonido, deshacer movimiento ([[DEC-053]]), zona de peligro, «Jugada de la IA», «IA juega por mí» y la leyenda de iconos. Los atajos P (zona de peligro) y H (leyenda) funcionan sin abrirlo. Rama experimental del Cartucho isométrico ([[DEC-086]]).
+- **Sinónimos detectados:** menú de ajustes del juego (Miki), controles sobre la barra de unidad de tiempo (Miki, por su sitio anterior).
+- **No confundir con:** ajuste de unidad (`ajustesUnidad` de La Senda) ni la barra de acciones.
 
 ### Mapa de la senda
 - **Definición:** grafo de paradas del acto en curso, con un icono por tipo de parada y los caminos con sus tramos de marcha ([[ESP-011]] §5.5). Desde [[DEC-084]] ocupa todo el ancho y el detalle de la parada va debajo.

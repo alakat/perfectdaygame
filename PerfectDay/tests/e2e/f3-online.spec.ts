@@ -2,6 +2,7 @@
 // cuentas → lobby → preparación por fases → partida de F2 (TC-141, TC-146) y partida contra la IA (TC-162).
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { iaPorMi } from "./ajustes";
 
 test.describe.configure({ mode: "serial" });
 
@@ -68,8 +69,7 @@ async function partidaPreparada(
 }
 
 const autoplay = async (p: Page) => {
-  const box = p.getByTestId("ia-por-mi");
-  if (!(await box.isChecked())) await box.check();
+  await iaPorMi(p);
 };
 
 test("TC-141 [servidor real, OAuth falso] dos navegadores: cuentas, lobby, preparación y partida 1v1 completa", async ({
@@ -112,7 +112,7 @@ test("TC-146 [servidor real, OAuth falso] un jugador sale a mitad de partida y v
   await expect(bruno.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", {
     timeout: 30_000,
   });
-  await ana.getByTestId("ia-por-mi").uncheck();
+  await iaPorMi(ana, false);
   const relojAntes = await ana.getByTestId("reloj").textContent();
   const registroAntes = await bruno.getByTestId("registro-linea").count();
   await evidencia(bruno, "antes-de-salir");

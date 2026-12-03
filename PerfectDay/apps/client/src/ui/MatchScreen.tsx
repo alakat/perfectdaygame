@@ -13,11 +13,15 @@
  * destino u objetivo sin ratón; ninguno actúa escribiendo en un campo de texto.
  * EXP-CARTUCHO (DEC-086, regla 5; sustituye en la rama experimental la disposición de DEC-084, misma información):
  * el tablero isométrico ocupa casi toda la pantalla (cámara con zoom y arrastre); a su derecha, la iniciativa en
- * columna vertical (+0 a +30, con la sombra de la línea de tiempo predictiva); encima, ventanas flotantes: chip
- * superior (cabecera del modo y turno), conmutadores, ventana pequeña de la unidad señalada, registro discreto (la
- * última línea; se despliega), leyenda plegable; junto a la unidad activa, el menú contextual de acciones (icono,
- * nombre y coste en UT; apagadas con su motivo) y, sobre el objetivo, el pronóstico en bocadillo; los apoyos que
- * cubren a la unidad activa, como línea verde (turquesa si es defensivo).
+ * columna vertical (+0 a +30, con la sombra de la línea de tiempo predictiva) bajo el botón «Ajustes»; encima,
+ * ventanas flotantes: chip superior (cabecera del modo y turno), registro discreto (la última línea; se despliega),
+ * leyenda plegable; sobre el objetivo, el pronóstico en bocadillo; los apoyos que cubren a la unidad activa, como
+ * línea verde (turquesa si es defensivo).
+ * EXP-CARTUCHO (petición de Miki 2026-12-03, propuesta de decisión que modifica DEC-086 regla 5): el menú de
+ * acciones (icono, nombre y coste en UT; apagadas con su motivo) ya no flota junto a la unidad activa (con zoom se
+ * salía de la vista): va FIJO en la columna izquierda, justo encima de la ventana de la unidad señalada, sin
+ * depender de la cámara. Los conmutadores (sonido, deshacer movimiento, zona de peligro, jugada de la IA, IA juega
+ * por mí y la leyenda de iconos) pasan al menú «Ajustes» (popup); la tecla P sigue sin abrirlo.
  */
 import {
   useCallback,
@@ -116,17 +120,17 @@ interface Props {
 }
 
 /**
- * U3-01: botón «?» y leyenda de iconos con la tecla H (componente del carril A). En La Senda ya los pone
- * su cabecera fija; aquí se monta solo en los demás modos para no abrir dos leyendas.
+ * U3-01: leyenda de iconos con la tecla H (componente del carril A). En La Senda ya la pone su cabecera fija; aquí
+ * se monta solo en los demás modos para no abrir dos leyendas. EXP-CARTUCHO: su botón «?» vive en el menú
+ * «Ajustes»; la leyenda queda montada fuera del menú (la H funciona sin abrirlo) y el botón la pide con `pedida`.
  */
-function LeyendaCombate() {
+function LeyendaCombate({ pedida }: { readonly pedida: number }) {
   const leyenda = useLeyenda();
-  return (
-    <>
-      <BotonLeyenda onAbrir={leyenda.abrir} />
-      <Leyenda abierta={leyenda.abierta} onCerrar={leyenda.cerrar} />
-    </>
-  );
+  const { abrir } = leyenda;
+  useEffect(() => {
+    if (pedida > 0) abrir();
+  }, [pedida, abrir]);
+  return <Leyenda abierta={leyenda.abierta} onCerrar={leyenda.cerrar} />;
 }
 
 const mismaCelda = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
@@ -428,12 +432,28 @@ export function MatchScreen({
     window.addEventListener("resize", medir);
     return () => window.removeEventListener("resize", medir);
   }, [connection]);
+  // DEC-086 (modificada): la columna izquierda fija (menú de acciones y unidad) empieza bajo el chip superior,
+  // cuyo alto cambia con la cabecera del modo: se mide y se guarda en `--cc-chip`.
+  const chip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = chip.current;
+    const r = raiz.current;
+    if (!el || !r || typeof ResizeObserver === "undefined") return;
+    const medir = () => r.style.setProperty("--cc-chip", `${Math.ceil(el.offsetHeight)}px`);
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
   // EXP-CARTUCHO: registro discreto (la última línea; se despliega) y leyenda plegable.
   const [registroAbierto, setRegistroAbierto] = useState(false);
   // Abierta de entrada si hay sitio (ventanas altas); si no, plegada (se abre sola con la zona de peligro).
   const [leyendaAbierta, setLeyendaAbierta] = useState(
     () => typeof window === "undefined" || window.innerHeight >= 860,
   );
+  // EXP-CARTUCHO: menú «Ajustes» de la partida (popup) y petición de la leyenda desde su botón «?».
+  const [ajustesAbierto, setAjustesAbierto] = useState(false);
+  const [leyendaPedida, setLeyendaPedida] = useState(0);
   const apoyosActiva = useMemo(
     () => (activeId ? apoyosRecibidos(state, catalog, activeId) : []),
     [state, catalog, activeId],
@@ -449,76 +469,11 @@ export function MatchScreen({
         ? "Turno del rival"
         : "Turno de la IA";
 
-  // EXP-CARTUCHO: menú contextual junto a la unidad activa, bocadillo del pronóstico sobre el objetivo y línea
-  // verde de los apoyos que cubren a la activa; todo en coordenadas del escenario que da la cámara del tablero.
+  // EXP-CARTUCHO: bocadillo del pronóstico sobre el objetivo y línea verde de los apoyos que cubren a la activa;
+  // en coordenadas del escenario que da la cámara del tablero (el menú de acciones ya no: va fijo a la izquierda).
   const superposicion = (v: VistaCamara) => {
     const posActiva = active?.alive ? active.pos : null;
     const p = posActiva ? v.aPantalla(posActiva) : null;
-    // El menú va junto a la activa (a su derecha o izquierda, bajando desde su cabeza o subiendo hasta sus
-    // pies) en la posición que tape menos unidades y casillas resaltadas y no se salga del escenario.
-    const ANCHO_MENU = 232;
-    const ALTO_MENU = 330;
-    // Lo que el menú no debería tapar: casillas resaltadas (lo próximo que se pulsa, pesan más) y unidades.
-    const puntos = p
-      ? [
-          ...Object.values(state.units)
-            .filter((u) => u.alive && u.id !== activeId)
-            .map((u) => ({ ...v.aPantalla(u.pos), w: 1 })),
-          ...[...highlights.move, ...highlights.target].map((c) => ({ ...v.aPantalla(c), w: 3 })),
-        ]
-      : [];
-    // Ventanas fijas del escenario (aproximadas): chip, unidad, columna de abajo a la derecha y registro.
-    const hud = [
-      { x0: 0, y0: 0, x1: Math.min(v.ancho * 0.6, 560), y1: 60 },
-      { x0: 0, y0: v.alto - 400, x1: 270, y1: v.alto },
-      { x0: v.ancho - 330, y0: v.alto - 330, x1: v.ancho, y1: v.alto },
-      { x0: 0, y0: v.alto - 44, x1: v.ancho, y1: v.alto },
-    ];
-    const coste = (x0: number, y0: number) => {
-      const x1 = x0 + ANCHO_MENU;
-      const y1 = y0 + ALTO_MENU;
-      const fuera = x0 < 0 || x1 > v.ancho || y0 < 0 || y1 > v.alto ? 1000 : 0;
-      const tapa = puntos
-        .filter((q) => q.x > x0 - 24 && q.x < x1 + 24 && q.y > y0 - 12 && q.y < y1 + v.altoFigura)
-        .reduce((n, q) => n + q.w, 0);
-      const solape = hud.reduce(
-        (n, r) =>
-          n +
-          (Math.max(0, Math.min(x1, r.x1) - Math.max(x0, r.x0)) *
-            Math.max(0, Math.min(y1, r.y1) - Math.max(y0, r.y0))) /
-            (ANCHO_MENU * ALTO_MENU),
-        0,
-      );
-      return fuera + tapa + solape * 6;
-    };
-    const sitio = (() => {
-      // Sin unidad activa (partida terminada), el menú sigue (apagado) arriba en el centro.
-      if (!p) return { x: v.ancho / 2 - ANCHO_MENU / 2, y: 60, izquierda: false };
-      const ys = [
-        p.y - v.altoFigura - 8,
-        p.y + 16 - ALTO_MENU,
-        p.y - ALTO_MENU / 2,
-        p.y + 24,
-        p.y - v.altoFigura - ALTO_MENU - 8,
-      ];
-      const cands = [1.3, 2.4].flatMap((k) =>
-        ys.flatMap((y) => {
-          const dx = v.medioAncho * k;
-          const y0 = Math.min(Math.max(8, y), Math.max(8, v.alto - ALTO_MENU - 8));
-          return [
-            { x: p.x + dx, y: y0, izquierda: false, c: coste(p.x + dx, y0) + k * 0.2 },
-            {
-              x: p.x - dx,
-              y: y0,
-              izquierda: true,
-              c: coste(p.x - dx - ANCHO_MENU, y0) + k * 0.2 + 0.1,
-            },
-          ];
-        }),
-      );
-      return cands.reduce((m, c) => (c.c < m.c ? c : m));
-    })();
-    const izquierda = sitio.izquierda;
     const objetivo = forecast && forecastCell ? v.aPantalla(forecastCell) : null;
     const bocadilloAbajo = objetivo ? objetivo.y - v.altoFigura < 230 : false;
     return (
@@ -546,38 +501,6 @@ export function MatchScreen({
             })}
           </svg>
         )}
-        {
-          <div
-            className={`cc-menu${izquierda ? " cc-menu--izq" : ""}${myTurn ? "" : " cc-menu--espera"}`}
-            data-testid="combate-botonera"
-            style={{ left: sitio.x, top: sitio.y }}
-          >
-            <ActionPanel
-              partes="acciones"
-              state={state}
-              catalog={catalog}
-              myTurn={myTurn}
-              busy={!boardIdle}
-              selection={selection}
-              onSelect={(s) => {
-                setSelection(s);
-                setTouchArmed(null);
-                setCursor(null);
-              }}
-              onIntro={onIntro}
-              onSend={send}
-              sent={sent}
-              confirmed={conn.confirmed}
-              draft={draft !== null}
-              onUndo={() => conn.undo()}
-              autoplay={autoplay}
-              onAutoplay={setAutoplay}
-              onAiStep={playAiStep}
-              onPreview={setPreviewAction}
-            />
-            <CostBar view={costView} />
-          </div>
-        }
         {forecast && objetivo && (
           <div
             className={`cc-bocadillo${bocadilloAbajo ? " cc-bocadillo--abajo" : ""}`}
@@ -634,7 +557,7 @@ export function MatchScreen({
             />
           </div>
           {/* Chip superior: cabecera del modo (La Senda: día con barra de tramos, provisiones, sello…) y turno. */}
-          <div className="combate-cabeza cc-chip c-ventana c-ventana--oscura">
+          <div className="combate-cabeza cc-chip c-ventana c-ventana--oscura" ref={chip}>
             {header}
             <div className="barra-turno">
               <span data-testid="turno" data-mi-turno={myTurn ? "true" : "false"}>
@@ -661,17 +584,49 @@ export function MatchScreen({
               </button>
             </div>
           )}
-          {/* Ventana pequeña de la unidad señalada (o la activa), en la esquina inferior izquierda. */}
-          <aside className="combate-izq cc-unidad">
-            <PanelUnidad
-              state={state}
-              catalog={catalog}
-              unitId={panelUnit}
-              esActiva={panelUnit === activeId}
-              ladoArriba={ladoArriba}
-              onFicha={openSheet}
-            />
-          </aside>
+          {/* Columna izquierda fija: menú de acciones y, debajo, la ventana de la unidad señalada (o la activa). */}
+          <div className="cc-izquierda" data-testid="cc-izquierda">
+            {/* DEC-086 (modificada, ver cabecera): menú de acciones fijo, encima de la unidad señalada. */}
+            <div
+              className={`cc-menu${myTurn ? "" : " cc-menu--espera"}`}
+              data-testid="combate-botonera"
+            >
+              <ActionPanel
+                partes="acciones"
+                state={state}
+                catalog={catalog}
+                myTurn={myTurn}
+                busy={!boardIdle}
+                selection={selection}
+                onSelect={(s) => {
+                  setSelection(s);
+                  setTouchArmed(null);
+                  setCursor(null);
+                }}
+                onIntro={onIntro}
+                onSend={send}
+                sent={sent}
+                confirmed={conn.confirmed}
+                draft={draft !== null}
+                onUndo={() => conn.undo()}
+                autoplay={autoplay}
+                onAutoplay={setAutoplay}
+                onAiStep={playAiStep}
+                onPreview={setPreviewAction}
+              />
+              <CostBar view={costView} />
+            </div>
+            <aside className="combate-izq cc-unidad">
+              <PanelUnidad
+                state={state}
+                catalog={catalog}
+                unitId={panelUnit}
+                esActiva={panelUnit === activeId}
+                ladoArriba={ladoArriba}
+                onFicha={openSheet}
+              />
+            </aside>
+          </div>
           {/* Registro discreto: la última línea a la vista; se despliega con su botón. */}
           <div
             className={`combate-log cc-registro${registroAbierto ? " cc-registro--abierto" : ""}`}
@@ -727,57 +682,20 @@ export function MatchScreen({
             {extraPanel}
           </aside>
         </div>
-        {/* Iniciativa en columna vertical a la derecha (+0 a +30), con la sombra de la acción elegida. */}
-        {/* Columna derecha: conmutadores arriba (nunca tapan el tablero) e iniciativa en vertical debajo. */}
+        {/* Columna derecha: botón «Ajustes» arriba e iniciativa en vertical (+0 a +30) con la sombra de la acción. */}
         <div className="cc-columna c-ventana">
-          <div className="cc-herramientas">
-            <span className="barra-tablero-vivo">
-              {options.modo !== "senda" && <LeyendaCombate />}
-              <button
-                type="button"
-                className="conmutador"
-                data-testid="sonido"
-                aria-pressed={!muted}
-                data-silenciado={muted ? "true" : "false"}
-                title={muted ? "Activar el sonido" : "Silenciar el sonido"}
-                onClick={() => sound.setMuted(!muted)}
-              >
-                {muted ? "Sonido: no" : "Sonido: sí"}
-              </button>
-              {offerDraft && (
-                <button
-                  type="button"
-                  className="conmutador"
-                  data-testid="pref-borrador"
-                  aria-pressed={draftPref}
-                  title="Mover sin enviar hasta la siguiente acción, con opción de deshacer"
-                  onClick={() => {
-                    writeDraftPref(storage, !draftPref);
-                    setDraftPref(!draftPref);
-                  }}
-                >
-                  {draftPref ? "Deshacer movimiento: sí" : "Deshacer movimiento: no"}
-                </button>
-              )}
-            </span>
-            <ActionPanel
-              partes="conmutadores"
-              state={state}
-              catalog={catalog}
-              myTurn={myTurn}
-              busy={!boardIdle}
-              selection={selection}
-              onSelect={setSelection}
-              onSend={send}
-              sent={sent}
-              autoplay={autoplay}
-              onAutoplay={setAutoplay}
-              onAiStep={playAiStep}
-              threatOn={showThreat}
-              threatCells={threat ? threat.now.length + threat.afterMove.length : 0}
-              onThreat={() => setShowThreat((v) => !v)}
-            />
-          </div>
+          <button
+            type="button"
+            className="cc-ajustes-boton"
+            data-testid="ajustes-abrir"
+            aria-haspopup="dialog"
+            aria-expanded={ajustesAbierto}
+            title="Ajustes de la partida"
+            onClick={() => setAjustesAbierto(true)}
+          >
+            <Icono id="ui.accion.ajustes" size={20} />
+            <span>Ajustes</span>
+          </button>
           <div className="combate-tl cc-iniciativa">
             <Timeline
               vertical
@@ -792,6 +710,74 @@ export function MatchScreen({
           </div>
         </div>
       </div>
+      {/* EXP-CARTUCHO: menú «Ajustes» de la partida con los conmutadores (antes sobre la iniciativa). */}
+      <Popup
+        titulo="Ajustes de la partida"
+        abierto={ajustesAbierto}
+        onCerrar={() => setAjustesAbierto(false)}
+        ancho={340}
+        testId="ajustes-menu"
+      >
+        <div className="cc-ajustes">
+          <div className="barra-tablero-vivo">
+            {options.modo !== "senda" && (
+              <div className="cc-ajustes-fila">
+                <BotonLeyenda
+                  onAbrir={() => {
+                    setAjustesAbierto(false);
+                    setLeyendaPedida((n) => n + 1);
+                  }}
+                />
+                <span aria-hidden="true">Leyenda de iconos (H)</span>
+              </div>
+            )}
+            <button
+              type="button"
+              className="conmutador"
+              data-testid="sonido"
+              aria-pressed={!muted}
+              data-silenciado={muted ? "true" : "false"}
+              title={muted ? "Activar el sonido" : "Silenciar el sonido"}
+              onClick={() => sound.setMuted(!muted)}
+            >
+              {muted ? "Sonido: no" : "Sonido: sí"}
+            </button>
+            {offerDraft && (
+              <button
+                type="button"
+                className="conmutador"
+                data-testid="pref-borrador"
+                aria-pressed={draftPref}
+                title="Mover sin enviar hasta la siguiente acción, con opción de deshacer"
+                onClick={() => {
+                  writeDraftPref(storage, !draftPref);
+                  setDraftPref(!draftPref);
+                }}
+              >
+                {draftPref ? "Deshacer movimiento: sí" : "Deshacer movimiento: no"}
+              </button>
+            )}
+          </div>
+          <ActionPanel
+            partes="conmutadores"
+            state={state}
+            catalog={catalog}
+            myTurn={myTurn}
+            busy={!boardIdle}
+            selection={selection}
+            onSelect={setSelection}
+            onSend={send}
+            sent={sent}
+            autoplay={autoplay}
+            onAutoplay={setAutoplay}
+            onAiStep={playAiStep}
+            threatOn={showThreat}
+            threatCells={threat ? threat.now.length + threat.afterMove.length : 0}
+            onThreat={() => setShowThreat((v) => !v)}
+          />
+        </div>
+      </Popup>
+      {options.modo !== "senda" && <LeyendaCombate pedida={leyendaPedida} />}
       <Popup
         titulo="Ficha completa"
         abierto={fichaAbierta !== null}

@@ -9,6 +9,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FECHA } from "./evidence";
 import { conPrimeraParada, desplegarTodas, inyectar, marchar, nueva } from "./senda-fixtures";
+import { jugadaIa } from "./ajustes";
 
 type Cell = readonly [number, number];
 
@@ -92,7 +93,7 @@ async function recorrido(page: Page, prefijo: string): Promise<void> {
     }
     if (objetivo) break;
     const antes = await enviadas(page);
-    await page.getByTestId("ia-paso").click();
+    await jugadaIa(page);
     await expect.poll(() => enviadas(page)).toBe(antes + 1);
   }
   expect(objetivo).not.toBeNull();

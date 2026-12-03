@@ -24,6 +24,7 @@ import {
   RAPIDO,
 } from "./senda-fixtures";
 import type { RunState } from "../../packages/senda/src/index";
+import { iaPorMi } from "./ajustes";
 
 const CARGA = { timeout: 60_000 };
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -379,11 +380,7 @@ test.describe("EXP-ARTE carril P: pantallas con los assets aprobados", () => {
     ).toBeVisible(CARGA);
     await quieto(page);
     await evidencia(page, "06-combate");
-    if (!(await fin.isVisible()))
-      await page
-        .getByTestId("ia-por-mi")
-        .check()
-        .catch(() => undefined);
+    if (!(await fin.isVisible())) await iaPorMi(page).catch(() => undefined);
     await expect(fin).toBeVisible({ timeout: 200_000 });
     await quieto(page);
     await evidencia(page, "07-fin-de-la-batalla");

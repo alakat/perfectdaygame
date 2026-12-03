@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { AYUDA, ICONO_ATRIBUTO } from "../../apps/client/src/game/ayuda";
 import { CAPAS } from "../../apps/client/src/ui/combate/capas";
 import { expect, FECHA, test } from "./evidence";
+import { iaPorMi, jugadaIa } from "./ajustes";
 
 type Cell = readonly [number, number];
 
@@ -96,7 +97,7 @@ async function jugarHasta(page: Page, hecho: () => Promise<boolean>, max = 400):
   for (let i = 0; i < max && !(await hecho()); i++) {
     if ((await page.getByTestId("fin-partida").count()) > 0) break;
     const n = await enviadas(page);
-    await page.getByTestId("ia-paso").click();
+    await jugadaIa(page);
     await expect.poll(() => enviadas(page)).toBe(n + 1);
     await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
   }
@@ -670,7 +671,7 @@ test.describe("DEC-077 regresión de los demás modos con la pantalla nueva (U1-
       await expect(marco(page)).toBeVisible();
       await expect(page.locator(".panel-unidad")).toBeVisible();
       await evidencia(page, `${url.includes("practica") ? "practica" : "hotseat"}-inicio`);
-      await page.getByTestId("ia-por-mi").check();
+      await iaPorMi(page);
       await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 180_000 });
       await expect(linea(page)).toHaveAttribute("data-terminada", "true");
       await evidencia(page, `${url.includes("practica") ? "practica" : "hotseat"}-fin`);

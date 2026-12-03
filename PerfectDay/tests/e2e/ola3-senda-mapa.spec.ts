@@ -31,6 +31,7 @@ import {
   sinMalosEncuentros,
   victoriaSegura,
 } from "./senda-fixtures";
+import { iaPorMi } from "./ajustes";
 
 const CARGA = { timeout: 30_000 };
 
@@ -163,7 +164,7 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     await continuar(page);
     await page.getByTestId("senda-desplegar").click();
     await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", CARGA);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 150_000 });
     await page.getByTestId("nueva-partida").click();
     await expect(page.getByTestId("senda-tras")).toBeVisible();

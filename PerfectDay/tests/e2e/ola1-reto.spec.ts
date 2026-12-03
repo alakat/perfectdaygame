@@ -3,6 +3,7 @@
 // de antemano quién gana con «IA juega por mí» (lo comprueba también el test unitario TC-360).
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { iaPorMi } from "./ajustes";
 
 const CLAVE = "perfectday.reto.v1";
 const DIA_VICTORIA = "2026-11-18"; // reto #1: gana el jugador
@@ -15,7 +16,7 @@ async function jugarHastaElFin(page: Page): Promise<void> {
   await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", {
     timeout: 30_000,
   });
-  await page.getByTestId("ia-por-mi").check();
+  await iaPorMi(page);
   await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 150_000 });
 }
 

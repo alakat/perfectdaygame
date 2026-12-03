@@ -7,8 +7,8 @@
  * disponible, con la proporción del mapa (`--tablero-ratio`).
  * EXP-CARTUCHO (DEC-086): el tablero ocupa todo el escenario y se ve a través de una cámara (`camara.ts`): zoom con
  * la rueda y los botones, desplazamiento arrastrando, encuadre inicial centrado en la acción y seguimiento de la
- * unidad activa. `superposicion` pinta encima, en coordenadas del escenario, lo que va junto a una casilla (menú
- * contextual, bocadillo del pronóstico).
+ * unidad activa. `superposicion` pinta encima, en coordenadas del escenario, lo que va junto a una casilla
+ * (bocadillo del pronóstico, líneas de apoyo; el menú de acciones ya va fijo fuera de la cámara, DEC-086 modificada).
  */
 import {
   useCallback,

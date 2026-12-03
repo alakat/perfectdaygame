@@ -146,29 +146,58 @@
   padding: 6px 4px 8px;
 }
 
-.cartucho .cc-herramientas {
+/* Botón «Ajustes» en lo alto de la columna (los conmutadores viven en su popup; petición de Miki 2026-12-03). */
+.cartucho .cc-ajustes-boton {
+  flex: none;
+  justify-content: center;
+  gap: 6px;
+  padding: 3px 6px;
+  font-size: 13px;
+}
+
+/* Contenido del popup «Ajustes de la partida»: un control por fila. */
+.cc-ajustes,
+.cc-ajustes .barra-tablero-vivo,
+.cc-ajustes .conmutadores {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 3px;
-  padding-bottom: 6px;
-  border-bottom: 2px solid var(--c-marino);
-  font-size: 11px;
+  gap: 8px;
 }
 
-.cartucho .cc-herramientas .barra-tablero-vivo,
-.cartucho .cc-herramientas .conmutadores {
+.cc-ajustes .barra-tablero-vivo {
+  margin-left: 0;
+}
+
+.cc-ajustes :is(.conmutador, [data-testid="ia-paso"], .pd-ayuda-ancla) {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px; /* objetivo táctil de 40 px (ESP-011 §7) */
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 0;
+  font-size: 14px;
+  text-align: left;
 }
 
-.cartucho .cc-herramientas button,
-.cartucho .cc-herramientas .conmutador-ia {
-  padding: 1px 5px;
-  font-size: 11px;
+.cc-ajustes .pd-ayuda-ancla {
+  padding: 0;
+}
+
+.cc-ajustes-fila,
+.cc-ajustes .conmutador-ia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 14px;
+}
+
+.cc-ajustes .conmutador-ia {
+  padding: 0 12px;
 }
 
 .cartucho .notificaciones {
@@ -201,36 +230,32 @@
   font-family: var(--c-fuente);
 }
 
-/* ---- Menú contextual junto a la unidad activa ---- */
-.cc-menu {
+/* ---- Columna izquierda fija: menú de acciones encima de la unidad señalada ----
+   DEC-086 (modificada, petición de Miki 2026-12-03): el menú ya no flota junto a la unidad activa (con zoom se
+   salía de la vista); va fijo, apilado sobre la ventana de la unidad, entre el chip superior y el registro. Su borde
+   de arriba no se mueve (los botones no saltan al cambiar de unidad: la columna empieza arriba). Si no cabe todo,
+   la ventana de la unidad se encoge y hace scroll; el menú no. */
+.cartucho .cc-izquierda {
   position: absolute;
+  left: 8px;
+  top: calc(var(--cc-chip, 48px) + 16px);
+  bottom: 44px;
   z-index: 6;
-  width: 232px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 250px;
+  pointer-events: none;
 }
 
-.cc-menu--izq {
-  transform: translateX(-100%);
+.cc-menu {
+  flex: none;
+  width: 100%;
 }
 
 .cc-menu--espera {
   opacity: 0.6;
-}
-
-.cc-menu::after {
-  /* Pico del bocadillo hacia la unidad. */
-  content: "";
-  position: absolute;
-  top: 28px;
-  left: -10px;
-  border: 8px solid transparent;
-  border-right-color: var(--c-oro);
-}
-
-.cc-menu--izq::after {
-  left: auto;
-  right: -10px;
-  border-right-color: transparent;
-  border-left-color: var(--c-oro);
 }
 
 .cartucho .barra-acciones--menu {
@@ -414,14 +439,11 @@
   stroke: #4fd1c5;
 }
 
-/* ---- Ventana de la unidad señalada (esquina inferior izquierda) ---- */
+/* ---- Ventana de la unidad señalada (bajo el menú de acciones, columna izquierda) ---- */
 .cartucho .cc-unidad {
-  position: absolute;
-  left: 8px;
-  bottom: 44px;
-  z-index: 6;
-  width: 250px;
-  max-height: calc(100% - 140px);
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: 72px;
   overflow: auto;
   gap: 0;
 }
@@ -678,7 +700,8 @@
 
 /* Las ventanas flotantes dejan pasar el clic al tablero salvo en sus controles: una casilla bajo un texto
    de una ventana sigue pudiéndose pulsar (los controles, no). */
-.cartucho :is(.cc-chip, .cc-unidad, .cc-der, .cc-registro, .cc-menu, .notificaciones) {
+.cartucho
+  :is(.cc-chip, .cc-izquierda, .cc-unidad, .cc-der, .cc-registro, .cc-menu, .notificaciones) {
   pointer-events: none;
 }
 
@@ -690,5 +713,10 @@
 
 .cartucho .cc-registro--abierto .registro,
 .cartucho .cc-der .chat {
+  pointer-events: auto;
+}
+
+/* DEC-086 (modificada): la ventana de la unidad puede encogerse y hacer scroll; recibe la rueda para desplazarse. */
+.cartucho .cc-izquierda .cc-unidad {
   pointer-events: auto;
 }

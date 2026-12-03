@@ -26,6 +26,7 @@ import {
   sendaCtx,
   victoriaSegura,
 } from "./senda-fixtures";
+import { iaPorMi, enAjustes } from "./ajustes";
 
 const CARGA = { timeout: 30_000 };
 
@@ -40,11 +41,7 @@ async function jugarBatalla(page: Page): Promise<void> {
       .locator('[data-testid="turno"][data-mi-turno="true"], [data-testid="fin-partida"]')
       .first(),
   ).toBeVisible(CARGA);
-  if (!(await fin.isVisible()))
-    await page
-      .getByTestId("ia-por-mi")
-      .check()
-      .catch(() => undefined);
+  if (!(await fin.isVisible())) await iaPorMi(page).catch(() => undefined);
   await expect(fin).toBeVisible({ timeout: 150_000 });
 }
 
@@ -93,12 +90,14 @@ test.describe("La Senda: batallas, botín y fin", () => {
       "data-filete",
       `var(--pd-${franja})`,
     );
-    await expect(page.getByTestId("zona-peligro")).toBeVisible();
-    await expect(page.getByTestId("pref-borrador")).toBeVisible();
+    await enAjustes(page, async (m) => {
+      await expect(m.getByTestId("zona-peligro")).toBeVisible();
+      await expect(m.getByTestId("pref-borrador")).toBeVisible();
+    });
     await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", CARGA);
     await evidencia(page, "batalla-con-cabecera-de-la-senda");
 
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 150_000 });
     await expect(page.getByTestId("fin-partida")).toHaveAttribute("data-ganador", "A");
     const seguir = page.getByTestId("nueva-partida");

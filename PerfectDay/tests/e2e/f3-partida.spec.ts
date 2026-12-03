@@ -2,6 +2,7 @@
 // barra de coste en UT (HU-034), ficha de unidad (HU-035) y registro de combate no bloqueante (HU-037).
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { cerrarAjustes, iaPorMi } from "./ajustes";
 
 type Cell = readonly [number, number];
 
@@ -156,7 +157,10 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     expect(id).toBe("A2");
     await expect(ficha(page)).toHaveAttribute("data-estado", "viva");
     await evidencia(page, "ficha-antes");
+    // La ficha (popup) sigue abierta: el menú «Ajustes» y «IA juega por mí» se pulsan sin coordenadas.
+    await page.getByTestId("ajustes-abrir").dispatchEvent("click");
     await page.getByTestId("ia-por-mi").dispatchEvent("click");
+    await cerrarAjustes(page);
     await expect(
       page.getByTestId("ficha-muerta").or(page.getByTestId("fin-partida")).first(),
     ).toBeVisible({
@@ -175,7 +179,7 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     test.setTimeout(120_000);
     await page.goto("/?modo=practica&semilla=7&ia=30&anim=0");
     await esperarMiTurno(page);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     const detalle = page.getByTestId("registro-detalle").filter({ hasText: "impacto ×" });
     await expect(detalle.first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("notificacion").first()).toBeVisible();
@@ -194,7 +198,7 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     test.setTimeout(150_000);
     await page.goto("/?modo=practica&semilla=7&ia=0&anim=0.3");
     await esperarMiTurno(page);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     const combates = page.locator('[data-testid="registro-linea"][data-tono="combate"]');
     await expect.poll(() => combates.count(), { timeout: 120_000 }).toBeGreaterThanOrEqual(6);
     // Ningún modal mientras se juega: solo el diálogo de fin cuando la partida termina.

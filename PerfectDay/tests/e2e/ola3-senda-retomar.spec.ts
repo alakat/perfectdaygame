@@ -16,6 +16,7 @@ import {
   sendaCtx,
   victoriaSegura,
 } from "./senda-fixtures";
+import { iaPorMi } from "./ajustes";
 
 const CARGA = { timeout: 30_000 };
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -196,7 +197,7 @@ test.describe("La Senda R2: despliegue manual y batalla retomable", () => {
     await expect.poll(async () => (await registro(page))?.paradaId).toBe(parada);
     await evidencia(page, "registro-ajeno-descartado");
     // Se juega hasta el final para medir el registro de una batalla entera.
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 150_000 });
     const bytes = Number(await b.getAttribute("data-bytes"));
     expect(bytes).toBeGreaterThan(0);
@@ -226,7 +227,7 @@ test.describe("La Senda R2: despliegue manual y batalla retomable", () => {
     await expect(p2.getByTestId("senda-batalla-sin-guardado")).toBeVisible(CARGA);
     expect(await p2.evaluate((k) => window.localStorage.getItem(k), CLAVE_BATALLA)).toBeNull();
     await evidencia(p2, "aviso-sin-guardar-la-batalla");
-    await p2.getByTestId("ia-por-mi").check();
+    await iaPorMi(p2);
     await expect(p2.getByTestId("fin-partida")).toBeVisible({ timeout: 150_000 });
     await evidencia(p2, "la-batalla-sigue-hasta-el-final");
     await ctx2.close();

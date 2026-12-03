@@ -2,6 +2,7 @@
 // Modo práctica local (LocalConnection): el pronóstico se calcula en el cliente con el motor de reglas.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { jugadaIa } from "./ajustes";
 
 type Cell = readonly [number, number];
 
@@ -62,7 +63,7 @@ async function buscarObjetivo(page: Page, arma: string): Promise<Cell> {
       await boton.click(); // deselecciona
     }
     const antes = await enviadas(page);
-    await page.getByTestId("ia-paso").click();
+    await jugadaIa(page);
     await expect.poll(() => enviadas(page)).toBe(antes + 1);
   }
   throw new Error(`ningún objetivo al alcance de ${arma} en 80 jugadas`);
