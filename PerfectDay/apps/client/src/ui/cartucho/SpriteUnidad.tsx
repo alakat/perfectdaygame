@@ -73,6 +73,55 @@ function SpriteProcedural({ entry, resolucion }: { entry: ArtEntry; resolucion: 
   );
 }
 
+/**
+ * Geometría de la PNG de un sprite en su caja (la misma que pinta `SpriteUnidad`): escala, alto pintado y `pie`
+ * (lo que el aro de veteranía o la peana la suben sobre el borde inferior). Sin PNG, undefined (respaldo procedural,
+ * que cabe en la caja).
+ */
+function medidas(
+  imagen: { readonly w: number; readonly h: number },
+  aro: { readonly w: number; readonly h: number } | undefined,
+  size: number,
+  proporcional: boolean,
+  conBando: boolean,
+): { readonly k: number; readonly alto: number; readonly pie: number } {
+  const reservaAro = aro ? aro.h / 2 : 0;
+  const k = proporcional
+    ? escalaPixel(size / ALTO_REFERENCIA)
+    : escalaPixel(Math.min(size / imagen.w, size / (imagen.h + reservaAro)), true);
+  const pie = aro ? Math.round(reservaAro * k) : conBando ? Math.round(size * 0.07) : 0;
+  return { k, alto: Math.round(imagen.h * k), pie };
+}
+
+/**
+ * Píxeles que la PNG del sprite sobresale por ARRIBA de su caja de `size` (las minis altas en modo proporcional y
+ * cualquiera que el aro suba con su `pie`). Lo que flota sobre una unidad (la Experiencia ganada, el MVP, el
+ * «¡Ascenso!») debe subir esto para que el sprite no lo tape. DEC-087, DEC-090.
+ */
+export function sobresaleSprite(
+  props: Pick<
+    SpriteUnidadProps,
+    "unit" | "unitId" | "size" | "bando" | "color" | "pose" | "rango" | "proporcional"
+  >,
+): number {
+  const {
+    unit,
+    unitId,
+    size = 64,
+    bando,
+    color,
+    pose = "idle",
+    rango,
+    proporcional = false,
+  } = props;
+  const tela: BandoArte = color ?? (bando === "rival" ? "rojo" : "azul");
+  const imagen = spriteImagen(unitId, unit.classId, tela, pose);
+  if (!imagen) return 0;
+  const aro = rango !== undefined ? aroImagen(rango) : undefined;
+  const m = medidas(imagen, aro, size, proporcional, bando !== undefined);
+  return Math.max(0, m.alto + m.pie - size);
+}
+
 export function SpriteUnidad({
   unit,
   unitId,
@@ -98,11 +147,7 @@ export function SpriteUnidad({
   let cuerpo;
   if (png) {
     // Proporcional: el Soldado (alto de referencia) mide `size`; si no, el sprite cabe entero en la caja.
-    const reservaAro = aro ? aro.h / 2 : 0;
-    const k = proporcional
-      ? escalaPixel(size / ALTO_REFERENCIA)
-      : escalaPixel(Math.min(size / png.w, size / (png.h + reservaAro)), true);
-    const pie = aro ? Math.round(reservaAro * k) : bando ? Math.round(size * 0.07) : 0;
+    const { k, pie } = medidas(png, aro, size, proporcional, bando !== undefined);
     cuerpo = (
       <>
         {aro && (

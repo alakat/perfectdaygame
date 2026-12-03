@@ -39,10 +39,10 @@ import { ayudaDe, ICONO_ATRIBUTO } from "../../game/ayuda";
 import { unidadEnBatalla } from "../../game/senda/ensenanzas";
 import { cambiosAscenso } from "../../game/senda/ficha";
 import { Icono } from "../base/Icono";
-import { SpriteUnidad, Ventana } from "../cartucho";
+import { sobresaleSprite, SpriteUnidad, Ventana } from "../cartucho";
 import { EscenaIso, Lapida } from "../cartucho/EscenaIso";
-import { EscenaFondo, Objeto, ALTO_REFERENCIA, useArte } from "../cartucho/Arte";
-import { arteImagen, spriteImagen } from "../../art/assets";
+import { EscenaFondo, Objeto, useArte } from "../cartucho/Arte";
+import { arteImagen } from "../../art/assets";
 import { SelloModo } from "./comun";
 import { PopupReliquia } from "./Reliquias";
 import { DetallePacto } from "./Compania";
@@ -110,7 +110,10 @@ export function ExperienciaGanada({
   const lado = n <= 4 ? 96 : n <= 7 ? 72 : 48;
   return (
     <section className="cv-experiencia" data-testid="senda-tras-experiencia" data-unidades={n}>
-      <h3 className="pd-sr">Experiencia</h3>
+      {/* Miki (2026-12-03): el rótulo de la sección se ve, no solo lo lee el lector de pantalla. */}
+      <h3 className="cv-exp-rotulo" data-testid="senda-tras-exp-rotulo">
+        <Icono id="ui.recurso.exp" size={18} /> Experiencia
+      </h3>
       <EscenaIso cols={12} filas={12} cortado={36} semilla={run.seed % 97} className="cv-campo">
         <ul className="senda-exp-lista cv-fila" style={{ ["--cv-lado" as string]: `${lado}px` }}>
           {caidos}
@@ -123,14 +126,31 @@ export function ExperienciaGanada({
             const asciende = siguiente !== undefined && u.experiencia >= siguiente;
             const mvp = g.some((x) => x.causa === "masValiosa");
             const def = ctx.catalog.units[u.unitId];
-            // EXP-ARTE: las minis altas sobresalen de su caja; lo que flota encima sube con ellas.
-            const alto = def ? (spriteImagen(u.unitId, def.classId, "azul")?.h ?? 0) : 0;
+            // EXP-ARTE: las minis altas sobresalen de su caja y el aro sube a todas su `pie`; lo que flota encima
+            // (la Experiencia ganada, MVP, «¡Ascenso!») sube con ellas para que el sprite no lo tape (fallo
+            // reportado por Miki el 2026-12-03: «la experiencia ganada no se ve»).
             const sobre = {
-              marginBottom: Math.max(
-                0,
-                Math.round(((alto - ALTO_REFERENCIA) * lado) / ALTO_REFERENCIA),
-              ),
+              marginBottom: def
+                ? sobresaleSprite({
+                    unit: def,
+                    unitId: u.unitId,
+                    bando: "compania",
+                    size: lado,
+                    proporcional: true,
+                    rango: u.rank,
+                  }) + 4
+                : 0,
             };
+            // Lo acumulado frente al umbral del rango siguiente (sin rango siguiente, solo lo acumulado).
+            const progreso = (
+              <span
+                className="cv-progreso"
+                data-testid={`senda-tras-exp-progreso-${u.key}`}
+                aria-hidden="true"
+              >
+                {siguiente !== undefined ? `${u.experiencia}/${siguiente}` : u.experiencia}
+              </span>
+            );
             const desglose = g
               .map((x) => `+${x.cantidad} ${CAUSA_EXP[x.causa] ?? x.causa}`)
               .join(" · ");
@@ -163,6 +183,7 @@ export function ExperienciaGanada({
                   </span>
                   {sprite(true)}
                   <span className="cv-barra-vacia" aria-hidden="true" />
+                  {progreso}
                   <strong className="cv-nombre">{u.nombre}</strong>
                   <span className="pd-sr">{motivo}</span>
                 </li>
@@ -212,6 +233,7 @@ export function ExperienciaGanada({
                     }}
                   />
                 </span>
+                {progreso}
                 <strong className="cv-nombre">{u.nombre}</strong>
                 <span className="pd-sr">
                   +{total} de Experiencia ({desglose}). {u.experiencia}

@@ -35,4 +35,4 @@ export {
   type BotonCartuchoProps,
   type Pestana,
 } from "./Piezas";
-export { SpriteUnidad, type SpriteUnidadProps } from "./SpriteUnidad";
+export { SpriteUnidad, sobresaleSprite, type SpriteUnidadProps } from "./SpriteUnidad";

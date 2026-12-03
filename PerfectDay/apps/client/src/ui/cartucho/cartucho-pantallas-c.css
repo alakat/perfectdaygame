@@ -767,7 +767,28 @@
   box-shadow: none;
 }
 
+/* Rótulo de la sección (Miki, 2026-12-03: la Experiencia ganada debe verse): placa pequeña sobre el campo. */
+.cv-exp-rotulo {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 6px auto 0;
+  padding: 2px 10px;
+  border: 2px solid var(--c-oro);
+  background: #2a1606;
+  color: var(--c-oro-claro);
+  font-family: var(--c-fuente);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+/* Lo que flota sobre la unidad se pinta encima de su sprite (la PNG sobresale de su caja). */
 .cv-sobre {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -832,6 +853,20 @@
 .cv-barra .senda-exp-ganada {
   background: #ffe58a;
   box-shadow: inset 0 -2px 0 rgb(0 0 0 / 20%);
+}
+
+.cv-progreso {
+  margin-top: 1px;
+  color: #ffe58a;
+  font-family: var(--c-fuente);
+  font-size: 12px;
+  line-height: 1;
+  text-shadow: 1px 1px 0 #1a1206;
+  white-space: nowrap;
+}
+
+.cv-unidad--apagada .cv-progreso {
+  color: var(--c-texto-2);
 }
 
 .cv-nombre {
