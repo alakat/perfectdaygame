@@ -72,9 +72,12 @@ export const anclaObstaculo = (assetId: string, hh: number) =>
 /**
  * Escala de un obstáculo. La roca es el obstáculo BAJO: su PNG mide 96 px, tanto como el Soldado, y en los mapas con
  * muchas rocas formaba una masa que tapaba a las unidades; a 0,75 (72 px) queda por debajo de la cintura de una mini.
- * El árbol (alto) va a su tamaño real (144 px).
+ * El árbol (alto) va a 0,6 (86 px, algo menos que un Soldado): a su tamaño real (144 px) tapaba por completo
+ * a la unidad de la casilla de detrás, y a 0,75 aún molestaba; así solo le cubre los pies (petición de Miki, DEC-091).
  */
-export const escalaObstaculo = (assetId: string) => (assetId.endsWith("-roca") ? 0.75 : 1);
+export const ESCALA_OBSTACULO = { alto: 0.6, roca: 0.75 } as const;
+export const escalaObstaculo = (assetId: string) =>
+  assetId.endsWith("-roca") ? ESCALA_OBSTACULO.roca : ESCALA_OBSTACULO.alto;
 
 /**
  * Escala del aro bajo una mini: el aro mide unos 64 px de ancho; bajo una mini mucho más ancha (el Goliath, 120 px)

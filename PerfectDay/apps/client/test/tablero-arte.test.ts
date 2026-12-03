@@ -57,7 +57,7 @@ describe("EXP-ARTE tablero: assets de cada pieza", () => {
     expect(obstaculoDe("marca", "terrain.grass")).toBeUndefined();
     expect(obstaculoDe("marca", undefined)).toBeUndefined();
     expect(escalaObstaculo("obstaculo-marca-roca")).toBe(0.75);
-    expect(escalaObstaculo("obstaculo-marca-alto")).toBe(1);
+    expect(escalaObstaculo("obstaculo-marca-alto")).toBe(0.6);
     expect(anclaObstaculo("obstaculo-marca-alto", 32)).toBeGreaterThan(0);
     expect(anclaObstaculo("obstaculo-marca-roca", 32)).toBeGreaterThan(0);
   });

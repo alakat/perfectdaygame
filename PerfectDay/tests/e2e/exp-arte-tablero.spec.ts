@@ -227,7 +227,7 @@ test.describe("EXP-ARTE tablero con los assets aprobados", () => {
     });
   }
 
-  test("TC-859 oclusión: un árbol delante de una unidad se aclara y la unidad se remarca con su silueta", async ({
+  test("TC-859 un árbol delante de una unidad solo le tapa la parte baja: ni se aclara ni hace falta silueta", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -251,22 +251,22 @@ test.describe("EXP-ARTE tablero con los assets aprobados", () => {
     const [x, y] = destino as [number, number];
     await page.locator('[data-testid^="senda-colocar-"]').first().click();
     await page.getByTestId(`senda-casilla-${x}-${y}`).click({ force: true });
-    // En el despliegue (SVG): el árbol se aclara y la pieza tapada lleva su silueta de bando por encima.
-    await expect(page.locator(".cdp-silueta")).toHaveCount(1);
+    // DEC-091 (petición de Miki): el árbol, a 0,6, solo tapa la parte baja de la unidad de detrás; no
+    // llega al umbral de «tapada», así que ni se aclara ni hace falta silueta.
+    await expect(page.locator(`[data-testid="senda-casilla-${x}-${y}"]`)).toBeVisible();
+    await expect(page.locator(".cdp-silueta")).toHaveCount(0);
     await expect(
       page.locator(`.cdp-obstaculo--tapa[data-casilla="${x + 1},${y + 1}"]`),
-    ).toHaveCount(1);
+    ).toHaveCount(0);
     await foto(page, "TC-859", "01-despliegue-tapada");
     await page.getByRole("button", { name: "Acercar" }).click();
     await page.getByRole("button", { name: "Acercar" }).click();
     await foto(page, "TC-859", "02-despliegue-tapada-zoom");
-    // En el combate (Phaser): la misma unidad empieza tapada por el árbol.
+    // En el combate (Phaser): la misma unidad empieza detrás del árbol y tampoco cuenta como tapada.
     await page.getByTestId("senda-desplegar").click();
     await expect(page.getByTestId("turno")).toBeVisible(CARGA);
-    await expect
-      .poll(async () => (await arte(page))?.tapadas.length ?? 0, CARGA)
-      .toBeGreaterThan(0);
-    expect((await arte(page))?.translucidos ?? 0).toBeGreaterThan(0);
+    await expect.poll(async () => (await arte(page)) !== undefined, CARGA).toBe(true);
+    expect((await arte(page))?.tapadas.length ?? -1).toBe(0);
     await foto(page, "TC-859", "03-combate-tapada");
     await acercar(page, 3);
     await foto(page, "TC-859", "04-combate-tapada-zoom");
