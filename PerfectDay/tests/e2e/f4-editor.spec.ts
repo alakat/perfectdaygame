@@ -4,6 +4,7 @@
 // navegadores, proveedor OAuth falso) se hacen al integrar con el carril S (H4).
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { abrirEnLinea } from "./portada";
 
 declare global {
   interface Window {
@@ -18,6 +19,7 @@ const IA_LENTA = "/?falso=1&retardo=300&ia=5000&anim=0&semilla=7";
 
 async function login(page: Page, url = FALSO, alias = "Ana"): Promise<void> {
   await page.goto(url);
+  await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
   await page.getByTestId("login-fake-nombre").fill(alias);
   await page.getByTestId("login-fake").click();
   const confirmar = page.getByTestId("alias-confirmar");

@@ -4,6 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
 import { iaPorMi } from "./ajustes";
+import { abrirReto } from "./portada";
 
 const CLAVE = "perfectday.reto.v1";
 const DIA_VICTORIA = "2026-11-18"; // reto #1: gana el jugador
@@ -29,6 +30,7 @@ test.describe("DEC-043 reto diario", () => {
   }) => {
     test.setTimeout(240_000);
     await page.goto(`/?dia=${DIA_VICTORIA}&${RAPIDO}`);
+    await abrirReto(page); // DEC-094: la ventana del reto se abre con RETO DIARIO
     const portada = page.getByTestId("reto-portada");
     await expect(portada).toHaveAttribute("data-estado", "pendiente");
     await expect(portada).toHaveAttribute("data-numero", "1");
@@ -73,6 +75,7 @@ test.describe("DEC-043 reto diario", () => {
     });
 
     await page.getByTestId("nueva-partida").click();
+    await abrirReto(page); // DEC-094: la ventana del reto se abre con RETO DIARIO
     await expect(page.getByTestId("reto-portada")).toHaveAttribute("data-estado", "superado");
     await expect(page.getByTestId("reto-estado")).toContainText(`mejor marca ${puntos} puntos`);
     await expect(page.getByTestId("reto-racha")).toHaveAttribute("data-racha", "1");
@@ -102,6 +105,7 @@ test.describe("DEC-043 reto diario", () => {
       [CLAVE, DIA_VICTORIA] as const,
     );
     await page.goto(`/?dia=${DIA_DERROTA}&${RAPIDO}`);
+    await abrirReto(page); // DEC-094: la ventana del reto se abre con RETO DIARIO
     await expect(page.getByTestId("reto-portada")).toHaveAttribute("data-estado", "pendiente");
     await expect(page.getByTestId("reto-racha")).toHaveAttribute("data-racha", "3");
     await evidencia(page, "portada-con-racha-de-3");
@@ -119,6 +123,7 @@ test.describe("DEC-043 reto diario", () => {
     await evidencia(page, "derrota-racha-rota");
 
     await page.getByTestId("nueva-partida").click();
+    await abrirReto(page); // DEC-094: la ventana del reto se abre con RETO DIARIO
     await expect(page.getByTestId("reto-portada")).toHaveAttribute("data-estado", "fallado");
     await expect(page.getByTestId("reto-estado")).toContainText("Sin superar");
     await expect(page.getByTestId("reto-racha")).toHaveAttribute("data-racha", "0");
@@ -142,6 +147,7 @@ test.describe("DEC-043 reto diario", () => {
       });
     });
     await page.goto(`/?dia=${DIA_VICTORIA}&${RAPIDO}`);
+    await abrirReto(page); // DEC-094: la ventana del reto se abre con RETO DIARIO
     await expect(page.getByTestId("reto-portada")).toHaveAttribute("data-estado", "pendiente");
     await evidencia(page, "portada-sin-almacenamiento");
     await page.getByTestId("reto-diario").click();
@@ -154,6 +160,7 @@ test.describe("DEC-043 reto diario", () => {
     await evidencia(page, "fin-con-aviso-de-almacenamiento");
     // Nada se guardó: al volver, el reto sigue pendiente y la racha a cero.
     await page.getByTestId("nueva-partida").click();
+    await abrirReto(page); // DEC-094: la ventana del reto se abre con RETO DIARIO
     await expect(page.getByTestId("reto-portada")).toHaveAttribute("data-estado", "pendiente");
     await expect(page.getByTestId("reto-racha")).toHaveAttribute("data-racha", "0");
     await evidencia(page, "portada-sigue-pendiente");
@@ -166,6 +173,7 @@ test.describe("DEC-043 reto diario", () => {
   }) => {
     const hoy = new Date().toISOString().slice(0, 10);
     await page.goto(`/?dia=2026-02-30&${RAPIDO}`);
+    await abrirReto(page); // DEC-094: la ventana del reto se abre con RETO DIARIO
     await expect(page.getByTestId("reto-portada")).toHaveAttribute("data-dia", hoy);
     await expect(page.getByTestId("reto-dia-invalido")).toBeVisible();
     await evidencia(page, "portada-dia-invalido");

@@ -79,6 +79,8 @@ test.describe("EXP-ARTE carril P: pantallas con los assets aprobados", () => {
     page,
     evidencia,
   }) => {
+    // DEC-094: la escena de título nueva manda; esta escena (la anterior) queda de respaldo si falta.
+    await page.route("**/arte/titulo/**", (r) => r.abort());
     await page.goto("/");
     await expect(page.getByTestId("inicio")).toBeVisible();
     await expect(page.getByTestId("portada-escena")).toHaveAttribute(

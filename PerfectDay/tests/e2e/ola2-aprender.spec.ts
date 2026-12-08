@@ -3,6 +3,7 @@
 // unidad de la comunidad publicada por Carla al arrancar.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { elegirEnPortada } from "./portada";
 
 declare global {
   interface Window {
@@ -69,7 +70,7 @@ test.describe("DEC-051 enciclopedia autogenerada", () => {
     evidencia,
   }) => {
     await page.goto("/?falso=1");
-    await page.getByTestId("enciclopedia").click();
+    await elegirEnPortada(page, "enciclopedia"); // DEC-094: en su submenú
     const pantalla = page.getByTestId("enciclopedia-pantalla");
     await expect(pantalla).toBeVisible();
     await expect(pantalla).toHaveAttribute("data-origen", "vigente");
@@ -199,7 +200,7 @@ test.describe("DEC-052 tutorial jugable", () => {
   }) => {
     test.setTimeout(180_000);
     await page.goto(`/?${RAPIDO}`);
-    await page.getByTestId("tutorial").click();
+    await elegirEnPortada(page, "tutorial"); // DEC-094: en su submenú
     await expect(page.getByTestId("tutorial-menu")).toBeVisible();
     await expect(page.getByTestId("tutorial-leccion-1")).toHaveAttribute(
       "data-completada",

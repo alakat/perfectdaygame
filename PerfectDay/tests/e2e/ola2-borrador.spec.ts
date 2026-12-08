@@ -3,6 +3,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./evidence";
 import { iaPorMi, jugadaIa, enAjustes } from "./ajustes";
+import { abrirEnLinea } from "./portada";
 
 type Cell = readonly [number, number];
 const CARGA = { timeout: 30_000 };
@@ -223,6 +224,7 @@ test.describe("DEC-053 movimiento en borrador", () => {
 async function entrar(browser: Browser, alias: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto("/?anim=0&ia=50");
+  await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
   await page.getByTestId("login-fake-nombre").fill(alias);
   await page.getByTestId("login-fake").click();
   const confirmar = page.getByTestId("alias-confirmar");

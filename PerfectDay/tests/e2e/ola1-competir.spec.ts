@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import type { Browser, Page } from "@playwright/test";
 import { expect, FECHA, test } from "./evidence";
 import { iaPorMi } from "./ajustes";
+import { abrirEnLinea } from "./portada";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const FALSO = "/?falso=1&retardo=300&ia=40&anim=0&semilla=7";
@@ -15,6 +16,7 @@ const RUN = Date.now().toString(36).slice(-5);
 
 async function lobbyFalso(page: Page, url: string, alias = "Ana"): Promise<void> {
   await page.goto(url);
+  await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
   await page.getByTestId("login-fake-nombre").fill(alias);
   await page.getByTestId("login-fake").click();
   const confirmar = page.getByTestId("alias-confirmar");
@@ -27,6 +29,7 @@ async function lobbyFalso(page: Page, url: string, alias = "Ana"): Promise<void>
 async function loginReal(browser: Browser, alias: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto("/?anim=0&ia=50");
+  await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
   await page.getByTestId("login-fake-nombre").fill(alias);
   await page.getByTestId("login-fake").click();
   const confirmar = page.getByTestId("alias-confirmar");
@@ -140,6 +143,7 @@ test("TC-378 [servidor real, OAuth falso] tras una partida en línea cada jugado
   await hastaFase(gina, "LOBBY");
   const code = ((await gina.getByTestId("codigo-partida").textContent()) ?? "").trim();
   await hugo.reload();
+  await abrirEnLinea(hugo); // DEC-094: la cuenta vive en la ventana «En línea»
   await hugo.getByTestId("entrar-lobby").click();
   await expect(hugo.getByTestId("lobby")).toBeVisible();
   await hugo.getByTestId("codigo-sala").fill(code);

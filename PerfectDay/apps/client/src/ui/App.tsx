@@ -43,7 +43,8 @@ const PRUEBAS_UI = new URLSearchParams(window.location.search).get("modo") === "
 
 /** Pantalla en línea de F3 (con cuenta); F4 añade el editor de unidades. */
 type OnlineScreen =
-  | { readonly kind: "portada" }
+  // DEC-094: al volver del lobby o del editor (se llega a ellos desde la ventana «En línea»), esa ventana se reabre.
+  | { readonly kind: "portada"; readonly enLinea?: boolean }
   | { readonly kind: "editor"; readonly from: "portada" | "lobby" }
   | { readonly kind: "lobby"; readonly notice: string | null }
   | { readonly kind: "sala"; readonly prep: PrepConnection };
@@ -169,7 +170,7 @@ export function App() {
           me={me}
           notice={screen.notice}
           onEnterRoom={(prep) => setScreen({ kind: "sala", prep })}
-          onExit={() => setScreen({ kind: "portada" })}
+          onExit={() => setScreen({ kind: "portada", enLinea: true })}
           onOpenEditor={() => setScreen({ kind: "editor", from: "lobby" })}
         />
       </Suspense>
@@ -184,7 +185,11 @@ export function App() {
           me={me}
           exitLabel={from === "lobby" ? "Volver al lobby" : "Volver a la portada"}
           onExit={() =>
-            setScreen(from === "lobby" ? { kind: "lobby", notice: null } : { kind: "portada" })
+            setScreen(
+              from === "lobby"
+                ? { kind: "lobby", notice: null }
+                : { kind: "portada", enLinea: true },
+            )
           }
         />
       </Suspense>
@@ -196,7 +201,7 @@ export function App() {
       </Suspense>
     );
   } else {
-    // EXP-CARTUCHO carril C: portada y menú «Cartucho isométrico» (DEC-086).
+    // DEC-094: pantalla de título «mesa de guerra» (antes, portada del carril C de DEC-086).
     const enLinea =
       account.kind === "cargando" ||
       setup?.kind === "f3" ||
@@ -244,6 +249,7 @@ export function App() {
           />
         }
         enLinea={enLinea}
+        abrirEnLinea={screen.kind === "portada" && screen.enLinea === true}
       />
     );
   }

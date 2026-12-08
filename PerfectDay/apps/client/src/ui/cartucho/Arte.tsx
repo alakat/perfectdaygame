@@ -127,6 +127,11 @@ export interface EscenaFondoProps {
   readonly atenuar?: number;
   /** Fijo a la ventana del navegador (portada) en lugar de llenar su contenedor. */
   readonly fijo?: boolean;
+  /**
+   * Punto de la imagen que se mantiene pegado al mismo punto del contenedor al recortar (0..1 en cada eje; por
+   * defecto el centro). DEC-094: la pantalla de título ancla a la izquierda para que el menú caiga sobre la madera.
+   */
+  readonly ancla?: { readonly x: number; readonly y: number };
   /** Piezas colocadas sobre la escena en sus coordenadas (px de la imagen, 1600×900). */
   readonly children?: ReactNode;
   readonly className?: string;
@@ -143,10 +148,13 @@ export function EscenaFondo({
   id,
   atenuar = 0,
   fijo = false,
+  ancla,
   children,
   className,
   testId,
 }: EscenaFondoProps) {
+  const ax = (ancla?.x ?? 0.5) * 100;
+  const ay = (ancla?.y ?? 0.5) * 100;
   const imagen = arteImagen(id);
   const caja = useRef<HTMLDivElement>(null);
   const [escala, setEscala] = useState(1);
@@ -181,7 +189,10 @@ export function EscenaFondo({
         style={{
           width: imagen.w,
           height: imagen.h,
-          transform: `translate(-50%, -50%) scale(${escala})`,
+          left: `${ax}%`,
+          top: `${ay}%`,
+          transformOrigin: `${ax}% ${ay}%`,
+          transform: `translate(-${ax}%, -${ay}%) scale(${escala})`,
         }}
       >
         <ImagenPixel imagen={imagen} className="c-escena-fondo-img" />

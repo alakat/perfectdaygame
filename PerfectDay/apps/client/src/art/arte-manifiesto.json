@@ -155,6 +155,15 @@
         "h": 900
       }
     },
+    "escena-titulo-mesa": {
+      "tipo": "escena",
+      "nombre": "Pantalla de título: mesa de guerra oscura (fondo)",
+      "img": {
+        "src": "arte/titulo/escena-titulo-mesa.png",
+        "w": 1600,
+        "h": 900
+      }
+    },
     "logo-perfectday": {
       "tipo": "logo",
       "nombre": "Logotipo PerfectDay",

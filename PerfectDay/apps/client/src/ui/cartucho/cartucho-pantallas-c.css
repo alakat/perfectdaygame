@@ -107,8 +107,16 @@
   filter: brightness(1.12);
 }
 
-/* ---- Portada y menú (mockup pixel-A-isometrico/01-portada) ---- */
-.app:has(> .portada) > .cabecera h1 {
+/* ---- DEC-094: pantalla de título «mesa de guerra» (mockup «Portada D: mesa de guerra — más oscuro») ----
+   Medidas en px de la imagen de 1600×900: `--s` es la escala «cover» de la escena (posiciones) y `--m` la escala
+   «contain» (tamaños: el menú cabe entero en cualquier proporción). A 16:9 las dos coinciden con el mockup. */
+.app:has(> .portada) {
+  max-width: none;
+  padding: 0;
+}
+
+.app:has(> .portada) > .cabecera h1,
+.app:has(> .portada) > .cabecera .salud:not([data-estado="error"]) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -117,8 +125,12 @@
 }
 
 .app:has(> .portada) > .cabecera {
-  justify-content: flex-end;
+  position: fixed;
+  top: 6px;
+  right: 10px;
+  z-index: 3;
   min-height: 0;
+  margin: 0;
   padding: 0;
   border: none;
   background: none;
@@ -126,33 +138,39 @@
 }
 
 .portada {
-  display: grid;
-  grid-template-columns: minmax(320px, 440px) 1fr;
-  gap: 20px;
-  max-width: 1500px;
-  margin: 0 auto;
-  padding: 12px 16px 24px;
+  --s: max(calc(100vw / 1600), calc(100vh / 900));
+  --m: min(calc(100vw / 1600), calc(100vh / 900));
+
+  min-height: 100vh;
 }
 
-.portada-logo {
-  position: relative;
+/* Logotipo: sobre el estandarte (dentro de la escena) o, en el respaldo, arriba al centro. */
+.portada-logo--estandarte {
+  position: absolute;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 18px 12px 28px;
-  border: 4px solid var(--c-marino);
-  background:
-    linear-gradient(180deg, rgb(255 180 90 / 18%), transparent 45%),
-    linear-gradient(#2b2440, #16121f);
-  box-shadow:
-    0 0 0 3px var(--c-oro-oscuro),
-    0 0 0 6px var(--c-marino-oscuro),
-    6px 6px 0 6px rgb(0 0 0 / 45%);
+  justify-content: center;
+}
+
+.portada-logo-png {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(4px 5px 0 rgb(0 0 0 / 55%));
+}
+
+.portada .portada-logo--libre {
+  position: fixed;
+  top: calc(36 * var(--m));
+  left: 50%;
+  display: flex;
+  justify-content: center;
+  z-index: 1;
+  width: calc(640 * var(--m));
+  transform: translateX(-50%);
 }
 
 .portada-logo-titulo {
   font-family: var(--c-fuente);
-  font-size: clamp(42px, 5vw, 64px);
+  font-size: calc(110 * var(--m));
   font-weight: 700;
   line-height: 1;
   color: var(--c-oro-claro);
@@ -164,108 +182,20 @@
     4px 6px 0 #1a0d04;
 }
 
-.portada-logo-cinta {
-  position: relative;
-  margin-top: 10px;
-  padding: 4px 34px;
-  background: linear-gradient(#b8323a 0 3px, #7a1820 3px);
-  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
-  color: #ffe9c2;
-  font-family: var(--c-fuente);
-  font-size: clamp(22px, 2.5vw, 32px);
-  text-shadow: 2px 2px 0 #3a0c10;
-}
-
-.portada-lema {
-  margin: 8px 0 12px;
-  text-align: center;
-  color: var(--c-texto-2);
-}
-
-.portada-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.portada-opcion {
-  position: relative;
+/* Respaldo procedural (DEC-039, DEC-091): el diorama a la derecha del menú. */
+.portada .portada-escena {
+  position: fixed;
+  top: calc(250 * var(--m));
+  right: 2vw;
+  bottom: 2vh;
+  left: calc(520 * var(--m));
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 54px;
-  padding: 6px 14px;
-  border: 3px solid #2a1c10;
-  background: linear-gradient(#5a3b22 0 2px, #3a2616 2px);
-  box-shadow:
-    inset 0 0 0 2px rgb(255 220 160 / 10%),
-    0 0 0 2px var(--c-marino-oscuro),
-    3px 3px 0 2px rgb(0 0 0 / 40%);
-  color: var(--c-texto);
-  font-family: var(--c-fuente);
-  font-size: 20px;
-  text-align: left;
-  text-decoration: none;
-}
-
-.portada-opcion:hover,
-.portada-opcion:focus-visible {
-  border-color: var(--c-oro);
-  color: var(--c-oro-claro);
-}
-
-.portada-opcion:hover::before,
-.portada-opcion:focus-visible::before {
-  content: "";
-  position: absolute;
-  left: -22px;
-  border-block: 10px solid transparent;
-  border-left: 14px solid var(--c-oro-claro);
-}
-
-.portada-opcion:first-child {
-  border-color: var(--c-oro);
-  background: linear-gradient(#8a5a1c 0 2px, #5a3410 2px);
-}
-
-.portada-opcion-icono {
-  display: inline-flex;
-  flex: none;
-}
-
-.portada-opcion-texto {
-  flex: 1;
-}
-
-.portada-opcion-sello {
-  padding: 1px 10px;
-  border: 2px solid var(--c-oro);
-  background: #2a1606;
-  color: var(--c-oro-claro);
-  font-size: 14px;
-}
-
-.portada-der {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-
-.portada-escena {
-  min-height: 360px;
-  padding: 8px 0 0;
-  border: 3px solid var(--c-marino-oscuro);
-  background:
-    radial-gradient(ellipse at 70% 10%, rgb(255 170 110 / 30%), transparent 45%),
-    linear-gradient(#3a2850 0%, #1c1a3a 45%, #0b0d1c 100%);
-  overflow: hidden;
+  justify-content: center;
 }
 
 .portada-diorama {
-  max-width: 640px;
-  margin: 0 auto;
+  width: min(100%, 720px);
 }
 
 .portada-diorama .c-escena-actores {
@@ -273,30 +203,163 @@
   padding-bottom: 6%;
 }
 
-.portada-continuar {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
+.portada-actor .c-sprite {
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 35%));
 }
 
-.portada-continuar-boton {
-  padding: 8px 18px;
-  border: 3px solid var(--c-oro);
-  background: linear-gradient(#3a2616 0 2px, #241608 2px);
+/* Menú de consola: columna de placas sobre la madera lisa de la izquierda (x 85-470, y 318-818 del mockup). */
+.portada .portada-menu {
+  position: fixed;
+  top: calc(20vh + 138 * var(--s));
+  left: calc(85 * var(--s));
+  z-index: 1;
+  width: calc(385 * var(--m));
+}
+
+.portada-menu-titulo {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin: 0 0 calc(10 * var(--m));
+  color: var(--c-oro-claro);
+  font-family: var(--c-fuente);
+  font-size: max(16px, calc(32 * var(--m)));
+  text-shadow: 2px 2px 0 #000;
+  text-transform: uppercase;
+}
+
+.portada-placas {
+  display: flex;
+  flex-direction: column;
+  gap: calc(16 * var(--m));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portada-placa {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: max(40px, calc(70 * var(--m)));
+  padding: 0 calc(18 * var(--m));
+  border: max(2px, calc(4 * var(--m))) solid #a8761f;
+  border-radius: 0;
+  background: #141a33;
+  box-shadow:
+    inset 0 0 0 2px #0a0d1c,
+    0 0 0 2px #07080f,
+    3px 4px 0 2px rgb(0 0 0 / 45%);
+  color: #f2e6c8;
+  font-family: var(--c-fuente);
+  font-size: max(16px, calc(42 * var(--m)));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #05060c;
+  cursor: pointer;
+}
+
+.portada-placa:focus-visible {
+  outline: none;
+}
+
+.portada-placa--sel {
+  border-color: #ffd54a;
+  box-shadow:
+    inset 0 0 0 2px #0a0d1c,
+    0 0 0 2px #07080f,
+    0 0 calc(14 * var(--m)) rgb(255 200 60 / 45%),
+    3px 4px 0 2px rgb(0 0 0 / 45%);
+  color: #fff6dc;
+}
+
+/* Punta de flecha dorada a la izquierda de la entrada seleccionada. */
+.portada-placa--sel::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(-44 * var(--m));
+  border-block: max(8px, calc(16 * var(--m))) solid transparent;
+  border-left: max(10px, calc(22 * var(--m))) solid #ffc93a;
+  filter: drop-shadow(2px 2px 0 #3a2406);
+  transform: translateY(-50%);
+}
+
+.portada-placa[aria-disabled="true"] {
+  border-color: #4a3c22;
+  color: #6c6a74;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Submenús: rótulos más largos, columna algo más ancha (sigue sobre la madera) y letra un punto menor. */
+.portada .portada-menu--escaramuza,
+.portada .portada-menu--opciones {
+  width: calc(440 * var(--m));
+}
+
+.portada-menu--escaramuza .portada-placa,
+.portada-menu--opciones .portada-placa {
+  font-size: max(14px, calc(27 * var(--m)));
+}
+
+.portada-placa .c-sello {
+  position: absolute;
+  right: calc(10 * var(--m));
+}
+
+/* Pantallas estrechas o verticales: logotipo arriba y menú centrado en el flujo. */
+.portada--estrecha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 16px;
+}
+
+.portada.portada--estrecha .portada-logo--libre,
+.portada.portada--estrecha .portada-menu {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+}
+
+.portada.portada--estrecha .portada-logo--libre {
+  width: min(88vw, 520px);
+}
+
+.portada.portada--estrecha .portada-menu {
+  width: min(84vw, 400px);
+  padding-top: 28px;
+}
+
+.portada--estrecha .portada-menu-titulo {
+  position: static;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.portada.portada--estrecha .portada-escena {
+  display: none;
+}
+
+.portada.portada--estrecha .portada-placa {
+  min-height: 48px;
   font-size: 20px;
 }
 
-.portada-ventanas {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 14px;
+.portada--estrecha .portada-placa--sel::before {
+  left: -22px;
 }
 
-.portada-ventanas .reto-portada {
+/* Ventana del reto diario dentro del popup (sin el marco propio de la portada antigua). */
+.pd-popup .reto-portada {
   margin: 0;
   padding: 0;
   border: none;
@@ -304,94 +367,8 @@
   box-shadow: none;
 }
 
-.portada-ventanas .reto-portada h2 {
+.pd-popup .reto-portada h2 {
   font-size: 18px;
-}
-
-@media (width <= 820px) {
-  .portada {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* EXP-ARTE (DEC-089): portada sobre la escena aprobada. El menú va sobre el follaje oscuro de la izquierda, el
-   centro deja ver el camino con la compañía y las ventanas se apilan a la derecha. */
-.app:has(> .portada--escena) > .cabecera {
-  position: relative;
-  z-index: 1;
-}
-
-.portada--escena {
-  grid-template-columns: minmax(320px, 520px) 1fr minmax(300px, 380px);
-  max-width: none;
-}
-
-.portada--escena > :not(.c-escena-fondo) {
-  position: relative;
-  z-index: 1;
-}
-
-.portada--escena .portada-der {
-  grid-column: 3;
-  align-self: end;
-}
-
-.portada--escena .portada-logo {
-  padding: 4px 0 18px;
-  border: none;
-  background: none;
-  box-shadow: none;
-}
-
-.portada-logo-png {
-  max-width: 100%;
-  height: auto;
-  filter: drop-shadow(4px 5px 0 rgb(0 0 0 / 55%));
-}
-
-.portada--escena .portada-lema {
-  color: var(--c-texto);
-  text-shadow: 2px 2px 0 #000;
-}
-
-.portada-escena--png {
-  min-height: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  overflow: visible;
-}
-
-.portada-escena--png .portada-continuar {
-  position: static;
-}
-
-.portada--escena .portada-ventanas {
-  grid-template-columns: 1fr;
-}
-
-.portada-actor .c-sprite {
-  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 35%));
-}
-
-@media (width <= 1100px) {
-  .portada--escena {
-    grid-template-columns: minmax(300px, 440px) 1fr;
-  }
-
-  .portada--escena .portada-der {
-    grid-column: 2;
-  }
-}
-
-@media (width <= 820px) {
-  .portada--escena {
-    grid-template-columns: 1fr;
-  }
-
-  .portada--escena .portada-der {
-    grid-column: 1;
-  }
 }
 
 /* ---- Elegir compañía y modo (mockup pixel-A-isometrico/02-compania) ---- */

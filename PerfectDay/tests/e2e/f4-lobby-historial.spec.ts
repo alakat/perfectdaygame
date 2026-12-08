@@ -3,11 +3,13 @@
 // contra el servidor real lo comprueba TC-340 (Fede ve la unidad de Elena en el historial).
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { abrirEnLinea } from "./portada";
 
 const FALSO = "/?falso=1&retardo=300&ia=40&anim=0&semilla=7";
 
 async function lobby(page: Page, alias = "Ana"): Promise<void> {
   await page.goto(FALSO);
+  await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
   await page.getByTestId("login-fake-nombre").fill(alias);
   await page.getByTestId("login-fake").click();
   const confirmar = page.getByTestId("alias-confirmar");

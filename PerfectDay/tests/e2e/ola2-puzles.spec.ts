@@ -4,6 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
 import { abrirAjustes, cerrarAjustes } from "./ajustes";
+import { elegirEnPortada } from "./portada";
 
 const CLAVE = "perfectday.puzles.v1";
 const PUZLE = "alcance";
@@ -83,7 +84,7 @@ test.describe("DEC-050 puzles tácticos", () => {
   }) => {
     test.setTimeout(240_000);
     await page.goto(`/?${RAPIDO}`);
-    await page.getByTestId("puzles").click();
+    await elegirEnPortada(page, "puzles"); // DEC-094: en su submenú
     await expect(page.getByTestId("puzles-lista")).toBeVisible();
     await expect(page.locator("[data-testid^='jugar-']")).toHaveCount(4);
     await expect(page.getByTestId(`puzle-${PUZLE}`)).toHaveAttribute("data-estado", "pendiente");

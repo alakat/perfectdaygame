@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, FECHA, tcDe, test } from "./evidence";
 import { iaPorMi, jugadaIa } from "./ajustes";
+import { elegirEnPortada } from "./portada";
 
 type Cell = readonly [number, number];
 
@@ -290,7 +291,7 @@ test.describe("T2.3 partida de práctica", () => {
     await expect(page.getByTestId("estado-servidor")).toHaveAttribute("data-estado", "ok");
     await evidencia(page, "portada");
     await page.goto("/?semilla=11&anim=0&ia=0");
-    await page.getByTestId("iniciar-practica").click();
+    await elegirEnPortada(page, "iniciar-practica"); // DEC-094: en su submenú
     await esperarMiTurno(page);
     await evidencia(page, "partida-iniciada");
     await iaPorMi(page);
@@ -317,7 +318,7 @@ test.describe("T2.3 partida de práctica", () => {
       if (m.type() === "error" && m.text().includes("Maximum update depth")) avisos.push(m.text());
     });
     await page.goto("/?semilla=11&anim=0&ia=0");
-    await page.getByTestId("iniciar-practica").click();
+    await elegirEnPortada(page, "iniciar-practica"); // DEC-094: en su submenú
     await esperarMiTurno(page);
     await iaPorMi(page);
     await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 120_000 });

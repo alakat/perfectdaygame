@@ -3,6 +3,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./evidence";
 import { iaPorMi } from "./ajustes";
+import { abrirEnLinea } from "./portada";
 
 test.describe.configure({ mode: "serial" });
 
@@ -11,6 +12,7 @@ const URL = "/?anim=0&ia=50";
 async function entrar(browser: Browser, alias: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto(URL);
+  await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
   await page.getByTestId("login-fake-nombre").fill(alias);
   await page.getByTestId("login-fake").click();
   const confirmar = page.getByTestId("alias-confirmar");

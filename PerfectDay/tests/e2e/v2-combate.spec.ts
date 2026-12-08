@@ -9,6 +9,7 @@ import { AYUDA, ICONO_ATRIBUTO } from "../../apps/client/src/game/ayuda";
 import { CAPAS } from "../../apps/client/src/ui/combate/capas";
 import { expect, FECHA, test } from "./evidence";
 import { iaPorMi, jugadaIa } from "./ajustes";
+import { abrirEnLinea } from "./portada";
 
 type Cell = readonly [number, number];
 
@@ -1009,6 +1010,7 @@ test.describe("DEC-077 accesibilidad del combate (U3-01)", () => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/?falso=1&retardo=300&ia=40&anim=0&semilla=7");
+    await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
     await page.getByTestId("login-fake-nombre").fill("Ana");
     await page.getByTestId("login-fake").click();
     const confirmar = page.getByTestId("alias-confirmar");

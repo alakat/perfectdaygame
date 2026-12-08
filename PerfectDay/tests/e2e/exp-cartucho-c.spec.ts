@@ -47,22 +47,30 @@ test.describe("EXP-CARTUCHO carril C (experimento)", () => {
   });
 
   test("EXP-CARTUCHO-C portada y menú, con y sin senda guardada", async ({ page }) => {
+    // DEC-094: pantalla de título «mesa de guerra»; práctica, hot-seat y puzles en Escaramuza; tutorial y
+    // enciclopedia en Opciones; el reto, en su ventana. Los casos propios son TC-910..TC-916.
     await page.goto("/");
     await expect(page.getByTestId("inicio")).toBeVisible();
-    for (const id of [
-      "senda",
-      "iniciar-practica",
-      "iniciar-hotseat",
-      "portada-reto",
-      "puzles",
-      "tutorial",
-      "enciclopedia",
-      "reto-diario",
-    ])
+    for (const id of ["senda", "portada-reto", "portada-escaramuza", "portada-opciones"])
       await expect(page.getByTestId(id)).toBeVisible();
-    // EXP-ARTE (DEC-089): la escena de la portada es la PNG aprobada con los sprites encima.
-    await expect(page.locator('[data-testid="portada-escena"] [data-arte]').first()).toBeVisible();
-    await expect(page.getByTestId("portada-continuar-senda")).toHaveCount(0);
+    await page.getByTestId("portada-escaramuza").click();
+    for (const id of ["iniciar-practica", "iniciar-hotseat", "puzles"])
+      await expect(page.getByTestId(id)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByTestId("portada-opciones").click();
+    for (const id of ["tutorial", "enciclopedia"]) await expect(page.getByTestId(id)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByTestId("portada-reto").click();
+    await expect(page.getByTestId("reto-diario")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("portada-escena")).toHaveAttribute(
+      "data-escena",
+      "escena-titulo-mesa",
+    );
+    await expect(page.getByTestId("portada-continuar-senda")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await foto(page, "01-portada");
 
     await inyectar(page, marchar(nueva()));
