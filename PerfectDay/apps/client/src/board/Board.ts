@@ -1624,6 +1624,8 @@ class BoardScene extends Phaser.Scene {
     ms = 650,
     subir = 0.5,
     sub?: string,
+    /** Tamaño de la segunda línea respecto de la primera. */
+    subEscala = 0.72,
   ): Promise<void> {
     const reduced = this.opts.reducedMotion === true;
     const fig = this.figura();
@@ -1649,7 +1651,7 @@ class BoardScene extends Phaser.Scene {
           .text(at.x, y0, sub, {
             ...estilo,
             color: "#ffffff",
-            fontSize: `${Math.max(11, Math.round(u * 0.3 * scale * 0.72))}px`,
+            fontSize: `${Math.max(11, Math.round(u * 0.3 * scale * subEscala))}px`,
             wordWrap: { width: u * 3.2 },
           })
           .setOrigin(0.5, 0)
@@ -1790,6 +1792,7 @@ class BoardScene extends Phaser.Scene {
         fb.sub ? 900 : 650,
         0.5,
         fb.sub,
+        0.45, // discreta: la cifra manda
       ),
     ];
     if (fb.flash) {
