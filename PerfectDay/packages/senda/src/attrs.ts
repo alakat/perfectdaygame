@@ -100,7 +100,7 @@ const floor1 = (base: Attrs, ajustes: readonly { attr: Attr; delta: number }[]):
  * Sumandos de los atributos de una unidad de la compañía, con su causa y su origen: `fijos` no dependen de la batalla
  * (reliquias y aflicciones sin luz); `batalla`, sí (afinidad, reliquias y aflicciones con luz, vigilia y modificador).
  */
-function companyAdjustments(
+export function companyAdjustments(
   ctx: SendaCtx,
   run: RunState,
   u: RunUnit,

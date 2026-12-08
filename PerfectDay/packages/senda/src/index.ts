@@ -77,6 +77,7 @@ export {
   utPerStretch,
 } from "./clock";
 export { attrBreakdown, unitAffinity, unitAttrs, unitMaxPv, type DesgloseAtributo } from "./attrs";
+export { strikeSources } from "./fuentes";
 export {
   applyAction,
   arrivals,

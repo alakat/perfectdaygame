@@ -1,14 +1,13 @@
 /**
  * Pronóstico de combate y línea de tiempo predictiva (DEC-048, ESP-007 O2-2 y O2-3).
  *
- * El pronóstico NO reimplementa fórmulas: resuelve la misma intención con decide() de rules-core sobre
- * una malla fija de tiradas (generador guionizado, DEC-008) y resume los eventos resultantes. Por
- * construcción recoge todo lo que hace el motor: atributos efectivos, apoyos, estados, áreas, fallo del
- * hechizo, contraataque y cierre de la activación. Es puro y determinista: no toca el estado ni la red.
+ * DEC-095: el cálculo vive en el núcleo. `combatForecast` es un adaptador fino de `previewStrike` de rules-core
+ * (que resuelve la intención real con decide() sobre una malla determinista de tiradas) y solo traduce su
+ * resultado a la forma que ya usa la interfaz. Aquí no hay fórmulas ni se resuelve el motor.
  */
 import type { Catalog } from "@perfectday/content";
-import { decide, scriptedRng, unitAt } from "@perfectday/rules-core";
-import type { Cell, Intent, MatchState } from "@perfectday/rules-core";
+import { previewStrike, unitAt } from "@perfectday/rules-core";
+import type { Cell, MatchState, PrevisionGolpe } from "@perfectday/rules-core";
 import { unitLabel } from "./combatLog";
 import { costBar, type CostAction, type CostBarView } from "./costBar";
 import { activeUnit } from "./selection";
@@ -97,6 +96,7 @@ const STRIDES = [1, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61];
 /**
  * Tiradas de la resolución i: una malla estratificada n×n por cada golpe (r1 impacto, r2 crítico/roce).
  * Los hechizos consumen antes una tirada suelta (fallo del hechizo).
+ * DEC-095: se conserva por compatibilidad; el pronóstico ya no la usa (la malla la recorre previewStrike).
  */
 export function forecastRolls(i: number, n: number, leadingSingles: number, pairs: number) {
   const total = n * n;
@@ -153,15 +153,68 @@ export function timelinePhrase(t: TimelineForecast): string {
   return `actuarás de nuevo en UT ${t.nextUt} (puesto ${t.place} de ${t.of})`;
 }
 
-const LO = 0;
-const HI = 1 - 1e-9;
+/** Rama de un destinatario: lo que le pasa con probabilidad `p` (éxito o fallo del hechizo). */
+type Rama = PrevisionGolpe;
 
-interface Sample {
-  readonly delta: Map<string, number>;
-  readonly crit: Set<string>;
-  readonly dead: Set<string>;
-  readonly states: Map<string, string[]>;
-  readonly counterDamage: number | null;
+/** Mezcla las ramas de una unidad (éxito y fallo) en las cifras sin condicionar que pinta el panel. DEC-095 */
+function mezclar(state: MatchState, unitId: string, ramas: readonly Rama[]): ForecastTarget | null {
+  const t = state.units[unitId];
+  if (!t) return null;
+  const pv = t.maxPv - t.damage;
+  const total = ramas.reduce((s, r) => s + r.probabilidad, 0);
+  // Lo que falta hasta 1 es «no le pasa nada» (p. ej. el hechizo falla sin efecto sobre él).
+  const nada = Math.max(0, 1 - total);
+  const hayNada = nada > 1e-9;
+  const suma = (f: (r: Rama) => number) => ramas.reduce((s, r) => s + r.probabilidad * f(r), 0);
+  const estados = new Map<string, { name: string; chance: number }>();
+  for (const r of ramas) {
+    for (const e of r.estados) {
+      const prev = estados.get(e.stateId);
+      const chance = (prev?.chance ?? 0) + r.probabilidad * e.probabilidad;
+      estados.set(e.stateId, { name: e.nombre, chance });
+    }
+  }
+  return {
+    unitId,
+    label: unitLabel(state, unitId),
+    pv,
+    maxPv: t.maxPv,
+    heal: ramas.some((r) => r.cura),
+    hitChance: suma((r) => r.acierto),
+    critChance: suma((r) => r.critico),
+    expected: suma((r) => r.tipico.esperado),
+    min: Math.min(...ramas.map((r) => r.min), ...(hayNada ? [0] : [])),
+    max: Math.max(...ramas.map((r) => r.max), ...(hayNada ? [0] : [])),
+    pvAfter: suma((r) => r.pvRestantes.tipico.esperado) + nada * pv,
+    pvAfterMin: Math.min(...ramas.map((r) => r.pvRestantes.min), ...(hayNada ? [pv] : [])),
+    pvAfterMax: Math.max(...ramas.map((r) => r.pvRestantes.max), ...(hayNada ? [pv] : [])),
+    killChance: suma((r) => r.letal.probabilidad),
+    states: [...estados.values()],
+  };
+}
+
+/** Destinatario de un ataque preparado: ahora no le pasa nada (el golpe se resolverá en la UT anunciada). */
+function sinEfecto(state: MatchState, unitId: string): ForecastTarget | null {
+  const t = state.units[unitId];
+  if (!t) return null;
+  const pv = t.maxPv - t.damage;
+  return {
+    unitId,
+    label: unitLabel(state, unitId),
+    pv,
+    maxPv: t.maxPv,
+    heal: false,
+    hitChance: 0,
+    critChance: 0,
+    expected: 0,
+    min: 0,
+    max: 0,
+    pvAfter: pv,
+    pvAfterMin: pv,
+    pvAfterMax: pv,
+    killChance: 0,
+    states: [],
+  };
 }
 
 /**
@@ -177,188 +230,62 @@ export function combatForecast(
 ): Forecast | null {
   const u = activeUnit(state);
   if (!u || state.status !== "playing") return null;
-  const intent: Intent =
-    action.kind === "arma"
-      ? { type: "Attack", unitId: u.id, actionId: action.actionId, target: cell }
-      : { type: "Cast", unitId: u.id, spellId: action.spellId, target: cell };
-  const name =
-    action.kind === "arma"
-      ? catalog.weapons[action.actionId]?.name
-      : catalog.spells[action.spellId]?.name;
-  if (name === undefined) return null;
-
-  const pairs = state.unitOrder.length + 2;
-  const singles = action.kind === "hechizo" ? 1 : 0;
-  const total = n * n;
-  const samples: Sample[] = [];
-  const order: string[] = [];
-  const note = (id: string) => {
-    if (!order.includes(id)) order.push(id);
-  };
-  let counterFrom: { defenderId: string; actionId: string } | null = null;
-  let fails = 0;
-  let preparedUt: number | null = null;
-
-  const run = (rolls: readonly number[], counted: boolean): Sample | null => {
-    const r = decide({ ...state, rng: scriptedRng(rolls) }, intent, catalog);
-    if (!r.ok) return null;
-    const delta = new Map<string, number>();
-    const crit = new Set<string>();
-    const dead = new Set<string>();
-    const states = new Map<string, string[]>();
-    let counterDamage: number | null = null;
-    for (const e of r.events) {
-      switch (e.type) {
-        case "AttackResolved":
-          note(e.defenderId);
-          delta.set(e.defenderId, (delta.get(e.defenderId) ?? 0) + e.damage);
-          if (e.crit) crit.add(e.defenderId);
-          break;
-        case "SpellEffectResolved":
-          note(e.targetId);
-          delta.set(e.targetId, (delta.get(e.targetId) ?? 0) + e.damageDelta);
-          if (e.crit) crit.add(e.targetId);
-          break;
-        case "CounterAttackResolved":
-          counterDamage = e.damage;
-          if (counted) counterFrom = { defenderId: e.attackerId, actionId: e.actionId };
-          break;
-        case "StateApplied":
-          note(e.targetId);
-          states.set(e.targetId, [...(states.get(e.targetId) ?? []), e.stateId]);
-          break;
-        case "SpellFailed":
-          if (counted) fails += 1;
-          break;
-        case "PreparedAttackQueued":
-          note(e.defenderId);
-          preparedUt = e.ut;
-          break;
-        case "UnitDied":
-          dead.add(e.unitId);
-          break;
-        default:
-          break;
-      }
-    }
-    return { delta, crit, dead, states, counterDamage };
-  };
-  for (let i = 0; i < total; i++) {
-    const sample = run(forecastRolls(i, n, singles, pairs), true);
-    if (!sample) return null;
-    samples.push(sample);
-  }
-  // Extremos del rango: las tiradas límite (0 y casi 1) no caen en la malla de puntos medios. Solo
-  // amplían mínimos y máximos; no cuentan para medias ni probabilidades.
-  const extremes: Sample[] = [];
-  for (const [r1, r2] of [
-    [LO, LO],
-    [LO, HI],
-    [HI, LO],
-    [HI, HI],
-  ] as const) {
-    const rolls = [...Array<number>(singles).fill(HI)];
-    for (let k = 0; k < pairs; k++) rolls.push(r1, r2);
-    const sample = run(rolls, false);
-    if (sample) extremes.push(sample);
-  }
+  const actionId = action.kind === "arma" ? action.actionId : action.spellId;
+  // El panel distingue arma de hechizo: una acción del otro tipo no se pronostica.
+  if (!(action.kind === "arma" ? catalog.weapons : catalog.spells)[actionId]) return null;
+  // DEC-095: el panel actual no pinta el desglose; lo pedirá la interfaz nueva.
+  const p = previewStrike(state, catalog, {
+    attackerId: u.id,
+    actionId,
+    target: cell,
+    malla: n,
+    desglose: false,
+  });
+  if (!p.ok) return null;
 
   const main = unitAt(state, cell)?.id;
-  const ids = [...order].sort((a, b) => Number(b === main) - Number(a === main));
   const targets: ForecastTarget[] = [];
-  for (const id of ids) {
-    const t = state.units[id];
-    if (!t) continue;
-    const pv = t.maxPv - t.damage;
-    let hits = 0;
-    let crits = 0;
-    let kills = 0;
-    let sum = 0;
-    let pvSum = 0;
-    let heal = false;
-    let min = Infinity;
-    let max = -Infinity;
-    let pvMin = Infinity;
-    let pvMax = -Infinity;
-    const stateCount = new Map<string, number>();
-    for (const s of samples) {
-      const d = s.delta.get(id) ?? 0;
-      const amount = Math.abs(d);
-      const after = Math.min(t.maxPv, Math.max(0, pv - d));
-      if (d < 0) heal = true;
-      if (d !== 0) hits += 1;
-      if (s.crit.has(id)) crits += 1;
-      if (s.dead.has(id)) kills += 1;
-      sum += amount;
-      pvSum += after;
-      min = Math.min(min, amount);
-      max = Math.max(max, amount);
-      pvMin = Math.min(pvMin, after);
-      pvMax = Math.max(pvMax, after);
-      for (const st of s.states.get(id) ?? []) stateCount.set(st, (stateCount.get(st) ?? 0) + 1);
+  if (p.preparado) {
+    const t = main === undefined ? null : sinEfecto(state, main);
+    if (t) targets.push(t);
+  } else {
+    // Destinatarios en orden: el de la casilla objetivo, el resto del área y los del efecto de fallo.
+    const ramas = new Map<string, Rama[]>();
+    for (const r of [p.objetivo, ...p.otros, ...(p.fallo?.efectos ?? [])]) {
+      if (r) ramas.set(r.unitId, [...(ramas.get(r.unitId) ?? []), r]);
     }
-    for (const s of extremes) {
-      const d = s.delta.get(id);
-      if (d === undefined) continue;
-      const after = Math.min(t.maxPv, Math.max(0, pv - d));
-      min = Math.min(min, Math.abs(d));
-      max = Math.max(max, Math.abs(d));
-      pvMin = Math.min(pvMin, after);
-      pvMax = Math.max(pvMax, after);
+    const ids = [...ramas.keys()].sort((a, b) => Number(b === main) - Number(a === main));
+    for (const id of ids) {
+      const t = mezclar(state, id, ramas.get(id) ?? []);
+      if (t) targets.push(t);
     }
-    targets.push({
-      unitId: id,
-      label: unitLabel(state, id),
-      pv,
-      maxPv: t.maxPv,
-      heal,
-      hitChance: hits / total,
-      critChance: crits / total,
-      expected: sum / total,
-      min,
-      max,
-      pvAfter: pvSum / total,
-      pvAfterMin: pvMin,
-      pvAfterMax: pvMax,
-      killChance: kills / total,
-      states: [...stateCount].map(([stateId, c]) => ({
-        name: catalog.states[stateId]?.name ?? stateId,
-        chance: c / total,
-      })),
-    });
   }
 
   const attackerPv = u.maxPv - u.damage;
-  const counters = samples.flatMap((s) => (s.counterDamage === null ? [] : [s.counterDamage]));
-  const counterSum = counters.reduce((x, y) => x + y, 0);
-  const counterRange = [
-    ...counters,
-    ...extremes.flatMap((s) => (s.counterDamage === null ? [] : [s.counterDamage])),
-  ];
-  const cf = counterFrom as { defenderId: string; actionId: string } | null;
+  const c =
+    p.preparado || !p.contraataque || p.contraataque.probabilidad <= 0 ? null : p.contraataque;
   return {
     kind: action.kind,
-    actionName: name,
+    actionName: p.nombre,
     attackerId: u.id,
     cell,
     targets,
-    counter: cf
+    counter: c
       ? {
-          defenderId: cf.defenderId,
-          weaponName: catalog.weapons[cf.actionId]?.name ?? cf.actionId,
-          chance: counters.length / total,
-          expected: counterSum / total,
-          min: Math.min(...counterRange),
-          max: Math.max(...counterRange),
+          defenderId: c.atacanteId,
+          weaponName: catalog.weapons[c.actionId]?.name ?? c.actionId,
+          chance: c.probabilidad,
+          expected: c.probabilidad * c.tipico.esperado,
+          min: c.min,
+          max: c.max,
           attackerPvAfter:
-            samples.reduce((x, s) => x + Math.max(0, attackerPv - (s.counterDamage ?? 0)), 0) /
-            total,
-          attackerKillChance: samples.filter((s) => s.dead.has(u.id)).length / total,
+            c.probabilidad * c.pvRestantes.tipico.esperado + (1 - c.probabilidad) * attackerPv,
+          attackerKillChance: c.probabilidad * c.letal.probabilidad,
         }
       : null,
-    failChance: fails / total,
-    preparedUt,
+    failChance: p.fallo?.probabilidad ?? 0,
+    preparedUt: p.preparado?.ut ?? null,
     timeline: timelineForAction(state, catalog, action),
-    samples: total,
+    samples: p.muestras,
   };
 }
