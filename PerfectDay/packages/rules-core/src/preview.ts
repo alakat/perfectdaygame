@@ -18,7 +18,7 @@ import type { Attr, Catalog, Effect, HitFn, DamageFn, Id } from "@perfectday/con
 import { applyAll } from "./apply";
 import { attrLayers, effectiveAttrs, explainAttr } from "./attrs";
 import type { AttrPart, AttrSource, SupportRole } from "./attrs";
-import type { CritCause } from "./critico";
+import { critReasons, type CritCause, type CritReason } from "./critico";
 import { decide } from "./decide";
 import type { DomainEvent } from "./events";
 import { explainStrike } from "./formulas";
@@ -169,6 +169,11 @@ export interface PrevisionGolpe {
    * Vacío si el golpe no es crítico o si el crítico va por tirada (reglas originales).
    */
   readonly criticoPor: readonly CritCause[];
+  /**
+   * Las mismas causas con lo que las hace verdad (qué estado lleva el objetivo, quién apoya), para que la interfaz
+   * diga POR QUÉ el golpe es crítico sin mirar las reglas (DEC-079, DEC-095, DEC-096).
+   */
+  readonly criticoMotivos: readonly CritReason[];
   readonly letal: {
     /** Probabilidad de que muera. */
     readonly probabilidad: number;
@@ -846,6 +851,25 @@ function breakdown(ctx: Ctx, entry: Entry, critico: number, roce: number): Desgl
   );
 }
 
+/**
+ * DEC-096: detalle de las causas del crítico condicional del golpe de referencia. Las causas son las del suceso
+ * (`critBy`, las que usó el motor); aquí solo se les pone nombre con el estado de justo antes del suceso.
+ */
+function critMotivos(ctx: Ctx, entry: Entry): readonly CritReason[] {
+  const ref = entry.ref;
+  const ev = ref?.touch.event;
+  if (!ref || !ev || !("critBy" in ev) || !ev.critBy || ev.critBy.length === 0) return [];
+  const por = ev.critBy;
+  const pre = applyAll(entry.base, ref.events.slice(0, ref.touch.eventIndex));
+  const att = pre.units[ev.type === "SpellEffectResolved" ? ev.casterId : ev.attackerId];
+  const def = pre.units[ev.type === "SpellEffectResolved" ? ev.targetId : ev.defenderId];
+  if (!att || !def) return por.map((causa) => ({ causa, estados: [], apoyos: [] }));
+  const motivos = critReasons(pre, ctx.catalog, att, def, por.includes("preparado"));
+  return por.map(
+    (causa) => motivos.find((m) => m.causa === causa) ?? { causa, estados: [], apoyos: [] },
+  );
+}
+
 function summarize(ctx: Ctx, entry: Entry, attackerId: string, actionId: Id): PrevisionGolpe {
   const u = entry.base.units[entry.unitId];
   const pv = u ? Math.max(0, u.maxPv - u.damage) : 0;
@@ -873,6 +897,7 @@ function summarize(ctx: Ctx, entry: Entry, attackerId: string, actionId: Id): Pr
     critico,
     roce,
     criticoPor: ev && "critBy" in ev && ev.critBy ? ev.critBy : [],
+    criticoMotivos: critMotivos(ctx, entry),
     letal: {
       probabilidad: share(obs, (o) => o.dead),
       seguro: obs.every((o) => o.dead),
