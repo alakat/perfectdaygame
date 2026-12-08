@@ -12,8 +12,13 @@
   background: #e2533f;
 }
 
+/* La marca letal no cambia el alto de la fila (el panel no se mueve al aparecer el pronóstico). */
+.pu-barra-texto {
+  position: relative;
+}
+
 .pu-barra-texto .prev-letal {
-  margin-left: 4px;
+  margin: -6px 0 -6px 4px;
   vertical-align: middle;
 }
 
