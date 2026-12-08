@@ -150,11 +150,16 @@ export function advance(state: MatchState, catalog: Catalog): readonly DomainEve
     } else if (top.kind === "stateTick") {
       processTick(ctx, top.id, top.unitId, top.instanceId, top.ut);
     } else {
+      // A-08: el evento nombra el estado que termina (tras aplicarlo, la instancia ya no está en la unidad).
+      const stateId = ctx.state.units[top.unitId]?.states.find(
+        (i) => i.instanceId === top.instanceId,
+      )?.stateId;
       emit(ctx, {
         type: "StateCleared",
         accidentId: top.id,
         instanceId: top.instanceId,
         targetId: top.unitId,
+        ...(stateId !== undefined ? { stateId } : {}),
         ut: top.ut,
       });
     }
@@ -181,6 +186,7 @@ function processPreparedAttack(
       attackerId,
       defenderId,
       reason: "OBJETIVO_MUERTO",
+      actionId, // P-11
     });
     return;
   }
@@ -192,6 +198,7 @@ function processPreparedAttack(
       attackerId,
       defenderId,
       reason: "FUERA_DE_ALCANCE",
+      actionId, // P-11
     });
     return;
   }
@@ -225,6 +232,7 @@ function processTick(
     accidentId,
     instanceId,
     targetId: unitId,
+    stateId: inst.stateId, // A-08
     ut,
     effect: def.tick.effect.kind,
     damageDelta: flatEffectDelta(ctx, def.tick.effect, u, u),

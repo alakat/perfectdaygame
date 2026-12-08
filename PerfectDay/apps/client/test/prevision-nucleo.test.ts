@@ -171,7 +171,16 @@ describe("TC-949 el pronóstico del cliente es un adaptador de la previsión del
       .filter((x) => x.length > 0)
       .sort();
     expect(importado).toEqual(
-      ["Cell", "MatchState", "PrevisionGolpe", "previewStrike", "unitAt"].sort(),
+      // D-8: `PreviewSources` y `StrikePreviewOk` son tipos (los orígenes de La Senda y la previsión tal cual).
+      [
+        "Cell",
+        "MatchState",
+        "PreviewSources",
+        "PrevisionGolpe",
+        "StrikePreviewOk",
+        "previewStrike",
+        "unitAt",
+      ].sort(),
     );
   });
 });

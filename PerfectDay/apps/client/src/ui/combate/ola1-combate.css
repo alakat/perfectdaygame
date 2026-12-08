@@ -1,0 +1,301 @@
+/*
+ * Ola 1 de feedback del combate: D-6 (previsión sobre la barra de vida; verde solo con la vida completa), D-8
+ * (bocadillo sencillo y arma descrita por su daño), A-08 y P-11 (los rótulos del tablero los pinta Phaser).
+ */
+
+/* ---- D-6: barra de vida de la ventana de la unidad: verde solo completa, roja en cuanto falta algo ---- */
+.pu-barra--pv.pu-barra--completa .pu-barra-relleno {
+  background: #55d16a;
+}
+
+.pu-barra--pv.pu-barra--herida .pu-barra-relleno {
+  background: #e2533f;
+}
+
+.pu-barra-texto .prev-letal {
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.pu-prevision {
+  color: #ffd84d;
+  white-space: nowrap;
+}
+
+.pu-prevision[data-letal="seguro"],
+.pu-prevision[data-letal="posible"] {
+  color: #ff8a80;
+}
+
+/* ---- D-6: tramos de una barra con el golpe previsto (trama además de color) ---- */
+.prev-tramos {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+.prev-tramo {
+  flex: none;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.prev-tramo--completa {
+  background: #55d16a;
+}
+
+.prev-tramo--herida {
+  background: #e2533f;
+}
+
+/* Daño seguro: sólido, ámbar claro con filete oscuro. */
+.prev-tramo--seguro {
+  background: #ffd84d;
+  box-shadow: inset 1px 0 0 #07080c;
+}
+
+/* Daño posible: rayado ámbar sobre oscuro. */
+.prev-tramo--posible {
+  background: repeating-linear-gradient(-45deg, #ffd84d 0 2px, #4a3a12 2px 5px);
+  box-shadow: inset 1px 0 0 #07080c;
+}
+
+.prev-tramo--cura {
+  background: #b9ffc2;
+  box-shadow: inset 1px 0 0 #07080c;
+}
+
+.prev-tramo--cura-posible {
+  background: repeating-linear-gradient(-45deg, #b9ffc2 0 2px, #1d4a25 2px 5px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .prev-tramo--seguro,
+  .prev-tramo--posible {
+    animation: prev-late 0.9s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes prev-late {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.62;
+  }
+}
+
+/* Marca letal: calavera en pastilla roja (seguro) o con borde discontinuo e interrogación (posible). */
+.prev-letal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border: 2px solid #07080c;
+  border-radius: 50%;
+  background: #c62f24;
+  line-height: 0;
+}
+
+.prev-letal--posible {
+  border: 2px dashed #ffd84d;
+  background: #3a2d10;
+}
+
+.prev-letal-duda {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  min-width: 12px;
+  padding: 0 1px;
+  border: 1px solid #07080c;
+  border-radius: 6px;
+  background: #ffd84d;
+  color: #07080c;
+  font: bold 11px/12px var(--c-fuente, system-ui);
+  text-align: center;
+}
+
+/* ---- D-6: la previsión encima de la barra de vida del tablero ---- */
+.cc-prev-capa {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.cc-prev {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.cc-prev-pista {
+  display: block;
+  height: 11px;
+  border: 2px solid #07080c;
+  background: #1b1626;
+  box-shadow: 0 0 0 1px #ffd84d;
+  overflow: hidden;
+}
+
+.cc-prev--propia .cc-prev-pista {
+  box-shadow: 0 0 0 1px #9cc8ff;
+}
+
+.cc-prev .prev-letal {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  margin-left: 5px;
+  transform: translateY(-50%);
+}
+
+.cc-prev-diferido {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+  padding: 0 4px;
+  border: 1px solid #07080c;
+  background: #ff9a3d;
+  color: #07080c;
+  font: bold 11px/14px var(--c-fuente, system-ui);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* ---- D-8: bocadillo sencillo, colocado por `Bocadillo.tsx` (medido: sin desplazamiento por CSS) ---- */
+.cc-bocadillo.cc-bocadillo--medido {
+  transform: none;
+}
+
+.cc-bocadillo--medido .cc-bocadillo-resumen {
+  margin: 0 auto 3px;
+}
+
+.cc-bocadillo-resumen small {
+  font-size: 12px;
+  color: var(--c-texto-2, #c8c2d6);
+}
+
+.cc-bocadillo .pronostico--simple {
+  max-height: 300px;
+}
+
+.cc-bocadillo--detalle .pronostico--simple {
+  max-height: 520px;
+}
+
+.pronostico--simple .pronostico-dano {
+  font-weight: bold;
+}
+
+.pronostico--simple .pronostico-letal .pd-icono {
+  vertical-align: text-bottom;
+}
+
+.pronostico--simple .pronostico-frase {
+  padding: 2px 0 2px 6px;
+  border-left: 3px solid var(--c-oro, #e8c547);
+  color: var(--c-texto, #f1ecff);
+}
+
+.pronostico--simple .pronostico-preparado {
+  color: #ffb45e;
+  font-weight: bold;
+}
+
+.pronostico--simple .pronostico-sin-contra,
+.pronostico--simple .pronostico-linea {
+  opacity: 0.75;
+}
+
+.pronostico--simple .pronostico-detalle {
+  margin: 2px 0;
+  padding: 3px 6px;
+  list-style: none;
+  border: 1px solid rgb(255 255 255 / 18%);
+  font-size: 11px;
+}
+
+.pronostico--simple .pronostico-detalle-sub {
+  padding-left: 8px;
+  opacity: 0.85;
+}
+
+.cc-detalle-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-end;
+  padding: 2px 8px;
+  font-size: 12px;
+  pointer-events: auto;
+}
+
+.cc-detalle-boton[aria-pressed="true"] {
+  outline: 2px solid var(--c-oro, #e8c547);
+}
+
+/* ---- D-8: daño de un arma o hechizo en el menú de acciones y en la ventana de la unidad ---- */
+.accion-dano {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 6px;
+  color: var(--c-texto, #f1ecff);
+  white-space: nowrap;
+}
+
+.accion-dano strong {
+  font-family: var(--c-fuente, inherit);
+  font-size: 13px;
+  color: #ffd84d;
+}
+
+.accion-dano--magico strong {
+  color: #d9c2ff;
+}
+
+.accion-dano--cura strong {
+  color: #8dff9a;
+}
+
+.accion-dano-contra {
+  max-width: 92px;
+  overflow: hidden;
+  font-size: 10px;
+  color: var(--c-texto-2, #c8c2d6);
+  text-overflow: ellipsis;
+}
+
+.accion-cuando {
+  white-space: nowrap;
+}
+
+.cartucho .barra-acciones--menu .accion-detalle {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.cartucho .barra-acciones--menu .accion-dano-contra {
+  max-width: 70px;
+}
+
+/* ---- P-11: la banda del ataque preparado se puede señalar (refuerza su enlace en el tablero) ---- */
+.tl-banda:not(.tl-banda--fantasma) {
+  cursor: help;
+}
+
+.tl-banda:not(.tl-banda--fantasma):hover {
+  outline: 2px solid #fff3b0;
+}

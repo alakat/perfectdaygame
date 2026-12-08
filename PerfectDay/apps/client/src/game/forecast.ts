@@ -7,7 +7,13 @@
  */
 import type { Catalog } from "@perfectday/content";
 import { previewStrike, unitAt } from "@perfectday/rules-core";
-import type { Cell, MatchState, PrevisionGolpe } from "@perfectday/rules-core";
+import type {
+  Cell,
+  MatchState,
+  PreviewSources,
+  PrevisionGolpe,
+  StrikePreviewOk,
+} from "@perfectday/rules-core";
 import { unitLabel } from "./combatLog";
 import { costBar, type CostAction, type CostBarView } from "./costBar";
 import { activeUnit } from "./selection";
@@ -85,6 +91,11 @@ export interface Forecast {
   readonly timeline: TimelineForecast | null;
   /** Resoluciones del motor promediadas. */
   readonly samples: number;
+  /**
+   * D-6, D-8 (DEC-095): la previsión del núcleo tal cual, con su desglose (mínimo, máximo, banda típica, letalidad,
+   * contraataque y, en un ataque preparado, el impacto diferido). La barra de vida y el bocadillo salen de aquí.
+   */
+  readonly prevision: StrikePreviewOk;
 }
 
 /** Lado de la malla de tiradas: 20 × 20 = 400 resoluciones (exacta para umbrales múltiplos de 0,05). */
@@ -227,19 +238,20 @@ export function combatForecast(
   action: ForecastAction,
   cell: Cell,
   n = FORECAST_GRID,
+  fuentes?: PreviewSources,
 ): Forecast | null {
   const u = activeUnit(state);
   if (!u || state.status !== "playing") return null;
   const actionId = action.kind === "arma" ? action.actionId : action.spellId;
   // El panel distingue arma de hechizo: una acción del otro tipo no se pronostica.
   if (!(action.kind === "arma" ? catalog.weapons : catalog.spells)[actionId]) return null;
-  // DEC-095: el panel actual no pinta el desglose; lo pedirá la interfaz nueva.
+  // D-8 (DEC-095): con desglose, para la frase del bocadillo; `fuentes` aporta los orígenes de La Senda.
   const p = previewStrike(state, catalog, {
     attackerId: u.id,
     actionId,
     target: cell,
     malla: n,
-    desglose: false,
+    ...(fuentes ? { fuentes } : {}),
   });
   if (!p.ok) return null;
 
@@ -287,5 +299,6 @@ export function combatForecast(
     preparedUt: p.preparado?.ut ?? null,
     timeline: timelineForAction(state, catalog, action),
     samples: p.muestras,
+    prevision: p,
   };
 }

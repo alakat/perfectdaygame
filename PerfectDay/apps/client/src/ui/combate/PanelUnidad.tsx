@@ -11,7 +11,8 @@ import { unitLabel } from "../../game/combatLog"; // P-08
 import { estadosDeUnidad } from "../../game/estados"; // P-09
 import { EstadosUnidad } from "./EstadosUnidad"; // P-09
 import type { Catalog, Side } from "@perfectday/content";
-import type { MatchState } from "@perfectday/rules-core";
+import type { MatchState, PreviewSources } from "@perfectday/rules-core";
+import { ICONO_DANO, tonoVida, type TramosBarra } from "../../game/prevision"; // D-6, D-8
 import { ICONO_ATRIBUTO } from "../../game/ayuda";
 import { fmtNum, unitSheet } from "../../game/unitSheet";
 import { Ayuda } from "../base/Ayuda";
@@ -28,7 +29,16 @@ interface Props {
   readonly ladoArriba: Side;
   /** «Ficha completa»: recibe el id de la unidad de la partida. */
   readonly onFicha: (unitId: string) => void;
+  /** D-6: golpe previsto sobre ESTA unidad (el pronóstico en curso), para su barra de vida; null sin previsión. */
+  readonly prevision?: TramosBarra | null;
+  /** D-8: unidad contra la que se da el daño de sus armas (sin ella, su enemigo más cercano). */
+  readonly objetivoId?: string | null;
+  /** D-8: orígenes de La Senda para la previsión (DEC-095). */
+  readonly fuentes?: PreviewSources | undefined;
 }
+
+const rango = (a: number, b: number) =>
+  Math.round(a) === Math.round(b) ? String(Math.round(a)) : `${Math.round(a)}–${Math.round(b)}`;
 
 function Barra({
   icono,
@@ -36,16 +46,28 @@ function Barra({
   max,
   clase,
   etiqueta,
+  prevision = null,
 }: {
   readonly icono: string;
   readonly valor: number;
   readonly max: number;
   readonly clase: string;
   readonly etiqueta: string;
+  /** D-6: golpe previsto sobre la barra de vida. */
+  readonly prevision?: TramosBarra | null;
 }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (valor / max) * 100)) : 0;
+  // D-6 (petición de Miki): la vida es verde solo completa; roja en cuanto falta algo.
+  const tono = clase === "pv" ? ` pu-barra--${tonoVida(valor, max)}` : "";
+  const p = clase === "pv" ? prevision : null;
   return (
-    <div className={`pu-barra pu-barra--${clase}`} data-valor={valor} data-max={max}>
+    <div
+      className={`pu-barra pu-barra--${clase}${tono}`}
+      data-valor={valor}
+      data-max={max}
+      data-tono={clase === "pv" ? tonoVida(valor, max) : undefined}
+      data-prevision={p ? p.letal : undefined}
+    >
       <Ayuda id={icono}>
         <Icono id={icono} size={18} />
       </Ayuda>
@@ -57,16 +79,97 @@ function Barra({
         aria-valuemax={max}
         aria-valuenow={valor}
       >
-        <span className="pu-barra-relleno" style={{ width: `${pct}%` }} />
+        {p ? (
+          <TramosPrevistos p={p} />
+        ) : (
+          <span className="pu-barra-relleno" style={{ width: `${pct}%` }} />
+        )}
       </span>
       <span className="pu-barra-texto">
-        {valor}/{max}
+        {/* D-6: con un golpe previsto, la cifra deja sitio a lo que le hará (misma fila: el panel no cambia de alto). */}
+        {p ? (
+          <span
+            className="pu-prevision"
+            data-testid="pu-prevision"
+            data-letal={p.letal}
+            data-seguro={p.seguroPv}
+            data-posible={p.posiblePv}
+          >
+            {p.diferidoUt !== null && <>UT {p.diferidoUt}: </>}
+            {p.cura ? "recupera" : "pierde"} {rango(p.seguroPv, p.seguroPv + p.posiblePv)} PV
+          </span>
+        ) : (
+          <>
+            {valor}/{max}
+          </>
+        )}
+        {p && p.letal !== "no" && <MarcaLetal letal={p.letal} size={14} />}
       </span>
     </div>
   );
 }
 
-export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFicha }: Props) {
+/**
+ * D-6: tramos de una barra de vida con un golpe previsto: lo que conserva seguro, lo que puede perder (rayado) y lo
+ * que pierde seguro (sólido). En una cura, lo que gana. Se distinguen por trama, no solo por color.
+ */
+export function TramosPrevistos({ p }: { readonly p: TramosBarra }) {
+  const w = (f: number) => `${(f * 100).toFixed(2)}%`;
+  const tono = tonoVida(p.pv, p.maxPv);
+  return (
+    <span className="prev-tramos" data-cura={p.cura ? "true" : "false"}>
+      <span
+        className={`prev-tramo prev-tramo--queda prev-tramo--${tono}`}
+        style={{ width: w(p.queda) }}
+      />
+      {p.cura ? (
+        <>
+          <span className="prev-tramo prev-tramo--cura" style={{ width: w(p.seguro) }} />
+          <span className="prev-tramo prev-tramo--cura-posible" style={{ width: w(p.posible) }} />
+        </>
+      ) : (
+        <>
+          <span className="prev-tramo prev-tramo--posible" style={{ width: w(p.posible) }} />
+          <span className="prev-tramo prev-tramo--seguro" style={{ width: w(p.seguro) }} />
+        </>
+      )}
+    </span>
+  );
+}
+
+/** D-6: calavera si el golpe derriba seguro; calavera con interrogación y borde discontinuo si solo puede. */
+export function MarcaLetal({
+  letal,
+  size = 16,
+}: {
+  readonly letal: "seguro" | "posible";
+  readonly size?: number;
+}) {
+  return (
+    <span
+      className={`prev-letal prev-letal--${letal}`}
+      data-testid="prevision-letal"
+      data-letal={letal}
+      role="img"
+      aria-label={letal === "seguro" ? "Lo derriba seguro" : "Puede derribarlo"}
+    >
+      <Icono id="ui.recurso.muerte" size={size} />
+      {letal === "posible" && <span className="prev-letal-duda">?</span>}
+    </span>
+  );
+}
+
+export function PanelUnidad({
+  state,
+  catalog,
+  unitId,
+  esActiva,
+  ladoArriba,
+  onFicha,
+  prevision = null,
+  objetivoId = null,
+  fuentes,
+}: Props) {
   const titulo = esActiva ? "Unidad activa" : "Unidad señalada";
   if (!unitId) {
     return (
@@ -148,6 +251,7 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
         max={s.maxPv}
         clase="pv"
         etiqueta="Puntos de vida"
+        prevision={prevision}
       />
       <Barra
         icono="ui.recurso.pm"
@@ -192,11 +296,29 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
         })}
       </ul>
       <ul className="pu-armas" aria-label="Armas, hechizos y apoyo">
-        {armasDe(state, catalog, u).map((a) => (
+        {armasDe(state, catalog, u, objetivoId, fuentes).map((a) => (
           <li key={a.id} className="pu-arma" data-accion={a.id}>
             <Icono id={a.icono} size={18} />
             <span className="pu-arma-nombre">{a.nombre}</span>
-            <span className="pu-arma-detalle">{a.detalle}</span>
+            <span className="pu-arma-detalle">
+              {/* D-8: daño del arma (físico o mágico) contra la unidad señalada o la de referencia. */}
+              {a.dano && (
+                <span
+                  className={`accion-dano accion-dano--${a.dano.tipo}`}
+                  data-testid="pu-arma-dano"
+                  data-tipo={a.dano.tipo}
+                  data-contra={a.dano.contraId}
+                  title={a.dano.frase}
+                >
+                  <Icono id={ICONO_DANO[a.dano.tipo]} size={14} />
+                  <strong>{a.dano.texto}</strong>
+                  <span className="accion-dano-contra">
+                    {a.dano.tipo === "cura" ? "a" : "vs"} {a.dano.contra}
+                  </span>
+                </span>
+              )}{" "}
+              {a.detalle}
+            </span>
             <span className="pu-arma-ut">
               <Icono id="ui.tiempo.ut" size={14} /> {a.ut} UT
             </span>

@@ -22,6 +22,10 @@
  * salía de la vista): va FIJO en la columna izquierda, justo encima de la ventana de la unidad señalada, sin
  * depender de la cámara. Los conmutadores (sonido, deshacer movimiento, zona de peligro, jugada de la IA, IA juega
  * por mí y la leyenda de iconos) pasan al menú «Ajustes» (popup); la tecla P sigue sin abrirlo.
+ * D-6: al apuntar a un objetivo, su barra de vida (en el tablero y en la ventana de la unidad) enseña el tramo de daño
+ * seguro, el posible y la marca letal; la de tu unidad, el contraataque. D-8: el bocadillo es una cifra y una frase
+ * (el desglose completo, con la tecla D o su botón) y cada arma del menú enseña su daño contra la unidad señalada.
+ * Todo sale de `previewStrike` del núcleo (DEC-095); `fuentes` aporta los orígenes de La Senda.
  */
 import {
   useCallback,
@@ -33,7 +37,7 @@ import {
   type ReactNode,
 } from "react";
 import { chooseIntent } from "@perfectday/ai";
-import { unitAt, type Cell, type Intent } from "@perfectday/rules-core";
+import { unitAt, type Cell, type Intent, type PreviewSources } from "@perfectday/rules-core";
 import { costBar, type CostAction } from "../game/costBar";
 import { combatForecast, timelineFromCost, type Forecast } from "../game/forecast"; // DEC-048
 import {
@@ -66,7 +70,9 @@ import { draftAllowed, readDraftPref, writeDraftPref } from "../game/draft"; // 
 import { DraftConnection } from "../net/DraftConnection"; // DEC-053
 import { RetoResultado } from "./RetoDiario"; // DEC-043
 import { Timeline } from "./combate/Timeline"; // DEC-077
-import { PanelUnidad } from "./combate/PanelUnidad"; // DEC-077
+import { MarcaLetal, PanelUnidad, TramosPrevistos } from "./combate/PanelUnidad"; // DEC-077, D-6
+import { barrasPrevistas, cifraPrincipal, ICONO_DANO } from "../game/prevision"; // D-6, D-8
+import { Bocadillo } from "./combate/Bocadillo"; // D-8
 import { EstadosUnidad } from "./combate/EstadosUnidad"; // P-09
 import { MAX_ICONOS_TABLERO, unidadesConEstados } from "../game/estados"; // P-09
 import { LeyendaTablero } from "./combate/LeyendaTablero"; // DEC-077
@@ -119,6 +125,11 @@ interface Props {
   readonly onUnitInfo?: (unitId: string) => void;
   /** Id de unidad de la partida → texto de su insignia de aviso (DEC-077, U2-01). */
   readonly avisos?: Readonly<Record<string, string>>;
+  /**
+   * D-8 (DEC-095): orígenes que el núcleo no conoce (La Senda: rango, reliquias, luz, enseñanzas…) para el desglose
+   * de la previsión. Solo son etiquetas: no cambian ninguna cifra.
+   */
+  readonly fuentes?: PreviewSources;
 }
 
 /**
@@ -134,6 +145,13 @@ function LeyendaCombate({ pedida }: { readonly pedida: number }) {
   }, [pedida, abrir]);
   return <Leyenda abierta={leyenda.abierta} onCerrar={leyenda.cerrar} />;
 }
+
+/** Ventanas fijas sobre el escenario que la cámara del tablero deja libres (zona útil). */
+const VENTANAS_FIJAS = {
+  arriba: ".cc-chip",
+  izquierda: ".cc-izquierda",
+  abajo: ".cc-registro",
+} as const;
 
 const mismaCelda = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 
@@ -152,6 +170,7 @@ export function MatchScreen({
   frameColor,
   onUnitInfo,
   avisos,
+  fuentes,
 }: Props) {
   // DEC-053: movimiento en borrador. La vista entera (tablero, resaltados, zona de peligro, barra de
   // coste, pronóstico y pila) se alimenta de esta conexión, que da el estado proyectado.
@@ -260,11 +279,45 @@ export function MatchScreen({
     if (!cell) return null;
     const intent = intentForClick(state, catalog, selection, cell);
     if (intent?.type === "Attack")
-      return combatForecast(state, catalog, { kind: "arma", actionId: intent.actionId }, cell);
+      return combatForecast(
+        state,
+        catalog,
+        { kind: "arma", actionId: intent.actionId },
+        cell,
+        undefined,
+        fuentes,
+      );
     if (intent?.type === "Cast")
-      return combatForecast(state, catalog, { kind: "hechizo", spellId: intent.spellId }, cell);
+      return combatForecast(
+        state,
+        catalog,
+        { kind: "hechizo", spellId: intent.spellId },
+        cell,
+        undefined,
+        fuentes,
+      );
     return null;
-  }, [forecastCell, selection, state, catalog]);
+  }, [forecastCell, selection, state, catalog, fuentes]);
+  // D-6: barras de vida con el golpe previsto: el objetivo, el resto de afectados y, con contraataque, tu unidad.
+  const barrasPrev = useMemo(
+    () => (forecast ? barrasPrevistas(forecast.prevision) : []),
+    [forecast],
+  );
+  const nombres = useMemo(
+    () => Object.fromEntries(Object.values(state.units).map((u) => [u.id, u.name])),
+    [state],
+  );
+  // D-8: el desglose completo del golpe es opcional: tecla D o su botón (se recuerda mientras dura la partida).
+  const [verDetalle, setVerDetalle] = useState(false);
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if ((ev.key !== "d" && ev.key !== "D") || !atajoLibre(ev)) return;
+      ev.preventDefault();
+      setVerDetalle((v) => !v);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const costView = costBar(
     state,
     catalog,
@@ -303,6 +356,8 @@ export function MatchScreen({
   // EXP-CARTUCHO: también la unidad bajo el puntero (la ventana pequeña es «la unidad señalada»).
   const unidadBajoPuntero = hoverCell ? (unitAt(state, hoverCell)?.id ?? null) : null;
   const panelUnit = inspected ?? unidadBajoPuntero ?? activeId;
+  // D-8: unidad señalada contra la que el menú de acciones da el daño de cada arma (sin ella, el de referencia).
+  const objetivoMenu = forecast?.targets[0]?.unitId ?? unidadBajoPuntero ?? inspected ?? null;
   // DEC-077 (U2-02): unidad cuya ficha está abierta en el popup (null = cerrado).
   const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
   const openSheet = useCallback(
@@ -479,7 +534,18 @@ export function MatchScreen({
     const posActiva = active?.alive ? active.pos : null;
     const p = posActiva ? v.aPantalla(posActiva) : null;
     const objetivo = forecast && forecastCell ? v.aPantalla(forecastCell) : null;
-    const bocadilloAbajo = objetivo ? objetivo.y - v.altoFigura < 230 : false;
+    const idObjetivo = forecast?.targets[0]?.unitId;
+    const barraObjetivo = idObjetivo ? v.barra(idObjetivo) : null;
+    // D-8: caja de la unidad señalada (figura, barra de vida con la previsión y su marca letal), que el bocadillo
+    // no debe tapar.
+    const cajaObjetivo = objetivo
+      ? {
+          x: objetivo.x - Math.max(44, v.medioAncho * 0.8),
+          y: objetivo.y - v.altoFigura,
+          w: Math.max(44, v.medioAncho * 0.8) * 2 + 34,
+          h: v.altoFigura + Math.max(34, (barraObjetivo?.y ?? objetivo.y) - objetivo.y + 30),
+        }
+      : null;
     return (
       <>
         {/* P-09: iconos de estado junto a la mini (3 como máximo y «+N»), a tamaño fijo con cualquier zoom; con el
@@ -537,26 +603,82 @@ export function MatchScreen({
             })}
           </svg>
         )}
-        {forecast && objetivo && (
-          <div
-            className={`cc-bocadillo${bocadilloAbajo ? " cc-bocadillo--abajo" : ""}`}
-            data-testid="cc-bocadillo"
-            style={{
-              left: Math.min(Math.max(150, objetivo.x), v.ancho - 150),
-              top: bocadilloAbajo ? objetivo.y + 14 : objetivo.y - v.altoFigura - 10,
-            }}
+        {/* D-6: el golpe previsto sobre la barra de vida de cada unidad afectada (y de la tuya, el contraataque):
+            tramo sólido = daño seguro, rayado = posible; calavera si la derriba seguro y calavera con «?» si solo
+            puede. A tamaño fijo con cualquier zoom, encima de la barra del tablero. */}
+        {barrasPrev.length > 0 && (
+          <div className="cc-prev-capa" data-testid="cc-prev-capa">
+            {barrasPrev.map((b) => {
+              const q = v.barra(b.unitId);
+              if (!q) return null;
+              const ancho = Math.max(72, Math.round(q.ancho));
+              return (
+                <div
+                  key={b.unitId}
+                  className={`cc-prev${b.unitId === activeId ? " cc-prev--propia" : ""}`}
+                  data-testid="prevision-barra"
+                  data-unidad={b.unitId}
+                  data-seguro={b.seguroPv}
+                  data-posible={b.posiblePv}
+                  data-letal={b.letal}
+                  data-cura={b.cura ? "true" : "false"}
+                  data-diferido={b.diferidoUt ?? ""}
+                  data-contraataque={b.unitId === activeId ? "true" : "false"}
+                  style={{ left: Math.round(q.x), top: Math.round(q.y), width: ancho }}
+                >
+                  <span className="cc-prev-pista">
+                    <TramosPrevistos p={b} />
+                  </span>
+                  {b.letal !== "no" && <MarcaLetal letal={b.letal} size={18} />}
+                  {b.diferidoUt !== null && (
+                    <span className="cc-prev-diferido" data-testid="prevision-diferido">
+                      <Icono id="ui.tiempo.carga" size={12} /> UT {b.diferidoUt}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {forecast && cajaObjetivo && (
+          <Bocadillo
+            unidad={cajaObjetivo}
+            ancho={v.ancho}
+            alto={v.alto}
+            className={verDetalle ? "cc-bocadillo--detalle" : ""}
           >
             {(() => {
-              const t = forecast.targets[0];
-              return t ? (
-                <p className="cc-bocadillo-resumen" aria-hidden="true">
-                  <Icono id={t.heal ? "ui.senda.curar" : "ui.combate.espada"} size={18} />
-                  {Math.round(t.expected)} · {Math.round(t.hitChance * 100)} %
+              // D-8: cifra principal clara (lo normal, o un solo número sin banda) con el icono de físico o mágico.
+              const g = forecast.prevision.objetivo;
+              if (!g) return null;
+              const tipo = g.cura
+                ? "cura"
+                : g.max <= 0
+                  ? "estado"
+                  : forecast.kind === "hechizo"
+                    ? "magico"
+                    : "fisico";
+              return (
+                <p
+                  className="cc-bocadillo-resumen"
+                  data-testid="cc-bocadillo-cifra"
+                  data-tipo={tipo}
+                  aria-hidden="true"
+                >
+                  <Icono id={ICONO_DANO[tipo]} size={18} />
+                  {tipo === "estado" ? (g.estados[0]?.nombre ?? "sin daño") : cifraPrincipal(g)}
+                  {tipo !== "estado" && <small>PV</small>}
                 </p>
-              ) : null;
+              );
             })()}
-            <ForecastPanel forecast={forecast} hint="" />
-          </div>
+            <ForecastPanel
+              forecast={forecast}
+              hint=""
+              nombres={nombres}
+              ahora={state.time}
+              detalle={verDetalle}
+            />
+          </Bocadillo>
         )}
       </>
     );
@@ -589,6 +711,7 @@ export function MatchScreen({
               cursor={cursor}
               foco={active?.alive ? active.pos : null}
               superposicion={superposicion}
+              ventanas={VENTANAS_FIJAS}
               {...(frameColor !== undefined ? { frameColor } : {})}
             />
           </div>
@@ -649,6 +772,8 @@ export function MatchScreen({
                 onAutoplay={setAutoplay}
                 onAiStep={playAiStep}
                 onPreview={setPreviewAction}
+                objetivoId={objetivoMenu}
+                fuentes={fuentes}
               />
               <CostBar view={costView} />
             </div>
@@ -660,6 +785,10 @@ export function MatchScreen({
                 esActiva={panelUnit === activeId}
                 ladoArriba={ladoArriba}
                 onFicha={openSheet}
+                prevision={barrasPrev.find((b) => b.unitId === panelUnit) ?? null}
+                // D-8: las armas de la unidad activa, contra la señalada; las de otra unidad, contra la activa.
+                objetivoId={panelUnit === activeId ? objetivoMenu : activeId}
+                fuentes={fuentes}
               />
             </aside>
           </div>
@@ -700,6 +829,20 @@ export function MatchScreen({
                   <ForecastPanel forecast={null} hint="" inicial />
                 )}
               </div>
+            )}
+            {/* D-8: el desglose completo del golpe es opcional (el bocadillo no recibe el ratón: tecla D o este botón). */}
+            {targeting && (
+              <button
+                type="button"
+                className="cc-detalle-boton"
+                data-testid="pronostico-detalle-boton"
+                aria-pressed={verDetalle}
+                aria-keyshortcuts="D"
+                title="Enseña en el pronóstico todos los sumandos del golpe (tecla D)"
+                onClick={() => setVerDetalle((x) => !x)}
+              >
+                <Icono id="ui.accion.info" size={14} /> Detalle del golpe (D)
+              </button>
             )}
             <div
               className={`cc-leyenda${leyendaAbierta || showThreat ? " cc-leyenda--abierta" : ""}`}

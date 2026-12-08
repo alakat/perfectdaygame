@@ -101,8 +101,11 @@ describe("HU-009 estados alterados", () => {
       [20, 30],
       [30, 30],
     ]);
+    // A-08: el efecto periódico y el fin del estado nombran el estado.
+    expect(ticks.every((t) => t.stateId === "state.poisoned")).toBe(true);
     const cleared = first(all, "StateCleared");
     expect(cleared.ut).toBe(30);
+    expect(cleared.stateId).toBe("state.poisoned");
     const order = all.filter((e) => e.type === "StateTicked" || e.type === "StateCleared");
     expect(order.at(-1)?.type).toBe("StateCleared");
     expect(state.units.B1?.damage).toBe(90);
