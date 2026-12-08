@@ -2,7 +2,7 @@
 // catálogo de su hash. TC-991: una partida de v1 se repite con v1 aunque el servidor esté en v2, o se rechaza limpia.
 import { chooseIntent } from "@perfectday/ai";
 import { PROTOCOL_VERSION } from "@perfectday/protocol";
-import type { Side } from "@perfectday/rules-core";
+import type { Side } from "@perfectday/content";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadContent, resolverFor, verticalSliceArmies, type LoadedContent } from "../src/content";
 import { MatchSession } from "../src/match/MatchSession";
@@ -37,7 +37,7 @@ function jugar(c: LoadedContent, seed: number): MatchSession {
     const msg = JSON.stringify({
       v: PROTOCOL_VERSION,
       matchId: s.matchId,
-      seq: ++seqs[side],
+      seq: (seqs[side] += 1),
       type: "intent",
       payload: { intent },
     });

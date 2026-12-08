@@ -3,7 +3,8 @@
 // unidades, casillas, límite y lección) y, con el catálogo del conjunto «v2», busca para cada uno la primera semilla
 // en la que los PV calculados por su regla dan un puzle con solución dentro del límite y sin ella con una activación
 // menos; guarda la solución del solucionador. Uso: pnpm --filter @perfectday/sim puzles
-// Hay que volver a lanzarlo si cambian las escalas, la fórmula o las armas del conjunto v2.
+// Hay que volver a lanzarlo si cambian las escalas, la fórmula o las armas del conjunto v2, y después pasar
+// `prettier --write` sobre el JSON.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
