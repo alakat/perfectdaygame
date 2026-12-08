@@ -9,7 +9,8 @@
  * la rueda y los botones, desplazamiento arrastrando, encuadre inicial centrado en la acción y seguimiento de la
  * unidad activa. `superposicion` pinta encima, en coordenadas del escenario, lo que va junto a una casilla
  * (bocadillo del pronóstico, líneas de apoyo; el menú de acciones ya va fijo fuera de la cámara, DEC-086 modificada).
- * Ola 1 de feedback (D-6, A-08, P-11): la cámara encuadra y sigue a la unidad activa dentro de la ZONA ÚTIL del
+ * Ola 1 de feedback (D-6, A-08, P-11), OPCIONAL y hoy sin activar (nadie pasa `ventanas`; ver el informe de la ola: rompía
+ * los E2E que pulsan casillas de las esquinas): la cámara encuadra y sigue a la unidad activa dentro de la ZONA ÚTIL del
  * escenario, la que no tapan las ventanas fijas (`ventanas`: cabecera, menú de acciones y ventana de la unidad,
  * registro), para que barras, rótulos y auras no queden debajo; y no cambia de foco mientras el tablero anima un
  * lote de eventos (lo que se está viendo no se va de la vista a mitad).
@@ -397,17 +398,32 @@ export function BoardView(props: Props) {
     const st = connection.getState();
     const act = st.active ? st.units[st.active.unitId] : undefined;
     const foco = act ? proj.cellToWorld(act.pos) : null;
+    // Sin ventanas fijas declaradas, el encuadre de siempre.
+    if (!ventanas) {
+      setCam(encuadre(cajaAccion(), mundo, tam, proj.unit * 2, foco));
+      return;
+    }
     // La escala es la de siempre (la del escenario entero: el zoom no cambia por las ventanas fijas); lo que
     // cambia es dónde se centra: la acción (o la activa, si no cabe) en el centro de la zona útil.
     const caja = cajaAccion();
     const s = encuadre(caja, mundo, tam, proj.unit * 2, foco).s;
     const u = util();
-    const cabe = (caja.x1 - caja.x0) * s <= u.t.w && (caja.y1 - caja.y0) * s <= u.t.h;
+    // Si la acción entera cabe en el escenario (aunque no en la zona útil), se sigue viendo entera: se arrima a
+    // la zona útil sin sacar ninguna unidad del escenario. Si no cabe, se centra la activa en la zona útil.
+    const cabe = (caja.x1 - caja.x0) * s <= tam.w && (caja.y1 - caja.y0) * s <= tam.h;
     const centro =
       !cabe && foco ? foco : { x: (caja.x0 + caja.x1) / 2, y: (caja.y0 + caja.y1) / 2 };
+    const entre = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+    const x0 = u.x + u.t.w / 2 - centro.x * s;
+    const y0 = u.y + u.t.h / 2 - centro.y * s;
     setCam(
-      enUtil({ s, x: u.x + u.t.w / 2 - centro.x * s, y: u.y + u.t.h / 2 - centro.y * s }, (q, t) =>
-        acotar(q, t, mundo),
+      enUtil(
+        {
+          s,
+          x: cabe ? entre(x0, tam.w - caja.x1 * s, -caja.x0 * s) : x0,
+          y: cabe ? entre(y0, tam.h - caja.y1 * s, -caja.y0 * s) : y0,
+        },
+        (q, t) => acotar(q, t, mundo),
       ),
     );
     // `medido`: al conocer las ventanas fijas se encuadra de nuevo en la zona útil.
@@ -442,7 +458,7 @@ export function BoardView(props: Props) {
   const [focoVisto, setFocoVisto] = useState(focoKey);
   // Mientras el tablero anima un lote de eventos, el foco espera: lo que se está viendo (un golpe, un estado que
   // se aplica, un ataque preparado que descarga) no se va de la vista porque ya le toque a otra unidad.
-  if (focoVisto !== focoKey && idle) {
+  if (focoVisto !== focoKey && (idle || !ventanas)) {
     setFocoVisto(focoKey);
     if (foco && tam.w > 0) {
       const p = proj.cellToWorld(foco);

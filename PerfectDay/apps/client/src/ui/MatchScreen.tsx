@@ -146,13 +146,6 @@ function LeyendaCombate({ pedida }: { readonly pedida: number }) {
   return <Leyenda abierta={leyenda.abierta} onCerrar={leyenda.cerrar} />;
 }
 
-/** Ventanas fijas sobre el escenario que la cámara del tablero deja libres (zona útil). */
-const VENTANAS_FIJAS = {
-  arriba: ".cc-chip",
-  izquierda: ".cc-izquierda",
-  abajo: ".cc-registro",
-} as const;
-
 const mismaCelda = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 
 /** DEC-053: localStorage puede no existir o lanzar (modo privado, permisos). */
@@ -711,7 +704,6 @@ export function MatchScreen({
               cursor={cursor}
               foco={active?.alive ? active.pos : null}
               superposicion={superposicion}
-              ventanas={VENTANAS_FIJAS}
               {...(frameColor !== undefined ? { frameColor } : {})}
             />
           </div>
