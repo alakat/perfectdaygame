@@ -3,8 +3,13 @@
  * los ocho atributos con icono y ayuda (valor efectivo y diferencia respecto a la base), armas,
  * hechizos y apoyo con daño y coste en UT, y el botón «Ficha completa». Muestra la unidad señalada
  * en el tablero o, si no hay ninguna, la activa. Los valores salen de `unitSheet` y de rules-core.
+ * P-08: sin el código de la partida («A1», «B2»): la unidad se reconoce por su nombre y su sprite (DEC-087); el id
+ * queda en `data-unidad`. P-09: los estados activos, con su icono y popup, bajo la cabecera (visibles sin desplazar).
  */
 import { apoyosRecibidos, explicarApoyo } from "../../game/apoyos"; // DEC-084
+import { unitLabel } from "../../game/combatLog"; // P-08
+import { estadosDeUnidad } from "../../game/estados"; // P-09
+import { EstadosUnidad } from "./EstadosUnidad"; // P-09
 import type { Catalog, Side } from "@perfectday/content";
 import type { MatchState } from "@perfectday/rules-core";
 import { ICONO_ATRIBUTO } from "../../game/ayuda";
@@ -91,7 +96,7 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
       <section className="panel panel-unidad" data-unidad={unitId} data-estado="muerta">
         <h2>{titulo}</h2>
         <p className="pu-caida" role="status">
-          {s.kind === "muerta" ? `${s.name} ${s.id}` : unitId} ha caído.
+          {s.kind === "muerta" ? s.name : unitId} ha caído.
         </p>
         {fichaBoton(false)}
       </section>
@@ -102,6 +107,7 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
   const escala = catalog.rules.damageScale;
   const apoyo = def?.supportId ? catalog.supports[def.supportId] : undefined;
   const recibidos = apoyosRecibidos(state, catalog, u.id);
+  const estados = estadosDeUnidad(state, catalog, u.id); // P-09
   return (
     <section
       className={`panel panel-unidad bando-${u.side}`}
@@ -116,12 +122,10 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
           unitId={u.unitId}
           bando={u.side === ladoArriba ? "compania" : "rival"}
           size={64}
-          etiqueta={`${u.name} ${u.id}`}
+          etiqueta={u.name}
         />
         <div className="pu-nombre">
-          <strong>
-            {u.name} <span className="pu-id">{u.id}</span>
-          </strong>
+          <strong>{u.name}</strong>
           <span className="pu-clase">
             {clase} ·{" "}
             <Ayuda id="ui.recurso.rango">
@@ -132,6 +136,12 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
           </span>
         </div>
       </div>
+      {/* P-09: estados activos con icono; al pasar el ratón o tocar, qué le pasa, con valor y duración. */}
+      {estados.length > 0 && (
+        <div className="pu-estados" data-testid="pu-estados">
+          <EstadosUnidad unitId={u.id} estados={estados} size={22} lado="derecha" conNombre />
+        </div>
+      )}
       <Barra
         icono="ui.recurso.pv"
         valor={s.pv}
@@ -219,15 +229,10 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
             {recibidos
               .map(
                 (r) =>
-                  `${r.nombre} de ${r.providerId} (${r.efecto}, ${r.orden === "ofensivo" ? "al atacar" : "al defender"})`,
+                  `${r.nombre} de ${unitLabel(state, r.providerId)} (${r.efecto}, ${r.orden === "ofensivo" ? "al atacar" : "al defender"})`,
               )
               .join(" · ")}
           </span>
-        </p>
-      )}
-      {s.states.length > 0 && (
-        <p className="pu-estado">
-          {s.states.map((e) => `${e.name} (${e.remainingUt} UT)`).join(" · ")}
         </p>
       )}
       {fichaBoton(true)}

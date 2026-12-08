@@ -10,6 +10,7 @@ import { CAPAS } from "../../apps/client/src/ui/combate/capas";
 import { expect, FECHA, test } from "./evidence";
 import { iaPorMi, jugadaIa } from "./ajustes";
 import { abrirEnLinea } from "./portada";
+import { nombreDe } from "./registro"; // P-08
 
 type Cell = readonly [number, number];
 
@@ -358,12 +359,13 @@ test.describe("DEC-077 línea de tiempo horizontal (U1-02, U1-03)", () => {
     );
     await expect(preparado.first().locator(".tl-objetivo .pd-retrato")).toHaveCount(1);
     await evidencia(page, "banda-de-ataque-preparado");
+    const nombreObjetivo = await nombreDe(page, objetivo);
     await preparado.first().hover();
     const tip = page.getByTestId("ayuda");
     await expect(tip).toContainText("Empezó a prepararse en la UT");
     await expect(tip).toContainText(`impacta en la UT ${impacto}`);
     await expect(tip).toContainText(`sobre`);
-    await expect(tip).toContainText(objetivo);
+    await expect(tip).toContainText(nombreObjetivo); // P-08: por su nombre, sin el código
     await expect(tip).toContainText("Se anula si el objetivo sale del alcance");
     await evidencia(page, "tooltip-del-ataque-preparado");
   });

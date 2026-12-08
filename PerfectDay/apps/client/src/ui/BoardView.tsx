@@ -76,6 +76,16 @@ declare global {
     __pdFiguras?: () => Record<string, string>;
     /** DEC-077: unidades con insignia de preparación (E2E). */
     __pdPreparando?: () => readonly string[];
+    /** P-08: unidades con la etiqueta del id visible en el tablero (E2E: debe quedar vacío). */
+    __pdEtiquetas?: () => readonly string[];
+    /** P-02: marca de la unidad activa (flecha y anillo) en el tablero (E2E). */
+    __pdMarcaActiva?: () => {
+      readonly unidad: string;
+      readonly flecha: { readonly x: number; readonly y: number };
+      readonly pies: { readonly x: number; readonly y: number };
+      readonly anillo: { readonly ancho: number; readonly alto: number };
+      readonly animada: boolean;
+    } | null;
     /** DEC-084: unidades con insignia de apoyo y quién apoyó en cada golpe (E2E). */
     __pdApoyos?: () => {
       readonly apoyadas: Readonly<Record<string, number>>;
@@ -190,6 +200,8 @@ export function BoardView(props: Props) {
     window.__pdSprites = () => b.sprites();
     window.__pdFiguras = () => b.figuras();
     window.__pdPreparando = () => b.preparando();
+    window.__pdMarcaActiva = () => b.marcaActiva(); // P-02
+    window.__pdEtiquetas = () => b.etiquetasVisibles(); // P-08
     window.__pdApoyos = () => b.apoyos();
     window.__pdGolpes = () => b.feedbackShown();
     window.__pdArte = () => ({
@@ -212,6 +224,8 @@ export function BoardView(props: Props) {
       delete window.__pdSprites;
       delete window.__pdFiguras;
       delete window.__pdPreparando;
+      delete window.__pdMarcaActiva;
+      delete window.__pdEtiquetas;
       delete window.__pdApoyos;
       delete window.__pdGolpes;
       delete window.__pdArte;

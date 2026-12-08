@@ -14,17 +14,25 @@ export interface LogLine {
   readonly detail?: string;
   /** DEC-084: tipo de evento de dominio que la origina (icono y color por tipo en el registro). */
   readonly kind?: DomainEvent["type"];
-  /** DEC-084: quien protagoniza la línea (etiqueta «Nombre id») y su bando, para colorearla. */
-  readonly actor?: { readonly label: string; readonly side: Side };
+  /**
+   * DEC-084: quien protagoniza la línea (etiqueta con su nombre) y su bando, para colorearla. P-08: `id` es el de la
+   * partida, para señalarla en el tablero al pasar el ratón por su nombre (el texto ya no lleva el código).
+   */
+  readonly actor?: { readonly label: string; readonly side: Side; readonly id?: string };
   /** DEC-084: la otra unidad de la línea (defensor u objetivo), si la hay. */
-  readonly target?: { readonly label: string; readonly side: Side };
+  readonly target?: { readonly label: string; readonly side: Side; readonly id?: string };
 }
 
 const SIDE_NAME = { A: "A", B: "B" } as const;
 
+/**
+ * Cómo se nombra a una unidad en el registro, la línea de tiempo, el pronóstico y los paneles. P-08: solo su nombre;
+ * el código de la partida («A1», «B2») ya no se pinta sobre el tablero y no serviría para encontrarla. La
+ * correspondencia la dan el sprite (DEC-087), el color del bando y el resalte en el tablero al pasar el ratón.
+ */
 export function unitLabel(state: MatchState, id: string): string {
   const u = state.units[id];
-  return u ? `${u.name} ${u.id}` : id;
+  return u ? u.name : id;
 }
 
 function actionName(catalog: Catalog, id: string): string {
@@ -76,7 +84,7 @@ export function describeEvent(e: DomainEvent, state: MatchState, catalog: Catalo
   const [a, t] = participantes(e);
   const quien = (id: string | null) => {
     const u = id ? state.units[id] : undefined;
-    return u ? { label: unitLabel(state, u.id), side: u.side } : undefined;
+    return u ? { label: unitLabel(state, u.id), side: u.side, id: u.id } : undefined;
   };
   const actor = quien(a);
   const target = quien(t);

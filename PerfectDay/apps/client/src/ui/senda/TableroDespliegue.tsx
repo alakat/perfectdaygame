@@ -39,6 +39,7 @@ import { haySueloArte, SueloArteSvg } from "./sueloArteSvg"; // EXP-ARTE
 import "./tablero-arte.css"; // EXP-ARTE
 import { acotar, escalaTodo, zoomEn, type Camara } from "../combate/camara";
 import { SpriteUnidad } from "../cartucho";
+import { colocarMenuDespliegue, type Area } from "./menuDespliegue"; // P-01
 import { Arbol, DefsIso, Meseta, pts, rombo, Rocas, tono } from "./isoSvg";
 
 const TILE = 76;
@@ -54,7 +55,7 @@ export interface PiezaTablero {
   readonly unit: Pick<Unit, "spriteId" | "classId">;
   readonly unitId: string;
   readonly nombre: string;
-  /** Etiqueta sobre la cabeza (A1, B2…). */
+  /** Código de la pieza en la partida (A1, B2…). P-08: ya no se pinta; solo va en atributos `data-*`. */
   readonly marca: string;
   readonly bando: "compania" | "rival";
   /** PV / máximo (0..1) para la barrita; null sin barra. */
@@ -202,6 +203,41 @@ export function TableroDespliegue({
   const pantalla = (p: { x: number; y: number }) => ({ x: c.x + p.x * c.s, y: c.y + p.y * c.s });
   const sel = piezas.find((p) => p.key === senalada);
   const selPant = sel ? pantalla(proj.cellToWorld(sel.cell)) : null;
+  // P-01: el menú sale de lo más bajo y a la derecha de la casilla de la pieza y se despliega hacia abajo; si no cabe
+  // en lo visible (el tablero recortado a la ventana), se recoloca sin salirse. Se mide tras pintarlo.
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [medidas, setMedidas] = useState<{
+    readonly menu: { readonly w: number; readonly h: number };
+    readonly area: Area;
+  } | null>(null);
+  const hayMenu = !!menu && !!selPant;
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    const tab = escenario.current;
+    if (!hayMenu || !el || !tab) return;
+    const r = tab.getBoundingClientRect();
+    const sig = {
+      menu: { w: el.offsetWidth, h: el.offsetHeight },
+      area: {
+        x0: Math.max(0, -r.left),
+        y0: Math.max(0, -r.top),
+        x1: Math.min(tam.w, window.innerWidth - r.left),
+        y1: Math.min(tam.h, window.innerHeight - r.top),
+      },
+    };
+    setMedidas((m) => (JSON.stringify(m) === JSON.stringify(sig) ? m : sig));
+  });
+  const posMenu = selPant
+    ? colocarMenuDespliegue(
+        {
+          izquierda: selPant.x - hw * c.s,
+          derecha: selPant.x + hw * c.s,
+          abajo: selPant.y + hh * c.s,
+        },
+        medidas?.menu ?? { w: 190, h: 190 },
+        medidas?.area ?? { x0: 0, y0: 0, x1: tam.w, y1: tam.h },
+      )
+    : null;
 
   const onWheel = (e: WheelEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -370,12 +406,6 @@ export function TableroDespliegue({
                   alt=""
                   onError={() => fallo(im.src)}
                 />
-                <span
-                  className={`cdp-marca cdp-marca--${p.bando}`}
-                  style={{ bottom: `calc(50% + ${im.h + 4}px)` }}
-                >
-                  {p.marca}
-                </span>
                 {p.vida !== null && (
                   <span className="cdp-vida">
                     <i style={{ width: `${Math.round(p.vida * 100)}%` }} />
@@ -384,7 +414,6 @@ export function TableroDespliegue({
               </>
             ) : (
               <>
-                <span className={`cdp-marca cdp-marca--${p.bando}`}>{p.marca}</span>
                 <SpriteUnidad
                   unit={p.unit}
                   unitId={p.unitId}
@@ -444,7 +473,8 @@ export function TableroDespliegue({
                   style={pos}
                   data-testid={`senda-pieza-rival-${p.key}`}
                   role="img"
-                  aria-label={`${p.nombre} (${p.marca})`}
+                  aria-label={p.nombre}
+                  data-marca={p.marca}
                 >
                   {contenido}
                 </span>
@@ -453,10 +483,14 @@ export function TableroDespliegue({
             ];
           })}
       </div>
-      {menu && selPant && (
+      {menu && posMenu && (
         <div
+          ref={menuRef}
           className="cdp-menu-ancla"
-          style={{ left: selPant.x + tile * 0.5 * c.s + 10, top: selPant.y - tile * 0.9 * c.s }}
+          data-testid="cdp-menu-ancla"
+          data-lado={posMenu.lado}
+          data-subido={posMenu.subido ? "true" : "false"}
+          style={{ left: posMenu.x, top: posMenu.y }}
         >
           {menu}
         </div>

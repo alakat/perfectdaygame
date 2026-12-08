@@ -470,6 +470,7 @@ describe("TC-766 [alternativo] un aviso de una unidad que no existe, caída o si
 /** Entradas de la lista ordenada accesible del marcado de la línea de tiempo (U3-01). */
 function listaDelMarcado(html: string): {
   ficha: string;
+  unidad: string;
   orden: number;
   clase: string;
   nombre: string;
@@ -491,6 +492,7 @@ function listaDelMarcado(html: string): {
     .filter((c) => c.startsWith("<li "))
     .map((c) => ({
       ficha: /data-ficha="([^"]+)"/.exec(c)?.[1] ?? "",
+      unidad: /data-unidad="([^"]+)"/.exec(c)?.[1] ?? "",
       orden: Number(/data-orden="(\d+)"/.exec(c)?.[1]),
       clase: /class="([^"]+)"/.exec(c)?.[1] ?? "",
       nombre: des(/class="pd-ayuda-ancla"[^>]*aria-label="([^"]*)"/.exec(c)?.[1] ?? ""),
@@ -552,11 +554,15 @@ describe("TC-813 la línea de tiempo expone una lista ordenada accesible que coi
     const s = partida("?modo=hotseat&semilla=7");
     const avisos = avisosVisibles(s, { B1: "Lleva Sentencia" });
     const lista = listaDelMarcado(lineaTL(s, avisos));
-    const de = (unitId: string) =>
-      lista.filter((e) => e.nombre.includes(`${s.units[unitId]?.name ?? ""} ${unitId}`));
-    expect(de("B1")[0]?.nombre).toMatch(/ B1 rival, .+; aviso: Lleva Sentencia$/);
-    expect(lista.filter((e) => / A\d+ rival/.test(e.nombre))).toEqual([]);
-    expect(lista.filter((e) => / B\d+,/.test(e.nombre))).toEqual([]);
+    // P-08: la frase nombra a la unidad por su nombre, sin el código de la partida (que va en data-unidad).
+    const de = (unitId: string) => lista.filter((e) => e.unidad === unitId);
+    expect(de("B1")[0]?.nombre).toMatch(
+      new RegExp(`: ${s.units.B1?.name ?? ""} rival, .+; aviso: Lleva Sentencia$`),
+    );
+    expect(lista.filter((e) => /\b[AB]\d+\b/.test(e.nombre))).toEqual([]);
+    const lado = (e: { unidad: string }) => s.units[e.unidad]?.side;
+    expect(lista.filter((e) => lado(e) === "A" && / rival,/.test(e.nombre))).toEqual([]);
+    expect(lista.filter((e) => lado(e) === "B" && !/ rival,/.test(e.nombre))).toEqual([]);
     const segunda = lista.find((e) => e.orden === 2)?.nombre ?? "";
     expect(segunda).toMatch(/, activación en UT \d+, dentro de \d+ UT \(\+\d+\)(; aviso: .+)?$/);
 

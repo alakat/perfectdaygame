@@ -2,6 +2,10 @@
  * Tooltip de ayuda (DEC-078; ESP-011 §2 y §7): envuelve cualquier cosa y enseña título y texto al pasar
  * el ratón o al enfocar; se cierra con Escape. Con `id`, título y texto salen de la tabla única
  * (`ayudaDe`); `contenido` se añade debajo (por ejemplo, el desglose de un atributo).
+ * P-09: en táctil se abre al tocar (el toque enfoca el ancla) y se cierra al tocar fuera (pierde el foco): el
+ * `mouseleave` que el navegador emula tras el toque no lo cierra. Con `fijo`, el popup se coloca con `position: fixed`
+ * junto al ancla y dentro de la ventana, para que no lo recorte un contenedor con desplazamiento (la ventana de la
+ * unidad) ni la cámara del tablero.
  */
 import {
   Children,
@@ -33,12 +37,15 @@ export function Ayuda({
   children,
   contenido,
   lado = "arriba",
+  fijo = false,
 }: {
   readonly id?: string;
   readonly titulo?: string;
   readonly children: ReactNode;
   readonly contenido?: ReactNode;
   readonly lado?: "arriba" | "abajo" | "izquierda" | "derecha";
+  /** P-09: popup en `position: fixed` (no lo recortan contenedores con `overflow`). */
+  readonly fijo?: boolean;
 }) {
   const [abierta, setAbierta] = useState(false);
   const tipId = useId();
@@ -47,11 +54,41 @@ export function Ayuda({
   const texto = entrada?.texto ?? "";
   const propio = !hijoEnfocable(children);
   const tip = useRef<HTMLSpanElement>(null);
+  /** P-09: el último puntero que entró fue un dedo (los eventos de ratón emulados no abren ni cierran). */
+  const tactil = useRef(false);
 
   // El tooltip no se sale de la ventana: si asoma por un lado, se desplaza hacia dentro.
   useLayoutEffect(() => {
     const el = tip.current;
     if (!abierta || !el) return;
+    if (fijo) {
+      // P-09: junto al ancla, en coordenadas de la ventana, y sin salirse de ella.
+      const ancla = el.parentElement?.getBoundingClientRect();
+      if (!ancla) return;
+      Object.assign(el.style, {
+        position: "fixed",
+        right: "auto",
+        bottom: "auto",
+        transform: "none",
+        marginLeft: "0px",
+      });
+      const { width: w, height: h } = el.getBoundingClientRect();
+      const g = 6;
+      const cx = ancla.left + ancla.width / 2 - w / 2;
+      const cy = ancla.top + ancla.height / 2 - h / 2;
+      const [x, y] =
+        lado === "derecha"
+          ? [ancla.right + g, cy]
+          : lado === "izquierda"
+            ? [ancla.left - g - w, cy]
+            : lado === "abajo"
+              ? [cx, ancla.bottom + g]
+              : [cx, ancla.top - g - h];
+      const m = 8;
+      el.style.left = `${Math.round(Math.max(m, Math.min(x, window.innerWidth - m - w)))}px`;
+      el.style.top = `${Math.round(Math.max(m, Math.min(y, window.innerHeight - m - h)))}px`;
+      return;
+    }
     el.style.marginLeft = "0px";
     const r = el.getBoundingClientRect();
     const margen = 8;
@@ -62,7 +99,7 @@ export function Ayuda({
           ? window.innerWidth - margen - r.right
           : 0;
     el.style.marginLeft = `${Math.round(dx)}px`;
-  }, [abierta]);
+  }, [abierta, fijo, lado]);
 
   // Escape cierra también el tooltip abierto con el ratón (sin foco dentro).
   useEffect(() => {
@@ -88,8 +125,15 @@ export function Ayuda({
       tabIndex={propio ? 0 : undefined}
       aria-label={propio && nombre ? nombre : undefined}
       aria-describedby={abierta ? tipId : undefined}
-      onMouseEnter={() => setAbierta(true)}
-      onMouseLeave={() => setAbierta(false)}
+      onPointerEnter={(e) => {
+        tactil.current = e.pointerType === "touch";
+      }}
+      onMouseEnter={() => {
+        if (!tactil.current) setAbierta(true);
+      }}
+      onMouseLeave={() => {
+        if (!tactil.current) setAbierta(false);
+      }}
       onFocus={() => setAbierta(true)}
       onBlur={() => setAbierta(false)}
       onKeyDown={onKeyDown}

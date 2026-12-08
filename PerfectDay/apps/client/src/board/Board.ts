@@ -18,6 +18,11 @@
  * texturas antes de crear la escena (sin parpadeo): sprite PNG de cuerpo entero por bando con los pies en el centro
  * del rombo, aro de veteranía bajo los pies, suelo de losetas y cortado de la región, y obstáculos de pie con
  * volumen ordenados por profundidad con las unidades. Lo que no cargue cae al arte procedural (DEC-039).
+ * P-02 (DEC-077, DEC-086): la unidad activa lleva una punta de flecha dorada que flota sobre su cabeza con un pequeño
+ * bote y un anillo dorado pulsante partido en dos mitades: la de atrás bajo el sprite y la de delante sobre la base y
+ * el aro de veteranía (DEC-091), que antes tapaban el anillo. Sin bote ni pulso con `prefers-reduced-motion` o sin
+ * animaciones. El resalte blanco de la unidad señalada (línea de tiempo, registro) usa el mismo anillo partido.
+ * P-08: sin etiqueta del id («A1», «B2») sobre las unidades; queda invisible como ancla de las insignias.
  */
 import * as Phaser from "phaser";
 import type { Catalog } from "@perfectday/content";
@@ -236,6 +241,25 @@ class BoardScene extends Phaser.Scene {
   /** EXP-ISO: insignias de preparación sobre todo (solo se usa en la isométrica). */
   private insigniaGfx!: Phaser.GameObjects.Graphics;
   private readonly tokens = new Map<string, Token>();
+  /** P-02: anillo partido de la activa (mitad trasera y delantera) y flecha sobre su cabeza. */
+  private activaAtras!: Phaser.GameObjects.Graphics;
+  private activaDelante!: Phaser.GameObjects.Graphics;
+  private flechaGfx!: Phaser.GameObjects.Graphics;
+  /** P-02: anillo partido del resalte de la unidad señalada. */
+  private senaladaAtras!: Phaser.GameObjects.Graphics;
+  private senaladaDelante!: Phaser.GameObjects.Graphics;
+  /** P-02: fase del pulso de la activa (0..1) y su tween (null sin animación). */
+  private readonly pulsoActiva = { k: 0 };
+  private pulsoTween: Phaser.Tweens.Tween | null = null;
+  /** P-02 (E2E y depuración): unidad marcada como activa y dónde está la punta de la flecha (mundo). */
+  marcaActiva: {
+    readonly unidad: string;
+    readonly flecha: Point;
+    /** Centro del anillo, a los pies de la unidad. */
+    readonly pies: Point;
+    readonly anillo: { readonly ancho: number; readonly alto: number };
+    readonly animada: boolean;
+  } | null = null;
   /** EXP-ISO: árboles y rocas con altura (solo en la vista isométrica). */
   private readonly decor: Decor[] = [];
   private resolveReady!: () => void;
@@ -281,6 +305,23 @@ class BoardScene extends Phaser.Scene {
     this.insigniaGfx = this.add.graphics().setDepth(50);
     this.guideGfx = this.add.graphics().setDepth(1.5); // DEC-052
     this.apoyoGfx = this.add.graphics().setDepth(50); // DEC-084: insignias de apoyo, sobre las unidades
+    // P-02: anillos partidos (la profundidad de cada mitad se fija junto a la de la unidad) y flecha sobre todo.
+    this.activaAtras = this.add.graphics();
+    this.activaDelante = this.add.graphics();
+    this.senaladaAtras = this.add.graphics();
+    this.senaladaDelante = this.add.graphics();
+    this.flechaGfx = this.add.graphics().setDepth(60);
+    if (this.opts.animSpeed > 0 && !this.opts.reducedMotion) {
+      this.pulsoTween = this.tweens.add({
+        targets: this.pulsoActiva,
+        k: 1,
+        duration: 650,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+        onUpdate: () => this.pintarActiva(),
+      });
+    }
     this.sync(this.current);
     this.resolveReady();
   }
@@ -626,7 +667,8 @@ class BoardScene extends Phaser.Scene {
         backgroundColor: "#00000099",
         padding: { x: 2, y: 0 },
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setVisible(false); // P-08: sin «A1», «B2»… sobre la unidad
     const barWidth = u * 0.7;
     const barY = u * 0.3;
     const barBg = this.add
@@ -786,7 +828,10 @@ class BoardScene extends Phaser.Scene {
         backgroundColor: unit.side === "A" ? "#1f4f9a" : "#9a2626",
         padding: { x: 4, y: 1 },
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      // P-08: la etiqueta del id ya no se ve (distraía); sigue como ancla invisible de las insignias de apoyo y de
+      // preparación, que flanquean el sitio que ocupaba (y dejan el centro a la flecha de la activa, P-02).
+      .setVisible(false);
     const barWidth = u * 0.62;
     const barY = pies + r * 0.5;
     const barBg = this.add
@@ -842,6 +887,11 @@ class BoardScene extends Phaser.Scene {
     return Object.fromEntries(
       [...this.tokens].map(([id, t]) => [id, { sprite: t.arte, aro: t.aro }]),
     );
+  }
+
+  /** P-08: unidades con la etiqueta del id visible sobre la cabeza (debe quedar vacío); E2E. */
+  etiquetasVisibles(): readonly string[] {
+    return [...this.tokens].filter(([, t]) => t.idText.visible).map(([id]) => id);
   }
 
   /** EXP-ARTE: obstáculos con asset y con respaldo procedural, y texturas fallidas; E2E. */
@@ -1053,7 +1103,12 @@ class BoardScene extends Phaser.Scene {
 
   /** Si el marco de guía o la retícula están latiendo (el bucle de render no debe dormirse). DEC-052 */
   get pulsing(): boolean {
-    return this.guidePulse !== null || this.reticlePulse !== null;
+    // P-02: con la flecha y el anillo de la activa animados, el bucle tampoco duerme mientras haya activa.
+    return (
+      this.guidePulse !== null ||
+      this.reticlePulse !== null ||
+      (this.pulsoTween !== null && this.marcaActiva !== null)
+    );
   }
 
   /**
@@ -1103,26 +1158,8 @@ class BoardScene extends Phaser.Scene {
     };
     const iso = this.iso;
     const fig = this.figura();
-    const ring = (id: string | undefined, color: number, width: number, radius: number) => {
-      const at = id ? posOf(id) : null;
-      if (!at) return;
-      if (iso) {
-        // EXP-ISO: anillo aplanado en el suelo, a los pies de la figura.
-        const w = fig.r * 2.9 * (radius / (u * 0.4));
-        g.lineStyle(width + 2.5, LINEA_OSCURA, 0.8);
-        g.strokeEllipse(at.x, at.y, w, w * 0.5);
-        g.lineStyle(width, color, 1);
-        g.strokeEllipse(at.x, at.y, w, w * 0.5);
-        return;
-      }
-      g.lineStyle(width + 2.5, LINEA_OSCURA, 0.8);
-      g.strokeCircle(at.x, at.y - u * 0.1, radius);
-      g.lineStyle(width, color, 1);
-      g.strokeCircle(at.x, at.y - u * 0.1, radius);
-    };
-    // DEC-077: anillo dorado en la activa.
-    ring(this.current.active?.unitId, ANILLO_ACTIVA, 4, u * 0.4);
-    if (this.hoverUnit) ring(this.hoverUnit, 0xffffff, 3, u * 0.46);
+    // P-02 (DEC-077): anillo partido y flecha de la activa; resalte blanco de la señalada con el mismo anillo.
+    this.pintarActiva();
     // DEC-077: insignia de preparación sobre quien tiene un ataque preparado en curso.
     const icon = artById("ui.tiempo.carga");
     const preparing = new Set(
@@ -1159,6 +1196,137 @@ class BoardScene extends Phaser.Scene {
 
   /** Unidades con insignia de preparación (E2E y depuración). */
   preparing: string[] = [];
+
+  /**
+   * P-02: elipse a ras de suelo partida en dos mitades: la trasera (arriba en pantalla) justo debajo de la unidad y
+   * la delantera justo encima, de modo que rodea los pies sin que la tapen la base de bando ni el aro de veteranía.
+   */
+  private anilloPartido(
+    atras: Phaser.GameObjects.Graphics,
+    delante: Phaser.GameObjects.Graphics,
+    t: Token,
+    color: number,
+    grosor: number,
+    ancho: number,
+    alfa: number,
+  ): { ancho: number; alto: number } {
+    const x = t.container.x;
+    const y = t.container.y + (this.iso ? this.piesIso() : -this.opts.projection.unit * 0.1);
+    const alto = this.iso ? ancho * 0.5 : ancho;
+    const d = t.container.depth;
+    atras.setDepth(d - 0.0001);
+    delante.setDepth(d + 0.0001);
+    const mitad = (desde: number): Phaser.Math.Vector2[] => {
+      const pts: Phaser.Math.Vector2[] = [];
+      for (let i = 0; i <= 24; i++) {
+        const a = desde + (Math.PI * i) / 24;
+        pts.push(
+          new Phaser.Math.Vector2(x + (ancho / 2) * Math.cos(a), y + (alto / 2) * Math.sin(a)),
+        );
+      }
+      return pts;
+    };
+    for (const [g, desde] of [
+      [atras, Math.PI],
+      [delante, 0],
+    ] as const) {
+      const pts = mitad(desde);
+      g.lineStyle(grosor + 3, LINEA_OSCURA, 0.85 * alfa);
+      g.strokePoints(pts, false);
+      g.lineStyle(grosor, color, alfa);
+      g.strokePoints(pts, false);
+    }
+    return { ancho, alto };
+  }
+
+  /** P-02: ancho del anillo de una unidad: más que su base de bando y su aro de veteranía. */
+  private anchoAnillo(t: Token): number {
+    const u = this.opts.projection.unit;
+    if (!this.iso) return u * 0.86;
+    const fig = this.figura();
+    return Math.max(fig.r * 3.3, t.medioAncho * 2.1);
+  }
+
+  /**
+   * P-02: punta de flecha dorada (con contorno oscuro y brillo) que apunta a la cabeza de la activa y flota con un
+   * pequeño bote; anillo dorado pulsante a sus pies. `pulsoActiva.k` (0..1) mueve ambos; fijo sin animación.
+   */
+  private pintarActiva(): void {
+    if (!this.activaAtras) return;
+    for (const g of [
+      this.activaAtras,
+      this.activaDelante,
+      this.senaladaAtras,
+      this.senaladaDelante,
+      this.flechaGfx,
+    ])
+      g.clear();
+    const hover = this.hoverUnit ? this.tokens.get(this.hoverUnit) : undefined;
+    if (hover && this.hoverUnit !== this.current.active?.unitId)
+      this.anilloPartido(
+        this.senaladaAtras,
+        this.senaladaDelante,
+        hover,
+        0xffffff,
+        3,
+        this.anchoAnillo(hover),
+        1,
+      );
+    const id = this.current.active?.unitId;
+    const unit = id ? this.current.units[id] : undefined;
+    const t = id && unit?.alive ? this.tokens.get(id) : undefined;
+    if (!id || !t) {
+      this.marcaActiva = null;
+      return;
+    }
+    const k = this.pulsoActiva.k;
+    const anillo = this.anilloPartido(
+      this.activaAtras,
+      this.activaDelante,
+      t,
+      ANILLO_ACTIVA,
+      4,
+      this.anchoAnillo(t) * (1 + 0.1 * k),
+      1 - 0.35 * k,
+    );
+    // Flecha: tamaño fijo en px de mundo, con la punta a unos px sobre la cabeza del sprite.
+    const u = this.opts.projection.unit;
+    const cabeza = this.iso ? t.container.y + t.pies - t.alto : t.container.y - u * 0.42;
+    const w = this.iso ? 19 : 10;
+    const h = this.iso ? 21 : 11;
+    // Sin salirse por arriba del lienzo (un Goliat en la casilla del fondo): la flecha baja lo justo.
+    const tip = { x: t.container.x, y: Math.max(h * 1.3 + 4, cabeza - 6 - 6 * k) };
+    const g = this.flechaGfx;
+    const tri = (dx: number, dy: number, s: number) => [
+      new Phaser.Math.Vector2(tip.x + dx, tip.y + dy),
+      new Phaser.Math.Vector2(tip.x + dx - w * s, tip.y + dy - h * s),
+      new Phaser.Math.Vector2(tip.x + dx + w * s, tip.y + dy - h * s),
+    ];
+    g.fillStyle(LINEA_OSCURA, 0.95);
+    g.fillPoints(tri(0, 3, 1.28), true);
+    g.fillStyle(ANILLO_ACTIVA, 1);
+    g.fillPoints(tri(0, 0, 1), true);
+    // Brillo en la cara izquierda (luz de arriba a la izquierda, como el resto del pixel art).
+    g.fillStyle(0xfff3b0, 1);
+    g.fillPoints(
+      [
+        new Phaser.Math.Vector2(tip.x - 2, tip.y - 4),
+        new Phaser.Math.Vector2(tip.x - w + 4, tip.y - h + 2),
+        new Phaser.Math.Vector2(tip.x - 2, tip.y - h + 2),
+      ],
+      true,
+    );
+    this.marcaActiva = {
+      unidad: id,
+      flecha: tip,
+      pies: {
+        x: t.container.x,
+        y: t.container.y + (this.iso ? this.piesIso() : -u * 0.1),
+      },
+      anillo,
+      animada: this.pulsoTween !== null,
+    };
+  }
 
   /**
    * EXP-ARTE: punto (mundo) junto a la etiqueta del id de una unidad con sprite PNG, a su izquierda (`lado` -1) o
@@ -1648,6 +1816,16 @@ export class Board {
   /** Unidades con insignia de preparación; E2E (DEC-077). */
   preparando(): readonly string[] {
     return [...this.scene.preparing];
+  }
+
+  /** P-08: unidades con la etiqueta del id visible (vacío); E2E. */
+  etiquetasVisibles(): readonly string[] {
+    return this.scene.etiquetasVisibles();
+  }
+
+  /** P-02: unidad con la marca de activa, punta de la flecha (mundo), tamaño del anillo y si se anima; E2E. */
+  marcaActiva(): BoardScene["marcaActiva"] {
+    return this.scene.marcaActiva;
   }
 
   /** Coordenadas de cliente (px de página) del centro de una casilla; útil para E2E y tooltips. */

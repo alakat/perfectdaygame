@@ -720,3 +720,99 @@
 .cartucho .cc-izquierda .cc-unidad {
   pointer-events: auto;
 }
+
+/* P-09: estados alterados visibles. En el tablero, columna compacta junto a la mini (3 iconos como máximo y «+N»), a
+   tamaño fijo con cualquier zoom; en la ventana de la unidad, icono con nombre y UT. Cada icono abre su popup. */
+.cc-estados-capa {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.cc-estados {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.cc-estados .est-fila {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.est-fila {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.est-item {
+  display: inline-flex;
+}
+
+.est-icono,
+.est-mas {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px;
+  border: 2px solid var(--pd-empeora);
+  border-radius: 4px;
+  background: #0b1030;
+  box-shadow: 0 0 0 1px #07080c;
+  cursor: help;
+}
+
+.est-icono--mejora {
+  border-color: var(--pd-mejora);
+}
+
+.est-mas {
+  min-width: 22px;
+  justify-content: center;
+  padding: 0 3px;
+  border-color: var(--pd-acento);
+  color: var(--pd-acento);
+  font-family: var(--pd-fuente-titulo);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.est-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.est-efecto--empeora {
+  color: var(--pd-empeora);
+}
+
+.est-efecto--mejora {
+  color: var(--pd-mejora);
+}
+
+.est-duracion,
+.est-proximo {
+  color: var(--pd-texto-2);
+}
+
+.pu-estados {
+  margin: 4px 0;
+}
+
+.pu-estados .est-icono {
+  padding: 1px 6px 1px 1px;
+}
+
+.est-nombre {
+  color: var(--pd-texto);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.est-ut {
+  color: var(--pd-texto-2);
+  font-size: 12px;
+}

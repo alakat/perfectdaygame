@@ -67,6 +67,8 @@ import { DraftConnection } from "../net/DraftConnection"; // DEC-053
 import { RetoResultado } from "./RetoDiario"; // DEC-043
 import { Timeline } from "./combate/Timeline"; // DEC-077
 import { PanelUnidad } from "./combate/PanelUnidad"; // DEC-077
+import { EstadosUnidad } from "./combate/EstadosUnidad"; // P-09
+import { MAX_ICONOS_TABLERO, unidadesConEstados } from "../game/estados"; // P-09
 import { LeyendaTablero } from "./combate/LeyendaTablero"; // DEC-077
 import { abrirFicha } from "./combate/ficha"; // DEC-077
 import { preparacionFantasma, type FantasmaEntrada } from "../game/timeline"; // DEC-077
@@ -295,6 +297,8 @@ export function MatchScreen({
     [state, avisosPrueba, avisos],
   );
   const ladoArriba = controlled.length === 1 ? (controlled[0] ?? "A") : "A";
+  // P-09: estados activos de cada unidad viva, para sus iconos junto a la mini en el tablero.
+  const estadosTablero = useMemo(() => unidadesConEstados(state, catalog), [state, catalog]);
   // DEC-077 (U1-06): el panel de unidad enseña la señalada en el tablero o, si no, la activa.
   // EXP-CARTUCHO: también la unidad bajo el puntero (la ventana pequeña es «la unidad señalada»).
   const unidadBajoPuntero = hoverCell ? (unitAt(state, hoverCell)?.id ?? null) : null;
@@ -478,6 +482,38 @@ export function MatchScreen({
     const bocadilloAbajo = objetivo ? objetivo.y - v.altoFigura < 230 : false;
     return (
       <>
+        {/* P-09: iconos de estado junto a la mini (3 como máximo y «+N»), a tamaño fijo con cualquier zoom; con el
+            tablero quieto, para que no se queden atrás mientras se anima un movimiento. */}
+        {boardIdle && estadosTablero.length > 0 && (
+          <div className="cc-estados-capa" data-testid="cc-estados-capa">
+            {estadosTablero.map(({ unitId, estados }) => {
+              const u = state.units[unitId];
+              if (!u) return null;
+              const q = v.aPantalla(u.pos);
+              return (
+                <div
+                  key={unitId}
+                  className="cc-estados"
+                  data-testid="cc-estados"
+                  data-unidad={unitId}
+                  style={{
+                    left: Math.round(q.x + Math.max(12, v.medioAncho * 0.3)),
+                    top: Math.round(q.y - v.altoFigura * 0.78),
+                  }}
+                >
+                  <EstadosUnidad
+                    unitId={unitId}
+                    estados={estados}
+                    max={MAX_ICONOS_TABLERO}
+                    size={18}
+                    // El popup se abre hacia el centro del escenario (la cámara recorta lo que asoma).
+                    lado={q.x > v.ancho / 2 ? "izquierda" : "derecha"}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
         {apoyosActiva.length > 0 && p && (
           <svg className="cc-apoyos" aria-hidden="true" width={v.ancho} height={v.alto}>
             {apoyosActiva.map((a) => {
@@ -645,7 +681,7 @@ export function MatchScreen({
                   : "Desplegar el registro de combate"}
               </span>
             </button>
-            <CombatLog lines={log} ladoPropio={ladoArriba} />
+            <CombatLog lines={log} ladoPropio={ladoArriba} onHover={setHoverUnit} />
           </div>
           <aside className="combate-der cc-der">
             {guide}

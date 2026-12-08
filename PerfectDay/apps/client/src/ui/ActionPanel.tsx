@@ -214,11 +214,9 @@ export function ActionPanel(p: Props) {
       data-unidad={u.id}
       data-pos={`${u.pos[0]},${u.pos[1]}`}
     >
-      <strong>
-        {u.name} {u.id}
-      </strong>{" "}
-      · bando {u.side} · PV {u.maxPv - u.damage}/{u.maxPv} · PM {u.pm} · ({u.pos[0]},{u.pos[1]})
-      {a && a.turnTime > 0 && <> · {a.turnTime} UT acumuladas</>}
+      {/* P-08: sin el código de la partida (el id queda en data-unidad). */}
+      <strong>{u.name}</strong> · bando {u.side} · PV {u.maxPv - u.damage}/{u.maxPv} · PM {u.pm} · (
+      {u.pos[0]},{u.pos[1]}){a && a.turnTime > 0 && <> · {a.turnTime} UT acumuladas</>}
     </p>
   ) : (
     <p data-testid="unidad-activa">Sin activación en curso</p>

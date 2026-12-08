@@ -735,7 +735,6 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
                 : on
                   ? "En batalla · ganará Experiencia si participa"
                   : "Reserva · no gana Experiencia";
-              const i = orden.indexOf(u.key);
               return (
                 <li
                   key={u.key}
@@ -755,7 +754,6 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
                     onClick={() => pulsarCompania(u.key)}
                     onFocus={() => setSenalada(u.key)}
                   >
-                    {on && <span className="cdp-marca cdp-marca--compania">A{i + 1}</span>}
                     {def && (
                       <SpriteUnidad
                         unit={def}

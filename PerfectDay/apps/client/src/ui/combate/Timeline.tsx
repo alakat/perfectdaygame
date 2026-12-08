@@ -277,6 +277,7 @@ export function Timeline({
               data-testid="tl-lista-entrada"
               data-orden={f.orden}
               data-ficha={f.id}
+              data-unidad={f.unitId} // P-08: el nombre ya no lleva el código; el id va aquí
               style={
                 enTarde
                   ? vertical

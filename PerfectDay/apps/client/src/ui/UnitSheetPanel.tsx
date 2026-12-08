@@ -8,6 +8,8 @@ import type { MatchState } from "@perfectday/rules-core";
 import { fmtNum, unitSheet } from "../game/unitSheet";
 import { explicarApoyoId } from "../game/apoyos"; // DEC-084
 import { SpriteUnidad } from "./cartucho/SpriteUnidad"; // EXP-CARTUCHO (DEC-087)
+import { iconoEstado } from "../game/estados"; // P-09
+import { Icono } from "./base/Icono"; // P-09
 
 interface Props {
   readonly state: MatchState;
@@ -48,7 +50,7 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
       >
         {header}
         <p className="ficha-muerta" data-testid="ficha-muerta">
-          {s.kind === "muerta" ? `${s.name} ${s.id}` : unitId} ha muerto: sin datos en juego.
+          {s.kind === "muerta" ? s.name : unitId} ha muerto: sin datos en juego.
         </p>
       </section>
     );
@@ -67,14 +69,11 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
           resolucion={40}
           bando={s.side === "A" ? "compania" : "rival"}
           rango={s.rank} // DEC-090
-          etiqueta={`${s.name} ${s.id}`}
+          etiqueta={s.name} // P-08: sin el código de la partida
         />
       </div>
       <p className={`ficha-nombre bando-${s.side}`}>
-        <strong>
-          {s.name} {s.id}
-        </strong>{" "}
-        · bando {s.side} · rango {s.rank} · ({s.pos[0]},{s.pos[1]})
+        <strong>{s.name}</strong> · bando {s.side} · rango {s.rank} · ({s.pos[0]},{s.pos[1]})
       </p>
       <p>
         <span data-testid="ficha-pv">
@@ -112,7 +111,13 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
       ) : (
         <ul data-testid="ficha-estados">
           {s.states.map((st, i) => (
-            <li key={i} data-testid="ficha-estado" data-restante={st.remainingUt}>
+            <li
+              key={i}
+              data-testid="ficha-estado"
+              data-estado={st.stateId}
+              data-restante={st.remainingUt}
+            >
+              <Icono id={iconoEstado(st.stateId)} size={18} /> {/* P-09 */}
               {st.name}: quedan {st.remainingUt} UT (hasta UT {st.endsAt})
               {st.effect && ` · ${st.effect}`}
             </li>

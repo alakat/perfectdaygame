@@ -42,7 +42,7 @@ export function LeyendaTablero({ peligro }: { readonly peligro: boolean }) {
         </li>
         <li data-testid="capa-activa">
           <span className="capa-anillo" aria-hidden="true" />
-          <span>Unidad activa (anillo dorado)</span>
+          <span>Unidad activa (flecha y anillo dorados)</span> {/* P-02 */}
         </li>
         <li data-testid="capa-preparacion">
           <Icono id="ui.tiempo.carga" size={16} />

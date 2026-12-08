@@ -3,6 +3,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./evidence";
 import { cerrarAjustes, iaPorMi } from "./ajustes";
+import { lineaDe } from "./registro"; // P-08
 
 type Cell = readonly [number, number];
 
@@ -80,9 +81,9 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
         expect(previsto).toBeGreaterThan(0);
         await evidencia(page, "previsualizar-ataque");
         await clicCelda(page, objetivos[0] as Cell);
-        await expect(page.getByTestId("registro-combate")).toContainText(
-          `${id} termina su activación · próxima en UT ${inicio + gastado + previsto}`,
-        );
+        await expect(
+          lineaDe(page, id, `termina su activación · próxima en UT ${inicio + gastado + previsto}`),
+        ).not.toHaveCount(0);
         await evidencia(page, "coste-aplicado");
         return;
       }
@@ -129,7 +130,8 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     expect(await num(atq, "data-efectivo")).toBe((await num(atq, "data-base")) + 2);
     const def = page.getByTestId("ficha-DEF");
     expect(await num(def, "data-efectivo")).toBe((await num(def, "data-base")) + 2);
-    await expect(page.getByTestId("ficha-apoyos")).toContainText("Tormenta de espadas de A1");
+    // P-08: quien apoya se nombra por su nombre (el soldado A1), sin el código de la partida.
+    await expect(page.getByTestId("ficha-apoyos")).toContainText("Tormenta de espadas de Soldado");
     await expect(page.getByTestId("ficha-pv")).toHaveText(/^PV \d+\/\d+$/);
     await evidencia(page, "ficha-aliado-con-apoyos");
     // Una unidad rival.
@@ -166,7 +168,7 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     ).toBeVisible({
       timeout: 140_000,
     });
-    await expect(page.getByTestId("registro-combate")).toContainText(`${id} muere`);
+    await expect(lineaDe(page, id, " muere")).not.toHaveCount(0);
     await expect(ficha(page)).toHaveAttribute("data-estado", "muerta");
     await expect(page.getByTestId("ficha-atributos")).toHaveCount(0);
     await evidencia(page, "ficha-muerta");
