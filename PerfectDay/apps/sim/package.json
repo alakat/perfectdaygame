@@ -12,7 +12,8 @@
     "calibrate": "tsx src/calibrate.ts",
     "senda": "tsx src/senda.ts",
     "golpes": "tsx src/golpes.ts",
-    "costes": "tsx src/costes.ts"
+    "costes": "tsx src/costes.ts",
+    "puzles": "tsx src/puzles.ts"
   },
   "dependencies": {
     "@perfectday/rules-core": "workspace:*",

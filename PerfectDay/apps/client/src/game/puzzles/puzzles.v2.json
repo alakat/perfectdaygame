@@ -10,14 +10,20 @@
       {
         "unitId": "unit.archer",
         "rank": 1,
-        "pos": [4, 8]
+        "pos": [
+          4,
+          8
+        ]
       }
     ],
     "enemy": [
       {
         "unitId": "unit.soldier",
         "rank": 1,
-        "pos": [4, 3],
+        "pos": [
+          4,
+          3
+        ],
         "pv": 18
       }
     ],
@@ -30,13 +36,19 @@
         {
           "type": "Move",
           "unitId": "A1",
-          "to": [4, 6]
+          "to": [
+            4,
+            6
+          ]
         },
         {
           "type": "Attack",
           "unitId": "A1",
           "actionId": "weapon.bow",
-          "target": [4, 3]
+          "target": [
+            4,
+            3
+          ]
         }
       ],
       "solutions": 1,
@@ -54,14 +66,20 @@
       {
         "unitId": "unit.archer",
         "rank": 1,
-        "pos": [4, 8]
+        "pos": [
+          4,
+          8
+        ]
       }
     ],
     "enemy": [
       {
         "unitId": "unit.soldier",
         "rank": 1,
-        "pos": [4, 3],
+        "pos": [
+          4,
+          3
+        ],
         "pv": 23
       }
     ],
@@ -74,19 +92,28 @@
         {
           "type": "Move",
           "unitId": "A1",
-          "to": [4, 7]
+          "to": [
+            4,
+            7
+          ]
         },
         {
           "type": "Attack",
           "unitId": "A1",
           "actionId": "weapon.bow",
-          "target": [4, 4]
+          "target": [
+            4,
+            4
+          ]
         },
         {
           "type": "Attack",
           "unitId": "A1",
           "actionId": "weapon.knife",
-          "target": [4, 6]
+          "target": [
+            4,
+            6
+          ]
         }
       ],
       "solutions": 506758,
@@ -104,20 +131,29 @@
       {
         "unitId": "unit.lancer",
         "rank": 1,
-        "pos": [4, 4],
+        "pos": [
+          4,
+          4
+        ],
         "pv": 54
       },
       {
         "unitId": "unit.archer",
         "rank": 1,
-        "pos": [1, 4]
+        "pos": [
+          1,
+          4
+        ]
       }
     ],
     "enemy": [
       {
         "unitId": "unit.soldier",
         "rank": 1,
-        "pos": [4, 1],
+        "pos": [
+          4,
+          1
+        ],
         "pv": 48
       }
     ],
@@ -125,25 +161,36 @@
       "kind": "eliminar-todas"
     },
     "limit": 2,
-    "prohibidas": ["Charge"],
+    "prohibidas": [
+      "Charge"
+    ],
     "solved": {
       "solution": [
         {
           "type": "Move",
           "unitId": "A1",
-          "to": [4, 2]
+          "to": [
+            4,
+            2
+          ]
         },
         {
           "type": "Attack",
           "unitId": "A1",
           "actionId": "weapon.spear",
-          "target": [4, 1]
+          "target": [
+            4,
+            1
+          ]
         },
         {
           "type": "Attack",
           "unitId": "A2",
           "actionId": "weapon.bow",
-          "target": [2, 2]
+          "target": [
+            2,
+            2
+          ]
         }
       ],
       "solutions": 11,
@@ -161,19 +208,28 @@
       {
         "unitId": "unit.archer",
         "rank": 1,
-        "pos": [2, 3]
+        "pos": [
+          2,
+          3
+        ]
       },
       {
         "unitId": "unit.archer",
         "rank": 1,
-        "pos": [7, 3]
+        "pos": [
+          7,
+          3
+        ]
       }
     ],
     "enemy": [
       {
         "unitId": "unit.goliath",
         "rank": 1,
-        "pos": [4, 0],
+        "pos": [
+          4,
+          0
+        ],
         "pv": 35
       }
     ],
@@ -181,30 +237,44 @@
       "kind": "eliminar-todas"
     },
     "limit": 2,
-    "prohibidas": ["Charge"],
+    "prohibidas": [
+      "Charge"
+    ],
     "solved": {
       "solution": [
         {
           "type": "Move",
           "unitId": "A1",
-          "to": [4, 3]
+          "to": [
+            4,
+            3
+          ]
         },
         {
           "type": "Attack",
           "unitId": "A1",
           "actionId": "weapon.bow",
-          "target": [4, 0]
+          "target": [
+            4,
+            0
+          ]
         },
         {
           "type": "Move",
           "unitId": "A2",
-          "to": [6, 3]
+          "to": [
+            6,
+            3
+          ]
         },
         {
           "type": "Attack",
           "unitId": "A2",
           "actionId": "weapon.bow",
-          "target": [4, 2]
+          "target": [
+            4,
+            2
+          ]
         }
       ],
       "solutions": 43,

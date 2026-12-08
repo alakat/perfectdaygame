@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "activo": "v1",
+  "activo": "v2",
   "conjuntos": {
     "v1": {
       "name": "Reglas originales",
@@ -40,6 +40,10 @@
         {
           "ruta": "weapons.weapon\\.axe.damage.sourceCoef",
           "valor": 1
+        },
+        {
+          "ruta": "weapons.weapon\\.axe.strength",
+          "valor": 2
         }
       ]
     }

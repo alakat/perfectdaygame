@@ -6063,16 +6063,14 @@
       ],
       "ajustesUnidad": {
         "unit.archer": {
-          "VIT": 1
+          "VIT": 1,
+          "FUE": 1
         },
         "unit.assassin": {
           "VIT": 1,
           "FUE": 1
         },
         "unit.druid": {
-          "VIT": 1
-        },
-        "unit.mage": {
           "VIT": 1
         }
       }
