@@ -1134,3 +1134,27 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Cortado infinito
 - **Definición:** borde del tablero isométrico que cae en vertical hacia la oscuridad, como un bloque de tierra flotante; se usa en el despliegue y en el combate ([[DEC-086]]).
 - **Sinónimos detectados:** cortado.
+
+### Conjunto de reglas
+- **Definición:** paquete conmutable de mecánicas de combate declarado en `packages/content/data/reglas.json` ([[DEC-096]], [[ESP-013]] §7). Hay dos: «v1» (las reglas originales, íntegras) y «v2» (el núcleo del daño v2). El conjunto activo es un valor (`activo`), viaja dentro del catálogo derivado (`catalog.rules.reglas`) y cambia su hash; volver a v1 es cambiar ese valor.
+- **Sinónimos detectados:** ruleset, reglas v1, reglas v2, conmutador de reglas.
+- **No confundir con:** el **Catálogo** (los datos de unidades y armas, que no se tocan) ni con la versión del guardado de La Senda.
+
+### Pieza (de un conjunto de reglas)
+- **Definición:** cada parte de un conjunto de reglas que se puede activar o apagar por separado: D-1 (daño sin tirada de impacto), D-2 (crítico condicional), D-3 (reescala y fórmula única) y P-03 (refuerzo diario).
+- **Sinónimos detectados:** D-1, D-2, D-3, P-03.
+
+### Crítico condicional
+- **Definición:** con el conjunto de reglas v2, el único **Crítico**: no sale de una tirada, sino de algo visible antes de golpear (el golpe es el impacto de un **Ataque preparado**, el objetivo tiene un **Estado alterado** perjudicial o el atacante recibe un **Apoyo** ofensivo). Las condiciones no se acumulan y no existe el **Roce** ([[DEC-096]], [[ESP-013]] §3).
+- **Sinónimos detectados:** crítico visible, crítico sin tirada.
+- **No confundir con:** el **Crítico** por tirada de las reglas originales.
+
+### Escala de PV
+- **Definición:** PV máximos que da cada punto de VIT. Con las reglas originales es la misma que la escala de daño (× 100, [[DEC-018]]); con la pieza D-3 son dos números distintos del conjunto de reglas (`escala.pv` y `escala.dano`).
+- **Sinónimos detectados:** escala de vida, pvScale.
+- **No confundir con:** la escala de daño (`damageScale`), que convierte el daño de la fórmula en PV.
+
+### Refuerzo diario
+- **Definición:** regla de La Senda que sube la vida de las unidades rivales un porcentaje por cada día pasado desde el segundo ([[DEC-097]], [[ESP-013]] §6). Tiene parámetros propios en `senda.json › rivales.refuerzoDiario` y código aislado, y se suma al escalado del presupuesto rival por día ([[DEC-072]]).
+- **Sinónimos detectados:** P-03, refuerzo de los enemigos, «los enemigos son más poderosos».
+- **No confundir con:** el escalado del presupuesto por día ([[DEC-072]]), que da más o mejores rivales, no más vida.
