@@ -5,7 +5,7 @@
  * sobre la misma malla de tiradas con `strikeOutcome` del núcleo de reglas, como el «Acierto» del pronóstico de
  * combate. Los costes en UT salen de `initiativeCost`. Aquí no hay ninguna regla propia. DEC-079.
  */
-import type { Attrs, Catalog, Spell, Weapon } from "@perfectday/content";
+import { pvScaleOf, type Attrs, type Catalog, type Spell, type Weapon } from "@perfectday/content";
 import {
   initialActivationUt,
   initiativeCost,
@@ -61,7 +61,7 @@ export function numerosArma(
 ): NumerosArma {
   const escala = cat.rules.damageScale;
   return {
-    danio: expectedStrike(w, attrs, rival.attrs, escala),
+    danio: expectedStrike(w, attrs, rival.attrs, escala, 0, MALLA, pvScaleOf(cat.rules)), // DEC-096
     acierto: aciertoContra(w, attrs, rival.attrs, escala),
     ut: initiativeCost(cat.rules.costs.combat, attrs.INI),
     preparacion: w.preparationUt,
@@ -84,7 +84,7 @@ export function serAcertada(
   const escala = cat.rules.damageScale;
   return {
     arma,
-    danio: expectedStrike(arma, rival.attrs, attrs, escala),
+    danio: expectedStrike(arma, rival.attrs, attrs, escala, 0, MALLA, pvScaleOf(cat.rules)), // DEC-096
     acierto: aciertoContra(arma, rival.attrs, attrs, escala),
   };
 }

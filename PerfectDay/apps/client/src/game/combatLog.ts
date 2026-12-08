@@ -3,7 +3,7 @@
  * 121, nunca 1,21); crítico y roce se informan.
  */
 import type { Catalog, Side } from "@perfectday/content";
-import type { DomainEvent, MatchState } from "@perfectday/rules-core";
+import type { CritCause, DomainEvent, MatchState } from "@perfectday/rules-core";
 
 export type LogTone = "info" | "combate" | "muerte" | "fin";
 
@@ -40,6 +40,13 @@ function actionName(catalog: Catalog, id: string): string {
 }
 
 const pv = (n: number) => `${Math.round(n)} PV`;
+
+/** Por qué un golpe es crítico con el crítico condicional (DEC-096). */
+export const CAUSA_CRITICO: Readonly<Record<CritCause, string>> = {
+  preparado: "ataque preparado",
+  estado: "objetivo con un estado alterado",
+  apoyo: "golpe con apoyo",
+};
 const pct = (p: number) => `${Math.round(p * 100)} %`;
 /** Número con coma decimal y 2 cifras (multiplicadores; nunca PV, que son enteros). */
 const dec = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ","));
@@ -128,16 +135,25 @@ function textoEvento(e: DomainEvent, state: MatchState, catalog: Catalog): LogLi
             ? "descarga su ataque preparado sobre"
             : "ataca a";
       const extra = e.crit ? " ¡crítico!" : e.weak ? " (roce)" : "";
-      const [r1 = 0, r2 = 0] = e.rolls;
+      // DEC-096: el golpe lleva dos tiradas, una o ninguna según el conjunto de reglas; el crítico condicional
+      // dice por qué lo es.
+      const tiradas =
+        e.rolls.length === 0
+          ? ""
+          : `${e.rolls.length === 1 ? "tirada" : "tiradas"} ${e.rolls.map(roll).join(" y ")} de 100 · `;
+      const porque =
+        e.critBy && e.critBy.length > 0
+          ? ` (${e.critBy.map((c) => CAUSA_CRITICO[c]).join(", ")})`
+          : "";
       const mult = e.crit
-        ? ` · crítico ×${dec(e.multiplier)}`
+        ? ` · crítico ×${dec(e.multiplier)}${porque}`
         : e.weak
           ? ` · roce ×${dec(e.multiplier)}`
           : "";
       return {
         text: `${n(e.attackerId)} ${kind} ${n(e.defenderId)} con ${actionName(catalog, e.actionId)}: ${pv(e.damage)} de daño${extra} · quedan ${pv(e.defenderPv)}${e.defenderPv <= 0 ? " (muere)" : ""}`,
         tone: "combate",
-        detail: `tiradas ${roll(r1)} y ${roll(r2)} de 100 · impacto ×${dec(e.hitMod)} · ATQ ${dec(e.attacker.ATQ)} contra DEF ${dec(e.defender.DEF)}${mult}${e.distance > 0 ? ` · distancia ${e.distance}` : ""}`,
+        detail: `${tiradas}impacto ×${dec(e.hitMod)} · ATQ ${dec(e.attacker.ATQ)} contra DEF ${dec(e.defender.DEF)}${mult}${e.distance > 0 ? ` · distancia ${e.distance}` : ""}`,
       };
     }
     case "PreparedAttackQueued":

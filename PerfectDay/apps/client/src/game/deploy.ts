@@ -3,7 +3,7 @@
  * despliegue automático local y estado de previsualización para el tablero. El servidor valida
  * (DESPLIEGUE_INVALIDO); aquí solo se evita enviar lo que seguro sería rechazado.
  */
-import type { Catalog, GameMap, Side } from "@perfectday/content";
+import { maxPvFor, type Catalog, type GameMap, type Side } from "@perfectday/content";
 import {
   cellKey,
   emptyState,
@@ -93,7 +93,7 @@ export function previewState(
       name: def.name,
       rank: e.rank,
       attrs: def.baseAttrs,
-      maxPv: def.baseAttrs.VIT * catalog.rules.damageScale,
+      maxPv: maxPvFor(catalog.rules, def.baseAttrs.VIT), // DEC-096
       damage: 0,
       pm: def.baseAttrs.AM * 100,
       pos,

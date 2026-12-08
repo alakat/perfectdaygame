@@ -226,6 +226,22 @@ function unitEntries(catalog: Catalog): EncEntry[] {
   });
 }
 
+/**
+ * DEC-096: con el crítico condicional, cuándo es crítico un golpe y por cuánto multiplica (dato del catálogo). Vacío
+ * con el crítico por tirada de las reglas originales.
+ */
+function critFact(catalog: Catalog, critMult: number): (readonly [string, string])[] {
+  const r = catalog.rules.reglas;
+  if (!r?.piezas.d2) return [];
+  const con = [
+    r.critico.con.preparado ? "es un ataque preparado" : null,
+    r.critico.con.estado ? "el objetivo tiene un estado alterado perjudicial" : null,
+    r.critico.con.apoyo ? "golpeas con un apoyo ofensivo" : null,
+  ].filter((x) => x !== null);
+  if (con.length === 0) return [];
+  return [["Crítico", `daño × ${num(critMult)} si ${con.join(", o si ")}; sin tirada`]];
+}
+
 function weaponEntries(catalog: Catalog): EncEntry[] {
   return Object.values(catalog.weapons).map((w) => ({
     section: "armas" as const,
@@ -239,6 +255,7 @@ function weaponEntries(catalog: Catalog): EncEntry[] {
       ...(w.area ? ([["Área", shapeText(w.area)]] as const) : []),
       ["Impacto", `${w.hit.attack} del atacante contra ${w.hit.defense} del defensor`],
       ["Daño", `${num(w.damage.sourceCoef)} × ${w.damage.source} + fuerza − ${w.damage.defense}`],
+      ...critFact(catalog, w.damage.critMult),
       ["Coste de tiempo", `${catalog.rules.costs.combat} UT`],
       ...(w.preparationUt > 0
         ? ([["Preparación", `${w.preparationUt} UT (golpe diferido)`]] as const)

@@ -15,9 +15,10 @@ let cached: SendaContextResult | null = null;
 
 /** Contexto a partir de una configuración en bruto (los tests pasan una copia modificada). */
 export function buildSendaContext(raw: unknown): SendaContextResult {
-  const r = parseSendaConfig(raw);
-  if (!r.ok) return { ok: false, errors: r.errors };
   const { catalog } = loadContent();
+  // DEC-096: senda.json se resuelve para el conjunto de reglas del catálogo.
+  const r = parseSendaConfig(raw, catalog.rules.reglas);
+  if (!r.ok) return { ok: false, errors: r.errors };
   return { ok: true, ctx: { catalog, maps: [...bundledMaps().values()], config: r.config } };
 }
 

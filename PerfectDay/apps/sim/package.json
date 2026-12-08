@@ -10,7 +10,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "start": "tsx src/main.ts",
     "calibrate": "tsx src/calibrate.ts",
-    "senda": "tsx src/senda.ts"
+    "senda": "tsx src/senda.ts",
+    "golpes": "tsx src/golpes.ts",
+    "costes": "tsx src/costes.ts"
   },
   "dependencies": {
     "@perfectday/rules-core": "workspace:*",

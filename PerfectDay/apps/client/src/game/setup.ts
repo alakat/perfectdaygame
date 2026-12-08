@@ -2,7 +2,13 @@
  * Preparación de la partida de práctica en el navegador: catálogo y mapa de packages/content
  * importados como JSON por Vite, ejércitos espejo y opciones por query string (desarrollo y E2E).
  */
-import { loadCatalog, loadTiledMap, type Catalog, type GameMap } from "@perfectday/content";
+import {
+  loadCatalog,
+  loadTiledMap,
+  withRuleset,
+  type Catalog,
+  type GameMap,
+} from "@perfectday/content";
 import { isProfileId, mirrorArmies, profileById, type ProfileId } from "@perfectday/ai";
 import type { Intent } from "@perfectday/rules-core";
 import catalogJson from "../../../../packages/content/data/catalog.json";
@@ -130,8 +136,11 @@ export function loadContent(): { catalog: Catalog; map: GameMap } {
   if (cached) return cached;
   const r = loadCatalog(catalogJson as unknown);
   if (!r.ok) throw new Error(`catálogo inválido: ${JSON.stringify(r.errors)}`);
-  const map = loadTiledMap(JSON.parse(mapJson) as unknown, r.catalog);
-  cached = { catalog: r.catalog, map };
+  // DEC-096: el catálogo local (práctica, reto diario, tutorial, puzles y La Senda) es el del conjunto de reglas
+  // activo (`reglas.json › activo`, o VITE_PD_REGLAS); con «v1» es el catálogo original sin tocar.
+  const catalog = withRuleset(r.catalog);
+  const map = loadTiledMap(JSON.parse(mapJson) as unknown, catalog);
+  cached = { catalog, map };
   return cached;
 }
 

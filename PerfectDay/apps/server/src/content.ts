@@ -3,9 +3,11 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  catalogHash,
   loadCatalog,
   loadTiledMap,
   tryLoadTiledMap,
+  withRuleset,
   type Catalog,
   type GameMap,
 } from "@perfectday/content";
@@ -48,9 +50,12 @@ export function loadContent(dir = DEFAULT_CONTENT_DIR): LoadedContent {
     file: "catalog.json",
   });
   if (!loaded.ok) throw new Error(`catálogo inválido: ${JSON.stringify(loaded.errors)}`);
+  // DEC-096: el servidor juega con el conjunto de reglas activo (`reglas.json › activo`, o PD_REGLAS). El conjunto
+  // viaja en el catálogo y en su hash: una partida grabada con otro conjunto se repite con su instantánea.
+  const catalog = withRuleset(loaded.catalog);
   const map = loadTiledMap(
     JSON.parse(readFileSync(join(dir, VERTICAL_SLICE_MAP), "utf8")),
-    loaded.catalog,
+    catalog,
   );
   // T3.3: cualquier .tmj de maps/ (el carril de cliente añade mapas nuevos sin tocar código).
   const maps = new Map<string, GameMap>([[map.id, map]]);
@@ -63,13 +68,9 @@ export function loadContent(dir = DEFAULT_CONTENT_DIR): LoadedContent {
     : [];
   for (const file of files) {
     try {
-      const r = tryLoadTiledMap(
-        JSON.parse(readFileSync(join(mapDir, file), "utf8")),
-        loaded.catalog,
-        {
-          file,
-        },
-      );
+      const r = tryLoadTiledMap(JSON.parse(readFileSync(join(mapDir, file), "utf8")), catalog, {
+        file,
+      });
       if (!r.ok) {
         skippedMaps.push({
           file,
@@ -84,7 +85,7 @@ export function loadContent(dir = DEFAULT_CONTENT_DIR): LoadedContent {
       skippedMaps.push({ file, reason: String(e) });
     }
   }
-  return { catalog: loaded.catalog, catalogHash: loaded.hash, map, maps, skippedMaps };
+  return { catalog, catalogHash: catalogHash(catalog), map, maps, skippedMaps };
 }
 
 /** Lista de mapas para la preparación (id y nombre), el mapa por defecto primero y el resto por nombre. */

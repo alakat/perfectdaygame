@@ -17,7 +17,13 @@ import { availableParallelism } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { loadCatalog, loadTiledMap, parseSendaConfig } from "@perfectday/content";
+import {
+  applySendaRuleset,
+  loadCatalog,
+  loadTiledMap,
+  parseSendaConfig,
+  withRuleset,
+} from "@perfectday/content";
 import {
   DUELO_DIFERENCIA_MIN,
   POLITICAS,
@@ -67,14 +73,21 @@ interface Tarea {
 function cargarCtx(sets: readonly AjusteSim[]): SendaCtx {
   const loaded = loadCatalog(JSON.parse(readFileSync(join(DATA, "catalog.json"), "utf8")));
   if (!loaded.ok) throw new Error(`catálogo inválido: ${JSON.stringify(loaded.errors)}`);
-  const catalog = loaded.catalog;
+  // DEC-096: conjunto de reglas activo (`reglas.json › activo`, o PD_REGLAS=v1|v2 para medir uno concreto).
+  const catalog = withRuleset(loaded.catalog);
   const maps = readdirSync(join(DATA, "maps"))
     .filter((f) => f.endsWith(".tmj"))
     .sort()
     .map((f) => loadTiledMap(JSON.parse(readFileSync(join(DATA, "maps", f), "utf8")), catalog));
-  const ajustada = aplicarSets(JSON.parse(readFileSync(join(DATA, "senda.json"), "utf8")), sets);
+  // Primero los ajustes del conjunto de reglas y después los `--set`, que así pueden sobrescribirlos al calibrar.
+  const resuelta = applySendaRuleset(
+    JSON.parse(readFileSync(join(DATA, "senda.json"), "utf8")),
+    catalog.rules.reglas,
+  );
+  if (!resuelta.ok) throw new Error(resuelta.errors.join("; "));
+  const ajustada = aplicarSets(resuelta.config, sets);
   if (!ajustada.ok) throw new Error(ajustada.message);
-  const cfg = parseSendaConfig(ajustada.config);
+  const cfg = parseSendaConfig(ajustada.config, catalog.rules.reglas);
   if (!cfg.ok) throw new Error(`senda.json inválido con los --set: ${JSON.stringify(cfg.errors)}`);
   return { catalog, maps, config: cfg.config };
 }

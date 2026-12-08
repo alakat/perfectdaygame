@@ -10,9 +10,11 @@ import {
   deadlineReinforcements,
   effectiveConfig,
   lightAt,
+  reinforcementOfDay,
   slotAt,
   unitMaxPv,
   type Efecto,
+  type RefuerzoDelDia,
   type RunAction,
   type RunEvent,
   type RunState,
@@ -25,6 +27,18 @@ import { FRANJA_TEXTO, formatFranja, formatTramos, LUZ_TEXTO, pct } from "./form
 
 /** Texto exacto pedido por Miki para el cambio de día (P-03; hoy el rival gana presupuesto por día, DEC-072). */
 export const TEXTO_NUEVO_DIA = "Nuevo día, los enemigos son más poderosos";
+
+/**
+ * Refuerzo real de los rivales en el día que empieza, con los números del núcleo de La Senda (`reinforcementOfDay`):
+ * el presupuesto (DEC-072) y, si la regla está activa, la vida (DEC-097). Null si ese día no refuerza nada.
+ */
+export function textoRefuerzoDelDia(r: RefuerzoDelDia): string | null {
+  const partes: string[] = [];
+  if (r.presupuesto > 0) partes.push(`un ${pct(r.presupuesto)} más de presupuesto`);
+  if (r.vida > 0) partes.push(`un ${pct(r.vida)} más de vida`);
+  if (partes.length === 0) return null;
+  return `Día ${r.dia}: los rivales llegan con ${partes.join(" y ")} que el primer día.`;
+}
 
 export type TonoParte = "bueno" | "malo" | "neutro";
 
@@ -150,6 +164,20 @@ export function lineasDeDia(config: SendaConfig, eventos: readonly RunEvent[]): 
       leer: true,
     },
   ];
+  // DEC-097: además, cuánto refuerza a los rivales el día que empieza (el siguiente al último cerrado).
+  const refuerzo = textoRefuerzoDelDia(
+    reinforcementOfDay(config, Math.max(...dias.map((d) => d.dia)) + 1),
+  );
+  if (refuerzo) {
+    out.push({
+      id: "refuerzo-dia",
+      clase: "dia",
+      icono: "ui.tiempo.alba",
+      texto: refuerzo,
+      tono: "malo",
+      leer: true,
+    });
+  }
   for (const d of dias) {
     const cifras = `${d.batallas} ${d.batallas === 1 ? "batalla ganada" : "batallas ganadas"} y ${d.bajas} ${d.bajas === 1 ? "baja" : "bajas"}`;
     out.push({

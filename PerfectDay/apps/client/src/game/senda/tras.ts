@@ -7,13 +7,14 @@
  */
 import {
   effectiveConfig,
+  reinforcementOfDay,
   type RunEvent,
   type RunState,
   type SendaConfig,
   type SendaCtx,
 } from "@perfectday/senda";
 import { reliquiaDef } from "./efectos";
-import { TEXTO_NUEVO_DIA } from "./parte";
+import { TEXTO_NUEVO_DIA, textoRefuerzoDelDia } from "./parte";
 
 type Recompensa = Extract<RunEvent, { tipo: "recompensaBatalla" }>;
 type Resuelta = Extract<RunEvent, { tipo: "batallaResuelta" }>;
@@ -196,7 +197,13 @@ export function lineasTrasBatalla(
           testid: `senda-tras-dia-cerrado-${e.dia}`,
           icono: "ui.tiempo.alba",
           tono: "malo",
-          t: `Ha amanecido durante la batalla. ${TEXTO_NUEVO_DIA}.`,
+          // DEC-097: con el refuerzo real del día que empieza.
+          t: [
+            `Ha amanecido durante la batalla. ${TEXTO_NUEVO_DIA}.`,
+            textoRefuerzoDelDia(reinforcementOfDay(config, e.dia + 1)),
+          ]
+            .filter((x) => x !== null)
+            .join(" "),
         });
         break;
       default:

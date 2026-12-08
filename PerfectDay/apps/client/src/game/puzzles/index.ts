@@ -10,13 +10,14 @@ import {
   solvePuzzle,
   type PuzzleSolution,
 } from "@perfectday/ai";
-import { parsePuzzle, type GameMap, type Puzzle } from "@perfectday/content";
+import { parsePuzzle, type Catalog, type GameMap, type Puzzle } from "@perfectday/content";
 import type { Intent } from "@perfectday/rules-core";
 import type { LocalConnectionOptions } from "../../net/LocalConnection";
 import type { StorageLike } from "../dailyChallenge";
 import { bundledMaps } from "../maps";
 import { loadContent, type MatchOptions } from "../setup";
 import data from "./puzzles.json";
+import dataV2 from "./puzzles.v2.json";
 
 export interface RejectedPuzzle {
   readonly index: number;
@@ -50,9 +51,18 @@ export function loadPuzzles(raw: unknown, mapIds: ReadonlySet<string>): PuzzleSe
 
 let cache: PuzzleSet | null = null;
 
+/**
+ * Datos de los puzles para un catálogo (DEC-096): un puzle fija PV iniciales y trae su solución precalculada, y
+ * las dos cosas dependen de la escala y de la fórmula de daño. Con la reescala (pieza D-3) se usan los de
+ * `puzzles.v2.json`; con las reglas originales, los de `puzzles.json`, que no se tocan.
+ */
+export function puzzleDataFor(catalog: Pick<Catalog, "rules">): unknown {
+  return catalog.rules.reglas?.piezas.d3 ? dataV2 : data;
+}
+
 /** Puzles empaquetados con el cliente, en orden de dificultad creciente. */
 export function bundledPuzzles(): PuzzleSet {
-  cache ??= loadPuzzles(data as unknown, new Set(bundledMaps().keys()));
+  cache ??= loadPuzzles(puzzleDataFor(loadContent().catalog), new Set(bundledMaps().keys()));
   return cache;
 }
 

@@ -47,6 +47,9 @@ export function diaValido(ctx: SendaCtx, dia: string): boolean {
 const AVISO_GUARDADO: Readonly<Record<string, string>> = {
   FORMATO: "La senda guardada está dañada y no se puede cargar.",
   VERSION: "La senda guardada es de una versión del guardado que este juego no conoce.",
+  // DEC-096: la senda es de otro conjunto de reglas (otra escala de PV y otra fórmula de daño); no se convierte.
+  REGLAS_DISTINTAS:
+    "Tu senda guardada se jugaba con otras reglas de combate y no se puede continuar. Empieza una senda nueva.",
   CONFIG_DISTINTA: "Esta senda se guardó con otra versión de las reglas y no se puede continuar.",
 };
 

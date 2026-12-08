@@ -11,7 +11,7 @@ import { unitLabel } from "../../game/combatLog"; // P-08
 import { estadosDeUnidad } from "../../game/estados"; // P-09
 import { EstadosUnidad } from "./EstadosUnidad"; // P-09
 import type { Catalog, Side } from "@perfectday/content";
-import type { MatchState } from "@perfectday/rules-core";
+import { PM_PER_AM, type MatchState } from "@perfectday/rules-core";
 import { ICONO_ATRIBUTO } from "../../game/ayuda";
 import { fmtNum, unitSheet } from "../../game/unitSheet";
 import { Ayuda } from "../base/Ayuda";
@@ -104,7 +104,6 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
   }
   const def = catalog.units[u.unitId];
   const clase = def ? (catalog.classes[def.classId]?.name ?? def.classId) : "";
-  const escala = catalog.rules.damageScale;
   const apoyo = def?.supportId ? catalog.supports[def.supportId] : undefined;
   const recibidos = apoyosRecibidos(state, catalog, u.id);
   const estados = estadosDeUnidad(state, catalog, u.id); // P-09
@@ -152,7 +151,7 @@ export function PanelUnidad({ state, catalog, unitId, esActiva, ladoArriba, onFi
       <Barra
         icono="ui.recurso.pm"
         valor={s.pm}
-        max={Math.round(u.attrs.AM * escala)}
+        max={Math.round(u.attrs.AM * PM_PER_AM)}
         clase="pm"
         etiqueta="Puntos de magia"
       />

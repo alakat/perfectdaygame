@@ -49,7 +49,7 @@ const FILAS: readonly (readonly [GrupoAyuda, string, string, string])[] = [
     "Iniciativa (INI)",
     "Rapidez: actúas antes al empezar y tus acciones cuestan menos UT.",
   ],
-  ["attr", "vit", "Vitalidad (VIT)", "Vida máxima: cada punto son 100 PV."],
+  ["attr", "vit", "Vitalidad (VIT)", "Vida máxima: cada punto da más PV."],
   [
     "attr",
     "am",

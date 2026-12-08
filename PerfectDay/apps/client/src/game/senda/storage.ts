@@ -20,7 +20,7 @@ export const SENDA_RUN_KEY = "perfectday.senda.run.v2";
 export const SENDA_RUN_KEY_V1 = "perfectday.senda.run.v1";
 export const SENDA_BATALLA_KEY_V1 = "perfectday.senda.batalla.v1";
 
-export type CodigoGuardado = "FORMATO" | "VERSION" | "CONFIG_DISTINTA";
+export type CodigoGuardado = "FORMATO" | "VERSION" | "REGLAS_DISTINTAS" | "CONFIG_DISTINTA"; // DEC-096
 
 export type Guardado =
   | { readonly kind: "vacio" }

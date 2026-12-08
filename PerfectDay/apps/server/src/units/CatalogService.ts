@@ -8,6 +8,7 @@ import type { ContentResolver, LoadedContent } from "../content";
 import {
   catalogHash,
   renameBundleIds,
+  withRuleset,
   type Catalog,
   type Id,
   type ResolvedUnitBundle,
@@ -258,10 +259,14 @@ export class CatalogService {
       )
       .all() as unknown as RawRow[];
     if (rows.length === 0) return this.base;
-    const catalog = composeCatalog(
+    // DEC-096: los paquetes publicados traen funciones de impacto y daño originales; el conjunto de reglas del
+    // catálogo base se les aplica igual (una sola fórmula). Con las reglas originales no cambia nada.
+    const reglas = this.base.catalog.rules.reglas;
+    const compuesto = composeCatalog(
       this.base.catalog,
       rows.map((r) => toRow(r).bundle),
     );
+    const catalog = reglas ? withRuleset(compuesto, reglas) : compuesto;
     return { catalog, hash: catalogHash(catalog) };
   }
 

@@ -29,6 +29,8 @@ function muerte(t: ForecastTarget): string {
 
 function resumen(t: ForecastTarget): string {
   const verbo = t.heal ? "cura" : "daño";
+  if (t.min === t.max && t.pvAfterMin === t.pvAfterMax)
+    return `${t.label}: ${verbo} ${pv(t.expected)} PV, le quedarían ${pv(t.pvAfter)} PV`;
   return `${t.label}: ${verbo} ~${pv(t.expected)} PV (${rango(t.min, t.max)}), le quedarían ~${pv(t.pvAfter)} PV`;
 }
 
@@ -106,20 +108,46 @@ export function ForecastPanel({ forecast: f, hint, inicial = false }: Props) {
                   <th>Acierto</th>
                   <td data-testid="pronostico-acierto">
                     {pct(t.hitChance)}
-                    {t.critChance > 0 && <> · crítico {pct(t.critChance)}</>}
+                    {/* DEC-096: con el crítico condicional no hay probabilidad: el golpe es crítico o no. */}
+                    {t.critChance >= 1 ? (
+                      <> · crítico</>
+                    ) : (
+                      t.critChance > 0 && <> · crítico {pct(t.critChance)}</>
+                    )}
                     {f.failChance > 0 && <> · el hechizo falla {pct(f.failChance)}</>}
                   </td>
                 </tr>
                 <tr>
-                  <th>{t.heal ? "Cura esperada" : "Daño esperado"}</th>
+                  {/* DEC-096: sin tiradas el daño es una cifra, no una banda. */}
+                  <th>
+                    {t.min === t.max
+                      ? t.heal
+                        ? "Cura"
+                        : "Daño"
+                      : t.heal
+                        ? "Cura esperada"
+                        : "Daño esperado"}
+                  </th>
                   <td data-testid="pronostico-dano">
-                    ~{pv(t.expected)} PV (rango {rango(t.min, t.max)})
+                    {t.min === t.max ? (
+                      <>{pv(t.expected)} PV</>
+                    ) : (
+                      <>
+                        ~{pv(t.expected)} PV (rango {rango(t.min, t.max)})
+                      </>
+                    )}
                   </td>
                 </tr>
                 <tr>
                   <th>Le quedarían</th>
                   <td data-testid="pronostico-pv">
-                    ~{pv(t.pvAfter)} PV ({rango(t.pvAfterMin, t.pvAfterMax)}){" "}
+                    {t.pvAfterMin === t.pvAfterMax ? (
+                      <>{pv(t.pvAfter)} PV </>
+                    ) : (
+                      <>
+                        ~{pv(t.pvAfter)} PV ({rango(t.pvAfterMin, t.pvAfterMax)}){" "}
+                      </>
+                    )}
                     <span
                       className={t.pvAfterMin <= 0 ? "pronostico-letal" : undefined}
                       data-testid="pronostico-muerte"
@@ -145,8 +173,17 @@ export function ForecastPanel({ forecast: f, hint, inicial = false }: Props) {
                     {c && c.chance > 0 ? (
                       <>
                         Sí, con {c.weaponName}
-                        {c.chance < 1 && <> ({pct(c.chance)}, si sobrevive)</>}: ~{pv(c.expected)}{" "}
-                        PV (rango {rango(c.min, c.max)}); te quedarían ~{pv(c.attackerPvAfter)} PV
+                        {c.chance < 1 && <> ({pct(c.chance)}, si sobrevive)</>}:{" "}
+                        {c.min === c.max ? (
+                          <>
+                            {pv(c.expected)} PV; te quedarían {pv(c.attackerPvAfter)} PV
+                          </>
+                        ) : (
+                          <>
+                            ~{pv(c.expected)} PV (rango {rango(c.min, c.max)}); te quedarían ~
+                            {pv(c.attackerPvAfter)} PV
+                          </>
+                        )}
                         {c.attackerKillChance > 0 && (
                           <strong className="pronostico-letal">
                             {" "}

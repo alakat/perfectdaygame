@@ -3,7 +3,7 @@
  * §6.6). Los atributos salen de `unitAttrs()` (con reliquias y aflicciones; por luz, con la afinidad) y la afinidad
  * de `unitAffinity()`: el cliente no suma nada. DEC-059, DEC-061.
  */
-import { ATTRS, type Attrs, type Shape, type Weapon } from "@perfectday/content";
+import { ATTRS, maxPvFor, type Attrs, type Shape, type Weapon } from "@perfectday/content";
 import { PM_PER_AM } from "@perfectday/rules-core";
 import {
   attrBreakdown,
@@ -239,9 +239,7 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
       : (def?.baseAttrs ?? rivalTipo.attrs);
   const afinidad = unitAffinity(ctx, unitId);
   const franjaAhora = slotAt(config, run.reloj);
-  const max = propia
-    ? unitMaxPv(ctx, run, propia.key)
-    : Math.round(attrs.VIT * rcat.rules.damageScale);
+  const max = propia ? unitMaxPv(ctx, run, propia.key) : maxPvFor(rcat.rules, attrs.VIT); // DEC-096
   const pmMax = Math.round(attrs.AM * PM_PER_AM);
   const siguiente = propia ? config.experiencia.umbrales[String(propia.rank + 1)] : undefined;
   const vigilia = inVigil(ctx, run);

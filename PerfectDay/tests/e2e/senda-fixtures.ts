@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import {
   loadCatalog,
+  withRuleset,
   loadTiledMap,
   parseSendaConfig,
   type Attr,
@@ -51,13 +52,18 @@ let cache: SendaCtx | null = null;
 /** Contexto con el catálogo, los mapas empaquetados y senda.json, leídos de packages/content/data. */
 export function sendaCtx(): SendaCtx {
   if (cache) return cache;
-  const cat = loadCatalog(JSON.parse(readFileSync(join(DATA, "catalog.json"), "utf8")));
-  if (!cat.ok) throw new Error(JSON.stringify(cat.errors));
+  const base = loadCatalog(JSON.parse(readFileSync(join(DATA, "catalog.json"), "utf8")));
+  if (!base.ok) throw new Error(JSON.stringify(base.errors));
+  // DEC-096: el mismo conjunto de reglas que carga el cliente (`reglas.json › activo`).
+  const cat = { catalog: withRuleset(base.catalog) };
   const maps = readdirSync(join(DATA, "maps"))
     .filter((f) => f.endsWith(".tmj"))
     .sort()
     .map((f) => loadTiledMap(JSON.parse(readFileSync(join(DATA, "maps", f), "utf8")), cat.catalog));
-  const cfg = parseSendaConfig(JSON.parse(readFileSync(join(DATA, "senda.json"), "utf8")));
+  const cfg = parseSendaConfig(
+    JSON.parse(readFileSync(join(DATA, "senda.json"), "utf8")),
+    cat.catalog.rules.reglas,
+  );
   if (!cfg.ok) throw new Error(cfg.errors.join("; "));
   cache = { catalog: cat.catalog, maps, config: cfg.config };
   return cache;

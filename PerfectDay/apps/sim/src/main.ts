@@ -2,7 +2,7 @@
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadCatalog, loadTiledMap } from "@perfectday/content";
+import { loadCatalog, loadTiledMap, withRuleset } from "@perfectday/content";
 import { mirrorArmies, simulate } from "@perfectday/ai";
 import { RULES_CORE_VERSION } from "@perfectday/rules-core";
 
@@ -16,7 +16,7 @@ if (!loaded.ok) {
   console.error("catálogo inválido", loaded.errors);
   process.exit(1);
 }
-const catalog = loaded.catalog;
+const catalog = withRuleset(loaded.catalog); // DEC-096: conjunto de reglas activo (o PD_REGLAS)
 const map = loadTiledMap(
   JSON.parse(readFileSync(join(DATA, "maps/original-10x10.tmj"), "utf8")),
   catalog,
