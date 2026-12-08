@@ -421,6 +421,19 @@
     "presupuestoBase": 35,
     "presupuestoPorParada": 3.4,
     "escaladoPorDia": 0.05,
+    "refuerzoDiario": {
+      "porDia": 0.1,
+      "forma": "lineal",
+      "aplicaA": [
+        "vida"
+      ],
+      "en": [
+        "batalla",
+        "elite",
+        "jefe"
+      ],
+      "max": 2
+    },
     "unidadesMin": [
       2,
       3,
@@ -5819,5 +5832,250 @@
         "companyId": "noctambulos"
       }
     }
-  ]
+  ],
+  "reglas": {
+    "d3": {
+      "ajustes": [
+        {
+          "ruta": "compania.supervivencia.vitMin",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_acechador.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_artillero.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_artillero.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_bruto.baseAttrs.VIT",
+          "valor": 2
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_bruto.baseAttrs.RES",
+          "valor": 2
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_campeon.baseAttrs.VIT",
+          "valor": 2
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_campeon.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_chaman.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_chaman.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_escudero.baseAttrs.VIT",
+          "valor": 2
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_escudero.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_hechicero.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_hondero.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_hostigador.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_morralla.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_alba.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_alba.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_custodia.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_custodia.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_foco.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_foco.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_halcon.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_halcon.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_manada.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_manada.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_manto.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_manto.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_piel.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_piel.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_sangre.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_sangre.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_tambor.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_tambor.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_tirador.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_tirador_sombras.baseAttrs.VIT",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_verdugo.baseAttrs.VIT",
+          "valor": 2
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_verdugo.baseAttrs.RES",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.weapons.weapon\\.rival_martillo_de_guerra.damage.sourceCoef",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.catalogo.weapons.weapon\\.rival_hacha_de_carnicero.damage.sourceCoef",
+          "valor": 1
+        },
+        {
+          "ruta": "rivales.presupuestoBase",
+          "valor": 32
+        },
+        {
+          "ruta": "experiencia.umbrales.2",
+          "valor": 45
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_acechador.baseCost",
+          "valor": 10
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_bruto.baseCost",
+          "valor": 9
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_campeon.baseCost",
+          "valor": 14
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_chaman.baseCost",
+          "valor": 24
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_escudero.baseCost",
+          "valor": 10
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_hondero.baseCost",
+          "valor": 13
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_hostigador.baseCost",
+          "valor": 13
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_alba.baseCost",
+          "valor": 7
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_foco.baseCost",
+          "valor": 7
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_halcon.baseCost",
+          "valor": 8
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_manada.baseCost",
+          "valor": 7
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_piel.baseCost",
+          "valor": 7
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_portaestandarte_sangre.baseCost",
+          "valor": 7
+        },
+        {
+          "ruta": "rivales.catalogo.units.unit\\.rival_tirador_sombras.baseCost",
+          "valor": 13
+        }
+      ],
+      "ajustesUnidad": {
+        "unit.archer": {
+          "VIT": 1
+        },
+        "unit.assassin": {
+          "VIT": 1,
+          "FUE": 1
+        },
+        "unit.druid": {
+          "VIT": 1
+        },
+        "unit.mage": {
+          "VIT": 1
+        }
+      }
+    }
+  }
 }

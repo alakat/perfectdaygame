@@ -2,6 +2,7 @@
  * Creación de partida, avance de la pila de activación y utilidades de repetición (DEC-006, DEC-009).
  */
 import type { Attr, Attrs, Catalog, GameMap, Id, Side } from "@perfectday/content";
+import { maxPvFor } from "@perfectday/content";
 import { applyAll, emptyState } from "./apply";
 import { decide } from "./decide";
 import type { Ctx } from "./engine";
@@ -29,6 +30,11 @@ export interface ArmyUnitInput {
   readonly pos: Cell;
   /** Atributos ya repartidos (p. ej. previsualizados por el servidor al componer el ejército). */
   readonly attrs?: Attrs;
+  /**
+   * PV máximos ya calculados por quien crea la partida (el refuerzo diario de La Senda, DEC-097). Sin indicar,
+   * VIT × escala de PV del catálogo.
+   */
+  readonly maxPv?: number;
 }
 
 export interface ArmyInput {
@@ -90,7 +96,7 @@ export function initMatch(
           name: def.name,
           rank: input.rank,
           attrs,
-          maxPv: Math.round(attrs.VIT * catalog.rules.damageScale), // DEC-018
+          maxPv: input.maxPv ?? maxPvFor(catalog.rules, attrs.VIT), // DEC-018, DEC-096
           pm: Math.round(attrs.AM * PM_PER_AM),
           pos: input.pos,
         },

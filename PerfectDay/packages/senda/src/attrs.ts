@@ -5,6 +5,7 @@
  */
 import {
   ATTRS,
+  maxPvFor,
   type AfinidadDef,
   type Attr,
   type Attrs,
@@ -212,7 +213,7 @@ export function unitAttrs(ctx: SendaCtx, run: RunState, key: string, luz?: Luz):
 
 /** PV máximos de una unidad de la compañía; no dependen de la luz (ESP-009 §3.1, validación 4). */
 export function unitMaxPv(ctx: SendaCtx, run: RunState, key: string): number {
-  return Math.round(unitAttrs(ctx, run, key).VIT * ctx.catalog.rules.damageScale);
+  return maxPvFor(ctx.catalog.rules, unitAttrs(ctx, run, key).VIT); // DEC-096
 }
 
 /** Desglose de un atributo: base, ajustes con su causa y origen, y valor efectivo (ESP-012 §4.3). */

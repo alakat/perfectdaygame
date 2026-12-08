@@ -18,6 +18,7 @@ import type { Attr, Catalog, Effect, HitFn, DamageFn, Id } from "@perfectday/con
 import { applyAll } from "./apply";
 import { attrLayers, effectiveAttrs, explainAttr } from "./attrs";
 import type { AttrPart, AttrSource, SupportRole } from "./attrs";
+import type { CritCause } from "./critico";
 import { decide } from "./decide";
 import type { DomainEvent } from "./events";
 import { explainStrike } from "./formulas";
@@ -163,6 +164,11 @@ export interface PrevisionGolpe {
   readonly acierto: number;
   readonly critico: number;
   readonly roce: number;
+  /**
+   * Causas del crítico condicional (DEC-096) en la resolución de referencia: «preparado», «estado», «apoyo».
+   * Vacío si el golpe no es crítico o si el crítico va por tirada (reglas originales).
+   */
+  readonly criticoPor: readonly CritCause[];
   readonly letal: {
     /** Probabilidad de que muera. */
     readonly probabilidad: number;
@@ -372,7 +378,6 @@ function explore(runner: Runner, n: number, pad: readonly number[], out: Explora
       const idx = rollIdx[node.depth];
       const start = node.depth === 0 || idx === undefined ? 0 : idx;
       const end = idx === undefined ? events.length : (rollIdx[node.depth + 1] ?? events.length);
-      const nodeEvent = idx === undefined ? undefined : events[idx];
       const failed = events.some((e) => e.type === "SpellFailed");
       if (node.depth === 0 && failed) failW += p.w;
 
@@ -423,9 +428,11 @@ function explore(runner: Runner, n: number, pad: readonly number[], out: Explora
       }
       const dead = new Set<string>();
       for (const e of events) if (e.type === "UnitDied") dead.add(e.unitId);
-      const contra = nodeEvent?.type === "CounterAttackResolved";
       for (const [unitId, t] of touches) {
-        const k = `${unitId}|${String(failed)}`;
+        // El contraataque se reconoce por el suceso que toca a la unidad, no por el nudo: con el daño sin tiradas
+        // (DEC-096) el golpe y su contraataque caen en el mismo nudo.
+        const contra = t.event?.type === "CounterAttackResolved";
+        const k = `${unitId}|${String(failed)}|${String(contra)}`;
         let entry = entries.get(k);
         if (!entry) {
           entry = {
@@ -865,6 +872,7 @@ function summarize(ctx: Ctx, entry: Entry, attackerId: string, actionId: Id): Pr
     acierto: share(obs, (o) => o.delta !== 0),
     critico,
     roce,
+    criticoPor: ev && "critBy" in ev && ev.critBy ? ev.critBy : [],
     letal: {
       probabilidad: share(obs, (o) => o.dead),
       seguro: obs.every((o) => o.dead),

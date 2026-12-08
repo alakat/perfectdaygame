@@ -5,6 +5,7 @@
  * "plantilla", "jefes", "relleno" (por asalto), "extra" y "sentencia".
  */
 import type { AsaltoDef, Catalog, Luz, PlantillaDef, SendaConfig } from "@perfectday/content";
+import { maxPvFor } from "@perfectday/content";
 import { armyCost, unitCost } from "@perfectday/protocol";
 import { createRng, PM_PER_AM, rollRankAttrs } from "@perfectday/rules-core";
 import { rivalCatalog } from "./catalog";
@@ -385,7 +386,7 @@ export function typicalRival(ctx: SendaCtx): RivalTipo {
     rank: 1,
     unit,
     attrs,
-    pvMax: Math.round(attrs.VIT * catalog.rules.damageScale),
+    pvMax: maxPvFor(catalog.rules, attrs.VIT), // DEC-096
   };
   rivalesTipo.set(ctx, out);
   return out;

@@ -117,6 +117,7 @@ const runStateSchema = z.strictObject({
   plazas: z.number().int().min(0),
   ensenanzasVistas: z.array(z.string()),
   configHash: z.string(),
+  reglas: z.string().max(40).optional(), // DEC-096
   seed: z.number().int().min(0),
   companyId: z.string(),
   ascension: z.number().int().min(0),
@@ -154,11 +155,33 @@ const runStateSchema = z.strictObject({
   cronica: z.array(z.looseObject({ tipo: z.string() })),
 });
 
-/** Lee un guardado sin lanzar: FORMATO, VERSION o CONFIG_DISTINTA (ESP-009 §3.3, regla 5). */
+/** Etiqueta de las reglas originales: la de toda senda guardada sin el campo `reglas`. */
+export const RULES_TAG_V1 = "v1";
+
+/**
+ * Etiqueta del conjunto de reglas del contexto (DEC-096): «v1» con las originales; si no, el id del conjunto y una
+ * huella de su definición, de modo que cambiar un parámetro del conjunto también invalida lo guardado.
+ */
+export function runRulesTag(ctx: SendaCtx): string {
+  const r = ctx.catalog.rules.reglas;
+  return r
+    ? `${r.id}:${stableHash(r)
+        .replace(/^sha256:/, "")
+        .slice(0, 12)}`
+    : RULES_TAG_V1;
+}
+
+/**
+ * Lee un guardado sin lanzar: FORMATO, VERSION, REGLAS_DISTINTAS o CONFIG_DISTINTA (ESP-009 §3.3, regla 5).
+ * REGLAS_DISTINTAS (DEC-096): la senda se creó con otro conjunto de reglas (otra escala de PV, otra fórmula); no se
+ * convierte ni se carga, para no corromperla. Se comprueba antes que la configuración.
+ */
 export function parseRun(
   ctx: SendaCtx,
   text: string,
-): { ok: true; run: RunState } | { ok: false; code: "FORMATO" | "VERSION" | "CONFIG_DISTINTA" } {
+):
+  | { ok: true; run: RunState }
+  | { ok: false; code: "FORMATO" | "VERSION" | "REGLAS_DISTINTAS" | "CONFIG_DISTINTA" } {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -172,6 +195,8 @@ export function parseRun(
   if (v !== 2) return { ok: false, code: "VERSION" };
   const r = runStateSchema.safeParse(raw);
   if (!r.success) return { ok: false, code: "FORMATO" };
+  if ((r.data.reglas ?? RULES_TAG_V1) !== runRulesTag(ctx))
+    return { ok: false, code: "REGLAS_DISTINTAS" };
   if (r.data.configHash !== stableHash(ctx.config)) return { ok: false, code: "CONFIG_DISTINTA" };
   return { ok: true, run: raw as RunState };
 }

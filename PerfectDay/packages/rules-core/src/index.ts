@@ -5,6 +5,7 @@ export * from "./rng";
 export * from "./grid";
 export * from "./time";
 export * from "./formulas";
+export * from "./critico"; // DEC-096
 export * from "./state";
 export * from "./events";
 export * from "./intents";

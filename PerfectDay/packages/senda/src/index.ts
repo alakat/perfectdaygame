@@ -99,7 +99,24 @@ export {
   resolveBattle,
   rivalDeployment,
 } from "./battle";
-export { parseRun, runScore, runUnlocks, serializeRun, shareText } from "./score";
-export { rivalCatalog, runCatalog, validateRunCatalog } from "./catalog";
+export {
+  parseRun,
+  runRulesTag,
+  runScore,
+  runUnlocks,
+  RULES_TAG_V1,
+  serializeRun,
+  shareText,
+} from "./score";
+export {
+  dailyFactor,
+  dailyReinforcement,
+  dayOf,
+  reinforcedPv,
+  reinforcementOfDay,
+  rivalLifeFactor,
+  type RefuerzoDelDia,
+} from "./refuerzo"; // DEC-097
+export { companyCatalog, rivalCatalog, runCatalog, validateRunCatalog } from "./catalog";
 export { typicalRival, type RivalTipo } from "./rival";
 export * from "./bots";

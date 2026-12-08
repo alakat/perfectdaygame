@@ -175,6 +175,40 @@ export interface RulesConfig {
   readonly pointBuy?: PointBuyConfig;
   /** Límites de balance al publicar (ESP-006 §3.1, DEC-016); ver BalanceSchema. */
   readonly balance?: BalanceConfig;
+  /**
+   * Conjunto de reglas con el que se deriva este catálogo (DEC-096, ESP-013 §7). Ausente = reglas originales (v1):
+   * el núcleo resuelve entonces con dos tiradas por golpe y la escala única `damageScale`. Lo pone `withRuleset`.
+   */
+  readonly reglas?: Ruleset;
+}
+
+/** Conjunto de reglas resuelto (una entrada de `data/reglas.json` con su id). DEC-096 */
+export interface Ruleset {
+  readonly id: string;
+  readonly name: string;
+  /** D-1 sin tirada de impacto; D-2 crítico condicional sin roce; D-3 reescala y fórmula única; P-03 refuerzo diario. */
+  readonly piezas: {
+    readonly d1: boolean;
+    readonly d2: boolean;
+    readonly d3: boolean;
+    readonly p03: boolean;
+  };
+  readonly critico: {
+    readonly mult: number;
+    readonly con: {
+      readonly preparado: boolean;
+      readonly estado: boolean;
+      readonly apoyo: boolean;
+    };
+  };
+  /** PV máximos = VIT × pv; daño = bruto × impacto × mult × dano. */
+  readonly escala: { readonly pv: number; readonly dano: number };
+  readonly formula: {
+    readonly impactoBase: number;
+    readonly impactoMin: number;
+    readonly danoMin: number;
+  };
+  readonly catalogo: readonly { readonly ruta: string; readonly valor: number }[];
 }
 
 export type EffectKind = Effect["kind"];

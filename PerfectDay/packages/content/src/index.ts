@@ -10,3 +10,4 @@ export { canonicalJson, sha256Hex, stableHash } from "./hash";
 export const CONTENT_SCHEMA_VERSION = 1;
 export * from "./puzzle"; // DEC-050
 export * from "./senda"; // ESP-009 §3.1, DEC-054
+export * from "./reglas"; // DEC-096

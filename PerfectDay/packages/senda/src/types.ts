@@ -491,6 +491,11 @@ export interface RunState {
   /** Ids de `rivales.ensenables` vistos en rivales vencidos (R3). */
   readonly ensenanzasVistas: readonly string[];
   readonly configHash: string;
+  /**
+   * Conjunto de reglas con el que se creó la senda (`runRulesTag`, DEC-096). Ausente = reglas originales (v1): una
+   * senda guardada antes de existir los conjuntos de reglas es de v1.
+   */
+  readonly reglas?: string;
   readonly seed: number;
   readonly companyId: string;
   readonly ascension: number;

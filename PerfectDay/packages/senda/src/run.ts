@@ -6,6 +6,7 @@
  */
 import {
   checkUnitBalance,
+  maxPvFor,
   stableHash,
   type Attr,
   type Attrs,
@@ -37,6 +38,7 @@ import { buildStops } from "./map";
 import { availability, buy, buySlot, marketActions, refreshMarket, slotOption } from "./market";
 import { typicalRival, type RivalTipo } from "./rival";
 import { pick, rngFor, subSeed } from "./rng";
+import { RULES_TAG_V1, runRulesTag } from "./score"; // DEC-096
 import {
   arrivalAt,
   autoCells,
@@ -256,7 +258,7 @@ export function createRun(
       nombre,
       rank: ref.rank,
       attrs,
-      pv: Math.round(attrs.VIT * ctx.catalog.rules.damageScale),
+      pv: maxPvFor(ctx.catalog.rules, attrs.VIT), // DEC-096
       experiencia: 0,
       cicatrices: [],
       aflicciones: [],
@@ -280,6 +282,8 @@ export function createRun(
     plazas: eff.compania.plazasIniciales,
     ensenanzasVistas: [],
     configHash: stableHash(ctx.config),
+    // DEC-096: conjunto de reglas con el que se juega esta senda; con las originales no se guarda nada.
+    ...(runRulesTag(ctx) === RULES_TAG_V1 ? {} : { reglas: runRulesTag(ctx) }),
     seed,
     companyId: company.id,
     ascension,

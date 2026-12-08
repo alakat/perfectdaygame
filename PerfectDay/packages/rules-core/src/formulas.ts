@@ -64,7 +64,11 @@ export interface StrikeOutcome {
   readonly damage: number;
 }
 
-/** Golpe completo con dos tiradas: r1 (impacto) y r2 (crítico/roce). DEC-018 */
+/**
+ * Golpe completo con dos tiradas: r1 (impacto) y r2 (crítico/roce). DEC-018
+ * Con `condicional` (DEC-096, D-2) el crítico no sale de r2: lo decide quien llama por condiciones visibles
+ * (critico.ts) y no hay roce; r2 se ignora.
+ */
 export function strikeOutcome(
   hit: HitFn,
   dmg: DamageFn,
@@ -75,10 +79,13 @@ export function strikeOutcome(
   r2: number,
   scale: number,
   distance = 0,
+  condicional?: { readonly crit: boolean },
 ): StrikeOutcome {
   const hitMod = hitModifier(hit, attacker, defender, r1, distance);
   const base = baseDamage(dmg, strength, attacker, defender, distance);
-  const m = damageMultiplier(dmg, r2);
+  const m = condicional
+    ? { multiplier: condicional.crit ? dmg.critMult : 1, crit: condicional.crit, weak: false }
+    : damageMultiplier(dmg, r2);
   return {
     hitMod,
     baseDamage: base,

@@ -5,6 +5,7 @@
  * (DEC-066), asaltos de una plantilla (DEC-068), plazas (DEC-069) y muerte permanente (DEC-080).
  */
 import type { Catalog, DespliegueRival, GameMap, Side } from "@perfectday/content";
+import { maxPvFor } from "@perfectday/content";
 import { chooseIntent, profileById, type Evaluator } from "@perfectday/ai";
 import { autoDeploy, deployableCells } from "@perfectday/protocol";
 import {
@@ -38,6 +39,7 @@ import {
 } from "./core";
 import { curses, loseRelic, removeAffliction, rivalTeachings } from "./effects";
 import { assaultDef } from "./rival";
+import { dayOf, reinforcedPv, rivalLifeFactor } from "./refuerzo"; // DEC-097
 import { deployPending, lootOffer } from "./stops";
 import { battleUnitId, runCatalog, sentenceVariantId, validateOnce, withSentence } from "./catalog";
 import { subSeed } from "./rng";
@@ -161,7 +163,8 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   // El catálogo de rivales sin derivar se valida una vez por contexto (también en createRun).
   const v = validateOnce(catalog);
   if (!v.ok) throw new Error(`battleSetup: catálogo derivado no válido: ${v.errors.join("; ")}`);
-  const scale = catalog.rules.damageScale;
+  // DEC-097: factor de vida de los rivales por el día en que empieza la batalla.
+  const refuerzoVida = rivalLifeFactor(config, dayOf(config, p.reloj), p.tipo);
   const pvIniciales: Record<string, number> = {};
   const pmIniciales: Record<string, number> = {};
   const unidades: Record<string, string> = {};
@@ -200,7 +203,9 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
       p.modificador,
       asaltoDef?.ajustes ?? [],
     ).attrs;
-    let pv = Math.round(attrs.VIT * scale);
+    // DEC-097: el refuerzo diario sube los PV máximos de la unidad rival; lo demás parte de ahí.
+    const maxPv = reinforcedPv(maxPvFor(catalog.rules, attrs.VIT), refuerzoVida);
+    let pv = maxPv;
     for (const e of mod?.efectos ?? []) {
       if (e.kind === "pvInicial" && e.bando !== "compania")
         pv = Math.max(1, Math.round(pv * e.factor));
@@ -216,6 +221,7 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
       rank: x.rank,
       pos: posB[i] as readonly [number, number],
       attrs,
+      ...(refuerzoVida === 1 ? {} : { maxPv }),
     };
   });
   const armies: ArmyInput[] = [
