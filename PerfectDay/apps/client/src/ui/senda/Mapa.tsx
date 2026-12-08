@@ -37,6 +37,7 @@ import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
 import { BarraTramos, BotonCartucho, Flotante, SpriteUnidad, Ventana } from "../cartucho";
 import { Ajustes, AsaltosRival, AvisosRival, IconoLuz } from "./comun";
+import { ConfirmarMarchaNoche } from "./ConfirmarMarchaNoche"; // P-10
 import { Arbol, Bloque, DefsIso, Meseta, pts, rejilla, Rocas, ruido, tono } from "./isoSvg";
 import { arteImagen } from "../../art/assets";
 import { EscenaFondo, Objeto, useArte } from "../cartucho/Arte";
@@ -294,17 +295,22 @@ export function Mapa({
   const config = effectiveConfig(ctx, run.ascension);
   const [elegida, setElegida] = useState<string | null>(null);
   const [verCompania, setVerCompania] = useState(false);
-  // Marcha que empieza de noche (con riesgo de mal encuentro): se confirma antes de marchar.
-  const [nocturna, setNocturna] = useState<Llegada | null>(null);
+  // Marcha que empieza de noche (con riesgo de mal encuentro): se confirma antes de marchar. P-10: la confirmación
+  // sale junto al botón «Marchar» que la abrió (`ancla`), no debajo del mapa.
+  const [nocturna, setNocturna] = useState<{
+    readonly llegada: Llegada;
+    readonly ancla: HTMLElement | null;
+  } | null>(null);
   const porId = new Map(llegadas.map((l) => [l.paradaId, l]));
-  const marchar = (paradaId: string) => {
+  const marchar = (paradaId: string, ancla?: HTMLElement) => {
     const l = porId.get(paradaId);
-    if (l && l.riesgo > 0) setNocturna(l);
+    if (l && l.riesgo > 0) setNocturna({ llegada: l, ancla: ancla ?? null });
     else onElegir(paradaId);
   };
   const ver = (l: Llegada | undefined) => onPrevisualizar?.(l?.reloj);
   const seleccionar = (id: string) => {
     setElegida(id);
+    setNocturna(null); // P-10: la confirmación era de la parada anterior
     ver(porId.get(id));
   };
   const actualId = run.visitadas[run.visitadas.length - 1] ?? null;
@@ -563,6 +569,7 @@ export function Mapa({
                 onFichaRival={onFichaRival}
                 onCerrar={() => {
                   setElegida(null);
+                  setNocturna(null); // P-10: sin la ventana de la parada no queda botón al que anclarse
                   ver(undefined);
                 }}
               />
@@ -615,40 +622,19 @@ export function Mapa({
         )}
       </div>
       {nocturna && (
-        <div
-          className="senda-dialogo"
-          role="alertdialog"
-          aria-label="Marchar de noche"
-          data-testid="senda-marcha-noche"
-          data-parada={nocturna.paradaId}
-          data-riesgo={nocturna.riesgo}
-        >
-          <p>
-            <IconoLuz luz="noche" /> La marcha empieza de noche: riesgo de mal encuentro{" "}
-            {pct(nocturna.riesgo)}. Llegarías el{" "}
-            {formatFranja(config, nocturna.reloj).toLowerCase()}.
-          </p>
-          <div className="botones">
-            <button
-              type="button"
-              className="senda-principal"
-              data-testid="senda-marcha-noche-confirmar"
-              onClick={() => {
-                setNocturna(null);
-                onElegir(nocturna.paradaId);
-              }}
-            >
-              Marchar igualmente
-            </button>
-            <button
-              type="button"
-              data-testid="senda-marcha-noche-cancelar"
-              onClick={() => setNocturna(null)}
-            >
-              Esperar
-            </button>
-          </div>
-        </div>
+        <ConfirmarMarchaNoche
+          config={config}
+          llegada={nocturna.llegada}
+          ancla={nocturna.ancla}
+          onMarchar={() => {
+            setNocturna(null);
+            onElegir(nocturna.llegada.paradaId);
+          }}
+          onEsperar={() => {
+            nocturna.ancla?.focus();
+            setNocturna(null);
+          }}
+        />
       )}
     </main>
   );
@@ -711,7 +697,7 @@ function DetalleParada({
   llegada: Llegada | undefined;
   motivo: string | null;
   estado: EstadoParada | null;
-  onMarchar: (paradaId: string) => void;
+  onMarchar: (paradaId: string, ancla?: HTMLElement) => void;
   onFichaRival: ((unitId: string, rank: number) => void) | undefined;
   onCerrar: () => void;
 }) {
@@ -828,7 +814,7 @@ function DetalleParada({
             variante="principal"
             className="senda-principal cm-marchar"
             data-testid="senda-marchar"
-            onClick={() => onMarchar(parada.id)}
+            onClick={(e) => onMarchar(parada.id, e.currentTarget)} // P-10: el botón ancla la confirmación
           >
             Marchar
             <span className="pd-sr"> a {TIPO_TEXTO[parada.tipo].toLowerCase()}</span>

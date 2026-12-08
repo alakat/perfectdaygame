@@ -418,25 +418,28 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     // Una línea: antes medía unos 200 px de alto.
     expect((await caja(cab)).height).toBeLessThanOrEqual(56);
     await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
-      "title",
+      "data-resumen", // P-07: el resumen deja el title nativo por el popup de explicación
       /^Plazo: quedan \d+ tramos?$/,
     );
     await expect(page.getByTestId("senda-despierto")).toHaveAttribute(
-      "title",
+      "data-resumen",
       /^Sin acampar: \d+ de \d+/,
     );
     await expect(page.getByTestId("senda-provisiones")).toHaveAttribute(
-      "title",
+      "data-resumen",
       `Provisiones: ${run.provisiones}`,
     );
     await expect(page.getByTestId("senda-plazas")).toHaveAttribute(
-      "title",
+      "data-resumen",
       /^Plazas de despliegue: /,
     );
     for (const u of run.compania) {
       const chip = page.getByTestId(`senda-unidad-${u.key}`);
       await expect(chip).toBeVisible();
-      await expect(chip).toHaveAttribute("title", new RegExp(`^${u.nombre} · .* · PV \\d+/\\d+`));
+      await expect(chip).toHaveAttribute(
+        "data-resumen",
+        new RegExp(`^${u.nombre} · .* · PV \\d+/\\d+`),
+      );
     }
     // La ficha se abre desde la cabecera.
     const primera = run.compania[0];
@@ -445,8 +448,9 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     await expect(page.getByTestId("senda-ficha")).toBeVisible();
     await evidencia(page, "ficha-desde-la-cabecera");
     await page.keyboard.press("Escape");
-    // El tooltip nativo enseña el detalle al pasar.
+    // P-07: al pasar sale el popup con la explicación del plazo (antes, el tooltip nativo).
     await page.getByTestId("senda-plazo").hover();
+    await expect(page.getByTestId("senda-explicacion")).toHaveAttribute("data-recurso", "plazo");
     await evidencia(page, "cabecera-compacta");
   });
 
@@ -471,7 +475,7 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     const plazo = page.getByTestId("senda-plazo");
     await expect(plazo).toHaveAttribute("data-vencido", "true");
     await expect(plazo).toHaveAttribute(
-      "title",
+      "data-resumen", // P-07: el resumen deja el title nativo por el popup de explicación
       /^Plazo vencido: los rivales traen \d+ refuerzos?$/,
     );
     await expect(plazo).toHaveClass(/senda-aviso/);
@@ -509,7 +513,9 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     await expect(efecto).toHaveText(texto);
     await expect(efecto).toContainText("aliados");
     await expect(efecto).not.toContainText("rango");
-    await expect(ficha.getByTestId("senda-ficha-ser-acertada")).toContainText("Al defenderse");
+    await expect(ficha.getByTestId("senda-ficha-ser-acertada")).toContainText(
+      "Aguante ante un rival tipo",
+    ); // P-05
     await ficha.getByTestId("senda-ficha-apoyo").scrollIntoViewIfNeeded();
     await evidencia(page, "ficha-con-el-apoyo-explicado");
     await page.keyboard.press("Escape");

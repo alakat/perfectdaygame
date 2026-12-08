@@ -34,7 +34,13 @@ import {
   numerosEntrada,
   unidadEnBatalla,
 } from "../../game/senda/ensenanzas";
-import { numerosArma, serAcertada, utHechizo, type FichaAbierta } from "../../game/senda/ficha";
+import {
+  numerosArma,
+  serAcertada,
+  textoAguante,
+  utHechizo,
+  type FichaAbierta,
+} from "../../game/senda/ficha";
 import { ATTR_TEXTO, CAUSA_TEXTO, FRANJA_NOMBRE, LUZ_TEXTO } from "../../game/senda/format";
 import { Ayuda } from "../base/Ayuda";
 import { Icono } from "../base/Icono";
@@ -610,16 +616,21 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
             </div>
           )}
           {acertada && (
-            <p
-              className="senda-nota"
+            // P-05: «Aguante ante un rival tipo»: quién golpea (el rival tipo, `typicalRival`), con qué arma, acierto,
+            // daño medio sobre los PV máximos y golpes para derribarla; todo del núcleo (DEC-079).
+            <div
+              className="senda-ficha-aguante"
               data-testid="senda-ficha-ser-acertada"
               data-acierto={acertada.acierto.toFixed(3)}
               data-danio={acertada.danio.expected.toFixed(2)}
+              data-pv-max={max}
+              data-golpes={acertada.danio.hitsToKill ?? ""}
             >
-              <strong>Al defenderse:</strong> un {rivalTipo.unit.name} de rango {rivalTipo.rank} le
-              acierta un {pctTexto(acertada.acierto)} de las veces con {acertada.arma.name} y le
-              quita {pvTexto(acertada.danio.expected)} PV por golpe.
-            </p>
+              <h4>Aguante ante un rival tipo</h4>
+              <p className="senda-nota" data-testid="senda-ficha-aguante-texto">
+                {textoAguante(rivalTipo, acertada, max, Boolean(propia))}
+              </p>
+            </div>
           )}
           {propia && (
             <>
