@@ -26,6 +26,7 @@ import { formatTramos, motivoTexto } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
 import { PantallaDescanso, TarjetaDescanso } from "./Mapa";
+import { ExperienciaFinal } from "./Fases";
 import { BotonCartucho, Pestanas, SpriteUnidad, Ventana } from "../cartucho";
 import { Bloque, DefsIso, Meseta, pts, ruido, tono } from "./isoSvg";
 import { Objeto, useArte } from "../cartucho/Arte";
@@ -104,19 +105,25 @@ interface Eleccion {
 const nombreUnidad = (run: RunState, key: string): string =>
   run.compania.find((u) => u.key === key)?.nombre ?? key;
 
-/** Botones para elegir la unidad (y el objetivo) de una opción que la pide. */
+/**
+ * Botones para elegir la unidad (y el objetivo) de una opción que la pide. P-04: con `accion`, cada botón enseña la
+ * experiencia final de esa mini si la decisión da experiencia («acumulada + ganada → total/umbral» y si asciende).
+ */
 function Elecciones({
   ctx,
   run,
   prefijo,
   elecciones,
   onElegir,
+  accion,
 }: {
   ctx: SendaCtx;
   run: RunState;
   prefijo: string;
   elecciones: readonly Eleccion[];
   onElegir: (e: Eleccion) => void;
+  /** La acción que se aplicaría al elegir esa unidad (para la previsión del núcleo). */
+  accion?: (e: Eleccion) => RunAction | null;
 }) {
   return (
     <div className="botones" data-testid={`${prefijo}-elegir`}>
@@ -134,7 +141,21 @@ function Elecciones({
             data-testid={`${prefijo}-${sufijo}`}
             onClick={() => onElegir(e)}
           >
-            {[e.unidad ? nombreUnidad(run, e.unidad) : null, objetivo].filter(Boolean).join(": ")}
+            <span className="sexp-nombre">
+              {[e.unidad ? nombreUnidad(run, e.unidad) : null, objetivo].filter(Boolean).join(": ")}
+            </span>
+            {(() => {
+              const a = e.unidad ? accion?.(e) : null;
+              return a && e.unidad ? (
+                <ExperienciaFinal
+                  ctx={ctx}
+                  run={run}
+                  action={a}
+                  unidad={e.unidad}
+                  testid={`${prefijo}-exp-final-${e.unidad}`}
+                />
+              ) : null;
+            })()}
           </button>
         );
       })}
@@ -269,6 +290,9 @@ export function Opciones({ ctx, run, opciones, prefijo, onElegir, azar }: Opcion
                 prefijo={`${prefijo}-${o.id}-unidad`}
                 elecciones={eleccionesDe(o.id)}
                 onElegir={(e) => onElegir(o.id, e.unidad)}
+                accion={(e) =>
+                  e.unidad ? { type: "elegirOpcion", opcionId: o.id, unidad: e.unidad } : null
+                }
               />
             )}
           </li>
@@ -420,6 +444,9 @@ export function Campamento({ ctx, run, onAccion, onComprar, onPrevisualizar }: C
                   prefijo="senda-campamento-entrenar-unidad"
                   elecciones={elecciones}
                   onElegir={(x) => onAccion("entrenar", x.unidad)}
+                  accion={(x) =>
+                    x.unidad ? { type: "campamento", accion: "entrenar", unidad: x.unidad } : null
+                  }
                 />
               )}
             </div>

@@ -23,6 +23,7 @@ import {
   addProvisiones,
   advanceClock,
   ascensionChoices,
+  ascensionRank,
   byKey,
   clampAll,
   eligibleStops,
@@ -896,4 +897,72 @@ export function previewAscension(
     pvMaxDespues: unitMaxPv(ctx, r.run, unidad),
     rivalTipo: typicalRival(ctx),
   };
+}
+
+/** P-04: experiencia que tendría una unidad tras una acción, sobre el umbral de su rango siguiente, y si asciende. */
+export interface PrevisionExperiencia {
+  readonly unidad: string;
+  readonly antes: number;
+  readonly ganada: number;
+  readonly despues: number;
+  /** Rango de la unidad antes de la acción. */
+  readonly rango: number;
+  /** Experiencia que pide el rango siguiente; null si no hay rango siguiente. */
+  readonly umbral: number | null;
+  /** Experiencia que faltaría para el umbral tras la acción (0 si lo alcanza); null sin rango siguiente. */
+  readonly faltan: number | null;
+  /** La acción hace ascender a la unidad (ya ascendida o con el ascenso pendiente de asignar). */
+  readonly asciende: boolean;
+  /** Rango al que asciende; null si no asciende. */
+  readonly rangoNuevo: number | null;
+}
+
+/**
+ * P-04 (DEC-079, DEC-066): experiencia final de cada unidad que ganaría experiencia con `action` (entrenar en el
+ * campamento, una opción de encuentro o de botín…), sin aplicarla: la acción se resuelve sobre una copia y se leen
+ * sus eventos `experienciaGanada`. La interfaz solo lo pinta: «acumulada + ganada → total/umbral» y si asciende.
+ */
+export function previewExperience(
+  ctx: SendaCtx,
+  run: RunState,
+  action: RunAction,
+):
+  | { readonly ok: true; readonly unidades: readonly PrevisionExperiencia[] }
+  | { readonly ok: false; readonly code: string } {
+  const r = applyAction(ctx, run, action);
+  if (!r.ok) return { ok: false, code: r.code };
+  const config = effectiveConfig(ctx, run.ascension);
+  const ganadas = new Map<string, number>();
+  for (const e of r.eventos) {
+    if (e.tipo === "experienciaGanada")
+      ganadas.set(e.unidad, (ganadas.get(e.unidad) ?? 0) + e.cantidad);
+  }
+  const unidades: PrevisionExperiencia[] = [];
+  for (const [key, ganada] of ganadas) {
+    const a = unitOf(run, key);
+    const d = unitOf(r.run, key);
+    if (!a || !d) continue;
+    const umbral = config.experiencia.umbrales[String(a.rank + 1)] ?? null;
+    const p = r.run.pendiente;
+    // Asciende si la acción ya la subió de rango, si su ascenso es el pendiente o si espera turno tras otro ascenso.
+    const rangoNuevo =
+      d.rank > a.rank
+        ? d.rank
+        : p?.fase === "ascenso" && p.unidad === key
+          ? p.rangoNuevo
+          : ascensionRank(ctx, r.run, d);
+    unidades.push({
+      unidad: key,
+      antes: a.experiencia,
+      ganada,
+      despues: d.experiencia,
+      rango: a.rank,
+      umbral,
+      faltan: umbral === null ? null : Math.max(0, umbral - d.experiencia),
+      asciende: rangoNuevo !== null,
+      rangoNuevo,
+    });
+  }
+  unidades.sort((x, y) => Number(x.unidad.slice(1)) - Number(y.unidad.slice(1)));
+  return { ok: true, unidades };
 }

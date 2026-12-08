@@ -133,6 +133,11 @@ export interface Llegada {
   readonly ajustes: Readonly<Record<string, readonly AjusteAtributo[]>>;
   /** Rival que habría al llegar a una parada de combate; null en las demás paradas. */
   readonly rival: RivalPendiente | null;
+  /**
+   * A-06: modificador de la batalla que habría al llegar a una parada de combate (el fijado por un encuentro o el
+   * sorteado con la semilla y la parada; el mismo que fija `enterStop`); null sin modificador y en las demás paradas.
+   */
+  readonly modificador: string | null;
 }
 export interface ArticuloMercado extends OpcionPendiente {
   readonly tipo:
@@ -436,6 +441,34 @@ export type RunEvent =
       readonly rank: number;
     }
   | { readonly tipo: "modificadorFijado"; readonly id: string }
+  /**
+   * A-04: desglose de las provisiones de una batalla ganada (ESP-009 §4.6, paso 7; DEC-071). `base` es la del tipo de
+   * parada; `rapidez`, el bono por UT; `reliquias`, lo que suman o multiplican las reliquias (con su redondeo);
+   * `nocturno`, el botín nocturno. `total = base + rapidez + reliquias + nocturno` es lo que se suma a las provisiones
+   * (el `provisionesCambiadas` de causa "batalla" que le sigue).
+   */
+  | {
+      readonly tipo: "recompensaBatalla";
+      readonly paradaId: string;
+      readonly tipoParada: "batalla" | "elite" | "jefe";
+      readonly base: number;
+      readonly rapidez: number;
+      readonly reliquias: number;
+      readonly nocturno: number;
+      readonly total: number;
+    }
+  /**
+   * A-03: resultado de un efecto `azar` de una opción (encrucijada, mal encuentro o botín): `salio` es true si se
+   * aplicó la rama `si` (probabilidad `prob`) y false si la rama `no`. `ruta` es el índice del efecto dentro de los
+   * efectos de la opción («0», «1.0» para uno anidado).
+   */
+  | {
+      readonly tipo: "azarResuelto";
+      readonly opcionId: string;
+      readonly ruta: string;
+      readonly prob: number;
+      readonly salio: boolean;
+    }
   | {
       readonly tipo: "ensenanzaAprendida";
       readonly unidad: string;

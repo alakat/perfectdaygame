@@ -6,10 +6,14 @@
  * `mouseleave` que el navegador emula tras el toque no lo cierra. Con `fijo`, el popup se coloca con `position: fixed`
  * junto al ancla y dentro de la ventana, para que no lo recorte un contenedor con desplazamiento (la ventana de la
  * unidad) ni la cámara del tablero.
+ * A-10: dentro de `ContextoAyuda` (La Senda lo da con su configuración efectiva), los textos con cifras de reglas
+ * se generan con ella (`ayudaDe(id, ctx)`).
  */
 import {
   Children,
+  createContext,
   isValidElement,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -18,7 +22,10 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { ayudaDe } from "../../game/ayuda";
+import { ayudaDe, type CtxAyuda } from "../../game/ayuda";
+
+/** A-10: configuración efectiva de la senda en curso para los textos de ayuda; null fuera de una senda. */
+export const ContextoAyuda = createContext<CtxAyuda | null>(null);
 
 const ENFOCABLES = new Set(["button", "a", "input", "select", "textarea"]);
 
@@ -49,7 +56,8 @@ export function Ayuda({
 }) {
   const [abierta, setAbierta] = useState(false);
   const tipId = useId();
-  const entrada = id === undefined ? undefined : ayudaDe(id);
+  const ctxAyuda = useContext(ContextoAyuda);
+  const entrada = id === undefined ? undefined : ayudaDe(id, ctxAyuda);
   const nombre = titulo ?? entrada?.nombre ?? "";
   const texto = entrada?.texto ?? "";
   const propio = !hijoEnfocable(children);

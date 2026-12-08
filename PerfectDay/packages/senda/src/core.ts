@@ -235,22 +235,28 @@ export function initialPv(
 
 // ── Ascensos ────────────────────────────────────────────────────────────────────────────────────
 
+/** P-04: rango al que asciende ya la unidad (experiencia en el umbral, rango en el catálogo y hueco de héroe) o null. */
+export function ascensionRank(ctx: SendaCtx, run: RunState, u: RunUnit): number | null {
+  const config = effectiveConfig(ctx, run.ascension);
+  const next = u.rank + 1;
+  const umbral = config.experiencia.umbrales[String(next)];
+  if (umbral === undefined || u.experiencia < umbral) return null;
+  if (!ctx.catalog.ranks.some((x) => x.rank === next)) return null;
+  if (next >= config.compania.rangoHeroe && u.rank < config.compania.rangoHeroe) {
+    const heroes = run.compania.filter((x) => x.rank >= config.compania.rangoHeroe).length;
+    if (heroes >= config.compania.maxHeroes) return null;
+  }
+  return next;
+}
+
 /** Siguiente ascenso pendiente por orden de key y de rango, o null. */
 export function nextAscension(
   ctx: SendaCtx,
   run: RunState,
 ): { readonly key: string; readonly rangoNuevo: number } | null {
-  const config = effectiveConfig(ctx, run.ascension);
-  const heroes = run.compania.filter((u) => u.rank >= config.compania.rangoHeroe).length;
   for (const u of [...run.compania].sort(byKey)) {
-    const next = u.rank + 1;
-    const umbral = config.experiencia.umbrales[String(next)];
-    if (umbral === undefined || u.experiencia < umbral) continue;
-    if (!ctx.catalog.ranks.some((x) => x.rank === next)) continue;
-    if (next >= config.compania.rangoHeroe && u.rank < config.compania.rangoHeroe) {
-      if (heroes >= config.compania.maxHeroes) continue;
-    }
-    return { key: u.key, rangoNuevo: next };
+    const rangoNuevo = ascensionRank(ctx, run, u);
+    if (rangoNuevo !== null) return { key: u.key, rangoNuevo };
   }
   return null;
 }

@@ -685,6 +685,17 @@ export function resolveBattle(
   // Botín nocturno (ESP-010 §2.5, DEC-071): una batalla ganada de noche da un `botinNoche` más, hacia arriba.
   const nocturna =
     p.luz === "noche" ? Math.ceil(ganancia * (1 + config.luz.botinNoche) - 1e-9) : ganancia;
+  // A-04: desglose de la recompensa (tipo de parada, rapidez, reliquias y botín nocturno) para «Tras la batalla».
+  ev.push({
+    tipo: "recompensaBatalla",
+    paradaId: p.paradaId,
+    tipoParada: p.tipo,
+    base: e[p.tipo],
+    rapidez,
+    reliquias: ganancia - e[p.tipo] - rapidez,
+    nocturno: nocturna - ganancia,
+    total: nocturna,
+  });
   r = addProvisiones(r, nocturna, "batalla", ev);
 
   // 8. Curas tras la batalla.

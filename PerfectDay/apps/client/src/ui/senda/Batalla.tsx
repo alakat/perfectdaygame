@@ -39,7 +39,18 @@ import {
 } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
-import { Ajustes, AsaltosRival, AvisosRival, IconoLuz, RelojTramos, SelloModo } from "./comun";
+import {
+  Ajustes,
+  AsaltosRival,
+  AVISO_DERROTA,
+  AvisosRival,
+  ChipModificador,
+  IconoLuz,
+  RelojTramos,
+  SelloModo,
+} from "./comun";
+import { Ayuda } from "../base/Ayuda";
+import { explicacionDerrota, lineasTrasBatalla } from "../../game/senda/tras";
 import { BotonCartucho, Flotante, SelloMuerte, SpriteUnidad } from "../cartucho";
 import { TableroDespliegue, type PiezaTablero } from "./TableroDespliegue";
 import { regionDeActo, type Region } from "../../board/arteTablero"; // EXP-ARTE
@@ -171,9 +182,6 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
   const nColocadas = orden.filter((k) => colocadas[k]).length;
   const aMano = nColocadas > 0;
   const completo = nColocadas === orden.length;
-  const modificador = p.modificador
-    ? ctx.config.modificadores.find((m) => m.id === p.modificador)
-    : undefined;
   // Catálogo con el que se librará la batalla (enseñanzas de luz con los números de esta luz y, de noche, el
   // alcance reducido); de noche se compara con el de día para avisar de qué armas pierden alcance (ESP-008 §7.4).
   const config = effectiveConfig(ctx, run.ascension);
@@ -563,6 +571,18 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
             </p>
           )}
           <AvisosRival ctx={ctx} rival={p.rival} testid="senda-previa-avisos" />
+          {/* A-06: el modificador de la batalla, siempre a la vista (antes iba en el desplegable). */}
+          <p
+            className="cdp-modificador"
+            data-testid="senda-modificador"
+            data-modificador={p.modificador ?? ""}
+          >
+            {p.modificador ? (
+              <ChipModificador config={config} id={p.modificador} testid="senda-modificador-chip" />
+            ) : (
+              <span className="senda-nota">Sin modificador de batalla.</span>
+            )}
+          </p>
           {p.rival.refuerzosPlazo > 0 && (
             <p
               className="senda-aviso"
@@ -629,16 +649,6 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
             </ul>
             <p data-testid="senda-mapa-batalla" data-mapa={p.mapId}>
               Mapa: {mapa?.name ?? p.mapId}
-            </p>
-            <p data-testid="senda-modificador" data-modificador={p.modificador ?? ""}>
-              Modificador:{" "}
-              {modificador ? (
-                <>
-                  <strong>{modificador.name}</strong> · {modificador.description}
-                </>
-              ) : (
-                "ninguno"
-              )}
             </p>
             <p data-testid="senda-batalla-luz" data-luz={p.luz} data-reloj={p.reloj}>
               Empieza el {formatMomento(config, p.reloj).toLowerCase()} con <IconoLuz luz={p.luz} />{" "}
@@ -818,6 +828,11 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
             <Icono id="ui.combate.peligro" size={16} /> Si pierdes, la senda termina
             {run.muertePermanente ? " y quien caiga no vuelve" : ""}.{" "}
             <SelloModo muertePermanente={run.muertePermanente} />
+            {/* A-07: el empate y la batalla atascada cuentan como derrota. */}
+            <span className="sderrota-aviso" data-testid="senda-aviso-empate">
+              {" "}
+              Un empate o una batalla sin vencedor también cuentan como derrota.
+            </span>
           </p>
           {aMano && !completo && (
             <p className="senda-aviso" data-testid="senda-despliegue-incompleto">
@@ -1098,6 +1113,19 @@ function CabeceraBatalla({
       <span data-testid="senda-batalla-luz-actual" data-luz={setup.luz}>
         <IconoLuz luz={setup.luz} /> luz de {LUZ_TEXTO[setup.luz]}
       </span>
+      {/* A-06: el modificador de esta batalla, con su efecto. */}
+      <ChipModificador
+        config={config}
+        id={setup.modificador}
+        testid="senda-batalla-modificador"
+        prefijo=""
+      />
+      {/* A-07: perder, empatar o atascarse termina la senda. */}
+      <Ayuda titulo="Solo vale ganar" contenido={AVISO_DERROTA} lado="abajo" fijo>
+        <span className="senda-nota" data-testid="senda-batalla-aviso-derrota">
+          <Icono id="ui.recurso.muerte" size={14} /> Perder o empatar termina la senda
+        </span>
+      </Ayuda>
       <SelloModo muertePermanente={run.muertePermanente} />
       <span
         className="senda-medidor"
@@ -1108,7 +1136,10 @@ function CabeceraBatalla({
         data-resto={resto}
         data-tramos={tramos}
       >
-        <Icono id="ui.tiempo.tramo" size={16} />
+        {/* A-10: la ayuda del medidor cita las UT por tramo efectivas de esta senda. */}
+        <Ayuda id="ui.tiempo.ut" lado="abajo" fijo>
+          <Icono id="ui.tiempo.tramo" size={16} />
+        </Ayuda>
         <span
           className="senda-medidor-barra"
           role="meter"
@@ -1316,57 +1347,17 @@ export function TrasBatalla({ ctx, run, datos, botin, onContinuar }: TrasProps) 
     run.muertas.find((u) => u.key === key)?.nombre ??
     datos.runAntes?.compania.find((u) => u.key === key)?.nombre ??
     key;
-  const cicatriz = (id: string) =>
-    ctx.config.caidas.cicatrices.find((c) => c.id === id)?.name ?? id;
   const ganada = resuelta?.tipo === "batallaResuelta" && resuelta.ganada;
   const ut = resuelta?.tipo === "batallaResuelta" ? resuelta.ut : 0;
   const tramos = resuelta?.tipo === "batallaResuelta" ? resuelta.tramos : 0;
   const pAntes = datos.runAntes?.pendiente;
   const desplegadas = pAntes?.fase === "batalla" ? pAntes.desplegadas : null;
   const muertas = ev.flatMap((e) => (e.tipo === "unidadMuerta" ? [e] : []));
-  const lineas: { k: string; t: string; testid: string }[] = [];
-  ev.forEach((e, i) => {
-    switch (e.tipo) {
-      case "unidadCaida":
-        lineas.push({
-          k: `c${i}`,
-          testid: `senda-tras-caida-${e.unidad}`,
-          t: `${nombre(e.unidad)} cayó y vuelve con ${e.pv} PV${e.malherida ? " (había entrado malherida)" : ""}.`,
-        });
-        break;
-      case "cicatrizRecibida":
-        lineas.push({
-          k: `s${i}`,
-          testid: `senda-tras-cicatriz-${e.unidad}`,
-          t: `${nombre(e.unidad)} se lleva una cicatriz: ${cicatriz(e.cicatrizId)}${e.attr ? ` (−1 ${e.attr})` : " (sin efecto)"}.`,
-        });
-        break;
-      case "unidadMuerta":
-        if (e.causa === "cicatrices")
-          lineas.push({
-            k: `m${i}`,
-            testid: `senda-tras-muerte-${e.unidad}`,
-            t: `${e.nombre} ha muerto por sus cicatrices.`,
-          });
-        break;
-      case "afliccionPasada":
-        lineas.push({
-          k: `a${i}`,
-          testid: `senda-tras-afliccion-${e.unidad}-${e.afliccionId}`,
-          t: `A ${nombre(e.unidad)} se le pasa ${ctx.config.aflicciones.lista.find((a) => a.id === e.afliccionId)?.name ?? e.afliccionId}.`,
-        });
-        break;
-      case "provisionesCambiadas":
-        lineas.push({
-          k: `p${i}`,
-          testid: "senda-tras-provisiones",
-          t: `Provisiones ${e.cantidad >= 0 ? "+" : ""}${e.cantidad} (ahora ${e.provisiones}).`,
-        });
-        break;
-      default:
-        break;
-    }
-  });
+  // A-04: consecuencias de la batalla, siempre a la vista (antes iban en un desplegable cerrado).
+  const lineas = lineasTrasBatalla(ctx, run, ev, nombre);
+  const recompensa = ev.find((e) => e.tipo === "recompensaBatalla");
+  // A-07: por qué termina la senda y ante quién.
+  const derrota = ganada ? null : explicacionDerrota(run, ev);
   // EXP-CARTUCHO carril C (mockup cartucho-v2/07-botin-b): título «Victoria · UT · tramos», la compañía en fila
   // sobre el campo ganado (los caídos, como lápida con su epitafio) y el parte de la batalla en una ventana aparte.
   const permanentes = muertas.filter((m) => m.causa === "muertePermanente");
@@ -1405,8 +1396,8 @@ export function TrasBatalla({ ctx, run, datos, botin, onContinuar }: TrasProps) 
       data-ganada={ganada ? "true" : "false"}
     >
       <header className={`c-ventana cv-titulo${ganada ? "" : " cv-titulo--derrota"}`}>
-        <h2>
-          {ganada ? "Victoria" : "Derrota"}
+        <h2 data-testid="senda-tras-titulo">
+          {ganada ? "Victoria" : (derrota?.titulo ?? "Derrota")}
           {ganada && (
             <span className="cv-titulo-cifras">
               {" "}
@@ -1417,6 +1408,19 @@ export function TrasBatalla({ ctx, run, datos, botin, onContinuar }: TrasProps) 
             ante {resuelta?.tipo === "batallaResuelta" ? resuelta.rival : "el rival"}
           </span>
         </h2>
+        {/* A-07: fin de batalla propio de la senda, con el motivo de `batallaResuelta`. */}
+        {derrota && (
+          <p
+            className="cv-derrota"
+            data-testid="senda-tras-derrota"
+            data-motivo={derrota.motivo}
+            data-etapa={derrota.etapa ?? ""}
+            data-acto={derrota.acto ?? ""}
+          >
+            <strong>{derrota.texto}</strong>
+            {derrota.nota && <span data-testid="senda-tras-derrota-nota"> {derrota.nota}</span>}
+          </p>
+        )}
       </header>
       {ganada ? (
         <ExperienciaGanada
@@ -1464,17 +1468,35 @@ export function TrasBatalla({ ctx, run, datos, botin, onContinuar }: TrasProps) 
             ? "Con tantas bajas ya no puede ser un día perfecto."
             : `Un día perfecto pide ${config.reloj.diaPerfecto.batallas} batallas ganadas con ${bajasTexto(config.reloj.diaPerfecto.maxBajas)} antes del alba.`}
         </p>
+        {/* A-04: caídas, cicatrices, aflicciones, provisiones con su desglose, curas y plazo o vigilia cruzados. */}
+        {lineas.length > 0 && (
+          <ul
+            className="senda-lista-eventos cv-consecuencias"
+            data-testid="senda-tras-consecuencias"
+            {...(recompensa?.tipo === "recompensaBatalla"
+              ? {
+                  "data-recompensa-base": recompensa.base,
+                  "data-recompensa-rapidez": recompensa.rapidez,
+                  "data-recompensa-reliquias": recompensa.reliquias,
+                  "data-recompensa-nocturno": recompensa.nocturno,
+                  "data-recompensa-total": recompensa.total,
+                }
+              : {})}
+          >
+            {lineas.map((l) => (
+              <li
+                key={l.k}
+                data-testid={l.testid}
+                data-tono={l.tono}
+                className={`cv-linea--${l.tono}`}
+              >
+                <Icono id={l.icono} size={16} /> {l.t}
+              </li>
+            ))}
+          </ul>
+        )}
         <details className="senda-tras-informe" data-testid="senda-tras-informe" open={!botin}>
           <summary>Informe de la batalla</summary>
-          {lineas.length > 0 && (
-            <ul className="senda-lista-eventos">
-              {lineas.map((l) => (
-                <li key={l.k} data-testid={l.testid}>
-                  {l.t}
-                </li>
-              ))}
-            </ul>
-          )}
           {datos.informe ? (
             <BattleReportTable report={datos.informe} controlledSides={["A"]} />
           ) : (

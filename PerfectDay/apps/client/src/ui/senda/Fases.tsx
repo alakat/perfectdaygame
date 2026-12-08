@@ -21,12 +21,19 @@ import {
   shareText,
   type ClaseReliquia,
   type OpcionPendiente,
+  type RunAction,
   type RunEvent,
   type RunState,
   type SendaCtx,
 } from "@perfectday/senda";
 import { CLASE_TEXTO, describirCoste, iconoOpcion, reliquiaDef } from "../../game/senda/efectos";
-import { quePasaria, type QuePasaria } from "../../game/senda/botin";
+import {
+  experienciaFinal,
+  quePasaria,
+  textoExperienciaFinal,
+  type QuePasaria,
+} from "../../game/senda/botin";
+import { explicacionDerrota } from "../../game/senda/tras";
 import { esEnsenanzaDeRival, nombreEnsenanza } from "../../game/senda/ensenanzas";
 import {
   ATTR_TEXTO,
@@ -319,16 +326,22 @@ export function QuePasariaVista({
     if (!u.entra && !u.sale) {
       if (u.pvAntes !== u.pvDespues || u.pvMaxAntes !== u.pvMaxDespues)
         partes.push(`PV ${u.pvAntes}/${u.pvMaxAntes} → ${u.pvDespues}/${u.pvMaxDespues}`);
-      if (u.expAntes !== u.expDespues) partes.push(`Experiencia ${u.expAntes} → ${u.expDespues}`);
+      // P-04: «acumulada + ganada → total/umbral» y si asciende (valores del núcleo).
+      if (u.experiencia) partes.push(`Experiencia ${textoExperienciaFinal(u.experiencia)}`);
+      else if (u.expAntes !== u.expDespues)
+        partes.push(`Experiencia ${u.expAntes} → ${u.expDespues}`);
       for (const id of u.aprende) partes.push(`aprende ${nombreEnsenanza(ctx, config, id)}`);
     }
     lineas.push({
       k: `u${u.key}`,
       testid: `${testid}-unidad-${u.key}`,
       contenido: (
-        <>
+        <span
+          data-asciende={u.experiencia ? String(u.experiencia.asciende) : undefined}
+          data-exp-despues={u.experiencia?.despues}
+        >
           <strong>{u.nombre}</strong>: {partes.join(" · ")}
-        </>
+        </span>
       ),
     });
   }
@@ -356,6 +369,42 @@ interface BotinProps {
   readonly ctx: SendaCtx;
   readonly run: RunState;
   readonly onElegir: (opcionId: string, unidad?: string) => void;
+}
+
+/**
+ * P-04: experiencia final de una mini en una decisión que da experiencia («acumulada + ganada → total/umbral» y si
+ * asciende), para ponerla junto a cada unidad que se puede elegir. Los valores los da el núcleo
+ * (`previewExperience`, DEC-079); no pinta nada si esa unidad no ganaría experiencia.
+ */
+export function ExperienciaFinal({
+  ctx,
+  run,
+  action,
+  unidad,
+  testid,
+}: {
+  readonly ctx: SendaCtx;
+  readonly run: RunState;
+  readonly action: RunAction;
+  readonly unidad: string;
+  readonly testid: string;
+}) {
+  const p = experienciaFinal(ctx, run, action, unidad);
+  if (!p) return null;
+  return (
+    <span
+      className={`sexp-final${p.asciende ? " sexp-final--asciende" : ""}`}
+      data-testid={testid}
+      data-antes={p.antes}
+      data-ganada={p.ganada}
+      data-despues={p.despues}
+      data-umbral={p.umbral ?? ""}
+      data-asciende={p.asciende ? "true" : "false"}
+      data-rango-nuevo={p.rangoNuevo ?? ""}
+    >
+      <Icono id="ui.recurso.exp" size={14} /> {textoExperienciaFinal(p)}
+    </span>
+  );
 }
 
 /**
@@ -552,7 +601,15 @@ export function Botin({ ctx, run, onElegir }: BotinProps) {
                       aria-pressed={unidad === u.key}
                       onClick={() => setUnidad(u.key)}
                     >
-                      {u.nombre}
+                      <span className="sexp-nombre">{u.nombre}</span>
+                      {/* P-04: experiencia final de cada mini que se puede elegir. */}
+                      <ExperienciaFinal
+                        ctx={ctx}
+                        run={run}
+                        action={{ type: "elegirBotin", opcionId: o.id, unidad: u.key }}
+                        unidad={u.key}
+                        testid={`senda-botin-exp-final-${u.key}`}
+                      />
                     </button>
                   ))}
                 </div>
@@ -1024,11 +1081,13 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   // EXP-ARTE (DEC-089): escala 1 o ½ de los sprites (y de lápidas y estandarte) según cuántos caben.
   const ladoFin = run.compania.length + run.muertas.length > 6 ? 48 : 96;
   const cantidad = (c: string) => score.lineas.find((l) => l.concepto === c)?.cantidad ?? 0;
+  // A-07: la derrota se explica (ante quién, dónde y por qué); ya no dice «Derrota — Derrota».
+  const derrota = run.resultado === "derrota" ? explicacionDerrota(run) : null;
   const titulo =
     run.resultado === "victoria"
       ? "Senda completada"
       : run.resultado === "derrota"
-        ? "Derrota"
+        ? "La senda termina aquí"
         : "Fin de la senda";
   // EXP-CARTUCHO carril C (mockup cartucho-v2/12-fin-b): escena final con la compañía superviviente y las lápidas,
   // héroe MVP con su sprite (DEC-087), caídos con su epitafio, logros de esta senda y la puntuación con el
@@ -1045,8 +1104,12 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
         <Icono id="ui.recurso.muerte" size={28} />
         <h2>
           {titulo}
-          <span className="cf-titulo-resultado" data-testid="senda-fin-resultado">
-            {RESULTADO_TEXTO[run.resultado]}
+          <span
+            className="cf-titulo-resultado"
+            data-testid="senda-fin-resultado"
+            data-motivo={derrota?.motivo ?? ""}
+          >
+            {derrota ? derrota.resumen : RESULTADO_TEXTO[run.resultado]}
           </span>
         </h2>
         <SelloModo muertePermanente={run.muertePermanente} />
@@ -1349,52 +1412,3 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
 /** «ninguna baja», «1 baja como mucho», «2 bajas como mucho». */
 export const bajasTexto = (max: number): string =>
   max === 0 ? "ninguna baja" : `${max} ${max === 1 ? "baja" : "bajas"} como mucho`;
-
-interface AvisoDiaProps {
-  readonly ctx: SendaCtx;
-  /** Eventos de la última acción: los `diaCerrado` y las provisiones del día perfecto. */
-  readonly eventos: readonly RunEvent[];
-  readonly onCerrar: () => void;
-}
-
-/** Aviso al cruzar un alba (ESP-008 §7.8): cómo fue el día que se cierra y, si fue perfecto, lo ganado. */
-export function AvisoDia({ ctx, eventos, onCerrar }: AvisoDiaProps) {
-  const dias = eventos.flatMap((e) => (e.tipo === "diaCerrado" ? [e] : []));
-  if (dias.length === 0) return null;
-  const ganadas = eventos.reduce(
-    (n, e) => (e.tipo === "provisionesCambiadas" && e.causa === "diaPerfecto" ? n + e.cantidad : n),
-    0,
-  );
-  const necesarias = ctx.config.reloj.diaPerfecto.batallas;
-  const maxBajas = ctx.config.reloj.diaPerfecto.maxBajas;
-  return (
-    <section
-      className="senda-dialogo"
-      role="status"
-      data-testid="senda-dia-cerrado"
-      data-perfecto={dias.some((d) => d.perfecto) ? "true" : "false"}
-      data-provisiones={ganadas}
-    >
-      <ul className="senda-lista">
-        {dias.map((d) => (
-          <li key={d.dia} data-testid={`senda-dia-cerrado-${d.dia}`} data-perfecto={d.perfecto}>
-            Amanece. {d.perfecto ? <strong>¡Día perfecto!</strong> : null} El día {d.dia} terminó
-            con {d.batallas} {d.batallas === 1 ? "batalla ganada" : "batallas ganadas"} y {d.bajas}{" "}
-            {d.bajas === 1 ? "baja" : "bajas"}
-            {d.perfecto
-              ? "."
-              : ` (un día perfecto pide ${necesarias} batallas ganadas con ${bajasTexto(maxBajas)}).`}
-          </li>
-        ))}
-      </ul>
-      {ganadas > 0 && (
-        <p className="senda-aviso" data-testid="senda-dia-perfecto-provisiones">
-          +{ganadas} provisiones por el día perfecto.
-        </p>
-      )}
-      <button type="button" data-testid="senda-dia-cerrado-cerrar" onClick={onCerrar}>
-        Entendido
-      </button>
-    </section>
-  );
-}

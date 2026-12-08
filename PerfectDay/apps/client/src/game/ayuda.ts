@@ -3,8 +3,11 @@
  * Los tooltips (`Ayuda`) y la leyenda (`Leyenda`) leen de aquí: una sola fuente. Los textos de los
  * grupos de ESP-011 §4 son literales; los del grupo «accion» (controles de interfaz, sin fila en
  * ESP-011 §4) son propios del carril A.
+ * A-10: los textos de la tabla no llevan cifras de reglas escritas a mano; las cifras (tramos por franja, UT por
+ * tramo, vigilia, cicatrices…) las pone `ayudaDe(id, ctx)` con la configuración efectiva de la senda, igual que
+ * `game/senda/recursos.ts` hace con los popups de la cabecera. Aquí no se calcula ninguna regla (DEC-079).
  */
-import type { Attr, Franja, TipoParada } from "@perfectday/content";
+import type { Attr, Franja, SendaConfig, TipoParada } from "@perfectday/content";
 
 export type GrupoAyuda = "attr" | "recurso" | "tiempo" | "combate" | "senda" | "accion";
 
@@ -63,7 +66,7 @@ const FILAS: readonly (readonly [GrupoAyuda, string, string, string])[] = [
     "Experiencia",
     "Se gana participando en batallas ganadas; al llenar la barra, la unidad asciende.",
   ],
-  ["recurso", "rango", "Rango", "Veteranía de la unidad, de 1 a 5 (héroe)."],
+  ["recurso", "rango", "Rango", "Veteranía de la unidad; el rango más alto es el de héroe."],
   [
     "recurso",
     "prov",
@@ -81,9 +84,14 @@ const FILAS: readonly (readonly [GrupoAyuda, string, string, string])[] = [
     "recurso",
     "herida",
     "Malherida",
-    "Menos de la mitad de sus PV. Sin muerte permanente, si cae así se lleva una cicatriz.",
+    "Con pocos PV al empezar la batalla. Sin muerte permanente, si cae así se lleva una cicatriz.",
   ],
-  ["recurso", "cicatriz", "Cicatriz", "−1 permanente a un atributo; la tercera es la muerte."],
+  [
+    "recurso",
+    "cicatriz",
+    "Cicatriz",
+    "Un punto menos, permanente, en un atributo; con el máximo de cicatrices, volver a caer malherida es la muerte.",
+  ],
   [
     "recurso",
     "afliccion",
@@ -97,21 +105,21 @@ const FILAS: readonly (readonly [GrupoAyuda, string, string, string])[] = [
     "Quien cae en combate no vuelve. Se elige al empezar la senda; viene activada.",
   ],
   // Tiempo y luz
-  ["tiempo", "alba", "Alba", "Primera franja del día: 10 tramos con luz de crepúsculo."],
-  ["tiempo", "dia", "Día", "10 tramos con luz de día; favorece a las unidades diurnas."],
-  ["tiempo", "ocaso", "Ocaso", "10 tramos de crepúsculo antes de la noche."],
+  ["tiempo", "alba", "Alba", "Primera franja del día, con luz de crepúsculo."],
+  ["tiempo", "dia", "Día", "Franja con luz de día; favorece a las unidades diurnas."],
+  ["tiempo", "ocaso", "Ocaso", "Franja de crepúsculo antes de la noche."],
   [
     "tiempo",
     "noche",
     "Noche",
-    "10 tramos; favorece a las nocturnas; marchar tiene riesgo y las armas largas pierden alcance.",
+    "Favorece a las nocturnas; marchar tiene riesgo y las armas largas pierden alcance.",
   ],
   ["tiempo", "neutra", "Afinidad neutra", "La luz no cambia sus atributos."],
   [
     "tiempo",
     "tramo",
     "Tramo",
-    "Unidad del reloj de la senda: 10 por franja, 40 por día. Marchar, descansar y combatir los gastan.",
+    "Unidad del reloj de la senda. Marchar, descansar y combatir los gastan.",
   ],
   [
     "tiempo",
@@ -123,14 +131,14 @@ const FILAS: readonly (readonly [GrupoAyuda, string, string, string])[] = [
     "tiempo",
     "vigilia",
     "Vela de la vigilia",
-    "Tramos sin acampar; a los 40 la compañía sufre Agotamiento.",
+    "Tramos sin acampar; si son demasiados, la compañía sufre Agotamiento.",
   ],
   ["tiempo", "descanso", "Descanso", "Gasta tramos y provisiones para curar a la compañía."],
   [
     "tiempo",
     "ut",
     "Unidad de tiempo (UT)",
-    "Lo que cuesta cada acción en batalla. Cada 10 UT de batalla gastan un tramo.",
+    "Lo que cuesta cada acción en batalla. Las UT de una batalla gastan tramos del reloj de la senda.",
   ],
   ["tiempo", "carga", "Preparación", "Un ataque preparado empieza ahora y golpea más tarde."],
   ["tiempo", "impacto", "Impacto", "El momento en que golpea un ataque preparado."],
@@ -161,7 +169,7 @@ const FILAS: readonly (readonly [GrupoAyuda, string, string, string])[] = [
   ["senda", "mercado", "Mercado", "Reclutas, reliquias, enseñanzas, cuidados y plazas."],
   ["senda", "encrucijada", "Encrucijada", "Una decisión con consecuencias."],
   ["senda", "malencuentro", "Mal encuentro", "Riesgo de marchar de noche o acampar al raso."],
-  ["senda", "cofre", "Botín", "Recompensa a elegir entre tres."],
+  ["senda", "cofre", "Botín", "Recompensa a elegir entre varias cartas."],
   ["senda", "reliquia", "Reliquia", "Objeto de la compañía: solo ayuda."],
   ["senda", "pacto", "Pacto", "Ventaja fuerte con contrapartida; no se puede quitar."],
   [
@@ -212,10 +220,60 @@ export function grupoDe(id: string): GrupoAyuda | undefined {
   return GRUPOS.find((g) => g === seg);
 }
 
-/** Entrada de ayuda; con un id desconocido, su id como nombre, sin texto y su grupo si se deduce. */
-export function ayudaDe(id: string): EntradaAyuda {
+/** A-10: de dónde salen las cifras de los textos de ayuda. */
+export interface CtxAyuda {
+  /** Configuración efectiva de la senda (con su ascensión). */
+  readonly config: SendaConfig;
+  /** UT de batalla por tramo efectivas en esta senda (`utPerStretch`, con reliquias); sin él, las de la configuración. */
+  readonly utPorTramo?: number;
+}
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+const porcentaje = (x: number) => `${Math.round(x * 100)} %`;
+
+/**
+ * A-10: textos de ayuda que citan cifras de reglas, generados con la configuración efectiva. Cada cifra se lee de
+ * `config` (o de `utPorTramo`, que da el núcleo): cambiar `senda.json` o llevar una reliquia de tiempo cambia el texto.
+ */
+const CON_CIFRAS: Readonly<Record<string, (c: CtxAyuda) => string>> = {
+  "ui.recurso.herida": ({ config }) =>
+    `Menos del ${porcentaje(config.caidas.umbralMalherida)} de sus PV al empezar la batalla. Sin muerte permanente, si cae así se lleva una cicatriz.`,
+  "ui.recurso.cicatriz": ({ config }) =>
+    `−1 permanente a un atributo. Con ${plural(config.caidas.maxCicatrices, "cicatriz", "cicatrices")}, si vuelve a caer malherida, muere.`,
+  "ui.recurso.rango": ({ config }) =>
+    `Veteranía de la unidad, de 1 a ${config.compania.rangoHeroe} (héroe).`,
+  "ui.recurso.plaza": ({ config }) =>
+    `Cuántas unidades puedes llevar a una batalla: se empieza con ${config.compania.plazasIniciales} y se compran hasta ${config.compania.plazasMax}.`,
+  "ui.tiempo.alba": ({ config }) =>
+    `Primera franja del día: ${plural(config.reloj.tramosPorFranja, "tramo", "tramos")} con luz de crepúsculo.`,
+  "ui.tiempo.dia": ({ config }) =>
+    `${plural(config.reloj.tramosPorFranja, "tramo", "tramos")} con luz de día; favorece a las unidades diurnas.`,
+  "ui.tiempo.ocaso": ({ config }) =>
+    `${plural(config.reloj.tramosPorFranja, "tramo", "tramos")} de crepúsculo antes de la noche.`,
+  "ui.tiempo.noche": ({ config }) =>
+    `${plural(config.reloj.tramosPorFranja, "tramo", "tramos")}; favorece a las nocturnas; marchar tiene riesgo y las armas largas pierden alcance.`,
+  "ui.tiempo.tramo": ({ config }) =>
+    `Unidad del reloj de la senda: ${config.reloj.tramosPorFranja} por franja, ${config.reloj.tramosPorFranja * config.reloj.franjas.length} por día. Marchar, descansar y combatir los gastan.`,
+  "ui.tiempo.vigilia": ({ config }) =>
+    `Tramos sin acampar; si pasan de ${config.reloj.vigilia.tramos}, la compañía sufre Agotamiento hasta que acampe.`,
+  "ui.tiempo.ut": ({ config, utPorTramo }) =>
+    `Lo que cuesta cada acción en batalla. Cada ${utPorTramo ?? config.reloj.utPorTramo} UT de batalla gastan un tramo (como mínimo, ${plural(config.reloj.tramosMinBatalla, "tramo", "tramos")} por batalla).`,
+  "ui.senda.cofre": ({ config }) => `Recompensa a elegir entre ${config.botin.opciones} cartas.`,
+};
+
+/** Ids cuyo texto lleva cifras de la configuración (los que `ayudaDe(id, ctx)` genera). */
+export const IDS_CON_CIFRAS: readonly string[] = Object.keys(CON_CIFRAS);
+
+/**
+ * Entrada de ayuda; con un id desconocido, su id como nombre, sin texto y su grupo si se deduce. A-10: con `ctx`,
+ * los textos que citan cifras de reglas se generan con la configuración efectiva; sin él, el texto no lleva cifras.
+ */
+export function ayudaDe(id: string, ctx?: CtxAyuda | null): EntradaAyuda {
   const e = AYUDA[id];
-  if (e) return e;
+  if (e) {
+    const generar = ctx ? CON_CIFRAS[id] : undefined;
+    return generar && ctx ? { ...e, texto: generar(ctx) } : e;
+  }
   return { id, grupo: grupoDe(id) ?? "accion", nombre: id, texto: "" };
 }
 

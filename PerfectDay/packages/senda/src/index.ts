@@ -84,7 +84,9 @@ export {
   createRun,
   legalActions,
   previewAscension,
+  previewExperience,
   restOptions,
+  type PrevisionExperiencia,
 } from "./run";
 export { deploySlots } from "./core";
 export { recruitPrice, slotOffer, typicalRecruit } from "./market";

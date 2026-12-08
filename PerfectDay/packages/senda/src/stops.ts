@@ -156,6 +156,8 @@ export function arrivalAt(
   const ajustes: Record<string, readonly AjusteAtributo[]> = {};
   for (const u of run.compania) ajustes[u.key] = companyAttrs(ctx, run, u, { luz, reloj }).batalla;
   const combate = parada.tipo === "batalla" || parada.tipo === "elite" || parada.tipo === "jefe";
+  // A-06: el rival y el modificador que fijaría `combatStop` al entrar (deterministas por semilla y parada).
+  const previsto = combate ? stopRival(ctx, run, parada, reloj) : null;
   return {
     paradaId: parada.id,
     tramos,
@@ -165,7 +167,8 @@ export function arrivalAt(
     riesgo,
     refuerzosPlazo: deadlineReinforcements(ctx, run, reloj),
     ajustes,
-    rival: combate ? stopRival(ctx, run, parada, reloj).rival : null,
+    rival: previsto?.rival ?? null,
+    modificador: previsto?.modificador ?? null,
   };
 }
 

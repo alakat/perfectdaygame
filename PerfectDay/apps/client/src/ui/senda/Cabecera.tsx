@@ -25,7 +25,7 @@ import { FRANJA_TEXTO, formatMomento, formatTramos, LUZ_TEXTO } from "../../game
 import { explicacionesCabecera } from "../../game/senda/recursos";
 import { Icono } from "../base/Icono";
 import { BotonLeyenda, Leyenda, useLeyenda } from "../base/Leyenda";
-import { IconoLuz, RelojTramos, SelloModo } from "./comun";
+import { ChipModificador, IconoLuz, RelojTramos, SelloModo } from "./comun";
 import { ExplicacionDato } from "./ExplicacionRecurso";
 import { ReliquiasCabecera } from "./Compania";
 import { PopupReliquia } from "./Reliquias";
@@ -213,6 +213,18 @@ export function Cabecera({
                 {afl ? ` (${afl.description.split(".")[0]})` : ""}
               </span>
             </ExplicacionDato>
+          </li>
+        )}
+        {/* A-06: modificador ya fijado (por un encuentro) para la próxima batalla. */}
+        {run.modificadorSiguiente !== null && (
+          <li data-testid="senda-proxima-batalla" data-modificador={run.modificadorSiguiente}>
+            <ChipModificador
+              config={config}
+              id={run.modificadorSiguiente}
+              testid="senda-proxima-batalla-chip"
+              prefijo="Próxima batalla: "
+              compacto
+            />
           </li>
         )}
         {run.ascension > 0 && (

@@ -318,7 +318,7 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
     );
     expect(esperado.provisiones).toBeGreaterThan(run.provisiones);
     await evidencia(page, "aviso-de-dia-perfecto");
-    await page.getByTestId("senda-dia-cerrado-cerrar").click();
+    await page.getByTestId("senda-parte-cerrar").click(); // A-03: el aviso del día va en el parte
     await expect(aviso).toHaveCount(0);
 
     // El fin de la senda muestra los días perfectos y si fue senda perfecta.

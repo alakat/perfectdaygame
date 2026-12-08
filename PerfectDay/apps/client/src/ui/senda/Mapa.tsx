@@ -36,7 +36,7 @@ import {
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
 import { BarraTramos, BotonCartucho, Flotante, SpriteUnidad, Ventana } from "../cartucho";
-import { Ajustes, AsaltosRival, AvisosRival, IconoLuz } from "./comun";
+import { Ajustes, AsaltosRival, AvisosRival, ChipModificador, IconoLuz } from "./comun";
 import { ConfirmarMarchaNoche } from "./ConfirmarMarchaNoche"; // P-10
 import { Arbol, Bloque, DefsIso, Meseta, pts, rejilla, Rocas, ruido, tono } from "./isoSvg";
 import { arteImagen } from "../../art/assets";
@@ -765,6 +765,12 @@ function DetalleParada({
                   : `${l.rival.asaltos.length} asaltos encadenados: los PV y las bajas se arrastran`}
               </p>
               <AvisosRival ctx={ctx} rival={l.rival} testid="senda-detalle-avisos" />
+              {/* A-06: el modificador de la batalla, a la vista antes de marchar (lo da `arrivals`). */}
+              <ChipModificador
+                config={config}
+                id={l.modificador}
+                testid="senda-detalle-modificador"
+              />
             </section>
           )}
           <p
