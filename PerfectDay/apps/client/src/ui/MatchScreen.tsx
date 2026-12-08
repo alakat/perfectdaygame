@@ -71,7 +71,7 @@ import { DraftConnection } from "../net/DraftConnection"; // DEC-053
 import { RetoResultado } from "./RetoDiario"; // DEC-043
 import { Timeline } from "./combate/Timeline"; // DEC-077
 import { MarcaLetal, PanelUnidad, TramosPrevistos } from "./combate/PanelUnidad"; // DEC-077, D-6
-import { barrasPrevistas, cifraPrincipal, ICONO_DANO } from "../game/prevision"; // D-6, D-8
+import { barrasPrevistas, cifraPrincipal, ICONO_DANO, objetivosCriticos } from "../game/prevision"; // D-6, D-8, DEC-096
 import { Bocadillo } from "./combate/Bocadillo"; // D-8
 import { EstadosUnidad } from "./combate/EstadosUnidad"; // P-09
 import { MAX_ICONOS_TABLERO, unidadesConEstados } from "../game/estados"; // P-09
@@ -300,6 +300,25 @@ export function MatchScreen({
     () => Object.fromEntries(Object.values(state.units).map((u) => [u.id, u.name])),
     [state],
   );
+  // DEC-096 (D-2): con un arma o un hechizo elegidos, qué objetivos recibirían un golpe crítico (lo dice el núcleo).
+  const criticos = useMemo(() => {
+    if (!myTurn || !boardIdle || !state.active) return [];
+    const actionId =
+      selection.kind === "arma"
+        ? selection.actionId
+        : selection.kind === "hechizo"
+          ? selection.spellId
+          : null;
+    if (!actionId) return [];
+    return objetivosCriticos(
+      state,
+      catalog,
+      state.active.unitId,
+      actionId,
+      highlights.target,
+      fuentes,
+    );
+  }, [myTurn, boardIdle, state, catalog, selection, highlights, fuentes]);
   // D-8: el desglose completo del golpe es opcional: tecla D o su botón (se recuerda mientras dura la partida).
   const [verDetalle, setVerDetalle] = useState(false);
   useEffect(() => {
@@ -569,6 +588,33 @@ export function MatchScreen({
                     lado={q.x > v.ancho / 2 ? "izquierda" : "derecha"}
                   />
                 </div>
+              );
+            })}
+          </div>
+        )}
+        {/* DEC-096 (D-2): marca discreta sobre cada objetivo que recibiría un golpe crítico con el arma elegida; el
+            porqué va en su `title` y, al señalarlo, en la frase del bocadillo. */}
+        {criticos.length > 0 && (
+          <div className="cc-critico-capa" data-testid="cc-critico-capa">
+            {criticos.map((c) => {
+              const q = v.aPantalla(c.cell);
+              return (
+                <span
+                  key={c.unitId}
+                  className="cc-critico"
+                  data-testid="cc-critico"
+                  data-unidad={c.unitId}
+                  data-causa={c.causa}
+                  title={c.texto}
+                  role="img"
+                  aria-label={c.texto}
+                  style={{
+                    left: Math.round(q.x - Math.max(12, v.medioAncho * 0.3)),
+                    top: Math.round(q.y - v.altoFigura * 0.78),
+                  }}
+                >
+                  <Icono id="ui.tiempo.impacto" size={11} /> crít.
+                </span>
               );
             })}
           </div>

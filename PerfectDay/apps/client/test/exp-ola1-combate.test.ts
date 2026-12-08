@@ -91,6 +91,7 @@ function golpe(
     critico: 0,
     roce: 0,
     criticoPor: [], // DEC-096
+    criticoMotivos: [],
     letal: {
       probabilidad: letalSeguro ? 1 : letalPosible ? 0.25 : 0,
       seguro: letalSeguro,

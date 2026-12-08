@@ -304,3 +304,34 @@
 .tl-banda:not(.tl-banda--fantasma):hover {
   outline: 2px solid #fff3b0;
 }
+
+/* DEC-096 (D-2): crítico condicional. La causa abre la frase del bocadillo y los objetivos que lo recibirían llevan
+   una marca pequeña sobre la mini (a la izquierda; los iconos de estado van a la derecha). */
+.pronostico--simple .pronostico-critico {
+  color: #ffd84d;
+}
+
+.cc-critico-capa {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.cc-critico {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  border: 1px solid #07080c;
+  border-radius: 3px;
+  background: #ffd84d;
+  color: #07080c;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 15px;
+  white-space: nowrap;
+  transform: translateX(-100%);
+  pointer-events: auto;
+}

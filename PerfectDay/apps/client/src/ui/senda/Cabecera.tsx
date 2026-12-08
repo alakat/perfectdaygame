@@ -28,6 +28,7 @@ import { BotonLeyenda, Leyenda, useLeyenda } from "../base/Leyenda";
 import { ChipModificador, IconoLuz, RelojTramos, SelloModo } from "./comun";
 import { ExplicacionDato } from "./ExplicacionRecurso";
 import { ReliquiasCabecera } from "./Compania";
+import { COLOR_VIDA_CSS, tonoVida } from "../../game/prevision"; // D-6
 import { PopupReliquia } from "./Reliquias";
 
 /** Tramos sin acampar a partir de los que la vela de la vigilia avisa (aviso de interfaz, no regla). */
@@ -353,7 +354,12 @@ export function Cabecera({
                 <span
                   className="senda-resumen-pv"
                   aria-hidden="true"
-                  style={{ ["--pv" as string]: `${Math.round((u.pv / Math.max(1, max)) * 100)}%` }}
+                  // Regla de Miki (D-6): verde solo con la vida completa; roja en cuanto falta algo.
+                  data-tono={tonoVida(u.pv, max)}
+                  style={{
+                    ["--pv" as string]: `${Math.round((u.pv / Math.max(1, max)) * 100)}%`,
+                    ["--pv-color" as string]: COLOR_VIDA_CSS[tonoVida(u.pv, max)],
+                  }}
                 />
                 {vigilia && afl && (
                   <span className="senda-etiqueta-aviso" data-testid={`senda-agotamiento-${u.key}`}>

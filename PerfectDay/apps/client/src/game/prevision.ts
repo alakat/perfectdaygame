@@ -16,6 +16,8 @@ import {
   shapeCells,
   unitAt,
   type Cell,
+  type CritCause,
+  type CritReason,
   type DesgloseGolpe,
   type MatchState,
   type PreviewSources,
@@ -171,6 +173,8 @@ export function tonoVida(pv: number, maxPv: number): "completa" | "herida" {
 
 /** Colores de la barra de vida (tablero y ventana de la unidad). */
 export const COLOR_VIDA = { completa: 0x55d16a, herida: 0xe2533f } as const;
+/** Los mismos colores para CSS (barras de la compañía en la cabecera de La Senda). */
+export const COLOR_VIDA_CSS = { completa: "#55d16a", herida: "#e2533f" } as const;
 
 /** D-6: barras de vida a pintar para una previsión: el objetivo, el resto de afectados y el atacante (contraataque). */
 export function barrasPrevistas(p: StrikePreviewOk): readonly TramosBarra[] {
@@ -263,7 +267,8 @@ const signoPct = (f: number) => `${f >= 0 ? "+" : "−"}${Math.round(Math.abs(f)
 export type Voz = "atacante" | "defensor";
 
 export interface CausaDesglose {
-  readonly clave: "base" | "ventaja" | "apoyo" | "estado" | "ajuste" | "distancia" | "minimo";
+  readonly clave:
+    "critico" | "base" | "ventaja" | "apoyo" | "estado" | "ajuste" | "distancia" | "minimo";
   readonly texto: string;
   /** Peso relativo en el resultado (para elegir las de mayor peso). */
   readonly peso: number;
@@ -273,6 +278,45 @@ export interface FraseDesglose {
   /** Una sola frase corta, en lenguaje natural, con como mucho tres causas. */
   readonly frase: string;
   readonly causas: readonly CausaDesglose[];
+  /** DEC-096: «Crítico: …» si el golpe es crítico por una condición visible; va al principio de la frase. */
+  readonly critico: string | null;
+  /** La frase sin su parte de crítico. */
+  readonly resto: string;
+}
+
+// ---- Crítico condicional (DEC-096) --------------------------------------------------------------------------------
+
+/** Cómo se dice que una unidad lleva un estado: «está Envenenado», «está En llamas», «sufre Veneno fuerte». */
+function llevaEstado(nombre: string): string {
+  const adjetivo = /^En /.test(nombre) || (/(ado|ido)$/.test(nombre) && !nombre.includes(" "));
+  return `${adjetivo ? "está" : "sufre"} ${nombre}`;
+}
+
+/**
+ * DEC-096 (D-2): POR QUÉ el golpe será crítico, con las causas que da el núcleo (`criticoMotivos` de
+ * `previewStrike`; aquí no se evalúa ninguna condición, DEC-079): «Crítico: ataque preparado», «Crítico: el
+ * objetivo está Envenenado», «Crítico: te apoya Elvira». Las causas no se acumulan, así que se dice una sola, la
+ * primera. Null si el golpe no es crítico o el crítico va por tirada (reglas originales).
+ */
+export function textoCritico(g: PrevisionGolpe, voz: Voz = "atacante"): string | null {
+  const m: CritReason | undefined = g.criticoMotivos[0];
+  if (!m) return null;
+  switch (m.causa) {
+    case "preparado":
+      return "Crítico: ataque preparado";
+    case "estado": {
+      const quien = voz === "atacante" ? "el objetivo" : "tu unidad";
+      const st = m.estados[0];
+      return st
+        ? `Crítico: ${quien} ${llevaEstado(st.nombre)}`
+        : `Crítico: ${quien} tiene un estado alterado`;
+    }
+    case "apoyo": {
+      const a = m.apoyos[0];
+      const quien = voz === "atacante" ? "te" : "lo";
+      return a ? `Crítico: ${quien} apoya ${a.nombre}` : "Crítico: golpe con apoyo";
+    }
+  }
 }
 
 /** D-8: como mucho tres causas en la frase. */
@@ -291,7 +335,9 @@ export function fraseDesglose(
   nombres: Readonly<Record<string, string>> = {},
 ): FraseDesglose {
   const d = g.desglose;
-  if (!d) return { frase: "", causas: [] };
+  // DEC-096: el crítico condicional abre la frase y cuenta como una de sus causas.
+  const critico = textoCritico(g, voz);
+  if (!d) return conCritico(critico, []);
   const tu = (lado: "atacante" | "defensor") => (lado === voz ? "tu" : "su");
   switch (d.formula) {
     case "estado":
@@ -405,14 +451,28 @@ export function fraseDesglose(
       peso: Math.abs(distBruto) / brutoTotal + Math.abs(distImp),
     });
   otras.sort((a, b) => b.peso - a.peso);
-  causas.push(...otras.slice(0, MAX_CAUSAS - causas.length));
-  return { frase: causas.map((c) => c.texto).join("; "), causas };
+  // Quien da el apoyo ya sale en «Crítico: te apoya…»: no se repite como causa aparte.
+  const porApoyo = g.criticoMotivos[0]?.causa === "apoyo";
+  const resto = porApoyo ? otras.filter((c) => c.clave !== "apoyo") : otras;
+  causas.push(...resto.slice(0, MAX_CAUSAS - causas.length - (critico ? 1 : 0)));
+  return conCritico(critico, causas);
 }
 
-const una = (texto: string): FraseDesglose => ({
-  frase: texto,
-  causas: [{ clave: "base", texto, peso: Infinity }],
-});
+/** Monta la frase: «Crítico: … · causa; causa» (sin crítico, solo las causas). */
+function conCritico(critico: string | null, causas: readonly CausaDesglose[]): FraseDesglose {
+  const resto = causas.map((c) => c.texto).join("; ");
+  return {
+    frase: [critico, resto].filter(Boolean).join(" · "),
+    causas: critico
+      ? [{ clave: "critico", texto: critico, peso: Infinity }, ...causas]
+      : [...causas],
+    critico,
+    resto,
+  };
+}
+
+const una = (texto: string): FraseDesglose =>
+  conCritico(null, [{ clave: "base", texto, peso: Infinity }]);
 
 function lista(xs: readonly string[]): string {
   if (xs.length <= 1) return xs[0] ?? "";
@@ -450,11 +510,20 @@ export function detalleDesglose(d: DesgloseGolpe | null): readonly string[] {
   for (const s of plano) out.push(s.etiqueta);
   if (d.suerte && Math.abs(d.suerte.max - d.suerte.min) > EPS)
     out.push(`Suerte: el impacto va de ×${num2(d.suerte.min)} a ×${num2(d.suerte.max)}`);
-  if (d.critico && d.critico.probabilidad > 0)
+  // DEC-096: con el crítico condicional no hay probabilidad: el golpe es crítico o no.
+  if (d.critico && d.critico.probabilidad >= 1 - EPS)
+    out.push(`Crítico: ×${num2(d.critico.multiplicador)}`);
+  else if (d.critico && d.critico.probabilidad > 0)
     out.push(`Crítico (${pct(d.critico.probabilidad)}): ×${num2(d.critico.multiplicador)}`);
   if (d.roce && d.roce.probabilidad > 0)
     out.push(`Roce (${pct(d.roce.probabilidad)}): ×${num2(d.roce.multiplicador)}`);
-  if (d.formula === "golpe") out.push(`Sin suerte ni crítico: ${n(d.central)} PV`);
+  // DEC-096: sin tiradas, la cifra central ES el resultado (crítico incluido); con ellas, el punto medio.
+  const conAzar =
+    (d.suerte !== null && Math.abs(d.suerte.max - d.suerte.min) > EPS) ||
+    (d.critico !== null && d.critico.probabilidad > EPS && d.critico.probabilidad < 1 - EPS) ||
+    (d.roce !== null && d.roce.probabilidad > EPS);
+  if (d.formula === "golpe")
+    out.push(`${conAzar ? "Sin suerte ni crítico" : "Resultado"}: ${n(d.central)} PV`);
   return out;
 }
 
@@ -468,6 +537,42 @@ export function textoAcierto(p: StrikePreviewOk): string | null {
   const falla = p.fallo?.probabilidad ?? 0;
   if (falla <= EPS) return null;
   return `El hechizo puede fallar (${pct(falla)})`;
+}
+
+// ---- Objetivos que recibirían crítico (DEC-096) ---------------------------------------------------------------------
+
+export interface ObjetivoCritico {
+  readonly unitId: string;
+  readonly cell: Cell;
+  /** «Crítico: el objetivo está Envenenado» (para el `title` y el lector de pantalla). */
+  readonly texto: string;
+  readonly causa: CritCause;
+}
+
+/**
+ * DEC-096 (D-2): al elegir un arma o un hechizo, qué unidades de las casillas objetivo recibirían un golpe crítico
+ * y por qué. Lo dice `previewStrike` casilla a casilla (DEC-079, DEC-095); con el crítico por tirada no marca a
+ * nadie.
+ */
+export function objetivosCriticos(
+  state: MatchState,
+  catalog: Catalog,
+  attackerId: string,
+  actionId: string,
+  cells: readonly Cell[],
+  fuentes?: PreviewSources,
+): readonly ObjetivoCritico[] {
+  const out: ObjetivoCritico[] = [];
+  for (const cell of cells) {
+    const u = unitAt(state, cell);
+    if (!u?.alive) continue;
+    const g = prevision(state, catalog, { attackerId, actionId, target: cell, fuentes })?.objetivo;
+    const causa = g?.criticoMotivos[0]?.causa;
+    const texto = g ? textoCritico(g) : null;
+    if (!g || !causa || !texto || g.unitId !== u.id || g.max <= 0) continue;
+    out.push({ unitId: u.id, cell, texto, causa });
+  }
+  return out;
 }
 
 // ---- Daño de un arma o hechizo en el menú (D-8) --------------------------------------------------------------------

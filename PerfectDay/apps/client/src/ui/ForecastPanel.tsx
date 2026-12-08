@@ -6,6 +6,8 @@
  * derribarlo») y UNA frase corta que lo explica; el contraataque, igual sobre tu unidad. El acierto solo se enseña
  * si es menor que el 100 % (el fallo de un hechizo). El detalle completo del desglose es opcional (`detalle`).
  * Todas las cifras y el desglose son los de `previewStrike` (DEC-095, DEC-079).
+ * DEC-096 (reglas v2): sin tiradas el daño es una sola cifra («Quita N PV», «Lo deja en X PV» o «Lo derriba») y, si
+ * el golpe es crítico, la frase empieza diciendo por qué. Con las reglas originales siguen las bandas.
  */
 import { timelinePhrase, type Forecast } from "../game/forecast";
 import {
@@ -72,7 +74,9 @@ export function ForecastPanel({
   const barra = g ? tramosBarra(g) : null;
   const acierto = textoAcierto(p);
   // La unidad que ataca es la del jugador («tu»); en el contraataque, la suya es la que lo recibe.
-  const frase = g ? fraseDesglose(g, "atacante", nombres).frase : "";
+  // DEC-096: si el golpe es crítico, la frase empieza por su causa («Crítico: el objetivo está Envenenado»).
+  const fd = g ? fraseDesglose(g, "atacante", nombres) : null;
+  const frase = fd?.frase ?? "";
   const lineas = detalle && g ? detalleDesglose(g.desglose) : [];
   const ut = p.preparado?.ut ?? null;
   return (
@@ -106,6 +110,7 @@ export function ForecastPanel({
       data-golpe-max={g ? g.max : ""}
       data-normal-min={g ? g.tipico.p10 : ""}
       data-normal-max={g ? g.tipico.p90 : ""}
+      data-critico-por={g ? g.criticoPor.join(",") : ""}
       data-detalle={detalle ? "true" : "false"}
       aria-live="polite"
     >
@@ -158,7 +163,17 @@ export function ForecastPanel({
           )}
           {frase && (
             <p className="pronostico-frase" data-testid="pronostico-frase">
-              {frase}
+              {fd?.critico && (
+                <strong
+                  className="pronostico-critico"
+                  data-testid="pronostico-critico"
+                  data-causa={g.criticoPor.join(",")}
+                >
+                  {fd.critico}
+                </strong>
+              )}
+              {fd?.critico && fd.resto ? " · " : ""}
+              {fd?.critico ? fd.resto : frase}
             </p>
           )}
           {lineas.length > 0 && (

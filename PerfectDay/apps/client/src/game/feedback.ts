@@ -2,7 +2,7 @@
  * Golpes que se sienten (DEC-042): qué enseña el tablero por cada evento de dominio (número flotante,
  * destello, sacudida). Función pura; el tablero Phaser solo la dibuja y el sonido usa su propio mapeo.
  */
-import type { DomainEvent } from "@perfectday/rules-core";
+import type { CritCause, DomainEvent } from "@perfectday/rules-core";
 
 export type FeedbackKind = "dano" | "fallo" | "critico" | "curacion";
 
@@ -15,6 +15,23 @@ export interface Feedback {
   readonly flash: boolean;
   /** Sacudida ligera del tablero (crítico). */
   readonly shake: boolean;
+  /** DEC-096: segunda línea, más pequeña: por qué el golpe es crítico (crítico condicional). */
+  readonly sub?: string;
+  /** DEC-096: causas del crítico condicional, tal cual las da el suceso. */
+  readonly critBy?: readonly CritCause[];
+}
+
+/** DEC-096: causa del crítico en dos palabras para el número flotante (el registro la dice con más detalle). */
+export const CAUSA_CRITICO_FLOTANTE: Readonly<Record<CritCause, string>> = {
+  preparado: "ataque preparado",
+  estado: "estado alterado",
+  apoyo: "con apoyo",
+};
+
+/** DEC-096: «crítico · estado alterado» si el suceso dice por qué es crítico; nada con el crítico por tirada. */
+function causaCritico(critBy: readonly CritCause[] | undefined): Pick<Feedback, "sub" | "critBy"> {
+  const c = critBy?.[0];
+  return c && critBy ? { sub: `crítico · ${CAUSA_CRITICO_FLOTANTE[c]}`, critBy } : {};
 }
 
 const n = (v: number) => String(Math.round(Math.abs(v)));
@@ -33,6 +50,7 @@ export function feedbackFor(e: DomainEvent): Feedback | null {
             text: `¡${n(e.damage)}!`,
             flash: true,
             shake: true,
+            ...causaCritico(e.critBy),
           }
         : {
             unitId: e.defenderId,
@@ -61,6 +79,7 @@ export function feedbackFor(e: DomainEvent): Feedback | null {
         text: crit ? `¡${n(e.damageDelta)}!` : `-${n(e.damageDelta)}`,
         flash: true,
         shake: crit,
+        ...(crit && e.type === "SpellEffectResolved" ? causaCritico(e.critBy) : {}),
       };
     }
     default:

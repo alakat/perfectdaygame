@@ -1781,7 +1781,16 @@ class BoardScene extends Phaser.Scene {
     if (this.shown.length > 100) this.shown.shift();
     const style = FEEDBACK_STYLE[fb.kind];
     const jobs = [
-      this.floatText({ x: t.container.x, y: t.container.y }, fb.text, style.color, style.scale),
+      // DEC-096: el crítico condicional dice su causa debajo de la cifra, como el registro.
+      this.floatText(
+        { x: t.container.x, y: t.container.y },
+        fb.text,
+        style.color,
+        style.scale,
+        fb.sub ? 900 : 650,
+        0.5,
+        fb.sub,
+      ),
     ];
     if (fb.flash) {
       t.flash.setAlpha(0.9);
