@@ -6,11 +6,17 @@
 // expira). TC-967..TC-969 son los unitarios (apps/client/test/exp-ola1-combate.test.ts). Todo a 1280×720, la pantalla
 // pequeña de Miki. Evidencias en tests/evidence/<fecha>/EXP-OLA1/<TC>/ y copia para revisión en
 // okf/arte/exp-arte/o1c-<TC>-NN-*.png (PD_CAPTURAS cambia esa carpeta).
+//
+// DEC-096 (ola 2): el spec vale para el conjunto de reglas activo. Con el núcleo del daño v2 (sin tiradas) el daño es
+// una sola cifra: un tramo en la barra, «Quita N PV», «Lo deja en X PV» o «Lo derriba», y el crítico dice su causa;
+// con las reglas originales (PD_REGLAS=v1) se comprueban las bandas. Las capturas de v2 llevan el prefijo `o2-` y
+// sus evidencias van a EXP-OLA1/; las de v1, `o1c-` y EXP-OLA1-v1/.
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { step, type Cell } from "../../packages/rules-core/src/index";
+import { rulesetById } from "../../packages/content/src/index";
+import { step, type Cell, type PrevisionGolpe } from "../../packages/rules-core/src/index";
 import { jugadaIa } from "./ajustes";
 import { escenario, previsto, type Escenario } from "./combate-fixtures";
 import { FECHA, tcDe } from "./evidence";
@@ -19,12 +25,20 @@ import { inyectarBatalla } from "./senda-fixtures";
 const CARGA = { timeout: 60_000 };
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const CAPTURAS = process.env.PD_CAPTURAS ?? join(ROOT, "okf/arte/exp-arte");
+const REGLAS = rulesetById();
+/** DEC-096: sin tirada de impacto ni de crítico (reglas v2) el daño de un golpe es una sola cifra. */
+const SIN_AZAR = REGLAS.piezas.d1 && REGLAS.piezas.d2;
+const PREFIJO = process.env.PD_CAPTURAS_PREFIJO ?? (SIN_AZAR ? "o2-" : "o1c-");
+const CARPETA = SIN_AZAR ? "EXP-OLA1" : "EXP-OLA1-v1";
+/** Cifra principal de un golpe: lo normal (banda típica) o, sin azar, un solo número. */
+const cifra = (g: PrevisionGolpe) =>
+  g.min === g.max ? String(g.min) : `${g.tipico.p10}–${g.tipico.p90}`;
 
 const test = base.extend<{ evidencia: (page: Page, paso: string) => Promise<void> }>({
   // eslint-disable-next-line no-empty-pattern
   evidencia: async ({}, use, testInfo) => {
     const tc = tcDe(testInfo.title);
-    const dir = join(ROOT, "tests/evidence", FECHA, "EXP-OLA1", tc);
+    const dir = join(ROOT, "tests/evidence", FECHA, CARPETA, tc);
     mkdirSync(dir, { recursive: true });
     mkdirSync(CAPTURAS, { recursive: true });
     let n = 0;
@@ -33,7 +47,7 @@ const test = base.extend<{ evidencia: (page: Page, paso: string) => Promise<void
       const nombre = `${String(n).padStart(2, "0")}-${paso}.png`;
       const path = join(dir, nombre);
       await page.screenshot({ path });
-      copyFileSync(path, join(CAPTURAS, `o1c-${tc}-${nombre}`));
+      copyFileSync(path, join(CAPTURAS, `${PREFIJO}${tc}-${nombre}`));
       testInfo.annotations.push({ type: "evidencia", description: path });
     });
   },
@@ -56,7 +70,15 @@ interface Rotulo {
   readonly stateId?: string;
 }
 
+interface Golpe {
+  readonly unitId: string;
+  readonly kind: string;
+  readonly text: string;
+  readonly sub?: string;
+}
+
 interface Ganchos {
+  __pdGolpes?: () => readonly Golpe[];
   __pdTablero?: { cellToClient(x: number, y: number): { x: number; y: number } };
   __pdBarras?: () => Record<string, { pv: number; maxPv: number; tono: string; color: number }>;
   __pdRotulos?: () => readonly Rotulo[];
@@ -73,6 +95,8 @@ const barras = (page: Page) =>
   page.evaluate(() => (window as unknown as Ganchos).__pdBarras?.() ?? {});
 const rotulos = (page: Page) =>
   page.evaluate(() => [...((window as unknown as Ganchos).__pdRotulos?.() ?? [])]);
+const golpes = (page: Page) =>
+  page.evaluate(() => [...((window as unknown as Ganchos).__pdGolpes?.() ?? [])]);
 const cargas = (page: Page) =>
   page.evaluate(() => [...((window as unknown as Ganchos).__pdCargas?.() ?? [])]);
 
@@ -139,16 +163,42 @@ async function lineasDelRegistro(page: Page): Promise<string[]> {
   );
 }
 
-/** Asesino activo junto a dos Acechadores: B3 malherido (lo derriba seguro) y B1 entero (puede derribarlo). */
-function duelo(): { e: Escenario; asesino: string; mago: string; goliath: string } {
+/** Rivales vivos de la escena: la primera batalla trae tres con las reglas originales y dos con v2 (DEC-096). */
+const rivales = (e: Escenario): string[] =>
+  e.state.unitOrder.filter((id) => e.state.units[id]?.side === "B" && e.state.units[id]?.alive);
+
+/** Aparta a los rivales que no están en `salvo` y deja a todos para el final del orden de activación. */
+function apartar(e: Escenario, salvo: readonly string[] = []): void {
+  rivales(e).forEach((id, i) => {
+    const lejos = RIVAL_LEJOS.find(([r]) => r === id)?.[1] ?? RIVAL_LEJOS[i]?.[1];
+    if (!salvo.includes(id) && lejos) e.mover(id, lejos);
+    e.activarEn(id, 50 + i);
+  });
+}
+
+const pvDe = (e: Escenario, id: string) => {
+  const u = e.state.units[id];
+  if (!u) throw new Error(`sin ${id}`);
+  return { pv: u.maxPv - u.damage, max: u.maxPv };
+};
+
+/**
+ * Asesino activo junto a dos rivales: `herido` (malherido: lo derriba seguro) y B1 entero (con azar, puede
+ * derribarlo; sin azar, no lo derriba). El herido es el último rival de la escena.
+ */
+function duelo(): { e: Escenario; asesino: string; mago: string; goliath: string; herido: string } {
   const e = escenario();
   const [mago, asesino, goliath] = [e.id("unit.mage"), e.id("unit.assassin"), e.id("unit.goliath")];
-  e.mover(asesino, [9, 6]).mover("B3", [10, 6]).mover("B1", [9, 7]).mover("B2", [13, 9]);
-  e.mover(mago, [12, 6]).mover(goliath, [12, 3]);
-  e.dejarEnPv("B3", 40);
+  const herido = rivales(e).at(-1) ?? "B2";
+  e.mover(asesino, [9, 6]).mover(herido, [10, 6]).mover("B1", [9, 7]);
+  // Con v2 hay un rival menos y la cámara encuadra más cerca: el Goliath, a la izquierda, deja el duelo en el centro
+  // del escenario (si no, el menú de acciones taparía al Asesino y a B1 a 1280×720).
+  e.mover(mago, [12, 6]).mover(goliath, SIN_AZAR ? [5, 9] : [12, 3]);
+  // Con las reglas originales, 40 de 200 PV; con v2 (PV = VIT × 30), 20 de 30.
+  e.dejarEnPv(herido, Math.round(pvDe(e, herido).max * (SIN_AZAR ? 2 / 3 : 0.2)));
   e.activarEn(asesino, 1).activarEn(mago, 2).activarEn(goliath, 31);
-  e.activarEn("B1", 50).activarEn("B2", 51).activarEn("B3", 52);
-  return { e, asesino, mago, goliath };
+  apartar(e, [herido, "B1"]);
+  return { e, asesino, mago, goliath, herido };
 }
 
 const DAGA = "weapon.poisoned_knife";
@@ -159,19 +209,21 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     evidencia,
   }) => {
     test.setTimeout(120_000);
-    const { e, asesino } = duelo();
-    const p = previsto(e, asesino, DAGA, "B3");
+    const { e, asesino, herido } = duelo();
+    const p = previsto(e, asesino, DAGA, herido);
     const g = p.objetivo;
     if (!g) throw new Error("sin objetivo");
     expect(g.letal.seguro).toBe(true);
+    const { pv, max } = pvDe(e, herido);
+    expect(g.maxPv).toBe(max);
     await abrir(page, e);
     await page.getByTestId(`accion-${DAGA}`).click();
     await senalar(page, [10, 6]);
-    // Tablero: la barra de B3 enseña el daño seguro (todo lo que le queda) y la calavera.
-    const barra = page.locator('[data-testid="prevision-barra"][data-unidad="B3"]');
+    // Tablero: la barra del herido enseña el daño seguro (todo lo que le queda) y la calavera.
+    const barra = page.locator(`[data-testid="prevision-barra"][data-unidad="${herido}"]`);
     await expect(barra).toBeVisible();
     await expect(barra).toHaveAttribute("data-letal", "seguro");
-    await expect(barra).toHaveAttribute("data-seguro", "40");
+    await expect(barra).toHaveAttribute("data-seguro", String(pv));
     await expect(barra).toHaveAttribute("data-posible", "0");
     await expect(
       barra.locator('[data-testid="prevision-letal"][data-letal="seguro"]'),
@@ -186,11 +238,12 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     await expect(boc).toBeVisible();
     await dentroDeLaVentana(page, boc);
     await expect(page.getByTestId("cc-bocadillo-cifra")).toHaveAttribute("data-tipo", "fisico");
-    await expect(page.getByTestId("cc-bocadillo-cifra")).toContainText(
-      `${g.tipico.p10}–${g.tipico.p90}`,
-    );
+    await expect(page.getByTestId("cc-bocadillo-cifra")).toContainText(cifra(g));
+    // DEC-096: sin azar, una sola cifra; con las reglas originales, la banda y lo normal.
     await expect(page.getByTestId("pronostico-dano")).toHaveText(
-      `Quita entre ${g.min} y ${g.max} PV (lo normal: ${g.tipico.p10}–${g.tipico.p90})`,
+      SIN_AZAR
+        ? `Quita ${g.min} PV`
+        : `Quita entre ${g.min} y ${g.max} PV (lo normal: ${g.tipico.p10}–${g.tipico.p90})`,
     );
     await expect(page.getByTestId("pronostico-muerte")).toHaveText("Lo derriba");
     await expect(page.getByTestId("pronostico")).toHaveAttribute("data-letal", "seguro");
@@ -200,19 +253,25 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     // D-8: el acierto de un arma es siempre el 100 %: no se enseña.
     await expect(page.getByTestId("pronostico-acierto")).toHaveCount(0);
     expect(await boc.innerText()).not.toMatch(/Acierto|100 %|rango \d|~\d/);
+    if (SIN_AZAR) {
+      expect(await boc.innerText()).not.toMatch(/entre \d|lo normal|Puede derribar/);
+      // Sin estado, apoyo ni preparación el golpe no es crítico: ni la frase ni el tablero lo marcan.
+      expect(frase).not.toMatch(/Crítico/);
+      await expect(page.getByTestId("cc-critico")).toHaveCount(0);
+    }
     // Ventana de la unidad (la señalada): la misma previsión sobre su barra de vida.
-    const panel = page.locator('.panel-unidad[data-unidad="B3"]');
+    const panel = page.locator(`.panel-unidad[data-unidad="${herido}"]`);
     await expect(panel.locator(".pu-barra--pv")).toHaveAttribute("data-prevision", "seguro");
-    await expect(panel.getByTestId("pu-prevision")).toHaveText("pierde 40 PV");
+    await expect(panel.getByTestId("pu-prevision")).toHaveText(`pierde ${pv} PV`);
     await expect(panel.getByTestId("prevision-letal")).toHaveAttribute("data-letal", "seguro");
     await evidencia(page, "letal-seguro");
     // Al confirmar, cae.
     await pulsarCasilla(page, [10, 6]);
     await listo(page);
-    expect((await barras(page)).B3).toBeUndefined();
+    expect((await barras(page))[herido]).toBeUndefined();
   });
 
-  test("TC-971 letal posible: tramo sólido y rayado, marca distinta y «Puede derribarlo»; también con el movimiento en borrador", async ({
+  test("TC-971 golpe que no derriba seguro, también con el movimiento en borrador: con azar, tramo sólido y rayado, marca distinta y «Puede derribarlo»; sin azar, un solo tramo y «Lo deja en X PV»", async ({
     page,
     evidencia,
   }) => {
@@ -229,38 +288,62 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     await senalar(page, [9, 8]);
     const barra = page.locator('[data-testid="prevision-barra"][data-unidad="B1"]');
     await expect(barra).toBeVisible();
-    await expect(barra).toHaveAttribute("data-letal", "posible");
     const seguro = Number(await barra.getAttribute("data-seguro"));
     const posible = Number(await barra.getAttribute("data-posible"));
     const min = Number(await page.getByTestId("pronostico").getAttribute("data-golpe-min"));
     const max = Number(await page.getByTestId("pronostico").getAttribute("data-golpe-max"));
-    const p90 = Number(await page.getByTestId("pronostico").getAttribute("data-normal-max"));
     const pv = Number(await page.getByTestId("pronostico").getAttribute("data-pv"));
-    expect(seguro).toBe(min);
-    expect(seguro).toBeGreaterThan(0);
-    expect(seguro).toBeLessThan(pv);
-    expect(max).toBeGreaterThanOrEqual(pv);
-    // El tramo rayado llega a lo normal (p90), sin pasar de la vida que le queda.
-    expect(seguro + posible).toBe(Math.min(p90, pv));
-    expect((await barra.locator(".prev-tramo--seguro").boundingBox())?.width ?? 0).toBeGreaterThan(
-      4,
-    );
-    expect((await barra.locator(".prev-tramo--posible").boundingBox())?.width ?? 0).toBeGreaterThan(
-      4,
-    );
-    // Marca distinta de la calavera segura: borde discontinuo e interrogación.
-    const marca = barra.locator('[data-testid="prevision-letal"][data-letal="posible"]');
-    await expect(marca).toBeVisible();
-    await expect(marca).toContainText("?");
-    await expect(page.getByTestId("pronostico-muerte")).toHaveText(
-      /^\s*Puede derribarlo \(\d+ %\)$/,
-    );
-    await expect(page.getByTestId("pronostico-dano")).toHaveText(
-      /^Quita entre \d+ y \d+ PV \(lo normal: \d+–\d+\)$/,
-    );
+    if (SIN_AZAR) {
+      // DEC-096: daño determinista. Un solo tramo sólido, nada rayado, ninguna marca letal y una sola cifra.
+      await expect(barra).toHaveAttribute("data-letal", "no");
+      expect(min).toBe(max);
+      expect(seguro).toBe(min);
+      expect(posible).toBe(0);
+      expect(seguro).toBeGreaterThan(0);
+      expect(seguro).toBeLessThan(pv);
+      expect(
+        (await barra.locator(".prev-tramo--seguro").boundingBox())?.width ?? 0,
+      ).toBeGreaterThan(4);
+      expect((await barra.locator(".prev-tramo--posible").boundingBox())?.width ?? 0).toBeLessThan(
+        1,
+      );
+      await expect(barra.getByTestId("prevision-letal")).toHaveCount(0);
+      await expect(page.getByTestId("pronostico-dano")).toHaveText(`Quita ${min} PV`);
+      await expect(page.getByTestId("pronostico-muerte")).toHaveText(
+        new RegExp(`^\\s*Lo deja en ${pv - min} PV$`),
+      );
+      expect(await page.getByTestId("cc-bocadillo").innerText()).not.toMatch(
+        /entre \d|lo normal|Puede derribar/,
+      );
+    } else {
+      await expect(barra).toHaveAttribute("data-letal", "posible");
+      const p90 = Number(await page.getByTestId("pronostico").getAttribute("data-normal-max"));
+      expect(seguro).toBe(min);
+      expect(seguro).toBeGreaterThan(0);
+      expect(seguro).toBeLessThan(pv);
+      expect(max).toBeGreaterThanOrEqual(pv);
+      // El tramo rayado llega a lo normal (p90), sin pasar de la vida que le queda.
+      expect(seguro + posible).toBe(Math.min(p90, pv));
+      expect(
+        (await barra.locator(".prev-tramo--seguro").boundingBox())?.width ?? 0,
+      ).toBeGreaterThan(4);
+      expect(
+        (await barra.locator(".prev-tramo--posible").boundingBox())?.width ?? 0,
+      ).toBeGreaterThan(4);
+      // Marca distinta de la calavera segura: borde discontinuo e interrogación.
+      const marca = barra.locator('[data-testid="prevision-letal"][data-letal="posible"]');
+      await expect(marca).toBeVisible();
+      await expect(marca).toContainText("?");
+      await expect(page.getByTestId("pronostico-muerte")).toHaveText(
+        /^\s*Puede derribarlo \(\d+ %\)$/,
+      );
+      await expect(page.getByTestId("pronostico-dano")).toHaveText(
+        /^Quita entre \d+ y \d+ PV \(lo normal: \d+–\d+\)$/,
+      );
+    }
     await expect(page.getByTestId("pronostico-acierto")).toHaveCount(0);
     await dentroDeLaVentana(page, page.getByTestId("cc-bocadillo"));
-    await evidencia(page, "letal-posible-con-borrador");
+    await evidencia(page, SIN_AZAR ? "no-derriba-con-borrador" : "letal-posible-con-borrador");
   });
 
   test("TC-972 contraataque: la barra de TU unidad enseña lo que te quitará la respuesta, y el desglose completo es opcional (tecla D)", async ({
@@ -313,7 +396,8 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     await expect(page.getByTestId("pronostico-contra-resultado")).toHaveText(
       /^(Te deja en \d+(–\d+)? PV|Puede derribarte \(.+\)|Te derriba)$/,
     );
-    await expect(page.getByTestId("pronostico-frase")).toContainText(/^Espada 3 \+ tu Fuerza/);
+    // (Con v2 la frase puede empezar por la causa del crítico: un soldado al lado da su apoyo.)
+    await expect(page.getByTestId("pronostico-frase")).toContainText(/Espada 3 \+ tu Fuerza/);
     await expect(page.getByTestId("pronostico-acierto")).toHaveCount(0);
     await expect(page.getByTestId("pronostico-detalle")).toHaveCount(0);
     await dentroDeLaVentana(page, page.getByTestId("cc-bocadillo"));
@@ -342,20 +426,22 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     evidencia,
   }) => {
     test.setTimeout(120_000);
-    const { e } = duelo();
-    e.dejarEnPv("B2", 299); // le falta un solo punto: ya es roja
+    const { e, herido, goliath } = duelo();
+    const casi = pvDe(e, goliath).max - 1;
+    e.dejarEnPv(goliath, casi); // le falta un solo punto: ya es roja
+    const { pv: pvHerido, max: maxHerido } = pvDe(e, herido);
     await abrir(page, e);
     const VERDE = 0x55d16a;
     const ROJO = 0xe2533f;
     const b = await barras(page);
-    expect(Object.keys(b).length).toBe(6);
+    expect(Object.keys(b).length).toBe(e.state.unitOrder.length);
     for (const [id, x] of Object.entries(b)) {
       const completa = x.pv === x.maxPv;
       expect([id, x.tono]).toEqual([id, completa ? "completa" : "herida"]);
       expect([id, x.color]).toEqual([id, completa ? VERDE : ROJO]);
     }
-    expect(b.B3).toMatchObject({ pv: 40, tono: "herida" });
-    expect(b.B2).toMatchObject({ pv: 299, tono: "herida" });
+    expect(b[herido]).toMatchObject({ pv: pvHerido, maxPv: maxHerido, tono: "herida" });
+    expect(b[goliath]).toMatchObject({ pv: casi, tono: "herida" });
     expect(b.B1).toMatchObject({ tono: "completa" });
     await page.mouse.move(2, 2);
     await evidencia(page, "tablero-verde-y-rojo");
@@ -370,16 +456,17 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     );
     await evidencia(page, "ventana-vida-completa");
     await senalar(page, [10, 6]);
-    const herida = page.locator('.panel-unidad[data-unidad="B3"] .pu-barra--pv');
+    const herida = page.locator(`.panel-unidad[data-unidad="${herido}"] .pu-barra--pv`);
     await expect(herida).toHaveAttribute("data-tono", "herida");
     await expect(herida.locator(".pu-barra-relleno")).toHaveCSS(
       "background-color",
       "rgb(226, 83, 63)",
     );
-    await expect(herida.locator(".pu-barra-texto")).toContainText("40/200");
+    // La cifra usa la escala de PV de la unidad (DEC-096: VIT × 30 con v2), la misma que la barra.
+    await expect(herida.locator(".pu-barra-texto")).toContainText(`${pvHerido}/${maxHerido}`);
     const pista = await herida.locator(".pu-barra-pista").boundingBox();
     const relleno = await herida.locator(".pu-barra-relleno").boundingBox();
-    expect((relleno?.width ?? 0) / (pista?.width ?? 1)).toBeCloseTo(0.2, 1);
+    expect((relleno?.width ?? 0) / (pista?.width ?? 1)).toBeCloseTo(pvHerido / maxHerido, 1);
     await evidencia(page, "ventana-vida-herida");
     // Al perder vida en la partida, la barra pasa a roja: un golpe a B1.
     await page.getByTestId(`accion-${DAGA}`).click();
@@ -394,7 +481,7 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     evidencia,
   }) => {
     test.setTimeout(120_000);
-    const { e, asesino, mago } = duelo();
+    const { e, asesino, mago, herido } = duelo();
     const ref = previsto(e, asesino, DAGA, "B1").objetivo;
     if (!ref) throw new Error("sin previsión");
     await abrir(page, e);
@@ -405,7 +492,7 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     await expect(dano).toBeVisible();
     await expect(dano).toHaveAttribute("data-tipo", "fisico");
     await expect(dano).toHaveAttribute("data-referencia", "true");
-    await expect(dano.locator("strong")).toHaveText(`${ref.tipico.p10}–${ref.tipico.p90}`);
+    await expect(dano.locator("strong")).toHaveText(cifra(ref));
     await expect(dano.locator('[data-icono="ui.attr.fue"]')).toHaveCount(1);
     await expect(dano).toContainText("vs Acechador");
     await expect(dano).toHaveAttribute(
@@ -416,9 +503,9 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     // Con un objetivo señalado, el daño es contra él.
     await senalar(page, [10, 6]);
     await expect(dano).toHaveAttribute("data-referencia", "false");
-    await expect(dano).toHaveAttribute("data-contra", "B3");
+    await expect(dano).toHaveAttribute("data-contra", herido);
     // La ventana de la unidad señalada (un rival) da el daño de SUS armas contra tu unidad activa.
-    const rival = page.locator('.panel-unidad[data-unidad="B3"]');
+    const rival = page.locator(`.panel-unidad[data-unidad="${herido}"]`);
     await expect(rival.getByTestId("pu-arma-dano").first()).toHaveAttribute("data-contra", asesino);
     expect(await rival.innerText()).not.toMatch(/fuerza \d/i);
     await evidencia(page, "menu-dano-contra-el-senalado");
@@ -438,8 +525,9 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
       "El hechizo puede fallar (10 %)",
     );
     await expect(page.getByTestId("cc-bocadillo-cifra")).toHaveAttribute("data-tipo", "magico");
-    // Nada es seguro si puede fallar: sin tramo sólido ni calavera segura.
-    const barra = page.locator('[data-testid="prevision-barra"][data-unidad="B3"]');
+    // Nada es seguro si puede fallar: sin tramo sólido ni calavera segura (también con el daño sin tiradas de v2: la
+    // cifra es fija, pero el hechizo puede no salir).
+    const barra = page.locator(`[data-testid="prevision-barra"][data-unidad="${herido}"]`);
     await expect(barra).toHaveAttribute("data-seguro", "0");
     await expect(barra).not.toHaveAttribute("data-letal", "seguro");
     await evidencia(page, "hechizo-magico-con-fallo");
@@ -451,9 +539,8 @@ function carga(): { e: Escenario; goliath: string; mago: string } {
   const e = escenario();
   const [mago, asesino, goliath] = [e.id("unit.mage"), e.id("unit.assassin"), e.id("unit.goliath")];
   e.mover(mago, [9, 6]).mover(goliath, [10, 6]).mover("B1", [11, 6]).mover(asesino, [12, 3]);
-  e.mover("B2", [13, 9]).mover("B3", [13, 2]);
   e.activarEn(goliath, 1).activarEn(mago, 4).activarEn(asesino, 40);
-  e.activarEn("B1", 50).activarEn("B2", 51).activarEn("B3", 52);
+  apartar(e, ["B1"]);
   return { e, goliath, mago };
 }
 
@@ -478,8 +565,20 @@ test.describe("P-11 ataque preparado: cargando, impacto y fallo", () => {
       `No golpea ahora: impacta en la UT ${ut} (dentro de 8 UT) si sigue a tu alcance.`,
     );
     await expect(page.getByTestId("pronostico-dano")).toHaveText(
-      /^Al impactar: quita entre \d+ y \d+ PV/,
+      SIN_AZAR ? /^Al impactar: quita \d+ PV$/ : /^Al impactar: quita entre \d+ y \d+ PV/,
     );
+    if (SIN_AZAR) {
+      // DEC-096 (D-2): el ataque preparado es crítico y el bocadillo dice por qué; el tablero marca al objetivo.
+      await expect(page.getByTestId("pronostico-critico")).toHaveText("Crítico: ataque preparado");
+      await expect(page.getByTestId("pronostico-frase")).toContainText(
+        /^Crítico: ataque preparado · Hacha \d/,
+      );
+      const marca = page.locator('[data-testid="cc-critico"][data-unidad="B1"]');
+      await expect(marca).toBeVisible();
+      await expect(marca).toHaveAttribute("data-causa", "preparado");
+      await expect(marca).toHaveAttribute("title", "Crítico: ataque preparado");
+      await expect(barra).toHaveAttribute("data-posible", "0");
+    }
     await expect(
       page.locator('.panel-unidad[data-unidad="B1"]').getByTestId("pu-prevision"),
     ).toHaveText(new RegExp(`^UT ${ut}: pierde \\d+(–\\d+)? PV$`));
@@ -544,6 +643,12 @@ test.describe("P-11 ataque preparado: cargando, impacto y fallo", () => {
     const impacto = await esperarRotulo(page, "preparado-impacta", antes);
     expect(impacto).toMatchObject({ unitId: "B1", texto: "¡Hacha impacta!" });
     await evidencia(page, "impacto");
+    if (SIN_AZAR) {
+      // DEC-096: el número flotante del impacto es crítico y dice su causa, igual que el registro.
+      await expect
+        .poll(async () => (await golpes(page)).find((x) => x.unitId === "B1"), CARGA)
+        .toMatchObject({ kind: "critico", sub: "crítico · ataque preparado" });
+    }
     await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
     expect(await cargas(page)).toEqual([]);
     expect((await rotulos(page)).some((r) => r.tipo === "preparado-falla")).toBe(false);
@@ -554,9 +659,10 @@ test.describe("P-11 ataque preparado: cargando, impacto y fallo", () => {
     );
     expect(
       lineas.some((l) =>
-        /^Goliath \(Defensor\) descarga su ataque preparado sobre Acechador con Hacha: \d+ PV de daño/.test(
-          l,
-        ),
+        (SIN_AZAR
+          ? /^Goliath \(Defensor\) descarga su ataque preparado sobre Acechador con Hacha: \d+ PV de daño ¡crítico!/
+          : /^Goliath \(Defensor\) descarga su ataque preparado sobre Acechador con Hacha: \d+ PV de daño/
+        ).test(l),
       ),
     ).toBe(true);
     await evidencia(page, "registro-impacto");
@@ -574,10 +680,9 @@ test.describe("P-11 ataque preparado: cargando, impacto y fallo", () => {
       e.id("unit.goliath"),
     ];
     e.mover(asesino, [9, 6]).mover("B1", [10, 6]).mover(goliath, [11, 6]).mover(mago, [12, 5]);
-    e.mover("B2", [13, 9]).mover("B3", [13, 2]);
     e.dejarEnPv("B1", 40);
     e.activarEn(asesino, 1).activarEn(mago, 30).activarEn(goliath, 31);
-    e.activarEn("B1", 50).activarEn("B2", 51).activarEn("B3", 52);
+    apartar(e, ["B1"]);
     // El Goliath carga contra B1 (lo va a derribar antes el Asesino) y hay otra carga contra un rival que está lejos.
     e.preparar(goliath, "B1", "weapon.axe", 6).preparar(mago, "B2", "weapon.axe", 7);
     await abrir(page, e, 2);
@@ -637,9 +742,8 @@ test.describe("A-08 los estados se ven al aplicarse y al perderse", () => {
         e.id("unit.goliath"),
       ];
       e.mover(asesino, [9, 6]).mover("B1", [10, 6]).mover(mago, [12, 6]).mover(goliath, [12, 3]);
-      e.mover("B2", [13, 9]).mover("B3", [13, 2]);
       e.activarEn(asesino, 1).activarEn(mago, 4).activarEn(goliath, 40);
-      e.activarEn("B1", 50).activarEn("B2", 51).activarEn("B3", 52);
+      apartar(e, ["B1"]);
       e.tiradas(n);
       const s = e.listo().state;
       const golpe = step(
@@ -688,11 +792,35 @@ test.describe("A-08 los estados se ven al aplicarse y al perderse", () => {
     // El Mago lanza su hechizo: rótulo «Proyectil mágico → Acechador».
     await expect(page.getByTestId("unidad-activa")).toHaveAttribute("data-unidad", mago);
     await page.getByTestId("accion-spell.magic_missile").click();
+    if (SIN_AZAR) {
+      // DEC-096 (D-2): el objetivo envenenado recibe crítico. El tablero lo marca al elegir el hechizo y el
+      // bocadillo dice por qué.
+      const marca = page.locator('[data-testid="cc-critico"][data-unidad="B1"]');
+      await expect(marca).toBeVisible();
+      await expect(marca).toHaveAttribute("data-causa", "estado");
+      await senalar(page, [10, 6]);
+      await expect(page.getByTestId("pronostico-critico")).toHaveText(
+        "Crítico: el objetivo está Envenenado",
+      );
+      await expect(page.getByTestId("pronostico")).toHaveAttribute("data-critico-por", "estado");
+      await dentroDeLaVentana(page, page.getByTestId("cc-bocadillo"));
+      await evidencia(page, "critico-por-estado-en-el-bocadillo");
+    }
     const antes = (await rotulos(page)).length;
+    const golpesAntes = (await golpes(page)).length;
     await pulsarCasilla(page, [10, 6]);
     const lanzado = await esperarRotulo(page, "hechizo", antes);
     expect(lanzado).toMatchObject({ unitId: mago, texto: "Proyectil mágico → Acechador" });
     await evidencia(page, "hechizo-lanzado-rotulo");
+    if (SIN_AZAR) {
+      // El número flotante del golpe distingue el crítico y su causa.
+      await expect
+        .poll(
+          async () => (await golpes(page)).slice(golpesAntes).find((x) => x.unitId === "B1"),
+          CARGA,
+        )
+        .toMatchObject({ kind: "critico", sub: "crítico · estado alterado" });
+    }
     await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
     await listo(page);
     await page.getByTestId("cc-registro-desplegar").click();
@@ -717,9 +845,8 @@ test.describe("A-08 los estados se ven al aplicarse y al perderse", () => {
       e.id("unit.goliath"),
     ];
     e.mover(asesino, [9, 6]).mover(mago, [10, 6]).mover(goliath, [12, 3]);
-    for (const [id, c] of RIVAL_LEJOS) e.mover(id, c);
     e.activarEn(asesino, 1).activarEn(mago, 5).activarEn(goliath, 40);
-    e.activarEn("B1", 50).activarEn("B2", 51).activarEn("B3", 52);
+    apartar(e);
     e.estado(mago, "state.senda_marchito", 2).estado(mago, "state.senda_veneno_fuerte", 20, 2);
     return { e, mago };
   }

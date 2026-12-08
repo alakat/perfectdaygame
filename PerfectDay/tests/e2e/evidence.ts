@@ -8,7 +8,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const FECHA = new Date().toISOString().slice(0, 10);
 
 export function tcDe(titulo: string): string {
-  const m = /^(TC-\d{3})/.exec(titulo);
+  const m = /^(TC-\d{3,4})/.exec(titulo);
   if (!m?.[1]) throw new Error(`El título del test debe empezar por su TC: "${titulo}"`);
   return m[1];
 }

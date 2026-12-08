@@ -104,8 +104,10 @@ test.describe("Conjunto de reglas activo (DEC-096)", () => {
     expect(Number(await pronostico(page).getAttribute("data-pv"))).toBeLessThan(1000);
     expect(["0.000", "1.000"]).toContain(await pronostico(page).getAttribute("data-critico"));
     if ((await pronostico(page).getAttribute("data-preparado")) === "") {
-      await expect(page.getByTestId("pronostico-dano")).toHaveText(`${max} PV`);
-      await expect(page.getByTestId("pronostico-dano")).not.toContainText("rango");
+      // Bocadillo sencillo de la ola 1 (D-8): «Quita N PV», sin banda ni «lo normal».
+      await expect(page.getByTestId("pronostico-dano")).toHaveText(`Quita ${max} PV`);
+      await expect(page.getByTestId("pronostico-dano")).not.toContainText(/rango|entre|lo normal/);
+      await expect(page.getByTestId("pronostico-acierto")).toHaveCount(0);
     }
     await evidencia(page, "pronostico-con-una-cifra");
   });

@@ -225,6 +225,24 @@ PD_E2E_CLIENT_PORT=5192 PD_E2E_SERVER_PORT=2592 \
 
 Las escenas (posiciones, PV, estados, orden de activación y ataques preparados) se fabrican con el núcleo en `tests/e2e/combate-fixtures.ts` y se inyectan como una batalla de La Senda guardada. Capturas en `tests/evidence/<fecha>/EXP-OLA1/<TC>/` y copia en `okf/arte/exp-arte/o1c-<TC>-*.png` (`PD_CAPTURAS` cambia esa carpeta). Ganchos de E2E del tablero: `__pdBarras()` (PV, tono y color de cada barra), `__pdRotulos()` (rótulos mostrados) y `__pdCargas()` (ataques preparados en curso).
 
+### La interfaz de combate con las reglas v2 (ola 2)
+
+Con el conjunto de reglas v2 activo ([[ESP-013]]; daño sin tiradas y crítico condicional) la misma interfaz enseña una sola cifra («Quita N PV», «Lo deja en X PV» o «Lo derriba»), un solo tramo en la barra de vida y la causa del crítico («Crítico: el objetivo está Envenenado», «Crítico: te apoya <nombre>», «Crítico: ataque preparado») en la frase del bocadillo, en una marca sobre cada objetivo al elegir el arma y en el número flotante del golpe: TC-1000..TC-1005.
+
+```bash
+pnpm exec vitest run --project client-v2      # TC-1000..TC-1003 (lógica, PD_REGLAS=v2)
+# TC-970..TC-979 y TC-1004..TC-1005 en el navegador con el conjunto activo:
+PD_E2E_CLIENT_PORT=5192 PD_E2E_SERVER_PORT=2592 \
+  pnpm exec playwright test -c tests/e2e/playwright.config.ts \
+  tests/e2e/exp-ola1-combate.spec.ts tests/e2e/ola2-interfaz-combate.spec.ts
+# Rollback: los mismos specs con las reglas originales (comprueban las bandas; TC-1004 se omite)
+PD_REGLAS=v1 VITE_PD_REGLAS=v1 PD_E2E_CLIENT_PORT=5192 PD_E2E_SERVER_PORT=2592 \
+  pnpm exec playwright test -c tests/e2e/playwright.config.ts \
+  tests/e2e/exp-ola1-combate.spec.ts tests/e2e/ola2-interfaz-combate.spec.ts
+```
+
+`exp-ola1-combate.spec.ts` vale para los dos conjuntos: lee el activo y comprueba la variante que toca. Con v2 las capturas se copian con el prefijo `o2-` (evidencias en `EXP-OLA1/` y `EXP-OLA2/`); con v1, `o1c-` y `o2v1-` (evidencias en `EXP-OLA1-v1/` y `EXP-OLA2-v1/`). Gancho nuevo: `__pdGolpes()` devuelve, además, la segunda línea del número flotante (`sub`) y las causas del crítico. Los casos pasan de TC-999: los títulos admiten tres o cuatro cifras.
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.

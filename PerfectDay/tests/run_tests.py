@@ -241,6 +241,11 @@ def _e2e():
     return code, out, cmd, tests
 
 
+def sin_tc(titulo):
+    """Título de un test sin su prefijo «TC-NNN » (los casos pasan de TC-999: tres o cuatro cifras)."""
+    return re.sub(r"^TC-\d+ ", "", titulo)
+
+
 def e2e_case(tc):
     code, out, cmd, tests = _once("e2e", _e2e)
     d = os.path.join(EVID, tc); os.makedirs(d, exist_ok=True)
@@ -260,7 +265,7 @@ def e2e_case(tc):
     fotos = sum(len(t["evidencias"]) for t in mine)
     def estado(t):
         return "passed (inestable: pasó al reintentar)" if t["estado"] == "passed" and fallos.get(t["titulo"]) else t["estado"]
-    return ok, "; ".join(f"{t['titulo'][7:]}: {estado(t)}" for t in mine) + f" · {fotos} capturas"
+    return ok, "; ".join(f"{sin_tc(t['titulo'])}: {estado(t)}" for t in mine) + f" · {fotos} capturas"
 
 
 def tc022():
@@ -311,7 +316,7 @@ def unit_tc_results():
     by_tc = {}
     for f in json.load(open(path))["testResults"]:
         for a in f["assertionResults"]:
-            m = re.match(r"(TC-\d{3})\b", a["title"])
+            m = re.match(r"(TC-\d{3,4})\b", a["title"])
             if m and m.group(1) not in fixed and m.group(1) not in e2e_tcs:
                 by_tc.setdefault(m.group(1), []).append((os.path.relpath(f["name"], ROOT), a))
     out = []
