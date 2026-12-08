@@ -2,11 +2,19 @@
 // medidor del tramo en la cabecera de la batalla (HU-049). Las batallas con muerte, caída o derrota se inyectan ya
 // jugadas (`batallaTerminada`): el cliente retoma su registro, la resuelve y enseña el resultado.
 import type { Page } from "@playwright/test";
-import { battleStretches, utPerStretch, type RunState } from "../../packages/senda/src/index";
+import {
+  battleSetup,
+  battleStretches,
+  playBattle,
+  utPerStretch,
+  type RunState,
+} from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
   batallaTerminada,
   conPrimeraParada,
+  desplegarTodas,
+  SEMILLA,
   elegirBotin,
   continuar,
   enBotin,
@@ -28,6 +36,19 @@ async function aTras(page: Page): Promise<void> {
   await expect(page.getByTestId("fin-partida")).toBeVisible(CARGA);
   await page.getByTestId("nueva-partida").click();
   await expect(page.getByTestId("senda-tras")).toBeVisible();
+}
+
+/** Senda ante el despliegue de una batalla que, jugada por la IA en los dos bandos, dura al menos `utMin` UT. */
+function sendaConBatallaLarga(utMin: number): RunState {
+  const ctx = sendaCtx();
+  for (let seed = SEMILLA; seed < SEMILLA + 80; seed++) {
+    const run = marchar(conPrimeraParada("batalla", enTramo("ocaso", 2, 1, nueva(seed))));
+    if (run.pendiente?.fase !== "despliegue") continue;
+    const enBatalla = desplegarTodas(run);
+    if (enBatalla.fase !== "batalla") continue;
+    if (playBattle(ctx, battleSetup(ctx, enBatalla)).state.time >= utMin) return run;
+  }
+  throw new Error("ninguna semilla da una batalla de más de tres tramos");
 }
 
 test.describe("La Senda v2: tras la batalla y medidor del tramo", () => {
@@ -164,8 +185,10 @@ test.describe("La Senda v2: tras la batalla y medidor del tramo", () => {
   }) => {
     test.setTimeout(240_000);
     const ctx = sendaCtx();
-    // Rival sorteado (no la victoria segura): la batalla dura lo bastante para llenar más de un tramo.
-    const run = marchar(conPrimeraParada("batalla", enTramo("ocaso", 2, 1, nueva())));
+    // Rival sorteado (no la victoria segura): la batalla dura lo bastante para llenar más de un tramo. Cuánto dura
+    // depende del conjunto de reglas (DEC-096), así que se busca la primera semilla cuya batalla, jugada por la IA,
+    // pasa de tres tramos.
+    const run = sendaConBatallaLarga(3 * utPerStretch(ctx, nueva()));
     const p = run.pendiente;
     if (p?.fase !== "despliegue") throw new Error("sin despliegue");
     await inyectar(page, run);
