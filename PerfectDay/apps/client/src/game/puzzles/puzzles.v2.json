@@ -58,10 +58,10 @@
   {
     "id": "distancia",
     "title": "Mantén la distancia",
-    "statement": "Tu Arquero tiene dos activaciones contra un Soldado tocado (23 PV) que viene a por él. Con la daga sola no llegas: abre con el arco desde fuera del cuerpo a cuerpo antes de que se te eche encima.",
+    "statement": "Tu Arquero tiene dos activaciones contra un Soldado tocado (24 PV) que viene a por él. Con la daga sola no llegas: abre con el arco desde fuera del cuerpo a cuerpo antes de que se te eche encima.",
     "lesson": "El alcance como arma principal: sin disparar desde lejos no hay forma de tumbarlo a tiempo.",
     "mapId": "map.original_10x10",
-    "seed": 5,
+    "seed": 16,
     "player": [
       {
         "unitId": "unit.archer",
@@ -80,7 +80,7 @@
           4,
           3
         ],
-        "pv": 23
+        "pv": 24
       }
     ],
     "objective": {
@@ -94,7 +94,7 @@
           "unitId": "A1",
           "to": [
             4,
-            7
+            6
           ]
         },
         {
@@ -103,7 +103,7 @@
           "actionId": "weapon.bow",
           "target": [
             4,
-            4
+            3
           ]
         },
         {
@@ -112,12 +112,12 @@
           "actionId": "weapon.knife",
           "target": [
             4,
-            6
+            5
           ]
         }
       ],
-      "solutions": 506758,
-      "nodes": 23426
+      "solutions": 8,
+      "nodes": 891
     }
   },
   {

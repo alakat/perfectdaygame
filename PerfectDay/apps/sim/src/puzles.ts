@@ -124,6 +124,8 @@ for (const item of raw) {
     if (!pr.ok) throw new Error(pr.errors.join("; "));
     const s = solvePuzzle(cat, map, pr.puzzle);
     if (!s.solvable || s.exhausted || !s.solution) continue;
+    // Un puzle con demasiadas soluciones no enseña su idea y tarda en comprobarse.
+    if (s.solutions > 500) continue;
     if (solvePuzzle(cat, map, pr.puzzle, { limit: pr.puzzle.limit - 1 }).solvable) continue;
     const frase = texto(pv);
     let statement = item["statement"] as string;

@@ -253,9 +253,13 @@ describe("TC-966 A-03 parte generado de los eventos", () => {
     ];
     const p = parteDeDia(ctx, run, ev);
     expect(p?.modo).toBe("leer");
-    expect(p?.lineas.map((l) => l.clase)).toEqual(["dia", "diaCerrado", "provisiones"]);
+    // DEC-097: tras el aviso va el refuerzo real del día que empieza (con v1, solo el del presupuesto, DEC-072).
+    expect(p?.lineas.map((l) => l.clase)).toEqual(["dia", "dia", "diaCerrado", "provisiones"]);
     expect(p?.lineas[0]?.texto).toBe(TEXTO_NUEVO_DIA);
-    expect(p?.lineas[1]?.texto).toContain("¡Día perfecto!");
+    expect(p?.lineas[1]?.texto).toBe(
+      "Día 2: los rivales llegan con un 5 % más de presupuesto que el primer día.",
+    );
+    expect(p?.lineas[2]?.texto).toContain("¡Día perfecto!");
     expect(p?.diaPerfecto).toBe(true);
     expect(p?.provisionesDiaPerfecto).toBe(5);
     expect(parteDeDia(ctx, run, ev.slice(0, 1))).toBeNull();

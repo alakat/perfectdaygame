@@ -2,7 +2,7 @@
  * La Senda con el conjunto de reglas v2 (DEC-096, DEC-097; ESP-013): TC-985 fórmula única con los datos reales,
  * TC-987 y TC-988 refuerzo diario, TC-990 rollback, TC-991 guardados y TC-997 refuerzo del día para el parte.
  */
-import { stableHash, withRuleset, type Catalog } from "@perfectday/content";
+import { rulesetById, stableHash, withRuleset, type Catalog } from "@perfectday/content";
 import { initMatch, previewStrike } from "@perfectday/rules-core";
 import { describe, expect, it } from "vitest";
 import {
@@ -246,7 +246,7 @@ describe("TC-990 rollback: con v1 La Senda es exactamente la de antes", () => {
     // El catálogo de v1 es el original: sin conjunto de reglas y con la escala única.
     expect(v1.catalog.rules.reglas).toBeUndefined();
     expect(v1.catalog.rules.damageScale).toBe(100);
-    expect(withRuleset(v1.catalog, sendaCtxFor("v1").catalog.rules.reglas)).toBe(v1.catalog);
+    expect(withRuleset(v1.catalog, rulesetById("v1"))).toBe(v1.catalog);
     expect(runRulesTag(v1)).toBe("v1");
     const run = newRun(v1, 5);
     expect("reglas" in run).toBe(false);
