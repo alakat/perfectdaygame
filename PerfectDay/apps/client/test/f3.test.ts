@@ -1063,9 +1063,12 @@ describe("TC-174/TC-175 registro de combate", () => {
       "combate",
       "muerte",
     ]);
-    expect(lines[0]?.text).toMatch(/prepara .* contra Soldado \(UT 30\)/);
+    expect(lines[0]?.text).toMatch(/prepara .* contra Soldado: impactará en la UT 30/); // P-11
     expect(lines[1]?.text).toMatch(/descarga su ataque preparado sobre/);
-    expect(lines[2]?.text).toMatch(/sufre Envenenado durante 30 UT \(hasta UT 60\)/);
+    // A-08: el registro nombra el estado con su efecto y su duración.
+    expect(lines[2]?.text).toMatch(
+      /sufre Envenenado \(pierde el 10 % de su vida cada 10 UT; 30 UT\)/,
+    );
     expect(lines[3]?.text).toMatch(/pierde 20 PV/);
     expect(lines[4]?.text).toMatch(/^Soldado muere/);
     expect(describeEvent({ type: "UnitDeployed" } as DomainEvent, s, catalog)).toBeNull();

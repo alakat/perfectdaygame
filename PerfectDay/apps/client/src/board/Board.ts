@@ -23,12 +23,21 @@
  * el aro de veteranía (DEC-091), que antes tapaban el anillo. Sin bote ni pulso con `prefers-reduced-motion` o sin
  * animaciones. El resalte blanco de la unidad señalada (línea de tiempo, registro) usa el mismo anillo partido.
  * P-08: sin etiqueta del id («A1», «B2») sobre las unidades; queda invisible como ancla de las insignias.
+ * D-6 (petición de Miki): la barra de vida es verde solo con la vida completa y roja en cuanto falta algo
+ * (`tonoVida`); `barraDe` da su sitio para que la interfaz pinte encima la previsión del golpe.
+ * A-08: lanzar un hechizo, ganar un estado y perderlo se ven (rótulo «Marchitar → Elvira», destello e icono del
+ * estado). P-11: el ataque preparado tiene tres momentos propios: cargando (aura a los pies del atacante, línea
+ * discontinua y marco en su objetivo o zona, del color de su banda en la línea de tiempo), impacto (embestida larga,
+ * onda y sacudida) y fallo (rótulo con el motivo). Todo respeta `animSpeed` y `prefers-reduced-motion`.
  */
 import * as Phaser from "phaser";
 import type { Catalog } from "@perfectday/content";
+import { shapeCells } from "@perfectday/rules-core";
 import type { Cell, DomainEvent, MatchState, UnitState } from "@perfectday/rules-core";
 import { artById, artFor, spriteFor, type DrawOp } from "../art/library";
 import { FEEDBACK_STYLE, feedbackFor, type Feedback } from "../game/feedback";
+import { COLOR_VIDA, tonoVida } from "../game/prevision"; // D-6
+import { COLOR_ROTULO, rotuloDe, type Rotulo } from "../game/rotulos"; // A-08, P-11
 import { apoyosDelGolpe, unidadesApoyadas, type ApoyosDelGolpe } from "../game/apoyos"; // DEC-084
 import type { Highlights } from "../game/selection";
 import type { ThreatZone } from "../game/threat";
@@ -45,7 +54,7 @@ import { drawArt } from "./artPhaser";
 import { rasterizado } from "../art/pixel"; // EXP-CARTUCHO
 import { arbol, cajaArbol, cajaRocas, rocas, semiejes, sueloIso } from "./iso"; // EXP-ISO
 import type { Point, Projection } from "./projection";
-import { claveTexturaSprite } from "../art/assets"; // DEC-089
+import { claveTexturaSprite, iconoImagen } from "../art/assets"; // DEC-089
 import {
   ANCLA,
   anclaObstaculo,
@@ -81,6 +90,20 @@ export interface BoardOptions {
 /** DEC-084: colores del apoyo: verde (mejora) el ofensivo y turquesa el defensivo. */
 const APOYO_OFENSIVO = 0x6fd486;
 const APOYO_DEFENSIVO = 0x4fd1c5;
+
+/** P-11: color del ataque preparado en curso (el de su banda en la línea de tiempo, `--pd-atacar`). */
+const CARGA_COLOR = CAPAS.alcance.color;
+/** A-08: clave de textura del icono de un estado (`hoja-estados`, DEC-089). */
+const claveEstado = (stateId: string) => `estado:${stateId}`;
+
+/** P-11: ataque preparado en curso que el tablero enseña. */
+interface Carga {
+  readonly accidentId: string;
+  readonly attackerId: string;
+  readonly targetId: string;
+  readonly actionId: string;
+  readonly ut: number;
+}
 
 /** Marco de las casillas objetivo del tutorial (DEC-052): blanco cálido, distinto de los resaltados. */
 const GUIDE_COLOR = 0xfff3b0;
@@ -207,6 +230,11 @@ interface Token {
   readonly silueta: Phaser.GameObjects.Image | null;
   readonly pvBar: Phaser.GameObjects.Rectangle;
   readonly barWidth: number;
+  /** D-6: centro de la barra de vida respecto al centro de la casilla (px de mundo) y su grosor. */
+  readonly barY: number;
+  readonly barAlto: number;
+  /** D-6: PV que enseña ahora la barra (durante una animación va por delante del estado). */
+  pv: number;
   /** Sprite que la unidad declara (`spriteId`, DEC-039), o null si usa el de su unidad o clase. */
   readonly sprite: string | null;
   /** Sprite con el que se pinta de verdad (`spriteFor`, nunca vacío; DEC-077). */
@@ -238,6 +266,11 @@ class BoardScene extends Phaser.Scene {
   apoyadas: Readonly<Record<string, number>> = {};
   private apoyoGfx!: Phaser.GameObjects.Graphics;
   private markerGfx!: Phaser.GameObjects.Graphics;
+  /** P-11: aura, línea y marco de los ataques preparados en curso. */
+  private cargaGfx!: Phaser.GameObjects.Graphics;
+  private cargas: Carga[] = [];
+  /** A-08, P-11: rótulos mostrados (E2E y depuración). */
+  readonly rotulos: Rotulo[] = [];
   /** EXP-ISO: insignias de preparación sobre todo (solo se usa en la isométrica). */
   private insigniaGfx!: Phaser.GameObjects.Graphics;
   private readonly tokens = new Map<string, Token>();
@@ -281,6 +314,11 @@ class BoardScene extends Phaser.Scene {
    * Con `pixelArt` el filtro es NEAREST. Una textura que falla queda fuera y su pieza cae al procedural.
    */
   preload(): void {
+    // A-08: iconos de los estados del catálogo, para enseñarlos al aplicarse y al perderse.
+    for (const id of Object.keys(this.opts.catalog.states)) {
+      const img = iconoImagen(id);
+      if (img && !this.textures.exists(claveEstado(id))) this.load.image(claveEstado(id), img.src);
+    }
     if (!this.iso) return;
     this.load.on("loaderror", (f: { key: string }) => this.fallidas.push(f.key));
     for (const { clave, imagen } of imagenesTablero())
@@ -302,6 +340,7 @@ class BoardScene extends Phaser.Scene {
     this.highlightGfx = this.add.graphics().setDepth(1);
     this.reticleGfx = this.add.graphics().setDepth(1.2);
     this.markerGfx = this.add.graphics().setDepth(2);
+    this.cargaGfx = this.add.graphics().setDepth(2.5); // P-11: a ras de suelo, bajo las unidades
     this.insigniaGfx = this.add.graphics().setDepth(50);
     this.guideGfx = this.add.graphics().setDepth(1.5); // DEC-052
     this.apoyoGfx = this.add.graphics().setDepth(50); // DEC-084: insignias de apoyo, sobre las unidades
@@ -319,7 +358,10 @@ class BoardScene extends Phaser.Scene {
         yoyo: true,
         repeat: -1,
         ease: "Sine.easeInOut",
-        onUpdate: () => this.pintarActiva(),
+        onUpdate: () => {
+          this.pintarActiva();
+          this.pintarCargas(); // P-11: el aura de quien carga late con el mismo pulso
+        },
       });
     }
     this.sync(this.current);
@@ -704,6 +746,9 @@ class BoardScene extends Phaser.Scene {
       silueta: null,
       pvBar,
       barWidth,
+      barY,
+      barAlto: 6,
+      pv: unit.maxPv - unit.damage,
       sprite: declared?.id ?? null,
       figura: art.id,
       arte: null,
@@ -868,6 +913,9 @@ class BoardScene extends Phaser.Scene {
       silueta,
       pvBar,
       barWidth,
+      barY,
+      barAlto: 8,
+      pv: unit.maxPv - unit.damage,
       sprite: declared?.id ?? null,
       figura: art.id,
       arte,
@@ -923,8 +971,32 @@ class BoardScene extends Phaser.Scene {
     const v = Math.max(0, Math.round(pv)); // DEC-018: PV enteros
     t.pvText.setText(String(v));
     const f = t.maxPv > 0 ? Math.min(1, v / t.maxPv) : 0;
+    t.pv = v;
     t.pvBar.width = t.barWidth * f;
-    t.pvBar.fillColor = f > 0.5 ? 0x55d16a : f > 0.25 ? 0xe8c547 : 0xe2533f;
+    // D-6 (petición de Miki): verde solo con la vida completa; roja en cuanto falta algo. La longitud ya dice
+    // cuánta queda: el color solo distingue de un vistazo a las unidades intactas.
+    t.pvBar.fillColor = COLOR_VIDA[tonoVida(v, t.maxPv)];
+  }
+
+  /** D-6: barra de vida de cada unidad viva (PV, tono y color); E2E. */
+  barras(): Record<
+    string,
+    { readonly pv: number; readonly maxPv: number; readonly tono: string; readonly color: number }
+  > {
+    return Object.fromEntries(
+      [...this.tokens].map(([id, t]) => [
+        id,
+        { pv: t.pv, maxPv: t.maxPv, tono: tonoVida(t.pv, t.maxPv), color: t.pvBar.fillColor },
+      ]),
+    );
+  }
+
+  /** D-6: centro y tamaño (px de mundo) de la barra de vida de una unidad viva; null si no está en el tablero. */
+  barraDe(id: string): { x: number; y: number; ancho: number; alto: number } | null {
+    const t = this.tokens.get(id);
+    if (!t) return null;
+    const o = t.hud ?? t.container;
+    return { x: o.x, y: o.y + t.barY, ancho: t.barWidth + 4, alto: t.barAlto };
   }
 
   /** Coloca todo exactamente según el estado (fin de cada lote de eventos o instantánea). */
@@ -952,6 +1024,20 @@ class BoardScene extends Phaser.Scene {
       t.maxPv = unit.maxPv;
       this.setPv(t, unit.maxPv - unit.damage);
     }
+    // P-11: los ataques preparados en curso salen de la pila.
+    this.cargas = state.stack.flatMap((a) =>
+      a.kind === "preparedAttack"
+        ? [
+            {
+              accidentId: a.id,
+              attackerId: a.unitId,
+              targetId: a.targetId,
+              actionId: a.actionId,
+              ut: a.ut,
+            },
+          ]
+        : [],
+    );
     this.drawMarkers();
   }
 
@@ -1191,7 +1277,91 @@ class BoardScene extends Phaser.Scene {
         );
     }
     this.drawSupportBadges(posOf);
+    this.pintarCargas(); // P-11
     this.updateXray(); // EXP-ISO
+  }
+
+  /**
+   * P-11: mientras carga, la unidad se ve «cargando»: aura naranja que late a sus pies, línea discontinua hasta su
+   * objetivo y marco en la casilla (o en la zona, si el arma golpea en área) donde caerá el golpe. Es el mismo
+   * naranja rayado de su banda en la línea de tiempo; al señalar la banda (o la unidad), el enlace se refuerza.
+   */
+  private pintarCargas(): void {
+    const g = this.cargaGfx;
+    if (!g) return;
+    g.clear();
+    const proj = this.opts.projection;
+    const k = this.pulsoActiva.k;
+    for (const c of this.cargas) {
+      const ta = this.tokens.get(c.attackerId);
+      const objetivo = this.current.units[c.targetId];
+      if (!ta || !objetivo) continue;
+      const fuerte = this.hoverUnit === c.attackerId || this.hoverUnit === c.targetId;
+      const alfa = fuerte ? 1 : 0.8;
+      const dy = this.iso ? this.piesIso() : -proj.unit * 0.1;
+      const a = { x: ta.container.x, y: ta.container.y + dy };
+      // Aura: disco tenue y dos anillos que laten.
+      const ancho = this.anchoAnillo(ta) * (0.74 + 0.14 * k);
+      const alto = this.iso ? ancho * 0.5 : ancho;
+      g.fillStyle(CARGA_COLOR, 0.2 + 0.14 * k);
+      g.fillEllipse(a.x, a.y, ancho, alto);
+      g.lineStyle(5, LINEA_OSCURA, 0.7 * alfa);
+      g.strokeEllipse(a.x, a.y, ancho, alto);
+      g.lineStyle(3, CARGA_COLOR, alfa);
+      g.strokeEllipse(a.x, a.y, ancho, alto);
+      g.lineStyle(2, 0xffe2b8, (0.9 - 0.5 * k) * alfa);
+      g.strokeEllipse(a.x, a.y, ancho * 0.62, alto * 0.62);
+      // Objetivo o zona: marco discontinuo en cada casilla donde caerá el golpe.
+      for (const cell of this.celdasDeCarga(c)) {
+        const poly = proj.cellPolygon(cell);
+        g.fillStyle(CARGA_COLOR, 0.14);
+        g.fillPoints(vecs(poly), true);
+        for (let i = 0; i < poly.length; i++)
+          this.discontinua(g, poly[i] as Point, poly[(i + 1) % poly.length] as Point, alfa, 3);
+      }
+      // Enlace: línea discontinua del atacante a su objetivo.
+      const tt = this.tokens.get(c.targetId);
+      const b = tt ? { x: tt.container.x, y: tt.container.y + dy } : proj.cellToWorld(objetivo.pos);
+      this.discontinua(g, a, b, alfa, fuerte ? 4 : 3);
+    }
+  }
+
+  /** P-11: tramo discontinuo naranja con línea oscura debajo (se separa de cualquier terreno). */
+  private discontinua(
+    g: Phaser.GameObjects.Graphics,
+    p: Point,
+    q: Point,
+    alfa: number,
+    grosor: number,
+  ): void {
+    const len = Math.hypot(q.x - p.x, q.y - p.y);
+    if (len < 1) return;
+    const [ux, uy] = [(q.x - p.x) / len, (q.y - p.y) / len];
+    for (let d = 0; d < len; d += 14) {
+      const e = Math.min(len, d + 8);
+      const [x0, y0, x1, y1] = [p.x + ux * d, p.y + uy * d, p.x + ux * e, p.y + uy * e];
+      g.lineStyle(grosor + 2, LINEA_OSCURA, 0.75 * alfa);
+      g.lineBetween(x0, y0, x1, y1);
+      g.lineStyle(grosor, CARGA_COLOR, alfa);
+      g.lineBetween(x0, y0, x1, y1);
+    }
+  }
+
+  /** P-11: casillas donde caerá un ataque preparado: la del objetivo y, si el arma golpea en área, su zona. */
+  private celdasDeCarga(c: Carga): readonly Cell[] {
+    const objetivo = this.current.units[c.targetId];
+    if (!objetivo) return [];
+    const area = this.opts.catalog.weapons[c.actionId]?.area;
+    const zona = area ? shapeCells(area, objetivo.pos, this.current.map) : [];
+    return [
+      objetivo.pos,
+      ...zona.filter((z) => z[0] !== objetivo.pos[0] || z[1] !== objetivo.pos[1]),
+    ];
+  }
+
+  /** P-11: ataques preparados que el tablero enseña cargando, con su objetivo y las casillas marcadas; E2E. */
+  cargasVisibles(): readonly (Carga & { readonly celdas: readonly Cell[] })[] {
+    return this.cargas.map((c) => ({ ...c, celdas: this.celdasDeCarga(c) }));
   }
 
   /** Unidades con insignia de preparación (E2E y depuración). */
@@ -1446,28 +1616,161 @@ class BoardScene extends Phaser.Scene {
     });
   }
 
-  private floatText(at: Point, text: string, color: string, scale = 1): Promise<void> {
+  private floatText(
+    at: Point,
+    text: string,
+    color: string,
+    scale = 1,
+    ms = 650,
+    subir = 0.5,
+    sub?: string,
+  ): Promise<void> {
     const reduced = this.opts.reducedMotion === true;
     const fig = this.figura();
-    const y0 = this.iso ? at.y + fig.cy - fig.size : at.y - this.opts.projection.unit * 0.3;
+    const u = this.opts.projection.unit;
+    const y0 = this.iso ? at.y + fig.cy - fig.size : at.y - u * 0.3;
+    const estilo = {
+      fontFamily: FUENTE,
+      fontStyle: "bold",
+      color,
+      stroke: "#000000",
+      strokeThickness: 4,
+      align: "center",
+    } as const;
     const t = this.add
-      .text(at.x, y0, text, {
-        fontFamily: FUENTE,
-        fontSize: `${Math.round(this.opts.projection.unit * 0.3 * scale)}px`,
-        fontStyle: "bold",
-        color,
-        stroke: "#000000",
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5)
+      .text(at.x, y0, text, { ...estilo, fontSize: `${Math.round(u * 0.3 * scale)}px` })
+      .setOrigin(0.5, 1)
       .setDepth(100);
+    const piezas: Phaser.GameObjects.Text[] = [t];
+    // A-08, P-11: segunda línea más pequeña (el motivo), partida para que el rótulo no sea más ancho que tres casillas.
+    if (sub)
+      piezas.push(
+        this.add
+          .text(at.x, y0, sub, {
+            ...estilo,
+            color: "#ffffff",
+            fontSize: `${Math.max(11, Math.round(u * 0.3 * scale * 0.72))}px`,
+            wordWrap: { width: u * 3.2 },
+          })
+          .setOrigin(0.5, 0)
+          .setDepth(100),
+      );
+    // Sin salirse por los lados ni por arriba del lienzo (rótulos largos junto al borde).
+    const medio = Math.max(...piezas.map((p) => p.displayWidth)) / 2 + 4;
+    const x = Math.min(Math.max(medio, at.x), Math.max(medio, this.opts.projection.width - medio));
+    const y = Math.max(t.displayHeight + 2, y0 + t.displayHeight / 2);
+    for (const p of piezas) p.setPosition(x, y);
     // Con movimiento reducido el número no sube: solo se desvanece.
+    const sube = reduced ? 0 : Math.min(u * subir, y - t.displayHeight - 2);
     return this.tween({
-      targets: t,
-      y: reduced ? t.y : t.y - this.opts.projection.unit * 0.5,
+      targets: piezas,
+      y: y - sube,
       alpha: 0.2,
-      duration: 650 * this.opts.animSpeed,
-    }).then(() => void t.destroy());
+      duration: ms * this.opts.animSpeed,
+      ease: ms > 650 ? "Cubic.easeIn" : "Linear",
+    }).then(() => piezas.forEach((p) => p.destroy()));
+  }
+
+  /** A-08, P-11: apunta el rótulo (E2E) y lo pinta sobre su unidad, con su segunda línea (el motivo) debajo. */
+  private async rotular(r: Rotulo, escala = 0.8, ms = 900, alza = 0): Promise<void> {
+    this.rotulos.push(r);
+    if (this.rotulos.length > 100) this.rotulos.shift();
+    const t = this.tokens.get(r.unitId);
+    if (!t) return;
+    await this.floatText(
+      // `alza`: el rótulo sale más arriba para no pisar el número de daño que flota a la vez.
+      { x: t.container.x, y: t.container.y - alza * this.opts.projection.unit },
+      r.texto,
+      r.tipo === "estado-aplicado" && r.mejora ? "#8dff9a" : COLOR_ROTULO[r.tipo],
+      escala,
+      ms,
+      0.35,
+      r.detalle,
+    );
+  }
+
+  /** A-08, P-11: onda a los pies de una unidad que se abre (o se cierra, con `haciaDentro`) y se apaga. */
+  private onda(t: Token, color: number, ms: number, haciaDentro = false): Promise<void> {
+    const u = this.opts.projection.unit;
+    const g = this.add.graphics().setDepth(t.container.depth + 0.0002);
+    const x = t.container.x;
+    const y = t.container.y + (this.iso ? this.piesIso() : -u * 0.1);
+    const base = this.anchoAnillo(t);
+    const fase = { k: 0 };
+    const pintar = () => {
+      const k = haciaDentro ? 1 - fase.k : fase.k;
+      // Con movimiento reducido la onda no crece: solo se apaga.
+      const ancho = base * (this.opts.reducedMotion ? 1 : 0.5 + 0.9 * k);
+      const alto = this.iso ? ancho * 0.5 : ancho;
+      g.clear();
+      g.lineStyle(7, LINEA_OSCURA, 0.6 * (1 - fase.k));
+      g.strokeEllipse(x, y, ancho, alto);
+      g.lineStyle(4, color, 1 - fase.k);
+      g.strokeEllipse(x, y, ancho, alto);
+    };
+    pintar();
+    return this.tween({
+      targets: fase,
+      k: 1,
+      duration: ms * this.opts.animSpeed,
+      onUpdate: pintar,
+    }).then(() => void g.destroy());
+  }
+
+  /** A-08: destello de la unidad en un color (verde o rojo según el estado) que se apaga. */
+  private destello(t: Token, color: number, ms: number): Promise<void> {
+    const f = t.flash;
+    if (f instanceof Phaser.GameObjects.Image) f.setTint(color);
+    else f.setFillStyle(color);
+    f.setAlpha(0.75);
+    return this.tween({ targets: f, alpha: 0, duration: ms * this.opts.animSpeed }).then(() => {
+      if (f instanceof Phaser.GameObjects.Image) f.setTint(0xffffff);
+      else f.setFillStyle(0xffffff);
+    });
+  }
+
+  /**
+   * A-08: el icono del estado aparece sobre la cabeza de la unidad (al aplicarse, entra agrandado y se asienta; al
+   * perderse, sube y se desvanece). Sin icono propio, no pinta nada: quedan el rótulo, el destello y la onda.
+   */
+  private iconoDeEstado(t: Token, stateId: string | undefined, pierde: boolean): Promise<void> {
+    const clave = stateId === undefined ? "" : claveEstado(stateId);
+    if (!clave || !this.hayTextura(clave)) return Promise.resolve();
+    const u = this.opts.projection.unit;
+    const s = this.opts.animSpeed;
+    const reduced = this.opts.reducedMotion === true;
+    const lado = Math.round(u * 0.42);
+    const y = this.iso ? t.container.y + t.pies - t.alto * 0.62 : t.container.y - u * 0.1;
+    const fondo = this.add
+      .circle(t.container.x, y, lado * 0.62, LINEA_OSCURA, 0.85)
+      .setStrokeStyle(2, pierde ? 0xd6dbe4 : 0xffffff, 0.9)
+      .setDepth(99);
+    const img = this.add.image(t.container.x, y, clave).setDisplaySize(lado, lado).setDepth(99.5);
+    const piezas = [fondo, img];
+    const fin = () => piezas.forEach((p) => p.destroy());
+    if (pierde) {
+      return this.tween({
+        targets: piezas,
+        y: reduced ? y : y - u * 0.45,
+        alpha: 0,
+        duration: 700 * s,
+        ease: "Cubic.easeIn",
+      }).then(fin);
+    }
+    const escala = img.scale;
+    if (!reduced) {
+      img.setScale(escala * 1.9);
+      fondo.setScale(1.9);
+    }
+    return this.tween({
+      targets: img,
+      scale: escala,
+      duration: 220 * s,
+      ease: "Back.easeOut",
+      onStart: () => this.tweens.add({ targets: fondo, scale: 1, duration: 220 * s }),
+    })
+      .then(() => this.tween({ targets: piezas, alpha: 0, duration: 520 * s, delay: 260 * s }))
+      .then(fin);
   }
 
   /** DEC-042: número flotante + destello de la unidad golpeada + sacudida ligera en crítico. */
@@ -1536,12 +1839,17 @@ class BoardScene extends Phaser.Scene {
         }
         const from = { x: a.container.x, y: a.container.y };
         const apoyo = this.registrarApoyo(e);
+        // P-11: la descarga de un ataque preparado no es un golpe normal: embestida más larga y lenta, onda
+        // naranja en el objetivo, sacudida y su rótulo «¡Hacha impacta!».
+        const descarga = e.type === "AttackResolved" && e.prepared;
+        const alcance = descarga ? 0.55 : 0.3;
         await Promise.all([
           this.tween({
             targets: this.partes(a),
-            x: from.x + (d.container.x - from.x) * 0.3,
-            y: from.y + (d.container.y - from.y) * 0.3,
-            duration: 110 * s,
+            x: from.x + (d.container.x - from.x) * alcance,
+            y: from.y + (d.container.y - from.y) * alcance,
+            duration: (descarga ? 170 : 110) * s,
+            ease: descarga ? "Cubic.easeIn" : "Linear",
             yoyo: true,
           }),
           this.showSupport(apoyo),
@@ -1549,6 +1857,16 @@ class BoardScene extends Phaser.Scene {
         this.opts.onEvent?.(e);
         this.setPv(d, e.defenderPv);
         const fb = feedbackFor(e);
+        const r = descarga ? rotuloDe(e, this.current, this.opts.catalog) : null;
+        if (r) {
+          this.shake();
+          await Promise.all([
+            this.onda(d, CARGA_COLOR, 480),
+            this.rotular(r, 0.9, 1100, 0.5),
+            fb ? this.showFeedback(fb) : Promise.resolve(),
+          ]);
+          return;
+        }
         if (fb) await this.showFeedback(fb);
         return;
       }
@@ -1564,8 +1882,79 @@ class BoardScene extends Phaser.Scene {
         return;
       }
       case "PreparedAttackQueued": {
+        // P-11 (momento 1): empieza a cargar. El aura y el marco del objetivo salen ya, sin esperar al fin del lote.
+        this.cargas.push({
+          accidentId: e.accidentId,
+          attackerId: e.attackerId,
+          targetId: e.defenderId,
+          actionId: e.actionId,
+          ut: e.ut,
+        });
+        this.pintarCargas();
+        const r = rotuloDe(e, this.current, this.opts.catalog);
         const t = this.tokens.get(e.attackerId);
-        if (t) await this.floatText({ x: t.container.x, y: t.container.y }, "prepara…", "#ffd84d");
+        if (r)
+          await Promise.all([this.rotular(r), t ? this.onda(t, CARGA_COLOR, 420, true) : null]);
+        return;
+      }
+      case "PreparedAttackTriggered": {
+        // P-11: llega la UT de impacto. El aura se recoge en el atacante; lo que venga después (el golpe o su
+        // anulación) lleva su propia animación.
+        const c = this.cargas.find((x) => x.accidentId === e.accidentId);
+        this.cargas = this.cargas.filter((x) => x.accidentId !== e.accidentId);
+        this.pintarCargas();
+        const t = c ? this.tokens.get(c.attackerId) : undefined;
+        if (t) await this.onda(t, CARGA_COLOR, 260, true);
+        return;
+      }
+      case "PreparedAttackCancelled": {
+        // P-11 (momento 3): no golpea. Rótulo con el MOTIVO sobre quien lo cargó, onda gris y un traspié.
+        this.cargas = this.cargas.filter((x) => x.accidentId !== e.accidentId);
+        this.pintarCargas();
+        const r = rotuloDe(e, this.current, this.opts.catalog);
+        const t = this.tokens.get(e.attackerId);
+        if (!r) return;
+        const x = t?.container.x ?? 0;
+        await Promise.all([
+          this.rotular(r, 0.9, 1700),
+          t ? this.onda(t, 0xaab2c0, 520) : null,
+          t && !this.opts.reducedMotion
+            ? this.tween({
+                targets: this.partes(t),
+                x: x + 5,
+                duration: 60 * s,
+                yoyo: true,
+                repeat: 2,
+              })
+            : null,
+        ]);
+        return;
+      }
+      case "SpellCast": {
+        // A-08: rótulo «Marchitar → Elvira» sobre quien lanza.
+        const r = rotuloDe(e, this.current, this.opts.catalog);
+        if (r) await this.rotular(r, 0.8, 800);
+        return;
+      }
+      case "StateApplied":
+      case "StateCleared": {
+        // A-08: destello del color del estado (rojo si empeora, verde si mejora), su icono y su nombre al
+        // aplicarse; al perderse, el icono se va hacia arriba con «Fin de …».
+        const r = rotuloDe(e, this.current, this.opts.catalog);
+        const t = this.tokens.get(e.targetId);
+        if (!r) return;
+        if (!t) {
+          this.rotulos.push(r);
+          return;
+        }
+        const pierde = e.type === "StateCleared";
+        const color = pierde ? 0xd6dbe4 : r.mejora ? 0x6fd486 : 0xff6b5e;
+        await Promise.all([
+          this.rotular(r, 0.8, 1000),
+          this.iconoDeEstado(t, r.stateId, pierde),
+          this.onda(t, color, 460, pierde),
+          pierde ? null : this.destello(t, color, 380),
+        ]);
         return;
       }
       case "ChargeAttempted": {
@@ -1816,6 +2205,26 @@ export class Board {
   /** Unidades con insignia de preparación; E2E (DEC-077). */
   preparando(): readonly string[] {
     return [...this.scene.preparing];
+  }
+
+  /** D-6: barra de vida de cada unidad (PV, tono y color); E2E. */
+  barras(): ReturnType<BoardScene["barras"]> {
+    return this.scene.barras();
+  }
+
+  /** D-6: centro y tamaño (px de mundo) de la barra de vida de una unidad, para pintar encima la previsión. */
+  barraDe(id: string): ReturnType<BoardScene["barraDe"]> {
+    return this.booted ? this.scene.barraDe(id) : null;
+  }
+
+  /** A-08, P-11: rótulos mostrados hasta ahora; E2E. */
+  rotulosMostrados(): readonly Rotulo[] {
+    return [...this.scene.rotulos];
+  }
+
+  /** P-11: ataques preparados que el tablero enseña cargando; E2E. */
+  cargas(): ReturnType<BoardScene["cargasVisibles"]> {
+    return this.scene.cargasVisibles();
   }
 
   /** P-08: unidades con la etiqueta del id visible (vacío); E2E. */

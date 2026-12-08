@@ -232,7 +232,7 @@ export function Timeline({
             })}
         </svg>
         {m.bandas.map((b) => (
-          <Banda key={b.id} b={b} px={px} state={state} vertical={vertical} />
+          <Banda key={b.id} b={b} px={px} state={state} vertical={vertical} onHover={onHover} />
         ))}
         {m.grupos.map((g) => (
           <span
@@ -516,11 +516,14 @@ function Banda({
   px,
   state,
   vertical = false,
+  onHover,
 }: {
   readonly b: BandaTL;
   readonly px: (ut: number) => number;
   readonly state: MatchState;
   readonly vertical?: boolean;
+  /** P-11: señalar la banda señala en el tablero a quien carga (su aura y su enlace con el objetivo se refuerzan). */
+  readonly onHover?: ((unitId: string | null) => void) | undefined;
 }) {
   const top = b.carril === "arriba" ? CARRIL - 7 : CARRIL + EJE + 1;
   const ancho = Math.max(4, px(b.hasta) - px(b.desde));
@@ -541,6 +544,8 @@ function Banda({
       data-impacto={b.impacto}
       data-objetivo={b.objetivoId ?? undefined}
       style={pos}
+      onMouseEnter={onHover && !b.fantasma ? () => onHover(b.unitId) : undefined}
+      onMouseLeave={onHover && !b.fantasma ? () => onHover(null) : undefined}
       title={
         b.fantasma
           ? `Preparación prevista: impactaría en la UT ${b.impacto}`

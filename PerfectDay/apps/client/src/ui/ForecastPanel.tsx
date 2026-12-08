@@ -1,8 +1,22 @@
 /**
  * Pronóstico de combate (DEC-048): qué pasará con la acción elegida ANTES de confirmarla.
  * DEC-077: sin acción elegida, el panel enseña su estado vacío en lugar de desaparecer.
+ * D-8 (petición de Miki: «sencillo, aunque sea un resumen o verdad a medias»): el bocadillo dice cuánto quita
+ * («Quita entre A y B PV (lo normal: C–D)»), cómo deja al objetivo («Lo deja en X–Y PV», «Lo derriba», «Puede
+ * derribarlo») y UNA frase corta que lo explica; el contraataque, igual sobre tu unidad. El acierto solo se enseña
+ * si es menor que el 100 % (el fallo de un hechizo). El detalle completo del desglose es opcional (`detalle`).
+ * Todas las cifras y el desglose son los de `previewStrike` (DEC-095, DEC-079).
  */
-import { timelinePhrase, type Forecast, type ForecastTarget } from "../game/forecast";
+import { timelinePhrase, type Forecast } from "../game/forecast";
+import {
+  detalleDesglose,
+  fraseDesglose,
+  textoAcierto,
+  textoImporte,
+  textoResultado,
+  tramosBarra,
+} from "../game/prevision";
+import { Icono } from "./base/Icono";
 
 interface Props {
   readonly forecast: Forecast | null;
@@ -10,31 +24,28 @@ interface Props {
   readonly hint: string;
   /** Sin acción elegida: estado vacío (no es el aviso de «sin objetivo», que sigue siendo `hint`). */
   readonly inicial?: boolean;
+  /** D-8: nombre de cada unidad de la partida (para decir quién apoya en la frase). */
+  readonly nombres?: Readonly<Record<string, string>>;
+  /** D-6: UT actual de la partida (para decir cuánto falta para el impacto de un ataque preparado). */
+  readonly ahora?: number;
+  /** D-8: enseña además el desglose completo (popup de ayuda opcional, tecla D). */
+  readonly detalle?: boolean;
 }
 
 /** Estado vacío del pronóstico (ESP-011 §5.1). */
 export const PRONOSTICO_INICIAL = "Elige un arma y un objetivo para ver el pronóstico";
 
 const pct = (n: number) => `${Math.round(n * 100)} %`;
-const pv = (n: number) => String(Math.round(n));
-const rango = (a: number, b: number) => (a === b ? pv(a) : `${pv(a)}–${pv(b)}`);
+const minuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
-function muerte(t: ForecastTarget): string {
-  if (t.heal) return "";
-  if (t.killChance >= 1) return "Muere seguro";
-  if (t.killChance >= 0.005) return `Puede morir (${pct(t.killChance)})`;
-  if (t.pvAfterMin <= 0) return "Puede morir (menos del 1 %)";
-  return "Sobrevive";
-}
-
-function resumen(t: ForecastTarget): string {
-  const verbo = t.heal ? "cura" : "daño";
-  if (t.min === t.max && t.pvAfterMin === t.pvAfterMax)
-    return `${t.label}: ${verbo} ${pv(t.expected)} PV, le quedarían ${pv(t.pvAfter)} PV`;
-  return `${t.label}: ${verbo} ~${pv(t.expected)} PV (${rango(t.min, t.max)}), le quedarían ~${pv(t.pvAfter)} PV`;
-}
-
-export function ForecastPanel({ forecast: f, hint, inicial = false }: Props) {
+export function ForecastPanel({
+  forecast: f,
+  hint,
+  inicial = false,
+  nombres = {},
+  ahora,
+  detalle = false,
+}: Props) {
   if (!f && inicial) {
     return (
       <section className="panel pronostico pronostico--inicial" data-estado="inicial">
@@ -54,9 +65,19 @@ export function ForecastPanel({ forecast: f, hint, inicial = false }: Props) {
   const [t, ...otros] = f.targets;
   const c = f.counter;
   const tl = f.timeline;
+  // D-8 (DEC-095): la previsión del núcleo, sin mezclar ni recalcular.
+  const p = f.prevision;
+  const g = p.objetivo;
+  const contra = p.contraataque && p.contraataque.probabilidad > 0 ? p.contraataque : null;
+  const barra = g ? tramosBarra(g) : null;
+  const acierto = textoAcierto(p);
+  // La unidad que ataca es la del jugador («tu»); en el contraataque, la suya es la que lo recibe.
+  const frase = g ? fraseDesglose(g, "atacante", nombres).frase : "";
+  const lineas = detalle && g ? detalleDesglose(g.desglose) : [];
+  const ut = p.preparado?.ut ?? null;
   return (
     <section
-      className="panel pronostico"
+      className="panel pronostico pronostico--simple"
       data-testid="pronostico"
       data-tipo={f.kind}
       data-accion={f.actionName}
@@ -80,138 +101,103 @@ export function ForecastPanel({ forecast: f, hint, inicial = false }: Props) {
       data-ut={tl?.nextUt ?? ""}
       data-puesto={tl?.place ?? ""}
       data-de={tl?.of ?? ""}
+      data-letal={barra?.letal ?? ""}
+      data-golpe-min={g ? g.min : ""}
+      data-golpe-max={g ? g.max : ""}
+      data-normal-min={g ? g.tipico.p10 : ""}
+      data-normal-max={g ? g.tipico.p90 : ""}
+      data-detalle={detalle ? "true" : "false"}
       aria-live="polite"
     >
       <h2>
-        Pronóstico <small>· {f.actionName}</small>
+        Pronóstico{" "}
+        <small>
+          · {f.actionName}
+          {t && <> → {t.label}</>}
+        </small>
       </h2>
       {!t && <p className="pronostico-vacio">Ninguna unidad afectada en esa casilla.</p>}
-      {t && (
-        <table className="pronostico-tabla">
-          <tbody>
-            <tr>
-              <th>Objetivo</th>
-              <td data-testid="pronostico-objetivo">
-                {t.label} · PV {t.pv}/{t.maxPv}
-              </td>
-            </tr>
-            {f.preparedUt !== null ? (
-              <tr>
-                <th>Ataque preparado</th>
-                <td data-testid="pronostico-preparado">
-                  no golpea ahora: se resolverá en UT {f.preparedUt}
-                </td>
-              </tr>
-            ) : (
-              <>
-                <tr>
-                  <th>Acierto</th>
-                  <td data-testid="pronostico-acierto">
-                    {pct(t.hitChance)}
-                    {/* DEC-096: con el crítico condicional no hay probabilidad: el golpe es crítico o no. */}
-                    {t.critChance >= 1 ? (
-                      <> · crítico</>
-                    ) : (
-                      t.critChance > 0 && <> · crítico {pct(t.critChance)}</>
-                    )}
-                    {f.failChance > 0 && <> · el hechizo falla {pct(f.failChance)}</>}
-                  </td>
-                </tr>
-                <tr>
-                  {/* DEC-096: sin tiradas el daño es una cifra, no una banda. */}
-                  <th>
-                    {t.min === t.max
-                      ? t.heal
-                        ? "Cura"
-                        : "Daño"
-                      : t.heal
-                        ? "Cura esperada"
-                        : "Daño esperado"}
-                  </th>
-                  <td data-testid="pronostico-dano">
-                    {t.min === t.max ? (
-                      <>{pv(t.expected)} PV</>
-                    ) : (
-                      <>
-                        ~{pv(t.expected)} PV (rango {rango(t.min, t.max)})
-                      </>
-                    )}
-                  </td>
-                </tr>
-                <tr>
-                  <th>Le quedarían</th>
-                  <td data-testid="pronostico-pv">
-                    {t.pvAfterMin === t.pvAfterMax ? (
-                      <>{pv(t.pvAfter)} PV </>
-                    ) : (
-                      <>
-                        ~{pv(t.pvAfter)} PV ({rango(t.pvAfterMin, t.pvAfterMax)}){" "}
-                      </>
-                    )}
-                    <span
-                      className={t.pvAfterMin <= 0 ? "pronostico-letal" : undefined}
-                      data-testid="pronostico-muerte"
-                    >
-                      {muerte(t)}
-                    </span>
-                  </td>
-                </tr>
-                {t.states.length > 0 && (
-                  <tr>
-                    <th>Estado</th>
-                    <td data-testid="pronostico-estados">
-                      {t.states.map((s) => `${s.name} (${pct(s.chance)})`).join(", ")}
-                    </td>
-                  </tr>
-                )}
-                <tr>
-                  <th>Contraataque</th>
-                  <td
-                    data-testid="pronostico-contraataque"
-                    className={c && c.chance > 0 ? "pronostico-contra" : undefined}
-                  >
-                    {c && c.chance > 0 ? (
-                      <>
-                        Sí, con {c.weaponName}
-                        {c.chance < 1 && <> ({pct(c.chance)}, si sobrevive)</>}:{" "}
-                        {c.min === c.max ? (
-                          <>
-                            {pv(c.expected)} PV; te quedarían {pv(c.attackerPvAfter)} PV
-                          </>
-                        ) : (
-                          <>
-                            ~{pv(c.expected)} PV (rango {rango(c.min, c.max)}); te quedarían ~
-                            {pv(c.attackerPvAfter)} PV
-                          </>
-                        )}
-                        {c.attackerKillChance > 0 && (
-                          <strong className="pronostico-letal">
-                            {" "}
-                            · puedes morir ({pct(c.attackerKillChance)})
-                          </strong>
-                        )}
-                      </>
-                    ) : (
-                      "No contraataca"
-                    )}
-                  </td>
-                </tr>
-              </>
-            )}
-          </tbody>
-        </table>
+      {t && !g && ut === null && <p className="pronostico-vacio">No le hace nada a {t.label}.</p>}
+      {ut !== null && (
+        <p className="pronostico-preparado" data-testid="pronostico-preparado">
+          <Icono id="ui.tiempo.carga" size={14} /> No golpea ahora: impacta en la UT {ut}
+          {ahora !== undefined && ut > ahora && <> (dentro de {ut - ahora} UT)</>} si sigue a tu
+          alcance.
+        </p>
+      )}
+      {g && (
+        <>
+          <p className="pronostico-dano" data-testid="pronostico-dano">
+            {ut !== null ? `Al impactar: ${minuscula(textoImporte(g))}` : textoImporte(g)}
+          </p>
+          <p className="pronostico-resultado" data-testid="pronostico-pv">
+            <span
+              className={barra && barra.letal !== "no" ? "pronostico-letal" : undefined}
+              data-testid="pronostico-muerte"
+              data-letal={barra?.letal ?? "no"}
+            >
+              {barra && barra.letal !== "no" && <Icono id="ui.recurso.muerte" size={14} />}{" "}
+              {textoResultado(g)}
+            </span>
+          </p>
+          {/* D-8: el acierto solo se enseña si alguna vez es menor que el 100 % (el fallo de un hechizo). */}
+          {acierto && (
+            <p className="pronostico-acierto" data-testid="pronostico-acierto">
+              {acierto}
+            </p>
+          )}
+          {g.estados.length > 0 && (
+            <p className="pronostico-estados" data-testid="pronostico-estados">
+              <Icono id="ui.recurso.afliccion" size={14} /> Aplica{" "}
+              {g.estados
+                .map((s) =>
+                  s.probabilidad < 0.995 ? `${s.nombre} (${pct(s.probabilidad)})` : s.nombre,
+                )
+                .join(", ")}
+            </p>
+          )}
+          {frase && (
+            <p className="pronostico-frase" data-testid="pronostico-frase">
+              {frase}
+            </p>
+          )}
+          {lineas.length > 0 && (
+            <ul className="pronostico-detalle" data-testid="pronostico-detalle">
+              {lineas.map((l, i) => (
+                <li key={i} className={l.startsWith("·") ? "pronostico-detalle-sub" : undefined}>
+                  {l}
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* D-8: sin contraataque no se dice nada (una línea menos); `data-contraataque` lo sigue indicando. */}
+          {contra && (
+            <p data-testid="pronostico-contraataque" className="pronostico-contra">
+              {contra.probabilidad < 0.995 ? "Si sobrevive, te" : "Te"} responde con{" "}
+              {c?.weaponName ?? "su arma"}: {minuscula(textoImporte(contra))}.{" "}
+              <span
+                className={contra.letal.posible ? "pronostico-letal" : undefined}
+                data-testid="pronostico-contra-resultado"
+              >
+                {textoResultado(contra, true)}
+              </span>
+            </p>
+          )}
+        </>
       )}
       {otros.length > 0 && (
         <p className="pronostico-otros" data-testid="pronostico-otros">
-          También afecta a: {otros.map(resumen).join("; ")}
+          También afecta a:{" "}
+          {p.otros
+            .map(
+              (o) => `${o.nombre} (${minuscula(textoImporte(o))}; ${minuscula(textoResultado(o))})`,
+            )
+            .join("; ") || otros.map((o) => o.label).join(", ")}
         </p>
       )}
       {tl && (
         <p className="pronostico-linea" data-testid="pronostico-linea">
-          Tras esta acción {timelinePhrase(tl)}
-          {f.targets.some((x) => !x.heal && x.pvAfterMin <= 0)
-            ? "; antes si el objetivo muere."
-            : "."}
+          Tras esta acción {timelinePhrase(tl)}.
         </p>
       )}
     </section>

@@ -13,6 +13,7 @@ import type { Cell, DomainEvent, MatchState } from "@perfectday/rules-core";
 import {
   battleStretches,
   effectiveConfig,
+  strikeSources,
   rivalCatalog,
   rivalDeployment,
   runCatalog,
@@ -1216,6 +1217,8 @@ export function BatallaSenda({
   onFichaRival,
 }: BatallaProps) {
   const avisos = useMemo(() => avisosAsalto(run, setup), [run, setup]);
+  // D-8 (DEC-095): orígenes de La Senda (rango, reliquias, luz, enseñanzas…) para el desglose del pronóstico.
+  const fuentes = useMemo(() => strikeSources(ctx, run, setup), [ctx, run, setup]);
   // «Ficha completa» (C2-12): la unidad de la partida se traduce a la de la compañía o a la rival del asalto.
   const onUnitInfo = useCallback(
     (mid: string) => {
@@ -1297,6 +1300,7 @@ export function BatallaSenda({
             exitLabel="Continuar"
             frameColor={COLOR_FRANJA[slotAt(effectiveConfig(ctx, run.ascension), setup.reloj)]}
             avisos={avisos}
+            fuentes={fuentes}
             {...(onFicha || onFichaRival ? { onUnitInfo } : {})}
             header={<CabeceraBatalla ctx={ctx} run={run} setup={setup} conn={conn} />}
             onExit={() => onContinuar({ state: conn.getState(), events: conn.eventLog() })}

@@ -2,6 +2,8 @@
  * Acciones de la unidad activa para la barra de acciones y el panel de unidad (DEC-077; ESP-011 §5.1;
  * HU-062): icono del inventario de ESP-011 §4, coste en UT, detalle y, si no está disponible, el
  * motivo. Los costes salen de rules-core (`actionCost`, `castCost`): la interfaz no recalcula reglas.
+ * D-8: un arma o hechizo ya no se describe por su «fuerza» sino por su DAÑO (`dano`), contra la unidad señalada o,
+ * sin ella, contra el enemigo más cercano (daño de referencia); sale de `previewStrike` (DEC-095).
  */
 import type { Catalog } from "@perfectday/content";
 import {
@@ -10,8 +12,10 @@ import {
   castCost,
   reachableCells,
   type MatchState,
+  type PreviewSources,
   type UnitState,
 } from "@perfectday/rules-core";
+import { danoDeAccion, type DanoAccion } from "../../game/prevision"; // D-8
 
 /** Icono de un arma por su id (el inventario cerrado de ESP-011 §4 tiene cinco). */
 export function iconoArma(weaponId: string): string {
@@ -33,10 +37,21 @@ export interface AccionVista {
   readonly detalle: string;
   /** Motivo por el que no está disponible ahora, o null. */
   readonly motivo: string | null;
+  /** D-8: daño del arma o hechizo contra la unidad señalada o de referencia; null si no aplica o no hay contra quién. */
+  readonly dano?: DanoAccion | null;
 }
 
-/** Armas, hechizos y apoyo de una unidad, para el panel (daño y coste en UT). */
-export function armasDe(state: MatchState, catalog: Catalog, u: UnitState): AccionVista[] {
+/**
+ * Armas, hechizos y apoyo de una unidad, para el panel (daño y coste en UT). `objetivoId`: unidad señalada contra la
+ * que se da el daño (D-8); `fuentes`: orígenes de La Senda para la previsión.
+ */
+export function armasDe(
+  state: MatchState,
+  catalog: Catalog,
+  u: UnitState,
+  objetivoId: string | null = null,
+  fuentes?: PreviewSources,
+): AccionVista[] {
   const out: AccionVista[] = [];
   for (const id of [...new Set(catalog.units[u.unitId]?.actions ?? [])]) {
     const w = catalog.weapons[id];
@@ -48,12 +63,11 @@ export function armasDe(state: MatchState, catalog: Catalog, u: UnitState): Acci
         nombre: w.name,
         icono: iconoArma(id),
         ut: actionCost(state, catalog, u, "combat") + w.preparationUt,
-        detalle:
-          w.preparationUt > 0
-            ? `fuerza ${w.strength} · preparación ${w.preparationUt} UT`
-            : `fuerza ${w.strength} · inmediato`,
+        // D-8: sin «fuerza N»; el daño va aparte, en `dano`.
+        detalle: w.preparationUt > 0 ? `preparación ${w.preparationUt} UT` : "inmediato",
         motivo:
           attackTargets(state, catalog, u.id, id).length === 0 ? "Sin objetivo al alcance" : null,
+        dano: danoDeAccion(state, catalog, u.id, id, objetivoId, fuentes),
       });
     } else if (s) {
       out.push({
@@ -64,6 +78,7 @@ export function armasDe(state: MatchState, catalog: Catalog, u: UnitState): Acci
         ut: castCost(state, catalog, u, s),
         detalle: `${s.pmCost} PM${s.failChance > 0 ? ` · falla ${Math.round(s.failChance * 100)} %` : ""}`,
         motivo: u.pm < s.pmCost ? "Faltan PM" : null,
+        dano: danoDeAccion(state, catalog, u.id, id, objetivoId, fuentes),
       });
     }
   }
@@ -71,7 +86,13 @@ export function armasDe(state: MatchState, catalog: Catalog, u: UnitState): Acci
 }
 
 /** Todas las acciones de la barra, en su orden: mover, armas y hechizos, esperar, terminar, cargar. */
-export function accionesDe(state: MatchState, catalog: Catalog, u: UnitState): AccionVista[] {
+export function accionesDe(
+  state: MatchState,
+  catalog: Catalog,
+  u: UnitState,
+  objetivoId: string | null = null,
+  fuentes?: PreviewSources,
+): AccionVista[] {
   const a = state.active;
   const moved = a?.moved === true;
   const chargeSteps = a?.chargeSteps ?? 0;
@@ -94,7 +115,7 @@ export function accionesDe(state: MatchState, catalog: Catalog, u: UnitState): A
   const tries = a?.chargeTries ?? 0;
   return [
     mover,
-    ...armasDe(state, catalog, u),
+    ...armasDe(state, catalog, u, objetivoId, fuentes),
     {
       id: "esperar",
       kind: "esperar",

@@ -21,7 +21,9 @@ export function iconoLinea(l: LogLine): string {
   if (/ se mueve a /.test(t)) return "ui.combate.mov";
   if (/ prepara |ataque preparado/.test(t)) return "ui.tiempo.carga";
   if (/ lanza | falla .*PM/.test(t)) return "ui.combate.hechizo";
-  if (/ sufre | se libra de /.test(t)) return "ui.recurso.afliccion";
+  // A-08: aplicar, sufrir el efecto periódico y perder un estado llevan el icono de estado.
+  if (/ sufre | gana .* UT\)$| se libra de | se queda sin | PV por /.test(t))
+    return "ui.recurso.afliccion";
   if (/termina su activación/.test(t)) return "ui.combate.terminar";
   if (/^Se activa /.test(t)) return "ui.tiempo.ut";
   if (l.tone === "combate") return /cura|recupera/.test(t) ? "ui.senda.curar" : "ui.combate.espada";

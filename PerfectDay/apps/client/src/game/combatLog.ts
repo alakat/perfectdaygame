@@ -2,8 +2,8 @@
  * Eventos de dominio → líneas del registro de combate (HU-037). PV siempre enteros (DEC-018:
  * 121, nunca 1,21); crítico y roce se informan.
  */
-import type { Catalog, Side } from "@perfectday/content";
-import type { CritCause, DomainEvent, MatchState } from "@perfectday/rules-core";
+import type { Attr, Catalog, Effect, Modifier, Side } from "@perfectday/content";
+import type { CancelReason, CritCause, DomainEvent, MatchState } from "@perfectday/rules-core";
 
 export type LogTone = "info" | "combate" | "muerte" | "fin";
 
@@ -53,6 +53,79 @@ const dec = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).repla
 /** Tirada [0,1) como entero sobre 100 (más fácil de leer que 0,4137). */
 const roll = (r: number) => String(Math.floor(r * 100));
 
+// ---- A-08: los estados se nombran --------------------------------------------------------------------------------
+
+const ATRIBUTO: Readonly<Record<Attr, string>> = {
+  ATQ: "Ataque",
+  DEF: "Defensa",
+  FUE: "Fuerza",
+  RES: "Resistencia",
+  INI: "Iniciativa",
+  VIT: "Vitalidad",
+  AM: "Magia",
+  MOV: "Movimiento",
+};
+
+const conSigno = (v: number) => (v > 0 ? `+${dec(v)}` : `−${dec(Math.abs(v))}`);
+
+/** A-08: un modificador en pocas palabras: «Fuerza −2», «Ataque ×0,50». */
+function modificador(m: Modifier): string {
+  const partes = [
+    m.add ? conSigno(m.add) : "",
+    m.mult !== undefined && m.mult !== 1 ? `×${dec(m.mult)}` : "",
+  ].filter(Boolean);
+  return `${ATRIBUTO[m.attr]} ${partes.join(" ")}`;
+}
+
+/** A-08: efecto periódico en pocas palabras, con los valores del catálogo (la interfaz no calcula el daño). */
+function periodico(effect: Effect, cadaUt: number): string {
+  switch (effect.kind) {
+    case "percentVitDamage":
+      return `pierde el ${dec(effect.percent)} % de su vida cada ${cadaUt} UT`;
+    case "flatDamage":
+      return `recibe daño cada ${cadaUt} UT`;
+    case "heal":
+      return `recupera vida cada ${cadaUt} UT`;
+    default:
+      return `efecto cada ${cadaUt} UT`;
+  }
+}
+
+/** A-08: nombre de un estado y si mejora a quien lo lleva (por el signo de sus modificadores y su efecto periódico). */
+export function estadoNombrado(
+  catalog: Catalog,
+  stateId: string | undefined,
+  modifiers?: readonly Modifier[],
+): { readonly nombre: string; readonly mejora: boolean; readonly efectos: readonly string[] } {
+  const def = stateId === undefined ? undefined : catalog.states[stateId];
+  const mods = modifiers ?? def?.modifiers ?? [];
+  const tick = def?.tick;
+  const suma = mods.reduce((t, m) => t + (m.add ?? 0) + (m.mult !== undefined ? m.mult - 1 : 0), 0);
+  const dana = tick !== undefined && tick.effect.kind !== "heal" && tick.effect.kind !== "none";
+  return {
+    nombre: def?.name ?? stateId ?? "un estado alterado",
+    mejora: !dana && (suma > 0 || (suma === 0 && tick?.effect.kind === "heal")),
+    efectos: [...mods.map(modificador), ...(tick ? [periodico(tick.effect, tick.everyUt)] : [])],
+  };
+}
+
+/** A-08: estado de un efecto periódico o de un fin de estado; los registros antiguos no llevan `stateId`. */
+function estadoDeInstancia(
+  state: MatchState,
+  e: Extract<DomainEvent, { type: "StateTicked" | "StateCleared" }>,
+): string | undefined {
+  return (
+    e.stateId ?? state.units[e.targetId]?.states.find((i) => i.instanceId === e.instanceId)?.stateId
+  );
+}
+
+/** P-11: por qué un ataque preparado no golpea, en palabras del jugador (tablero y registro dicen lo mismo). */
+export function motivoPreparadoFallido(reason: CancelReason, objetivo: string): string {
+  return reason === "OBJETIVO_MUERTO"
+    ? `${objetivo} cayó antes del impacto`
+    : `${objetivo} ya no está a su alcance`;
+}
+
 /** Unidades protagonista y objetivo de un evento (ids), para colorear su línea (DEC-084). */
 function participantes(e: DomainEvent): readonly [string | null, string | null] {
   switch (e.type) {
@@ -67,11 +140,15 @@ function participantes(e: DomainEvent): readonly [string | null, string | null] 
     case "PreparedAttackQueued":
     case "PreparedAttackCancelled":
       return [e.attackerId, e.defenderId];
+    case "SpellCast": {
+      // A-08: la unidad sobre la que cae el hechizo, si la hay.
+      const otra = e.affected.find((id) => id !== e.casterId) ?? null;
+      return [e.casterId, otra];
+    }
     case "StateApplied":
     case "StateTicked":
     case "StateCleared":
       return [e.targetId, null];
-    case "SpellCast":
     case "SpellFailed":
       return [e.casterId, null];
     case "SpellEffectResolved":
@@ -156,39 +233,61 @@ function textoEvento(e: DomainEvent, state: MatchState, catalog: Catalog): LogLi
         detail: `${tiradas}impacto ×${dec(e.hitMod)} · ATQ ${dec(e.attacker.ATQ)} contra DEF ${dec(e.defender.DEF)}${mult}${e.distance > 0 ? ` · distancia ${e.distance}` : ""}`,
       };
     }
+    // P-11: los tres momentos del ataque preparado quedan en el registro: empieza a cargar, impacta (la línea de
+    // «descarga su ataque preparado») o no golpea, con el motivo.
     case "PreparedAttackQueued":
       return {
-        text: `${n(e.attackerId)} prepara ${actionName(catalog, e.actionId)} contra ${n(e.defenderId)} (UT ${e.ut})`,
+        text: `${n(e.attackerId)} prepara ${actionName(catalog, e.actionId)} contra ${n(e.defenderId)}: impactará en la UT ${e.ut}`,
         tone: "combate",
       };
     case "PreparedAttackCancelled":
       return {
-        text: `Se anula el ataque preparado de ${n(e.attackerId)} contra ${n(e.defenderId)} (${e.reason === "OBJETIVO_MUERTO" ? "objetivo muerto" : "fuera de alcance"})`,
-        tone: "info",
-      };
-    case "StateApplied":
-      return {
-        text: `${n(e.targetId)} sufre ${catalog.states[e.stateId]?.name ?? e.stateId} durante ${e.endsAt - e.ut} UT (hasta UT ${e.endsAt})`,
+        text: `El ataque preparado de ${n(e.attackerId)}${e.actionId ? ` (${actionName(catalog, e.actionId)})` : ""} no golpea: ${motivoPreparadoFallido(e.reason, n(e.defenderId))}`,
         tone: "combate",
       };
-    case "StateTicked":
-      return e.damageDelta === 0
-        ? null
-        : {
-            text:
-              e.damageDelta > 0
-                ? `${n(e.targetId)} pierde ${pv(e.damageDelta)} por un estado alterado`
-                : `${n(e.targetId)} recupera ${pv(-e.damageDelta)}`,
-            tone: "combate",
-          };
-    case "StateCleared":
-      return { text: `${n(e.targetId)} se libra de un estado alterado`, tone: "info" };
-    case "SpellCast":
+    // A-08: el registro NOMBRA el estado al aplicarse, al actuar y al terminar.
+    case "StateApplied": {
+      const st = estadoNombrado(catalog, e.stateId, e.modifiers);
+      const detalle = [st.efectos.join(", "), `${e.endsAt - e.ut} UT`].filter(Boolean).join("; ");
       return {
-        text: `${n(e.casterId)} lanza ${actionName(catalog, e.spellId)} (−${e.pmCost} PM)`,
+        text: `${n(e.targetId)} ${st.mejora ? "gana" : "sufre"} ${st.nombre} (${detalle})`,
+        tone: "combate",
+      };
+    }
+    case "StateTicked": {
+      if (e.damageDelta === 0) return null;
+      const st = estadoNombrado(catalog, estadoDeInstancia(state, e));
+      return {
+        text:
+          e.damageDelta > 0
+            ? `${n(e.targetId)} pierde ${pv(e.damageDelta)} por ${st.nombre}`
+            : `${n(e.targetId)} recupera ${pv(-e.damageDelta)} por ${st.nombre}`,
+        tone: "combate",
+      };
+    }
+    case "StateCleared": {
+      const st = estadoNombrado(catalog, estadoDeInstancia(state, e));
+      return {
+        text: st.mejora
+          ? `${n(e.targetId)} se queda sin ${st.nombre}`
+          : `${n(e.targetId)} se libra de ${st.nombre}`,
+        tone: "info",
+      };
+    }
+    case "SpellCast": {
+      // A-08: sobre quién se lanza (la unidad de la casilla objetivo o, en un área, la primera afectada).
+      const en = Object.values(state.units).find(
+        (u) => u.alive && u.pos[0] === e.target[0] && u.pos[1] === e.target[1],
+      );
+      const sobre = en?.id ?? e.affected[0];
+      const mas = e.affected.filter((id) => id !== sobre).length;
+      const quien = sobre ? ` sobre ${n(sobre)}${mas > 0 ? ` y ${mas} más` : ""}` : "";
+      return {
+        text: `${n(e.casterId)} lanza ${actionName(catalog, e.spellId)}${quien} (−${e.pmCost} PM)`,
         tone: "combate",
         detail: `tirada ${roll(e.rolls[0] ?? 0)} de 100 · probabilidad de fallo ${pct(e.failChance)}`,
       };
+    }
     case "SpellFailed":
       return {
         text: `${n(e.casterId)} falla ${actionName(catalog, e.spellId)} (−${e.pmCost} PM)`,

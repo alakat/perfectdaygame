@@ -108,6 +108,8 @@ export type DomainEvent =
       readonly attackerId: string;
       readonly defenderId: string;
       readonly reason: CancelReason;
+      /** P-11: arma del ataque anulado, para nombrarla. Opcional: los registros anteriores no lo llevan. */
+      readonly actionId?: Id;
     }
   | {
       readonly type: "StateApplied";
@@ -126,6 +128,8 @@ export type DomainEvent =
       readonly accidentId: string;
       readonly instanceId: string;
       readonly targetId: string;
+      /** A-08: estado que actúa, para nombrarlo. Opcional: los registros anteriores no lo llevan. */
+      readonly stateId?: Id;
       readonly ut: number;
       readonly effect: Effect["kind"];
       /** Variación del daño acumulado (positiva = daño, negativa = curación). */
@@ -137,6 +141,8 @@ export type DomainEvent =
       readonly accidentId: string;
       readonly instanceId: string;
       readonly targetId: string;
+      /** A-08: estado que termina, para nombrarlo. Opcional: los registros anteriores no lo llevan. */
+      readonly stateId?: Id;
       readonly ut: number;
     }
   | {

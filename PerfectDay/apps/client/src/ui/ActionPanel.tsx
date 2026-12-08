@@ -11,7 +11,7 @@
  */
 import { useEffect, useRef } from "react";
 import type { Catalog } from "@perfectday/content";
-import type { Intent, MatchState } from "@perfectday/rules-core";
+import type { Intent, MatchState, PreviewSources } from "@perfectday/rules-core";
 import { chargeHint } from "../game/chargeHint";
 import type { CostAction } from "../game/costBar";
 import { activeUnit, type Selection } from "../game/selection";
@@ -19,6 +19,7 @@ import { accionesDe, type AccionVista } from "./combate/acciones";
 import { atajoLibre, controlConIntro } from "./combate/atajos";
 import { Ayuda } from "./base/Ayuda";
 import { Icono } from "./base/Icono";
+import { ICONO_DANO } from "../game/prevision"; // D-8
 
 interface Props {
   readonly state: MatchState;
@@ -49,6 +50,10 @@ interface Props {
    * casilla) y entonces Intro no termina la activación.
    */
   readonly onIntro?: () => boolean;
+  /** D-8: unidad señalada: cada arma o hechizo enseña su daño contra ella (sin ella, el de referencia). */
+  readonly objetivoId?: string | null;
+  /** D-8: orígenes de La Senda para la previsión (DEC-095). */
+  readonly fuentes?: PreviewSources | undefined;
   /** EXP-CARTUCHO: qué parte pintar (por defecto, todo como antes). */
   readonly partes?: "todo" | "acciones" | "conmutadores";
 }
@@ -83,7 +88,7 @@ export function ActionPanel(p: Props) {
     onFocus: () => p.onPreview?.(c),
     onBlur: () => p.onPreview?.(null),
   });
-  const vistas = u ? accionesDe(p.state, p.catalog, u) : [];
+  const vistas = u ? accionesDe(p.state, p.catalog, u, p.objetivoId ?? null, p.fuentes) : [];
   const general = !u ? "Sin activación en curso" : !p.myTurn ? "No es tu turno" : null;
 
   const seleccionDe = (v: AccionVista): Selection | null =>
@@ -190,8 +195,31 @@ export function ActionPanel(p: Props) {
             {v.ut} UT
           </span>
           <span className="accion-detalle">
-            {prepared && <Icono id="ui.tiempo.carga" size={12} />}
-            {v.detalle}
+            {/* D-8: el arma se describe por su daño (icono de físico o mágico), no por su «fuerza». */}
+            {v.dano && (
+              <span
+                className={`accion-dano accion-dano--${v.dano.tipo}`}
+                data-testid={`accion-dano-${v.id}`}
+                data-tipo={v.dano.tipo}
+                data-contra={v.dano.contraId}
+                data-referencia={v.dano.referencia ? "true" : "false"}
+                title={v.dano.frase}
+              >
+                <Icono id={ICONO_DANO[v.dano.tipo]} size={14} />
+                <strong>{v.dano.texto}</strong>
+                <span className="accion-dano-contra">
+                  {v.dano.tipo === "cura" ? "a" : "vs"} {v.dano.contra}
+                </span>
+                <span className="pd-sr">. {v.dano.frase}. </span>
+              </span>
+            )}
+            {/* Con el daño a la vista, «inmediato» sobra: solo se dice la preparación o el coste en PM. */}
+            {!(v.dano && v.detalle === "inmediato") && (
+              <span className="accion-cuando">
+                {prepared && <Icono id="ui.tiempo.carga" size={12} />}
+                {v.detalle}
+              </span>
+            )}
           </span>
         </button>
         {motivo && (

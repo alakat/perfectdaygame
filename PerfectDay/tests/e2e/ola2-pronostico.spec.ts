@@ -107,15 +107,17 @@ test.describe("DEC-048 pronóstico de combate", () => {
     else expect(max).toBeGreaterThan(min);
     expect(despues).toBeLessThan(pv);
     expect(despues).toBeGreaterThanOrEqual(0);
-    await expect(page.getByTestId("pronostico-acierto")).toContainText("%");
+    // D-8: el acierto de un arma es siempre el 100 % y ya no se enseña; daño y resultado, en una frase cada uno.
+    await expect(page.getByTestId("pronostico-acierto")).toHaveCount(0);
     await expect(page.getByTestId("pronostico-dano")).toContainText("PV");
+    await expect(page.getByTestId("pronostico-dano")).toHaveText(/^Quita (entre \d+ y )?\d+ PV/);
     await expect(page.getByTestId("pronostico-muerte")).toHaveText(
-      /Muere seguro|Puede morir|Sobrevive/,
+      /Lo derriba|Puede derribarlo|Lo deja en \d+(–\d+)? PV/,
     );
     const contra = await pronostico(page).getAttribute("data-contraataque");
-    await expect(page.getByTestId("pronostico-contraataque")).toContainText(
-      contra === "true" ? "Sí, con" : "No contraataca",
-    );
+    if (contra === "true")
+      await expect(page.getByTestId("pronostico-contraataque")).toContainText(/responde con/i);
+    else await expect(page.getByTestId("pronostico-contraataque")).toHaveCount(0);
 
     // Línea de tiempo predictiva: la frase, la fila fantasma y la barra de coste dicen lo mismo.
     const ut =
@@ -233,17 +235,21 @@ test.describe("DEC-048 pronóstico de combate", () => {
     await senalar(page, celda);
     await expect(pronostico(page)).toHaveAttribute("data-casilla", `${celda[0]},${celda[1]}`);
     await expect(pronostico(page)).toHaveAttribute("data-contraataque", "false");
-    await expect(page.getByTestId("pronostico-contraataque")).toHaveText("No contraataca");
+    // D-8: sin contraataque el bocadillo no dice nada (una línea menos).
+    await expect(page.getByTestId("pronostico-contraataque")).toHaveCount(0);
     const muerte = await num(page, "data-muerte");
     const despues = await num(page, "data-pv-despues");
     const veredicto = page.getByTestId("pronostico-muerte");
+    // D-8: «Lo derriba», «Puede derribarlo (N %)» o «Lo deja en X–Y PV».
     if (muerte >= 1) {
-      await expect(veredicto).toHaveText("Muere seguro");
+      await expect(veredicto).toHaveText(/^\s*Lo derriba$/);
       expect(despues).toBe(0);
     } else if (muerte > 0) {
-      await expect(veredicto).toContainText("Puede morir");
+      await expect(veredicto).toContainText("Puede derribarlo");
     } else {
-      await expect(veredicto).toHaveText(/Sobrevive|Puede morir \(menos del 1 %\)/);
+      await expect(veredicto).toHaveText(
+        /Lo deja en \d+(–\d+)? PV|Puede derribarlo \(menos del 1 %\)/,
+      );
     }
     await evidencia(page, "arco-sin-contraataque");
   });

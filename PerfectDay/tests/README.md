@@ -212,6 +212,19 @@ Semilla recomendada para casi todo: **20261119** (la de los E2E), con La Guardia
 10. **Fin y crónica.** Al vencer al jefe final, al perder o al abandonar («Abandonar» en la cabecera): el sello del modo junto al resultado, las muertas con retrato y epitafio, la puntuación desglosada con el multiplicador del modo, los desbloqueos y el texto de compartir («La Senda · muerte permanente · …»). «Otra senda» vuelve al inicio, donde la crónica guarda las mejores puntuaciones y los epitafios con su sello y los desbloqueos (Los Errantes al terminar el primer acto; La Vieja Guardia y la ascensión 1 al vencer al jefe final; Los Noctámbulos, venciendo con el mínimo de batallas de noche o en el crepúsculo que dice su requisito).
 11. **Recorrido completo sin jugar.** `PD_E2E_CLIENT_PORT=5191 PD_E2E_SERVER_PORT=2591 pnpm e2e tests/e2e/v2-senda-recorrido.spec.ts` encadena inicio, mapa, previa, relevo, botín, ascenso, mercado, campamento, jefe final, fin y crónica en los dos modos (TC-786 y TC-787) y deja una captura por pantalla.
 
+## Ola 1 de feedback del combate (rama experimental)
+
+Previsión sobre la barra de vida (D-6), bocadillo sencillo y arma descrita por su daño (D-8), estados visibles al aplicarse y perderse (A-08) y animación del ataque preparado (P-11): TC-967..TC-979.
+
+```bash
+pnpm exec vitest run apps/client/test/exp-ola1-combate.test.ts    # TC-967..TC-969 (lógica)
+# TC-970..TC-979 en el navegador, a 1280×720 y con puertos propios para no chocar con un `pnpm dev`:
+PD_E2E_CLIENT_PORT=5192 PD_E2E_SERVER_PORT=2592 \
+  pnpm exec playwright test -c tests/e2e/playwright.config.ts tests/e2e/exp-ola1-combate.spec.ts
+```
+
+Las escenas (posiciones, PV, estados, orden de activación y ataques preparados) se fabrican con el núcleo en `tests/e2e/combate-fixtures.ts` y se inyectan como una batalla de La Senda guardada. Capturas en `tests/evidence/<fecha>/EXP-OLA1/<TC>/` y copia en `okf/arte/exp-arte/o1c-<TC>-*.png` (`PD_CAPTURAS` cambia esa carpeta). Ganchos de E2E del tablero: `__pdBarras()` (PV, tono y color de cada barra), `__pdRotulos()` (rótulos mostrados) y `__pdCargas()` (ataques preparados en curso).
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.

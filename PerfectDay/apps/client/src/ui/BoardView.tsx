@@ -9,6 +9,11 @@
  * la rueda y los botones, desplazamiento arrastrando, encuadre inicial centrado en la acción y seguimiento de la
  * unidad activa. `superposicion` pinta encima, en coordenadas del escenario, lo que va junto a una casilla
  * (bocadillo del pronóstico, líneas de apoyo; el menú de acciones ya va fijo fuera de la cámara, DEC-086 modificada).
+ * Ola 1 de feedback (D-6, A-08, P-11), OPCIONAL y hoy sin activar (nadie pasa `ventanas`; ver el informe de la ola: rompía
+ * los E2E que pulsan casillas de las esquinas): la cámara encuadra y sigue a la unidad activa dentro de la ZONA ÚTIL del
+ * escenario, la que no tapan las ventanas fijas (`ventanas`: cabecera, menú de acciones y ventana de la unidad,
+ * registro), para que barras, rótulos y auras no queden debajo; y no cambia de foco mientras el tablero anima un
+ * lote de eventos (lo que se está viendo no se va de la vista a mitad).
  */
 import {
   useCallback,
@@ -53,6 +58,11 @@ export interface VistaCamara {
   readonly medioAncho: number;
   readonly ancho: number;
   readonly alto: number;
+  /**
+   * D-6: centro y tamaño (px del escenario) de la barra de vida de una unidad en el tablero, para pintar encima la
+   * previsión del golpe; null si la unidad no está en el tablero (o aún no se ha montado).
+   */
+  barra(unitId: string): { x: number; y: number; ancho: number; alto: number } | null;
 }
 
 declare global {
@@ -96,6 +106,34 @@ declare global {
         readonly defensivos: readonly string[];
       }[];
     };
+    /** D-6: barra de vida de cada unidad del tablero: PV, tono («completa» o «herida») y color (E2E). */
+    __pdBarras?: () => Readonly<
+      Record<
+        string,
+        {
+          readonly pv: number;
+          readonly maxPv: number;
+          readonly tono: string;
+          readonly color: number;
+        }
+      >
+    >;
+    /** A-08, P-11: rótulos flotantes mostrados en el tablero (E2E). */
+    __pdRotulos?: () => readonly {
+      readonly tipo: string;
+      readonly unitId: string;
+      readonly texto: string;
+      readonly detalle?: string;
+      readonly stateId?: string;
+    }[];
+    /** P-11: ataques preparados que el tablero enseña cargando, con las casillas marcadas (E2E). */
+    __pdCargas?: () => readonly {
+      readonly attackerId: string;
+      readonly targetId: string;
+      readonly actionId: string;
+      readonly ut: number;
+      readonly celdas: readonly Cell[];
+    }[];
     /** DEC-042: respuestas a golpes mostradas en el tablero (E2E). */
     __pdGolpes?: () => readonly Feedback[];
     /** EXP-ARTE: región, textura PNG y aro de cada unidad, obstáculos y texturas fallidas del tablero (E2E). */
@@ -141,6 +179,15 @@ interface Props {
   readonly foco?: Cell | null;
   /** EXP-CARTUCHO: capa encima del tablero, en coordenadas del escenario. */
   readonly superposicion?: (v: VistaCamara) => ReactNode;
+  /**
+   * Selectores CSS de las ventanas fijas que tapan el escenario por cada lado (se buscan en `.cc-escena`). La
+   * cámara encuadra y sigue a la activa en lo que queda libre. Omitido: todo el escenario es útil.
+   */
+  readonly ventanas?: {
+    readonly arriba?: string;
+    readonly izquierda?: string;
+    readonly abajo?: string;
+  };
 }
 
 const NO_CELLS: readonly Cell[] = [];
@@ -204,6 +251,9 @@ export function BoardView(props: Props) {
     window.__pdEtiquetas = () => b.etiquetasVisibles(); // P-08
     window.__pdApoyos = () => b.apoyos();
     window.__pdGolpes = () => b.feedbackShown();
+    window.__pdBarras = () => b.barras(); // D-6
+    window.__pdRotulos = () => b.rotulosMostrados(); // A-08, P-11
+    window.__pdCargas = () => b.cargas(); // P-11
     window.__pdArte = () => ({
       region: region ?? "marca",
       unidades: b.arteUnidades(),
@@ -228,6 +278,9 @@ export function BoardView(props: Props) {
       delete window.__pdEtiquetas;
       delete window.__pdApoyos;
       delete window.__pdGolpes;
+      delete window.__pdBarras;
+      delete window.__pdRotulos;
+      delete window.__pdCargas;
       delete window.__pdArte;
       delete window.__pdSonido;
       b.destroy();
@@ -260,6 +313,71 @@ export function BoardView(props: Props) {
   camRef.current = cam;
   const mundo = { w: proj.width, h: proj.height };
   const iso = proj.kind === "isometrica";
+  // Zona útil: el escenario menos lo que tapan las ventanas fijas. `margen` va en un ref para que un cambio de
+  // alto de la cabecera no vuelva a encuadrar (se perdería el zoom del jugador); `medido` avisa de la primera medida.
+  const ventanas = props.ventanas;
+  const margen = useRef({ izq: 0, arr: 0, aba: 0 });
+  const [medido, setMedido] = useState(0);
+  useEffect(() => {
+    const el = visor.current;
+    if (!el || !ventanas) return;
+    const raiz: ParentNode = el.closest(".cc-escena") ?? document;
+    const piezas = [ventanas.arriba, ventanas.izquierda, ventanas.abajo].map((sel) =>
+      sel ? raiz.querySelector(sel) : null,
+    );
+    const medir = () => {
+      const base = el.getBoundingClientRect();
+      const [arriba, izquierda, abajo] = piezas.map((p) => p?.getBoundingClientRect() ?? null);
+      // Nunca más del 45 % del escenario por lado: en una ventana diminuta manda el tablero.
+      const tope = (v: number, total: number) => Math.round(Math.max(0, Math.min(v, total * 0.45)));
+      const m = {
+        arr: arriba ? tope(arriba.bottom - base.top, base.height) : 0,
+        izq: izquierda ? tope(izquierda.right - base.left, base.width) : 0,
+        aba: abajo ? tope(base.bottom - abajo.top, base.height) : 0,
+      };
+      const antes = margen.current;
+      margen.current = m;
+      // Solo un cambio grande (la primera medida, otra disposición) vuelve a encuadrar.
+      if (
+        Math.abs(m.arr - antes.arr) > 40 ||
+        Math.abs(m.izq - antes.izq) > 40 ||
+        Math.abs(m.aba - antes.aba) > 40
+      )
+        setMedido((n) => n + 1);
+      else margen.current = { ...m };
+    };
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    for (const p of piezas) if (p) ro.observe(p);
+    return () => ro.disconnect();
+  }, [ventanas?.arriba, ventanas?.izquierda, ventanas?.abajo]);
+  /** Zona útil del escenario (px): origen y tamaño. */
+  const util = () => {
+    const m = margen.current;
+    return {
+      x: m.izq,
+      y: m.arr,
+      t: { w: Math.max(160, tam.w - m.izq), h: Math.max(120, tam.h - m.arr - m.aba) },
+    };
+  };
+  /** Aplica una operación de cámara pensada para un escenario del tamaño de la zona útil. */
+  const enUtil = (c: Camara, fn: (c: Camara, t: { w: number; h: number }) => Camara): Camara => {
+    const u = util();
+    const r = fn({ ...c, x: c.x - u.x, y: c.y - u.y }, u.t);
+    // Si el mundo cabe entero en el escenario, se sigue viendo entero (como siempre): solo se arrima a la zona útil
+    // lo que se pueda sin sacarlo del escenario. Si no cabe, manda la zona útil.
+    const eje = (pos: number, origen: number, utilTam: number, total: number, mundoPx: number) =>
+      mundoPx <= total
+        ? Math.min(Math.max(origen + (utilTam - mundoPx) / 2, 0), total - mundoPx)
+        : pos + origen;
+    return {
+      s: r.s,
+      x: eje(r.x, u.x, u.t.w, tam.w, mundo.w * r.s),
+      y: eje(r.y, u.y, u.t.h, tam.h, mundo.h * r.s),
+    };
+  };
   /** Caja (mundo) de lo que ocupa cada unidad viva: su casilla y la figura de pie. */
   const cajaAccion = useCallback((): Caja => {
     const st = connection.getState();
@@ -280,8 +398,36 @@ export function BoardView(props: Props) {
     const st = connection.getState();
     const act = st.active ? st.units[st.active.unitId] : undefined;
     const foco = act ? proj.cellToWorld(act.pos) : null;
-    setCam(encuadre(cajaAccion(), mundo, tam, proj.unit * 2, foco));
-  }, [tam, cajaAccion, connection, proj]);
+    // Sin ventanas fijas declaradas, el encuadre de siempre.
+    if (!ventanas) {
+      setCam(encuadre(cajaAccion(), mundo, tam, proj.unit * 2, foco));
+      return;
+    }
+    // La escala es la de siempre (la del escenario entero: el zoom no cambia por las ventanas fijas); lo que
+    // cambia es dónde se centra: la acción (o la activa, si no cabe) en el centro de la zona útil.
+    const caja = cajaAccion();
+    const s = encuadre(caja, mundo, tam, proj.unit * 2, foco).s;
+    const u = util();
+    // Si la acción entera cabe en el escenario (aunque no en la zona útil), se sigue viendo entera: se arrima a
+    // la zona útil sin sacar ninguna unidad del escenario. Si no cabe, se centra la activa en la zona útil.
+    const cabe = (caja.x1 - caja.x0) * s <= tam.w && (caja.y1 - caja.y0) * s <= tam.h;
+    const centro =
+      !cabe && foco ? foco : { x: (caja.x0 + caja.x1) / 2, y: (caja.y0 + caja.y1) / 2 };
+    const entre = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+    const x0 = u.x + u.t.w / 2 - centro.x * s;
+    const y0 = u.y + u.t.h / 2 - centro.y * s;
+    setCam(
+      enUtil(
+        {
+          s,
+          x: cabe ? entre(x0, tam.w - caja.x1 * s, -caja.x0 * s) : x0,
+          y: cabe ? entre(y0, tam.h - caja.y1 * s, -caja.y0 * s) : y0,
+        },
+        (q, t) => acotar(q, t, mundo),
+      ),
+    );
+    // `medido`: al conocer las ventanas fijas se encuadra de nuevo en la zona útil.
+  }, [tam, cajaAccion, connection, proj, medido]);
   // Tamaño del escenario.
   useEffect(() => {
     const el = visor.current;
@@ -310,11 +456,14 @@ export function BoardView(props: Props) {
   const foco = props.foco ?? null;
   const focoKey = foco ? `${foco[0]},${foco[1]}|${tam.w}x${tam.h}` : "";
   const [focoVisto, setFocoVisto] = useState(focoKey);
-  if (focoVisto !== focoKey) {
+  // Mientras el tablero anima un lote de eventos, el foco espera: lo que se está viendo (un golpe, un estado que
+  // se aplica, un ataque preparado que descarga) no se va de la vista porque ya le toque a otra unidad.
+  if (focoVisto !== focoKey && (idle || !ventanas)) {
     setFocoVisto(focoKey);
     if (foco && tam.w > 0) {
-      const sig = enfocar(cam, proj.cellToWorld(foco), tam, mundo);
-      if (sig !== cam) setCam(sig);
+      const p = proj.cellToWorld(foco);
+      const sig = enUtil(cam, (c, t) => enfocar(c, p, t, mundo));
+      if (sig.x !== cam.x || sig.y !== cam.y || sig.s !== cam.s) setCam(sig);
     }
   }
   // Rueda: zoom alrededor del puntero (listener no pasivo para poder cancelar el desplazamiento de la página).
@@ -327,7 +476,9 @@ export function BoardView(props: Props) {
       ev.preventDefault();
       const r = el.getBoundingClientRect();
       const f = Math.exp(-Math.max(-120, Math.min(120, ev.deltaY)) * 0.0015);
-      setCam((c) => zoomEn(c, f, { x: ev.clientX - r.left, y: ev.clientY - r.top }, tam, mundo));
+      const m = margen.current;
+      const ancla = { x: ev.clientX - r.left - m.izq, y: ev.clientY - r.top - m.arr };
+      setCam((c) => enUtil(c, (q, t) => zoomEn(q, f, ancla, t, mundo)));
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
@@ -364,7 +515,7 @@ export function BoardView(props: Props) {
       setArrastrando(true);
       ev.currentTarget.setPointerCapture?.(ev.pointerId);
     }
-    setCam(acotar({ ...a.cam, x: a.cam.x + dx, y: a.cam.y + dy }, tam, mundo));
+    setCam(enUtil({ ...a.cam, x: a.cam.x + dx, y: a.cam.y + dy }, (q, t) => acotar(q, t, mundo)));
   };
   const soltar = (ev: React.PointerEvent<HTMLDivElement>) => {
     const a = arrastre.current;
@@ -376,7 +527,7 @@ export function BoardView(props: Props) {
     }
   };
   const zoomBoton = (f: number) =>
-    setCam((c) => zoomEn(c, f, { x: tam.w / 2, y: tam.h / 2 }, tam, mundo));
+    setCam((c) => enUtil(c, (q, t) => zoomEn(q, f, { x: t.w / 2, y: t.h / 2 }, t, mundo)));
   const { hw: medioMundo } = useMemo(() => {
     const pts = proj.cellPolygon([0, 0]);
     const xs = pts.map((p) => p.x);
@@ -391,6 +542,18 @@ export function BoardView(props: Props) {
     medioAncho: medioMundo * cam.s,
     ancho: tam.w,
     alto: tam.h,
+    // D-6: la barra de vida del tablero, llevada al escenario con la cámara actual.
+    barra: (unitId) => {
+      const w = board.current?.barraDe(unitId);
+      return w
+        ? {
+            x: cam.x + w.x * cam.s,
+            y: cam.y + w.y * cam.s,
+            ancho: w.ancho * cam.s,
+            alto: w.alto * cam.s,
+          }
+        : null;
+    },
   };
 
   const filete = props.frameColor;
