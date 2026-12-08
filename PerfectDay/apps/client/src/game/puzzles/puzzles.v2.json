@@ -171,7 +171,7 @@
           "unitId": "A1",
           "to": [
             4,
-            2
+            3
           ]
         },
         {
@@ -184,11 +184,19 @@
           ]
         },
         {
+          "type": "Move",
+          "unitId": "A2",
+          "to": [
+            3,
+            4
+          ]
+        },
+        {
           "type": "Attack",
           "unitId": "A2",
           "actionId": "weapon.bow",
           "target": [
-            2,
+            4,
             2
           ]
         }

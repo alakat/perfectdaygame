@@ -77,7 +77,23 @@ describe("TC-995 puzles con las reglas v2", () => {
         solvePuzzle(catalog, m, p, { limit: p.limit - 1 }).solvable,
         `${p.id} con una menos`,
       ).toBe(false);
-      expect(p.solved?.solution, p.id).toEqual(dentro.solution);
+      // La solución guardada es la del solucionador; en «contraataque», la que enseña la idea del puzle (el lancero
+      // no golpea desde al lado), que también es una solución dentro del límite.
+      const ensenada =
+        p.id === "contraataque"
+          ? solvePuzzle(catalog, m, p, {
+              forbid: (st, i) => {
+                const u = i.type === "Attack" && i.unitId === "A1" ? st.units["A1"] : undefined;
+                return (
+                  !!u &&
+                  i.type === "Attack" &&
+                  Math.abs(u.pos[0] - i.target[0]) + Math.abs(u.pos[1] - i.target[1]) <= 1
+                );
+              },
+            })
+          : dentro;
+      expect(ensenada.solvable, p.id).toBe(true);
+      expect(p.solved?.solution, p.id).toEqual(ensenada.solution);
       expect(p.solved?.solutions, p.id).toBe(dentro.solutions);
       // La solución guardada se reproduce contra el motor: todas sus intenciones son legales.
       const st = puzzleInitialState(catalog, m, p);

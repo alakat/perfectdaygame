@@ -1,6 +1,7 @@
 // DEC-048 «pronóstico de combate y línea de tiempo predictiva» (Ola 2, carril D).
 // Modo práctica local (LocalConnection): el pronóstico se calcula en el cliente con el motor de reglas.
 import type { Page } from "@playwright/test";
+import { rulesetById } from "../../packages/content/src/index";
 import { expect, test } from "./evidence";
 import { jugadaIa } from "./ajustes";
 
@@ -100,7 +101,10 @@ test.describe("DEC-048 pronóstico de combate", () => {
     expect(acierto).toBeLessThanOrEqual(1);
     expect(esperado).toBeGreaterThanOrEqual(min);
     expect(esperado).toBeLessThanOrEqual(max);
-    expect(max).toBeGreaterThan(min); // el máximo incluye el crítico
+    // DEC-096: con tiradas el máximo incluye el crítico; con el daño sin tiradas es una sola cifra.
+    const piezas = rulesetById().piezas;
+    if (piezas.d1 && piezas.d2) expect(max).toBe(min);
+    else expect(max).toBeGreaterThan(min);
     expect(despues).toBeLessThan(pv);
     expect(despues).toBeGreaterThanOrEqual(0);
     await expect(page.getByTestId("pronostico-acierto")).toContainText("%");

@@ -4,11 +4,46 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
 import { iaPorMi } from "./ajustes";
+import { profileById, simulate } from "../../packages/ai/src/index";
+import {
+  challengeArmies,
+  challengeNumber,
+  generateChallenge,
+  utcDay,
+} from "../../apps/client/src/game/dailyChallenge";
 import { abrirReto } from "./portada";
+import { sendaCtx } from "./senda-fixtures";
 
 const CLAVE = "perfectday.reto.v1";
-const DIA_VICTORIA = "2026-11-18"; // reto #1: gana el jugador
-const DIA_DERROTA = "2026-11-19"; // reto #2: gana el rival
+
+/**
+ * DEC-096: quién gana el reto de un día depende del conjunto de reglas activo, así que los dos días del test se
+ * buscan con el catálogo activo en vez de fijarlos: el primer par de días consecutivos en que con «IA juega por mí»
+ * gana el jugador y al día siguiente gana el rival (misma simulación que el test unitario TC-360).
+ */
+function diasDelReto(): { victoria: string; derrota: string } {
+  const { catalog, maps } = sendaCtx();
+  const inicio = Date.UTC(2026, 10, 18);
+  const dia = (k: number) => utcDay(new Date(inicio + k * 86_400_000));
+  const gana = (day: string) => {
+    const c = generateChallenge(catalog, maps, day);
+    const map = maps.find((m) => m.id === c.mapId);
+    if (!map) throw new Error("mapa del reto");
+    return simulate(catalog, map, challengeArmies(catalog, map, c), c.seed, {
+      evaluatorsBySide: { B: profileById(c.rivalProfile).evaluators },
+    }).winner;
+  };
+  for (let k = 0; k < 19; k++) {
+    if (gana(dia(k)) === "A" && gana(dia(k + 1)) === "B")
+      return { victoria: dia(k), derrota: dia(k + 1) };
+  }
+  throw new Error("ningún par de días victoria y derrota en los 20 primeros retos");
+}
+const DIAS = diasDelReto();
+const DIA_VICTORIA = DIAS.victoria; // gana el jugador
+const DIA_DERROTA = DIAS.derrota; // el día siguiente: gana el rival
+const NUM_VICTORIA = challengeNumber(DIA_VICTORIA) ?? 0;
+const NUM_DERROTA = challengeNumber(DIA_DERROTA) ?? 0;
 const RAPIDO = "anim=0&ia=0";
 /** La primera carga de la partida (Phaser en diferido) puede tardar con la máquina ocupada. */
 const CARGA = { timeout: 30_000 };
@@ -33,7 +68,7 @@ test.describe("DEC-043 reto diario", () => {
     await abrirReto(page); // DEC-094: la ventana del reto se abre con RETO DIARIO
     const portada = page.getByTestId("reto-portada");
     await expect(portada).toHaveAttribute("data-estado", "pendiente");
-    await expect(portada).toHaveAttribute("data-numero", "1");
+    await expect(portada).toHaveAttribute("data-numero", String(NUM_VICTORIA));
     await expect(page.getByTestId("reto-estado")).toContainText("Pendiente");
     await expect(page.getByTestId("reto-racha")).toHaveAttribute("data-racha", "0");
     await expect(page.getByTestId("reto-rival")).not.toBeEmpty();
@@ -41,8 +76,11 @@ test.describe("DEC-043 reto diario", () => {
 
     await page.getByTestId("reto-diario").click();
     await expect(page.getByTestId("partida")).toHaveAttribute("data-modo", "reto", CARGA);
-    await expect(page.getByTestId("partida")).toHaveAttribute("data-semilla", "20261118");
-    await expect(page.getByTestId("reto-cabecera")).toContainText("Reto diario #1");
+    await expect(page.getByTestId("partida")).toHaveAttribute(
+      "data-semilla",
+      DIA_VICTORIA.replaceAll("-", ""),
+    );
+    await expect(page.getByTestId("reto-cabecera")).toContainText(`Reto diario #${NUM_VICTORIA}`);
     await expect(page.getByTestId("rival-actual")).toBeVisible();
     await evidencia(page, "reto-en-juego-con-rival-del-dia");
 
@@ -56,7 +94,9 @@ test.describe("DEC-043 reto diario", () => {
     await expect(page.getByTestId("reto-mejor")).toHaveText(String(puntos));
     const texto = await page.getByTestId("texto-reto").inputValue();
     expect(texto).toMatch(
-      /^PerfectDay — Reto #1 · Victoria en \d+ UT · [1-9]\/\d en pie · racha 1$/,
+      new RegExp(
+        `^PerfectDay — Reto #${NUM_VICTORIA} · Victoria en \\d+ UT · [1-9]\\/\\d en pie · racha 1$`,
+      ),
     );
     await expect(page.getByTestId("reto-sin-almacenamiento")).toHaveCount(0);
     await expect(page.getByTestId("informe-batalla")).toBeVisible();
@@ -118,7 +158,9 @@ test.describe("DEC-043 reto diario", () => {
     await expect(resultado).toHaveAttribute("data-racha", "0");
     expect(Number(await resultado.getAttribute("data-puntos"))).toBeLessThan(1000);
     expect(await page.getByTestId("texto-reto").inputValue()).toMatch(
-      /^PerfectDay — Reto #2 · Derrota en \d+ UT · 0\/\d en pie · racha 0$/,
+      new RegExp(
+        `^PerfectDay — Reto #${NUM_DERROTA} · Derrota en \\d+ UT · 0\\/\\d en pie · racha 0$`,
+      ),
     );
     await evidencia(page, "derrota-racha-rota");
 
@@ -156,7 +198,9 @@ test.describe("DEC-043 reto diario", () => {
     await expect(resultado).toHaveAttribute("data-victoria", "true");
     await expect(resultado).toHaveAttribute("data-racha", "1");
     await expect(page.getByTestId("reto-sin-almacenamiento")).toBeVisible();
-    await expect(page.getByTestId("texto-reto")).toHaveValue(/Reto #1 · Victoria/);
+    await expect(page.getByTestId("texto-reto")).toHaveValue(
+      new RegExp(`Reto #${NUM_VICTORIA} · Victoria`),
+    );
     await evidencia(page, "fin-con-aviso-de-almacenamiento");
     // Nada se guardó: al volver, el reto sigue pendiente y la racha a cero.
     await page.getByTestId("nueva-partida").click();

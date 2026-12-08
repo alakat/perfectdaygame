@@ -15,7 +15,7 @@ import {
   withRuleset,
 } from "@perfectday/content";
 import { puzzleInitialState, solvePuzzle } from "@perfectday/ai";
-import { previewStrike, type MatchState } from "@perfectday/rules-core";
+import { previewStrike, type Intent, type MatchState } from "@perfectday/rules-core";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const DATA = join(ROOT, "packages/content/data");
@@ -78,6 +78,18 @@ const REGLAS: Record<string, (st: MatchState) => Pv | null> = {
     return b1 >= 12 && b2 >= 12 ? { player: [null, null], enemy: [b1 + b2] } : null;
   },
 };
+/**
+ * Solución que se guarda cuando la más corta contradice el enunciado. En «contraataque» la más corta sacrifica al
+ * lancero golpeando desde al lado; se guarda la que enseña la idea: el lancero solo golpea desde fuera del alcance.
+ */
+const SOLUCION_SIN: Record<string, (st: MatchState, i: Intent) => boolean> = {
+  contraataque: (st, i) => {
+    if (i.type !== "Attack" || i.unitId !== "A1") return false;
+    const u = st.units[i.unitId];
+    return !!u && Math.abs(u.pos[0] - i.target[0]) + Math.abs(u.pos[1] - i.target[1]) <= 1;
+  },
+};
+
 /** Frases del enunciado que citan PV. */
 const TEXTO: Record<string, (pv: Pv) => readonly [string, string] | null> = {
   alcance: () => null,
@@ -127,6 +139,9 @@ for (const item of raw) {
     // Un puzle con demasiadas soluciones no enseña su idea y tarda en comprobarse.
     if (s.solutions > 500) continue;
     if (solvePuzzle(cat, map, pr.puzzle, { limit: pr.puzzle.limit - 1 }).solvable) continue;
+    const sin = SOLUCION_SIN[id];
+    const ensenada = sin ? solvePuzzle(cat, map, pr.puzzle, { forbid: sin }) : s;
+    if (!ensenada.solvable || !ensenada.solution) continue;
     const frase = texto(pv);
     let statement = item["statement"] as string;
     if (frase) {
@@ -136,7 +151,7 @@ for (const item of raw) {
     out.push({
       ...cand,
       statement,
-      solved: { solution: s.solution, solutions: s.solutions, nodes: s.nodes },
+      solved: { solution: ensenada.solution, solutions: s.solutions, nodes: s.nodes },
     });
     console.log(`${id}: semilla ${seed}, PV ${JSON.stringify(pv)}, ${s.solutions} soluciones`);
     hecho = true;
