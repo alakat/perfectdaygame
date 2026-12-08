@@ -1,5 +1,6 @@
 // F3 carril C (T3.4): mejoras de la pantalla de partida con LocalConnection (sin servidor):
 // barra de coste en UT (HU-034), ficha de unidad (HU-035) y registro de combate no bloqueante (HU-037).
+import { rulesetById } from "../../packages/content/src/index";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./evidence";
 import { cerrarAjustes, iaPorMi } from "./ajustes";
@@ -189,7 +190,13 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     await evidencia(page, "registro-y-notificacion");
     const texto = (await page.getByTestId("registro-combate").textContent()) ?? "";
     expect(texto).toMatch(/de daño.*quedan \d+ PV/);
-    expect(texto).toMatch(/tiradas \d+ y \d+ de 100 · impacto ×/);
+    // DEC-096: con el daño sin tiradas (D-1 y D-2 del conjunto de reglas activo) el detalle empieza en el impacto.
+    const piezas = rulesetById().piezas;
+    if (piezas.d1 && piezas.d2) {
+      expect(texto).toMatch(/impacto ×/);
+      expect(texto).not.toMatch(/tiradas \d+ y \d+ de 100/);
+      expect(texto).not.toMatch(/roce/);
+    } else expect(texto).toMatch(/tiradas \d+ y \d+ de 100 · impacto ×/);
     expect(texto).not.toMatch(/\d,\d+ PV|\d\.\d+ PV/);
   });
 
