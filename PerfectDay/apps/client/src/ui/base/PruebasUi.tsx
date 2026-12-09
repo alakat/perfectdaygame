@@ -9,6 +9,8 @@ import { Icono } from "./Icono";
 import { BotonLeyenda, Leyenda, useLeyenda } from "./Leyenda";
 import { Popup } from "./Popup";
 import { Retrato } from "./Retrato";
+import { sendaContext } from "../../game/senda/context";
+import { EnciclopediaSenda } from "../senda/EnciclopediaSenda";
 
 /** Id sin icono propio: se pinta el genérico de su grupo con su id como nombre (TC-616). */
 export const ID_DESCONOCIDO = "ui.recurso.fiebre";
@@ -16,6 +18,9 @@ export const ID_DESCONOCIDO = "ui.recurso.fiebre";
 export function PruebasUi() {
   const leyenda = useLeyenda();
   const [popup, setPopup] = useState(false);
+  // Ola 4, A-22: el popup de reglas de La Senda, abierto en la entrada «vigilia» (TC-1156).
+  const [reglas, setReglas] = useState(false);
+  const senda = sendaContext();
   const units = loadContent().catalog.units;
   const soldado = units["unit.soldier"];
   const druida = units["unit.druid"];
@@ -80,6 +85,21 @@ export function PruebasUi() {
           </p>
         </Popup>
       </section>
+
+      {senda.ok && (
+        <section aria-label="Reglas de La Senda">
+          <h3>Reglas de La Senda</h3>
+          <button type="button" data-testid="pruebas-reglas-senda" onClick={() => setReglas(true)}>
+            Abrir las reglas en «Vigilia»
+          </button>
+          <EnciclopediaSenda
+            config={senda.ctx.config}
+            inicial="vigilia"
+            abierto={reglas}
+            onCerrar={() => setReglas(false)}
+          />
+        </section>
+      )}
 
       <Leyenda abierta={leyenda.abierta} onCerrar={leyenda.cerrar} />
     </main>
