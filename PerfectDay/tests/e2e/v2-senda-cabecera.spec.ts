@@ -19,6 +19,7 @@ import {
   reemplazar,
   sendaCtx,
 } from "./senda-fixtures";
+import { empezarCon } from "./nueva-senda";
 
 const FRANJAS: readonly Franja[] = ["alba", "dia", "ocaso", "noche"];
 
@@ -150,7 +151,7 @@ test.describe("La Senda v2: cabecera", () => {
     });
     await otra.goto(`${origen}/?modo=senda&semilla=1&${RAPIDO}`);
     await otra.getByTestId("senda-nueva").click();
-    await otra.getByTestId("senda-compania-guardia").click();
+    await empezarCon(otra, "guardia");
     await expect(otra.getByTestId("senda-cabecera")).toBeVisible();
     await expect(otra.getByTestId("senda-sin-guardado")).toBeVisible();
     await expect(otra.getByTestId("reloj-tramos")).toHaveAttribute("data-tramo", "1");

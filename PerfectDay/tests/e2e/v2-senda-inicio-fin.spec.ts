@@ -15,6 +15,7 @@ import {
   RAPIDO,
   sendaCtx,
 } from "./senda-fixtures";
+import { empezarCon } from "./nueva-senda";
 
 test.describe("La Senda v2: inicio, fin y crónica", () => {
   test("TC-738 cada compañía enseña los retratos de sus unidades con su afinidad de luz", async ({
@@ -38,7 +39,7 @@ test.describe("La Senda v2: inicio, fin y crónica", () => {
       await expect(page.getByTestId(`senda-compania-${c.id}`)).toBeEnabled();
     }
     await evidencia(page, "companias-con-retratos");
-    await page.getByTestId(`senda-compania-${ctx.config.companias[0]?.id ?? ""}`).click();
+    await empezarCon(page, ctx.config.companias[0]?.id ?? "");
     await expect(page.getByTestId("senda-mapa")).toBeVisible();
     await evidencia(page, "senda-empezada");
   });

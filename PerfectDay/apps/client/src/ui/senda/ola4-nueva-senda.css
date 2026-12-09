@@ -1,0 +1,829 @@
+/*
+ * Ola 4, P-13 (DEC-110 propuesta): «Nueva senda» con aspecto de videojuego.
+ *  - Inicio de La Senda: escena de portada con el menú de placas a la izquierda y la crónica a la derecha.
+ *  - Elige tu compañía (mockup D «selección»): diorama flotante a la izquierda, lista de compañías a la derecha y la
+ *    barra de opciones abajo. Pensado para 1280×720 y 960×640 sin scroll de página: la lista es la que hace scroll.
+ * La letra sale de los tokens (`--c-fuente`, `--c-fuente-texto`): no se fija ninguna familia aquí, para que el cambio
+ * global de fuente (ola 3.1) la herede.
+ */
+
+/* ---- Piezas comunes: título en placa, placas de menú y de barra ---- */
+.n4-titulo {
+  justify-self: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 6px 34px;
+  border: 3px solid #a8761f;
+  background: linear-gradient(#141a33, #0d1124);
+  box-shadow:
+    inset 0 0 0 2px #0a0d1c,
+    0 0 0 2px #07080f,
+    0 0 0 5px rgb(227 176 75 / 35%),
+    3px 4px 0 2px rgb(0 0 0 / 45%);
+}
+
+.n4-titulo h2 {
+  margin: 0;
+  color: #f2e6c8;
+  font-size: clamp(22px, 3.2vw, 40px);
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #05060c;
+}
+
+.n4-titulo--izq {
+  justify-self: start;
+  margin: 0;
+}
+
+.n4-placa {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 16px;
+  border: 3px solid #a8761f;
+  border-radius: 0;
+  background: #141a33;
+  box-shadow:
+    inset 0 0 0 2px #0a0d1c,
+    0 0 0 2px #07080f,
+    3px 4px 0 2px rgb(0 0 0 / 45%);
+  color: #f2e6c8;
+  font-family: var(--c-fuente);
+  font-size: clamp(14px, 1.5vw, 19px);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #05060c;
+  white-space: nowrap;
+}
+
+button.n4-placa {
+  cursor: pointer;
+}
+
+button.n4-placa:hover:not(:disabled),
+button.n4-placa:focus-visible {
+  border-color: #ffd54a;
+  outline: none;
+  box-shadow:
+    inset 0 0 0 2px #0a0d1c,
+    0 0 0 2px #07080f,
+    0 0 12px rgb(255 200 60 / 45%),
+    3px 4px 0 2px rgb(0 0 0 / 45%);
+  color: #fff6dc;
+}
+
+button.n4-placa:disabled {
+  border-color: #4a3c22;
+  color: #6c6a74;
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.n4-placa-texto {
+  white-space: nowrap;
+}
+
+/* ---- Inicio de La Senda ---- */
+.n4-inicio {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr) minmax(280px, 380px);
+  gap: 16px 24px;
+  align-items: start;
+  min-height: calc(100dvh - 84px);
+  max-width: none;
+  margin: 0;
+  padding: 18px clamp(12px, 3vw, 48px);
+  overflow: hidden;
+}
+
+.n4-inicio-fondo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.n4-inicio-menu {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  grid-column: 1;
+}
+
+.n4-inicio-lema {
+  margin: 0;
+  color: var(--c-texto);
+  font-family: var(--c-fuente-texto);
+  font-size: 15px;
+  line-height: 1.4;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.n4-opcion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.n4-placa--menu {
+  width: 100%;
+  min-height: 54px;
+  font-size: clamp(18px, 2vw, 26px);
+}
+
+.n4-placa--sel::before,
+.n4-placa--menu:hover::before,
+.n4-placa--menu:focus-visible::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -26px;
+  border-block: 10px solid transparent;
+  border-left: 14px solid #ffc93a;
+  filter: drop-shadow(2px 2px 0 #3a2406);
+  transform: translateY(-50%);
+}
+
+.n4-placa--sel {
+  border-color: #ffd54a;
+}
+
+.n4-placa--plana {
+  min-height: 42px;
+  background: #0d1124;
+  font-size: 16px;
+}
+
+.n4-opcion-nota {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--c-texto-2);
+  font-family: var(--c-fuente-texto);
+  font-size: 14px;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.n4-semilla-campo input {
+  width: 9em;
+  padding: 2px 6px;
+  border: 2px solid #a8761f;
+  background: #0d1124;
+  color: var(--c-texto);
+  font-family: var(--c-fuente);
+}
+
+.n4-aviso {
+  margin: 0;
+  padding: 6px 10px;
+  border: 2px solid var(--c-oro-oscuro);
+  background: rgb(13 17 36 / 88%);
+}
+
+.n4-inicio-cronica {
+  position: relative;
+  z-index: 1;
+  grid-column: 3;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  background: rgb(20 26 51 / 92%);
+}
+
+.n4-inicio-cronica .senda-cronica {
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+
+.n4-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgb(4 6 14 / 70%);
+}
+
+.n4-dialogo {
+  max-width: min(520px, 92vw);
+  padding: 18px;
+}
+
+.n4-dialogo .botones {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+@media (width <= 900px) {
+  .n4-inicio {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .n4-inicio-cronica {
+    grid-column: 2;
+  }
+}
+
+@media (width <= 640px) {
+  .n4-inicio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .n4-inicio-cronica {
+    grid-column: 1;
+    max-height: none;
+  }
+}
+
+/* ---- Elige tu compañía ---- */
+.n4-companias {
+  --n4-alto: calc(100dvh - 84px); /* cabecera de la app (≈ 59 px) y su relleno inferior (24 px) */
+
+  display: grid;
+  grid-template-areas:
+    "titulo titulo"
+    "escaparate lista"
+    "info info"
+    "barra barra";
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1.12fr) minmax(300px, 0.88fr);
+  gap: 10px 22px;
+  height: var(--n4-alto);
+  min-height: 520px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 10px clamp(10px, 2vw, 28px) 12px;
+  overflow: hidden;
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / 55%) 1px, transparent 1.6px),
+    radial-gradient(circle, rgb(255 255 255 / 30%) 1px, transparent 1.4px);
+  background-position:
+    0 0,
+    37px 53px;
+  background-size:
+    140px 110px,
+    190px 170px;
+}
+
+.n4-companias > .n4-titulo {
+  grid-area: titulo;
+}
+
+.n4-escaparate {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  grid-area: escaparate;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.n4-diorama {
+  position: relative;
+  overflow: hidden;
+}
+
+.n4-diorama.n4-escaparate-diorama {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.n4-diorama-mundo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  overflow: hidden;
+  transform-origin: center center;
+  animation: n4-flotar 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n4-diorama-mundo {
+    animation: none;
+  }
+}
+
+@keyframes n4-flotar {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+.n4-diorama-suelo {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+}
+
+.n4-diorama-obstaculo {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.n4-diorama-actor {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.n4-mini {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.n4-mini .c-sprite {
+  display: block;
+}
+
+.n4-mini-nombre {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 2px solid #a8761f;
+  background: rgb(13 17 36 / 92%);
+  color: #f2e6c8;
+  font-family: var(--c-fuente);
+  font-size: 14px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.n4-diorama-respaldo {
+  width: min(100%, 640px);
+}
+
+.n4-diorama-fila {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Pie del escaparate: el oro (provisiones iniciales) y la descripción de la compañía. */
+.n4-escaparate-pie {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+}
+
+.n4-oro {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 14px 2px 6px;
+  border: 3px solid #a8761f;
+  background: #141a33;
+  box-shadow: 3px 4px 0 2px rgb(0 0 0 / 45%);
+  color: #f2e6c8;
+  font-family: var(--c-fuente);
+  font-size: 26px;
+  text-shadow: 2px 2px 0 #05060c;
+}
+
+.n4-descripcion {
+  margin: 0;
+  color: var(--c-texto-2);
+  font-family: var(--c-fuente-texto);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.n4-descripcion strong {
+  color: var(--c-oro-claro);
+}
+
+/* Lista de compañías: marco azul marino con esquinas doradas; crece con scroll. */
+.n4-lista-marco {
+  grid-area: lista;
+  min-height: 0;
+  padding: 10px;
+  border: 3px solid #3b55b0;
+  background: linear-gradient(#141a33, #0d1124);
+  box-shadow:
+    inset 0 0 0 2px #0a0d1c,
+    0 0 0 2px #a8761f,
+    3px 4px 0 3px rgb(0 0 0 / 45%);
+  overflow: hidden;
+}
+
+.n4-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  margin: 0;
+  padding: 4px 6px 4px 34px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-color: #a8761f #0d1124;
+}
+
+.n4-fila {
+  position: relative;
+  flex: none;
+}
+
+.n4-fila-boton {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  padding: 0 0 6px;
+  border: 2px solid #2c3a78;
+  border-radius: 0;
+  background: rgb(29 42 99 / 35%);
+  color: inherit;
+  cursor: pointer;
+}
+
+.n4-fila-boton:hover:not(:disabled),
+.n4-fila-boton:focus-visible {
+  border-color: #6f86d6;
+  outline: none;
+}
+
+.n4-fila-nombre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 18px;
+  padding: 3px 10px;
+  border: 2px solid #8a6a2a;
+  border-top: 0;
+  background: #0d1124;
+  color: #e9dcbc;
+  font-family: var(--c-fuente);
+  font-size: 17px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.n4-fila--sel .n4-fila-boton {
+  border-color: #ffd54a;
+  background: rgb(59 85 176 / 30%);
+  box-shadow: 0 0 12px rgb(255 200 60 / 30%);
+}
+
+.n4-fila--sel .n4-fila-nombre {
+  border-color: #ffd54a;
+  color: #fff6dc;
+}
+
+/* Flecha dorada de la compañía elegida, a la izquierda de su fila. */
+.n4-fila--sel::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -30px;
+  border-block: 13px solid transparent;
+  border-left: 20px solid #ffc93a;
+  filter: drop-shadow(2px 2px 0 #3a2406);
+  transform: translateY(-50%);
+}
+
+.n4-fila-boton {
+  position: relative;
+}
+
+.n4-fila-oro {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #f2e6c8;
+  font-family: var(--c-fuente);
+  font-size: 15px;
+}
+
+.n4-fila-sprites {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  min-height: 66px;
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+
+.n4-fila--bloqueada .n4-fila-boton {
+  border-style: dashed;
+  background: rgb(10 12 24 / 60%);
+  cursor: not-allowed;
+}
+
+.n4-fila--bloqueada .n4-fila-boton {
+  position: relative;
+}
+
+.n4-fila-oro {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #f2e6c8;
+  font-family: var(--c-fuente);
+  font-size: 15px;
+}
+
+.n4-fila-sprites {
+  filter: grayscale(1) brightness(0.45);
+}
+
+.n4-fila--bloqueada .n4-fila-nombre {
+  color: #8c8778;
+}
+
+.n4-fila-requisito {
+  margin: 4px 0 0;
+  color: var(--c-texto-2);
+  font-family: var(--c-fuente-texto);
+  font-size: 13px;
+  text-align: center;
+}
+
+.n4-azar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 48px;
+  color: var(--c-oro-claro);
+  font-family: var(--c-fuente);
+  font-size: 28px;
+}
+
+/* Línea de información: lo que significan el modo y la ascensión elegidos (a la vista, no en un desplegable). */
+.n4-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  grid-area: info;
+  margin: 0;
+  color: var(--c-texto-2);
+  font-family: var(--c-fuente-texto);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.n4-info-modo {
+  color: var(--c-texto);
+}
+
+.n4-info-bloqueada {
+  color: #9a9384;
+}
+
+/* Barra inferior: modo, semilla, ascensión, Volver y Empezar. */
+.n4-barra {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: barra;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.n4-barra > .n4-placa {
+  flex: 1 1 auto;
+}
+
+.n4-modo {
+  cursor: pointer;
+}
+
+.n4-modo input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.n4-modo-lapida {
+  flex: none;
+  height: 34px;
+}
+
+.n4-conmutador {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 24px;
+  border: 2px solid #a8761f;
+  border-radius: 12px;
+  background: #2a2a38;
+}
+
+.n4-conmutador-boton {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #8b8b99;
+  transition: left 0.15s;
+}
+
+.n4-modo input:checked + .n4-conmutador {
+  background: #c98a1c;
+}
+
+.n4-modo input:checked + .n4-conmutador .n4-conmutador-boton {
+  left: 24px;
+  background: #fff3c4;
+}
+
+.n4-modo:has(input:focus-visible) {
+  border-color: #ffd54a;
+}
+
+.n4-semilla code {
+  color: #f2e6c8;
+  font-family: var(--c-fuente);
+  font-size: inherit;
+}
+
+.n4-ascension {
+  gap: 6px;
+  padding-inline: 8px;
+}
+
+.n4-flecha {
+  width: 26px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.n4-flecha::before {
+  content: "";
+  display: block;
+  margin: auto;
+  border-block: 10px solid transparent;
+  border-left: 14px solid #ffc93a;
+  filter: drop-shadow(2px 2px 0 #3a2406);
+}
+
+.n4-flecha--izq::before {
+  border-right: 14px solid #ffc93a;
+  border-left: 0;
+}
+
+.n4-flecha:disabled {
+  cursor: default;
+  opacity: 0.25;
+}
+
+.n4-flecha:focus-visible {
+  outline: 2px solid #ffd54a;
+}
+
+.n4-boton {
+  min-width: 120px;
+}
+
+.n4-empezar,
+button.n4-empezar {
+  min-width: 170px;
+  border-color: #4a2e05;
+  background: linear-gradient(#ffd75e 0 3px, #f0a91c 3px);
+  box-shadow:
+    inset 0 -4px 0 rgb(0 0 0 / 25%),
+    0 0 0 2px #ffe08a,
+    3px 4px 0 2px rgb(0 0 0 / 45%);
+  color: #2a1602;
+  font-size: clamp(18px, 2vw, 26px);
+  text-shadow: 1px 1px 0 #ffe9a8;
+}
+
+button.n4-empezar:hover:not(:disabled),
+button.n4-empezar:focus-visible {
+  border-color: #4a2e05;
+  color: #1a0c00;
+  filter: brightness(1.1);
+}
+
+/* 960×640 y menores: todo más compacto, la barra en dos filas si hace falta. */
+@media (width <= 1100px) {
+  .n4-companias {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.95fr);
+    gap: 8px 14px;
+  }
+
+  .n4-placa {
+    min-height: 40px;
+    padding: 2px 10px;
+  }
+
+  .n4-barra {
+    gap: 8px;
+  }
+
+  .n4-barra .n4-placa {
+    font-size: 13px;
+  }
+
+  .n4-modo-lapida {
+    height: 26px;
+  }
+
+  .n4-boton {
+    min-width: 84px;
+  }
+
+  button.n4-empezar {
+    min-width: 120px;
+    font-size: 18px;
+  }
+
+  .n4-mini-nombre {
+    font-size: 13px;
+  }
+
+  .n4-oro {
+    font-size: 20px;
+  }
+
+  .n4-descripcion,
+  .n4-info {
+    font-size: 12px;
+  }
+}
+
+@media (height <= 700px) {
+  .n4-titulo {
+    padding: 2px 24px;
+  }
+
+  .n4-titulo h2 {
+    font-size: 24px;
+  }
+
+  .n4-fila-boton {
+    position: relative;
+  }
+
+  .n4-fila-oro {
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: #f2e6c8;
+    font-family: var(--c-fuente);
+    font-size: 15px;
+  }
+
+  .n4-fila-sprites {
+    min-height: 56px;
+  }
+}
+
+@media (width <= 760px) {
+  .n4-companias {
+    grid-template-areas:
+      "titulo"
+      "escaparate"
+      "lista"
+      "info"
+      "barra";
+    grid-template-rows: auto 280px 320px auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    overflow: visible;
+  }
+}
