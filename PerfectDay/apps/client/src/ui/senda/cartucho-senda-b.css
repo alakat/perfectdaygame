@@ -1228,7 +1228,7 @@
   position: absolute;
   top: 2px;
   right: 2px;
-  font-size: 10px;
+  font-size: 12px; /* P-16: mínimo legible */
 }
 
 .cdp-herramientas {

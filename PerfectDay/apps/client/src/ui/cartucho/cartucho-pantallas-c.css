@@ -169,7 +169,7 @@
 }
 
 .portada-logo-titulo {
-  font-family: var(--c-fuente);
+  font-family: var(--pd-fuente-logo); /* P-16: el logotipo sigue en pixelada */
   font-size: calc(110 * var(--m));
   font-weight: 700;
   line-height: 1;
@@ -464,7 +464,7 @@
   background: rgb(8 10 22 / 75%);
   color: #fff8e0;
   font-family: var(--c-fuente);
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   text-shadow: 1px 1px 0 #000;
 }
 
@@ -870,7 +870,7 @@
   max-width: 150px;
   margin-top: 2px;
   color: var(--c-texto-2);
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   font-style: italic;
   line-height: 1.15;
   text-align: center;

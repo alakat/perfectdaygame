@@ -225,7 +225,7 @@
   padding: 3px 6px;
   list-style: none;
   border: 1px solid rgb(255 255 255 / 18%);
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
 }
 
 .pronostico--simple .pronostico-detalle-sub {
@@ -274,7 +274,7 @@
 .accion-dano-contra {
   max-width: 92px;
   overflow: hidden;
-  font-size: 10px;
+  font-size: 12px; /* P-16: mínimo legible */
   color: var(--c-texto-2, #c8c2d6);
   text-overflow: ellipsis;
 }
@@ -328,7 +328,7 @@
   border-radius: 3px;
   background: #ffd84d;
   color: #07080c;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   font-weight: bold;
   line-height: 15px;
   white-space: nowrap;

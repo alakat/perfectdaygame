@@ -22,7 +22,7 @@
   border-radius: 3px;
   background: var(--pd-rival);
   color: #07080c;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   font-weight: bold;
   line-height: 16px;
   white-space: nowrap;
@@ -63,7 +63,7 @@
   border-radius: 3px;
   background: var(--pd-rival);
   color: #07080c;
-  font-size: 10px;
+  font-size: 12px; /* P-16: mínimo legible */
   font-weight: bold;
   line-height: 14px;
   white-space: nowrap;

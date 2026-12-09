@@ -266,7 +266,7 @@ fieldset.con-error {
   color: var(--tenue);
 }
 .autoria {
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   color: var(--tenue);
 }
 

@@ -111,8 +111,15 @@ const GUIDE_COLOR = 0xfff3b0;
 
 export const SIDE_COLOR = { A: BASE_BANDO.A.color, B: BASE_BANDO.B.color } as const;
 
-/** EXP-CARTUCHO: fuente pixelada empaquetada (tokens.css) para los textos del tablero. */
-const FUENTE = '"Pixelify Sans", system-ui, sans-serif';
+/**
+ * P-16 (DEC-101, propuesta): la fuente de los textos del tablero es la de la interfaz, leída del token único
+ * `--pd-fuente-ui` (tokens.css); así, volver a la pixelada se hace en un solo sitio. Sin documento (tests), la estándar.
+ */
+const FUENTE_ESTANDAR = '"Atkinson Hyperlegible", system-ui, sans-serif';
+const FUENTE =
+  (typeof document !== "undefined" &&
+    getComputedStyle(document.documentElement).getPropertyValue("--pd-fuente-ui").trim()) ||
+  FUENTE_ESTANDAR;
 /** EXP-CARTUCHO: píxeles de arte por lado del sprite en el tablero. */
 const RES_SPRITE = 32;
 /** EXP-CARTUCHO: desplazamiento (px de pantalla) a partir del cual pulsar y soltar es un arrastre, no un clic. */
@@ -2096,7 +2103,7 @@ export class Board {
     void this.scene.ready.then(() => {
       this.booted = true;
       this.kick();
-      // EXP-CARTUCHO: si la fuente pixelada llega después de crear las etiquetas, se repintan.
+      // EXP-CARTUCHO: si la fuente de la interfaz llega después de crear las etiquetas, se repintan.
       if (typeof document !== "undefined" && document.fonts)
         void document.fonts.load(`16px ${FUENTE}`).then(() => {
           this.scene.refrescarTextos();

@@ -336,7 +336,7 @@
 
 .cartucho .barra-acciones--menu .accion-detalle {
   grid-area: detalle;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   color: var(--c-texto-2);
 }
 
@@ -344,7 +344,7 @@
   position: absolute;
   right: 3px;
   top: 1px;
-  font-size: 9px;
+  font-size: 11px; /* P-16: cifra del atajo, decorativa */
   color: var(--c-texto-2);
 }
 
@@ -359,14 +359,14 @@
 .cartucho .barra-acciones--menu .accion-motivo {
   display: block;
   padding: 0 8px 2px 40px;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   color: var(--c-empeora);
 }
 
 .cartucho .cc-menu .barra-ut {
   margin-top: 4px;
   padding: 3px 8px;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
 }
 
 .cartucho .cc-menu .barra-ut::before {
@@ -635,7 +635,7 @@
 }
 
 .tl[data-orientacion="vertical"] .tl-orden {
-  font-size: 10px;
+  font-size: 12px; /* P-16: mínimo legible */
 }
 
 .tl[data-orientacion="vertical"] .tl-banda {

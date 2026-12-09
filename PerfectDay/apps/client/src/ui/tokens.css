@@ -67,9 +67,17 @@
   --pd-reliquia: #e8c547;
   --pd-pacto: #b78cf2;
   --pd-maldicion: #ee7a6e;
-  /* Tipografías */
-  --pd-fuente-titulo: "Pixelify Sans", system-ui, sans-serif;
-  --pd-fuente-texto: "Atkinson Hyperlegible", system-ui, sans-serif;
+  /* Tipografías. P-16 (DEC-101, propuesta; sustituye en parte a DEC-086): fuente estándar en TODA la interfaz
+     hasta las fases finales. `--pd-fuente-ui` es el ÚNICO conmutador: para volver a la pixelada, cambiar su valor
+     a `var(--pd-fuente-pixel)` (y `--pd-suavizado` a `none`, como la tenía el Cartucho). La pixelada queda solo
+     para el logotipo en texto (`--pd-fuente-logo`). */
+  --pd-fuente-pixel: "Pixelify Sans", system-ui, sans-serif;
+  --pd-fuente-estandar: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --pd-fuente-ui: var(--pd-fuente-estandar);
+  --pd-suavizado: auto;
+  --pd-fuente-logo: var(--pd-fuente-pixel);
+  --pd-fuente-titulo: var(--pd-fuente-ui);
+  --pd-fuente-texto: var(--pd-fuente-estandar);
   /* Foco visible (ESP-011 §7): borde dorado de 3 px */
   --pd-foco: 3px solid #e8c547;
 }
