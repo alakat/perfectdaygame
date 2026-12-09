@@ -3,14 +3,16 @@
  * «Senda nueva» con semilla opcional y validada, confirmación antes de sustituir una senda guardada y avisos
  * de guardado que no se puede cargar. DEC-054.
  */
-import { useState } from "react";
-import { createRun, type RunState, type SendaCtx } from "@perfectday/senda";
+import { useMemo, useState } from "react";
+import { createRun, effectiveConfig, type RunState, type SendaCtx } from "@perfectday/senda";
 import type { LecturaCronica } from "../../game/senda/cronica";
 import type { Guardado } from "../../game/senda/storage";
 import { MAX_SEMILLA, parseSemilla, semillaAlAzar } from "../../game/senda/format";
 import { EscenaFondo } from "../cartucho/Arte";
 import { SelloModo } from "./comun";
 import { CronicaVista } from "./Cronica";
+import { EnciclopediaSenda } from "./EnciclopediaSenda";
+import { reglasSenda } from "../../game/senda/reglasSenda";
 import "./ola4-nueva-senda.css";
 
 /** Cómo se empieza una senda: con una semilla o como senda del día (la semilla la pone el núcleo). */
@@ -82,6 +84,16 @@ export function InicioSenda({
   const mejorDelDia = cronica.cronica.mejoresDelDia[delDia];
 
   const arrancar = (a: Arranque) => (enCurso ? setConfirmar(a) : onNueva(a));
+  // Ola 4, A-11: lo esencial de La Senda (de las reglas generadas de la configuración, sin ascensión).
+  const [reglas, setReglas] = useState(false);
+  const configBase = useMemo(() => effectiveConfig(ctx, 0), [ctx]);
+  const comoSeJuega = useMemo(
+    () =>
+      reglasSenda(configBase).filter((r) =>
+        (["senda", "reloj", "luz", "dia-perfecto", "modos"] as const).some((id) => id === r.id),
+      ),
+    [configBase],
+  );
 
   const nueva = () => {
     const t = texto.trim();
@@ -246,6 +258,34 @@ export function InicioSenda({
         </button>
       </div>
       <aside className="n4-inicio-cronica c-ventana">
+        {/* Ola 4, A-11 (parte): la senda se explica al empezar, con textos de la configuración (A-22). */}
+        <section className="n4-como" data-testid="senda-como-se-juega">
+          <h3>Cómo se juega</h3>
+          <ul>
+            {comoSeJuega.map((r) => (
+              <li key={r.id} data-testid={`senda-como-${r.id}`}>
+                <strong>{r.titulo}.</strong>{" "}
+                {/* Un párrafo que presenta una lista («…lo sube o lo baja:») va con el siguiente. */}
+                {r.parrafos[0]?.endsWith(":")
+                  ? `${r.parrafos[0]} ${r.parrafos[1] ?? ""}`
+                  : r.parrafos[0]}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="n4-placa n4-boton"
+            data-testid="senda-inicio-reglas"
+            onClick={() => setReglas(true)}
+          >
+            Todas las reglas
+          </button>
+          <EnciclopediaSenda
+            config={configBase}
+            abierto={reglas}
+            onCerrar={() => setReglas(false)}
+          />
+        </section>
         <CronicaVista ctx={ctx} lectura={cronica} />
       </aside>
       {confirmar !== null && (

@@ -833,3 +833,25 @@ button.n4-placa:focus-visible,
   outline: 3px solid #ffd54a;
   outline-offset: 2px;
 }
+
+/* A-11 (parte): «Cómo se juega» en el inicio de La Senda, sobre la crónica. */
+.n4-como {
+  margin-bottom: 10px;
+  padding: 10px 12px 12px;
+  border-bottom: 2px solid rgb(227 176 75 / 40%);
+}
+
+.n4-como h3 {
+  margin: 0 0 6px;
+}
+
+.n4-como ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding-left: 16px;
+  font-family: var(--c-fuente-texto);
+  font-size: 13px;
+  line-height: 1.35;
+}

@@ -172,4 +172,32 @@ test.describe("Ola 4 · P-13 Nueva senda", () => {
     expect(run.companyId).toBe("circulo");
     expect(run.muertePermanente).toBe(false);
   });
+
+  test("TC-1128 A-11 el inicio de La Senda explica cómo se juega y abre todas las reglas", async ({
+    page,
+    evidencia,
+  }) => {
+    const ctx = sendaCtx();
+    await page.setViewportSize(PANTALLAS[0]);
+    await page.goto(`/?modo=senda&${RAPIDO}`);
+    const como = page.getByTestId("senda-como-se-juega");
+    await expect(como).toBeVisible(CARGA);
+    for (const id of ["senda", "reloj", "luz", "dia-perfecto", "modos"])
+      await expect(page.getByTestId(`senda-como-${id}`)).toBeVisible();
+    // Las cifras salen de la configuración (actos y batallas del día perfecto).
+    await expect(page.getByTestId("senda-como-senda")).toContainText(
+      ctx.config.actos[0]?.name ?? "",
+    );
+    await expect(page.getByTestId("senda-como-dia-perfecto")).toContainText(
+      String(ctx.config.reloj.diaPerfecto.batallas),
+    );
+    await quieto(page);
+    await evidencia(page, "como-se-juega");
+    await page.getByTestId("senda-inicio-reglas").click();
+    await expect(page.getByTestId("enciclopedia-senda")).toBeVisible();
+    await quieto(page);
+    await evidencia(page, "todas-las-reglas");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("enciclopedia-senda")).toHaveCount(0);
+  });
 });
