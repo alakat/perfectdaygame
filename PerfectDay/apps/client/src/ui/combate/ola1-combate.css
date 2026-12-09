@@ -296,15 +296,6 @@
   max-width: 70px;
 }
 
-/* ---- P-11: la banda del ataque preparado se puede señalar (refuerza su enlace en el tablero) ---- */
-.tl-banda:not(.tl-banda--fantasma) {
-  cursor: help;
-}
-
-.tl-banda:not(.tl-banda--fantasma):hover {
-  outline: 2px solid #fff3b0;
-}
-
 /* DEC-096 (D-2): crítico condicional. La causa abre la frase del bocadillo y los objetivos que lo recibirían llevan
    una marca pequeña sobre la mini (a la izquierda; los iconos de estado van a la derecha). */
 .pronostico--simple .pronostico-critico {

@@ -16,7 +16,8 @@
   flex-wrap: nowrap;
   gap: 0;
   height: calc(100dvh - var(--cc-arriba, 0px));
-  min-height: 520px;
+  /* P-14: 440 (antes 520) para que a 960×640 con la cabecera de La Senda el combate quepa en la pantalla. */
+  min-height: 440px;
   padding: 0;
 }
 
@@ -549,143 +550,6 @@
   display: flex;
   justify-content: center;
   padding: 10px 0 0;
-}
-
-.tl[data-orientacion="vertical"] {
-  contain: none;
-  height: 100%;
-  border: none;
-  background: transparent;
-}
-
-.tl[data-orientacion="vertical"] .tl-carril {
-  left: auto;
-  right: auto;
-  top: 0;
-}
-
-.tl[data-orientacion="vertical"] .tl-carril--arriba {
-  left: 0;
-  background: linear-gradient(to left, rgb(79 143 240 / 14%), transparent);
-}
-
-.tl[data-orientacion="vertical"] .tl-carril--abajo {
-  background: linear-gradient(to right, rgb(224 81 63 / 14%), transparent);
-}
-
-.tl[data-orientacion="vertical"] .tl-eje {
-  border: none;
-  background: transparent;
-}
-
-.tl[data-orientacion="vertical"] .tl-eje::before {
-  /* La vara del eje, en el centro. */
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(50% - 2px);
-  width: 4px;
-  background: #e8dcc0;
-  box-shadow: 0 0 0 2px #2a2016;
-}
-
-.tl[data-orientacion="vertical"] .tl-marca {
-  left: calc(50% - 4px);
-  width: 8px;
-  height: 2px;
-  background: #e8dcc0;
-}
-
-.tl[data-orientacion="vertical"] .tl-marca--cifra {
-  left: calc(50% - 8px);
-  width: 16px;
-  height: 3px;
-}
-
-.tl[data-orientacion="vertical"] .tl-cifra {
-  top: -6px;
-  left: auto;
-  right: calc(100% + 4px);
-  font-family: var(--c-fuente);
-  font-size: 12px;
-  line-height: 12px;
-  color: var(--c-texto);
-  text-shadow: 1px 1px 0 #000;
-}
-
-.tl[data-orientacion="vertical"] .tl-ficha {
-  width: 38px;
-  height: 38px;
-}
-
-.tl[data-orientacion="vertical"] .tl-ficha .pd-retrato {
-  width: 34px !important;
-  height: 34px !important;
-}
-
-.tl[data-orientacion="vertical"] .tl-ficha--mini {
-  width: 26px;
-  height: 26px;
-}
-
-.tl[data-orientacion="vertical"] .tl-ficha--mini .pd-retrato {
-  width: 22px !important;
-  height: 22px !important;
-}
-
-.tl[data-orientacion="vertical"] .tl-orden {
-  font-size: 12px; /* P-16: mínimo legible */
-}
-
-.tl[data-orientacion="vertical"] .tl-banda {
-  width: 11px;
-  height: auto;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--pd-atacar) 0 4px,
-    rgb(255 154 61 / 25%) 4px 8px
-  );
-}
-
-.tl[data-orientacion="vertical"] .tl-banda-inicio {
-  left: 50%;
-  top: 0;
-}
-
-.tl[data-orientacion="vertical"] .tl-banda-impacto {
-  left: 50%;
-  top: 100%;
-}
-
-.tl[data-orientacion="vertical"] .tl-banda--antes {
-  border-left: 1px solid #07080c;
-  border-top: 3px double var(--pd-atacar);
-}
-
-.tl[data-orientacion="vertical"] .tl-mas-tarde {
-  top: auto;
-  bottom: 0;
-  left: 4px;
-  right: 4px;
-  border-left: none;
-  border-top: 2px dashed var(--c-marino-claro);
-}
-
-.tl[data-orientacion="vertical"] .tl-fantasma {
-  border-radius: 0;
-  outline: 2px dashed var(--c-oro-claro);
-  opacity: 0.8;
-}
-
-.tl[data-orientacion="vertical"] .tl-fantasma .pd-retrato {
-  filter: brightness(0.35) saturate(0);
-  opacity: 0.85;
-}
-
-.tl[data-orientacion="vertical"] .tl-grupo {
-  border-radius: 0;
-  border: 2px solid #e8dcc0;
 }
 
 @media (max-width: 900px) {

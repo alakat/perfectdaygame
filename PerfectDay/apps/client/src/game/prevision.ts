@@ -206,6 +206,13 @@ export function cifraPrincipal(g: PrevisionGolpe): string {
   return g.min === g.max ? n(g.min) : banda(g.tipico.p10, g.tipico.p90);
 }
 
+/** Ola 3.1: cifra principal sin pasar de la vida que le queda al objetivo (bocadillo del pronóstico). */
+export function cifraRecortada(g: PrevisionGolpe): string {
+  if (g.cura) return cifraPrincipal(g);
+  const tope = (v: number) => Math.min(v, g.pv);
+  return g.min === g.max ? n(tope(g.min)) : banda(tope(g.tipico.p10), tope(g.tipico.p90));
+}
+
 /**
  * D-8: «Quita entre A y B PV (lo normal: C–D)». Sin banda, «Quita A PV»; si lo normal coincide con los extremos, se
  * omite el paréntesis. En una cura, «Cura …».
@@ -213,6 +220,16 @@ export function cifraPrincipal(g: PrevisionGolpe): string {
 export function textoImporte(g: PrevisionGolpe): string {
   const verbo = g.cura ? "Cura" : "Quita";
   if (g.max <= 0) return g.cura ? "No cura nada" : "No hace daño";
+  // Ola 3.1: no se promete más daño del que le queda al objetivo («Quita 60 PV (de 135)»); el golpe entero, entre
+  // paréntesis. Solo presentación de las cifras del núcleo (DEC-079), como la pastilla de intención (DEC-098).
+  if (!g.cura && Math.round(g.max) > Math.round(g.pv)) {
+    const pv = Math.round(g.pv);
+    const entero = banda(g.min, g.max);
+    if (Math.round(g.min) >= pv) return `Quita ${pv} PV (de ${entero})`;
+    const normal = banda(g.tipico.p10, g.tipico.p90);
+    const extra = normal === entero ? "" : `; lo normal: ${normal}`;
+    return `Quita entre ${n(g.min)} y ${pv} PV (golpe de ${entero}${extra})`;
+  }
   if (Math.round(g.min) === Math.round(g.max)) return `${verbo} ${n(g.min)} PV`;
   const normal = banda(g.tipico.p10, g.tipico.p90);
   const extremos = banda(g.min, g.max);

@@ -37,6 +37,7 @@ import {
 import {
   numerosArma,
   serAcertada,
+  textoAcierto,
   textoAguante,
   utHechizo,
   type FichaAbierta,
@@ -253,6 +254,13 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
   const huecos = propia ? Math.max(0, config.ensenanzas.accionesMax - accionesDe(ctx, propia)) : 0;
   const acertada = serAcertada(cat, rivalTipo, attrs);
   const contra = `contra un ${rivalTipo.unit.name} de rango ${rivalTipo.rank}`;
+  // Ola 3.1: ¿alguna acción tiene tirada (acierto < 100 %)? Con v2 las armas nunca fallan.
+  const conTirada = acciones.some((id) => {
+    const w = cat.weapons[id];
+    if (w) return textoAcierto(numerosArma(cat, w, attrs, rivalTipo).acierto) !== null;
+    const sp = cat.spells[id];
+    return !!sp && sp.failChance > 0;
+  });
   // Efecto de la luz de cada franja (las cuatro del día; la de ahora, marcada).
   const franjas = config.reloj.franjas.map((f) => ({
     franja: f.id,
@@ -533,7 +541,7 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
             data-unidad={rivalTipo.unitId}
             data-rango={rivalTipo.rank}
           >
-            Daño y acierto {contra}.
+            {conTirada ? "Daño y acierto" : "Daño"} {contra}.
           </p>
           <ul
             className="senda-ficha-acciones"
@@ -562,7 +570,9 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
                       <strong>{w.name}</strong>
                       <span>
                         Daño {pvTexto(n.danio.expected)} PV ({pvTexto(n.danio.min)}–
-                        {pvTexto(n.danio.max)}) · acierto {pctTexto(n.acierto)}
+                        {pvTexto(n.danio.max)})
+                        {/* Ola 3.1: sin tirada (v2) no se dice «acierto 100 %». */}
+                        {textoAcierto(n.acierto) && ` · ${textoAcierto(n.acierto)}`}
                       </span>
                       <span>
                         <Icono id="ui.tiempo.ut" size={14} /> {n.ut} UT

@@ -49,41 +49,6 @@
   color: var(--pd-texto-2);
 }
 
-/* ---- D-5: intención en la ficha de la línea de tiempo ---- */
-.tl-intencion {
-  position: absolute;
-  left: -4px;
-  bottom: -8px;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  padding: 0 2px;
-  border: 1px solid #07080c;
-  border-radius: 3px;
-  background: var(--pd-rival);
-  color: #07080c;
-  font-size: 12px; /* P-16: mínimo legible */
-  font-weight: bold;
-  line-height: 14px;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.tl-intencion--cura {
-  background: var(--pd-mejora);
-}
-
-.tl-intencion--hechizo {
-  background: var(--pd-pacto);
-}
-
-.tl-intencion--letal-seguro,
-.tl-intencion--letal-posible {
-  background: var(--pd-objetivo);
-  color: #fff;
-}
-
 .tl-ayuda-intencion {
   color: var(--pd-rival);
   font-weight: bold;

@@ -71,7 +71,7 @@ import { DraftConnection } from "../net/DraftConnection"; // DEC-053
 import { RetoResultado } from "./RetoDiario"; // DEC-043
 import { Timeline } from "./combate/Timeline"; // DEC-077
 import { MarcaLetal, PanelUnidad, TramosPrevistos } from "./combate/PanelUnidad"; // DEC-077, D-6
-import { barrasPrevistas, cifraPrincipal, ICONO_DANO, objetivosCriticos } from "../game/prevision"; // D-6, D-8, DEC-096
+import { barrasPrevistas, cifraRecortada, ICONO_DANO, objetivosCriticos } from "../game/prevision"; // D-6, D-8, DEC-096
 import { Bocadillo } from "./combate/Bocadillo"; // D-8
 import { EstadosUnidad } from "./combate/EstadosUnidad"; // P-09
 import { MAX_ICONOS_TABLERO, unidadesConEstados } from "../game/estados"; // P-09
@@ -342,6 +342,11 @@ export function MatchScreen({
     [intenciones],
   );
   const marcasIntencion = useMemo(() => marcasDeRivales(state, intenciones), [state, intenciones]);
+  // P-14: la fila del rival en la cola dice lo mismo que su pastilla del tablero.
+  const marcaPorRival = useMemo(
+    () => new Map(marcasIntencion.map((x) => [x.unitId, x])),
+    [marcasIntencion],
+  );
 
   // Nueva activación o movimiento hecho: la selección anterior deja de tener sentido. Se ajusta
   // durante el render y no en un useEffect: con la IA a velocidad 0 las activaciones se encadenan y el
@@ -872,7 +877,11 @@ export function MatchScreen({
                   aria-hidden="true"
                 >
                   <Icono id={ICONO_DANO[tipo]} size={18} />
-                  {tipo === "estado" ? (g.estados[0]?.nombre ?? "sin daño") : cifraPrincipal(g)}
+                  {
+                    tipo === "estado"
+                      ? (g.estados[0]?.nombre ?? "sin daño")
+                      : cifraRecortada(g) /* ola 3.1 */
+                  }
                   {tipo !== "estado" && <small>PV</small>}
                 </p>
               );
@@ -1163,8 +1172,8 @@ export function MatchScreen({
             <span>Peligro (P)</span>
           </button>
           <div className="combate-tl cc-iniciativa">
+            {/* P-14 (DEC-102, propuesta): cola de turnos en lugar de la regla de +0 a +30. */}
             <Timeline
-              vertical
               state={state}
               catalog={catalog}
               ladoArriba={ladoArriba}
@@ -1173,6 +1182,7 @@ export function MatchScreen({
               ghostLabel={costView?.label ?? forecast?.actionName ?? null}
               avisos={avisosVis}
               intenciones={intencionPorUnidad}
+              marcas={marcaPorRival}
             />
           </div>
         </div>

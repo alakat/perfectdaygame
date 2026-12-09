@@ -38,6 +38,23 @@ async function puntoDe(page: Page, c: Cell): Promise<{ x: number; y: number }> {
   }, c);
 }
 
+/**
+ * P-14 (ola 3.1): la cola de turnos es más ancha y deja menos escenario; de varias casillas se elige la última que
+ * cae en el lienzo del tablero, sin ventana ni botón encima (si no, el clic iría a otra parte).
+ */
+async function ultimaVisible(page: Page, cs: readonly Cell[]): Promise<Cell> {
+  for (const c of [...cs].reverse()) {
+    const p = await puntoDe(page, c);
+    // El clic llega al tablero si lo primero bajo el punto es su lienzo (no una ventana ni un botón encima).
+    const libre = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.tagName === "CANVAS",
+      [p.x, p.y] as const,
+    );
+    if (libre) return c;
+  }
+  return cs.at(-1) as Cell;
+}
+
 async function clicCelda(page: Page, c: Cell): Promise<void> {
   const p = await puntoDe(page, c);
   await page.mouse.click(p.x, p.y);
@@ -267,7 +284,7 @@ test("TC-436 [alternativo, servidor real] en línea no hay borrador: el movimien
   });
   const mover = await unidadQueMueve(page);
   const confirmadas = await contador(page, "confirmadas");
-  const destino = mover.at(-1) as Cell;
+  const destino = await ultimaVisible(page, mover);
   await clicCelda(page, destino);
   await expect.poll(() => contador(page, "confirmadas")).toBe(confirmadas + 1);
   await expect(panel(page)).toHaveAttribute("data-borrador", "false");

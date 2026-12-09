@@ -9,16 +9,7 @@ import { escenario } from "./combate-fixtures";
 import { chooseIntent, profileById } from "../../packages/ai/src/index";
 import { step } from "../../packages/rules-core/src/index";
 import { battleSetup } from "../../packages/senda/src/index";
-import {
-  aLaVista,
-  CARGA,
-  expect,
-  listo,
-  PANTALLAS,
-  pulsarCasilla,
-  rozar,
-  test,
-} from "./ola31";
+import { aLaVista, CARGA, expect, listo, PANTALLAS, pulsarCasilla, rozar, test } from "./ola31";
 import { inyectarBatalla, sendaCtx } from "./senda-fixtures";
 
 const ASESINO = [3, 3] as const;

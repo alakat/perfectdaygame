@@ -17,6 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rulesetById } from "../../packages/content/src/index";
 import { step, type Cell, type PrevisionGolpe } from "../../packages/rules-core/src/index";
+import { cifraRecortada, textoImporte } from "../../apps/client/src/game/prevision";
 import { jugadaIa } from "./ajustes";
 import { escenario, previsto, type Escenario } from "./combate-fixtures";
 import { FECHA, tcDe } from "./evidence";
@@ -238,13 +239,10 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
     await expect(boc).toBeVisible();
     await dentroDeLaVentana(page, boc);
     await expect(page.getByTestId("cc-bocadillo-cifra")).toHaveAttribute("data-tipo", "fisico");
-    await expect(page.getByTestId("cc-bocadillo-cifra")).toContainText(cifra(g));
+    // Ola 3.1: la cifra y la frase no pasan de la vida que le queda («Quita 60 PV (de 135)»).
+    await expect(page.getByTestId("cc-bocadillo-cifra")).toContainText(cifraRecortada(g));
     // DEC-096: sin azar, una sola cifra; con las reglas originales, la banda y lo normal.
-    await expect(page.getByTestId("pronostico-dano")).toHaveText(
-      SIN_AZAR
-        ? `Quita ${g.min} PV`
-        : `Quita entre ${g.min} y ${g.max} PV (lo normal: ${g.tipico.p10}–${g.tipico.p90})`,
-    );
+    await expect(page.getByTestId("pronostico-dano")).toHaveText(textoImporte(g));
     await expect(page.getByTestId("pronostico-muerte")).toHaveText("Lo derriba");
     await expect(page.getByTestId("pronostico")).toHaveAttribute("data-letal", "seguro");
     const frase = (await page.getByTestId("pronostico-frase").textContent()) ?? "";
@@ -338,7 +336,7 @@ test.describe("D-6 y D-8 previsión sobre la barra de vida y bocadillo sencillo"
         /^\s*Puede derribarlo \(\d+ %\)$/,
       );
       await expect(page.getByTestId("pronostico-dano")).toHaveText(
-        /^Quita entre \d+ y \d+ PV \(lo normal: \d+–\d+\)$/,
+        /^Quita entre \d+ y \d+ PV \((golpe de \d+–\d+; )?lo normal: \d+–\d+\)$/,
       );
     }
     await expect(page.getByTestId("pronostico-acierto")).toHaveCount(0);
@@ -565,7 +563,8 @@ test.describe("P-11 ataque preparado: cargando, impacto y fallo", () => {
       `No golpea ahora: impacta en la UT ${ut} (dentro de 8 UT) si sigue a tu alcance.`,
     );
     await expect(page.getByTestId("pronostico-dano")).toHaveText(
-      SIN_AZAR ? /^Al impactar: quita \d+ PV$/ : /^Al impactar: quita entre \d+ y \d+ PV/,
+      // Ola 3.1: si el golpe pasa de la vida que le queda, se recorta y el entero va entre paréntesis.
+      SIN_AZAR ? /^Al impactar: quita \d+ PV( \(de \d+\))?$/ : /^Al impactar: quita (entre )?\d+/,
     );
     if (SIN_AZAR) {
       // DEC-096 (D-2): el ataque preparado es crítico y el bocadillo dice por qué; el tablero marca al objetivo.
