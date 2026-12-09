@@ -539,14 +539,15 @@ button.n4-placa:disabled {
   cursor: not-allowed;
 }
 
-.n4-fila--bloqueada .n4-fila-boton {
+.n4-fila-boton {
   position: relative;
 }
 
+/* Provisiones iniciales de la compañía, abajo a la derecha de su fila (sin tapar el nombre). */
 .n4-fila-oro {
   position: absolute;
-  top: 2px;
-  right: 6px;
+  right: 8px;
+  bottom: 6px;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -555,7 +556,7 @@ button.n4-placa:disabled {
   font-size: 15px;
 }
 
-.n4-fila-sprites {
+.n4-fila--bloqueada .n4-fila-sprites {
   filter: grayscale(1) brightness(0.45);
 }
 
