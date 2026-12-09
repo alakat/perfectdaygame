@@ -107,3 +107,48 @@ export function EstadosUnidad({
     </span>
   );
 }
+
+/**
+ * P-17: estados alterados escritos en claro (icono, nombre, efecto con su valor, duración y próximo efecto), para la
+ * ficha de la unidad (popup del combate y ficha de La Senda abierta desde la batalla). Sin popup: todo a la vista.
+ */
+export function EstadosLista({
+  unitId,
+  estados,
+  titulo = "Estados alterados",
+}: {
+  readonly unitId: string;
+  readonly estados: readonly EstadoVisible[];
+  readonly titulo?: string;
+}) {
+  if (estados.length === 0) return null;
+  return (
+    <section
+      className="est-lista"
+      data-testid="estados-lista"
+      data-unidad={unitId}
+      data-estados={estados.map((e) => e.stateId).join(",")}
+    >
+      <h4>{titulo}</h4>
+      <ul>
+        {estados.map((e) => (
+          <li
+            key={e.instanceId}
+            className={`est-lista-item est-lista-item--${e.tono}`}
+            data-testid="estados-lista-item"
+            data-estado={e.stateId}
+            data-restante={e.restanteUt}
+          >
+            <span className={`est-icono est-icono--${e.tono}`} aria-hidden="true">
+              <Icono id={e.icono} size={22} />
+            </span>
+            <span className="est-lista-texto">
+              <strong>{e.nombre}</strong>
+              <Detalle e={e} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

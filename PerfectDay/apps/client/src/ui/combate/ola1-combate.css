@@ -225,7 +225,7 @@
   padding: 3px 6px;
   list-style: none;
   border: 1px solid rgb(255 255 255 / 18%);
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
 }
 
 .pronostico--simple .pronostico-detalle-sub {
@@ -274,7 +274,7 @@
 .accion-dano-contra {
   max-width: 92px;
   overflow: hidden;
-  font-size: 10px;
+  font-size: 12px; /* P-16: mínimo legible */
   color: var(--c-texto-2, #c8c2d6);
   text-overflow: ellipsis;
 }
@@ -294,15 +294,6 @@
 
 .cartucho .barra-acciones--menu .accion-dano-contra {
   max-width: 70px;
-}
-
-/* ---- P-11: la banda del ataque preparado se puede señalar (refuerza su enlace en el tablero) ---- */
-.tl-banda:not(.tl-banda--fantasma) {
-  cursor: help;
-}
-
-.tl-banda:not(.tl-banda--fantasma):hover {
-  outline: 2px solid #fff3b0;
 }
 
 /* DEC-096 (D-2): crítico condicional. La causa abre la frase del bocadillo y los objetivos que lo recibirían llevan
@@ -328,7 +319,7 @@
   border-radius: 3px;
   background: #ffd84d;
   color: #07080c;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   font-weight: bold;
   line-height: 15px;
   white-space: nowrap;

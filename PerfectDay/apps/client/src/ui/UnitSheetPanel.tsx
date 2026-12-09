@@ -81,6 +81,26 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
         </span>{" "}
         · <span data-testid="ficha-dano">daño {s.damage}</span> · PM {s.pm}
       </p>
+      {/* P-17: los estados, justo bajo la vida (antes quedaban al final del popup, fuera de la vista). */}
+      <h3>Estados</h3>
+      {s.states.length === 0 ? (
+        <p>Ninguno</p>
+      ) : (
+        <ul data-testid="ficha-estados">
+          {s.states.map((st, i) => (
+            <li
+              key={i}
+              data-testid="ficha-estado"
+              data-estado={st.stateId}
+              data-restante={st.remainingUt}
+            >
+              <Icono id={iconoEstado(st.stateId)} size={18} /> {/* P-09 */}
+              {st.name}: quedan {st.remainingUt} UT (hasta UT {st.endsAt})
+              {st.effect && ` · ${st.effect}`}
+            </li>
+          ))}
+        </ul>
+      )}
       <table className="ficha-atributos" data-testid="ficha-atributos">
         <thead>
           <tr>
@@ -105,25 +125,6 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
           ))}
         </tbody>
       </table>
-      <h3>Estados</h3>
-      {s.states.length === 0 ? (
-        <p>Ninguno</p>
-      ) : (
-        <ul data-testid="ficha-estados">
-          {s.states.map((st, i) => (
-            <li
-              key={i}
-              data-testid="ficha-estado"
-              data-estado={st.stateId}
-              data-restante={st.remainingUt}
-            >
-              <Icono id={iconoEstado(st.stateId)} size={18} /> {/* P-09 */}
-              {st.name}: quedan {st.remainingUt} UT (hasta UT {st.endsAt})
-              {st.effect && ` · ${st.effect}`}
-            </li>
-          ))}
-        </ul>
-      )}
       {s.supportsReceived.length > 0 && (
         <>
           <h3>Apoyos recibidos</h3>

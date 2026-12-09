@@ -257,7 +257,8 @@ export function App() {
   return (
     <div className="app">
       <header className="cabecera">
-        <h1>PerfectDay</h1>
+        {/* P-16: el logotipo en texto conserva la fuente pixelada (`--pd-fuente-logo`). */}
+        <h1 className="logotipo">PerfectDay</h1>
         <ServerHealth />
       </header>
       {body}

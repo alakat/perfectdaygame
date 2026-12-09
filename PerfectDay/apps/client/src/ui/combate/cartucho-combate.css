@@ -16,7 +16,8 @@
   flex-wrap: nowrap;
   gap: 0;
   height: calc(100dvh - var(--cc-arriba, 0px));
-  min-height: 520px;
+  /* P-14: 440 (antes 520) para que a 960×640 con la cabecera de La Senda el combate quepa en la pantalla. */
+  min-height: 440px;
   padding: 0;
 }
 
@@ -336,7 +337,7 @@
 
 .cartucho .barra-acciones--menu .accion-detalle {
   grid-area: detalle;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   color: var(--c-texto-2);
 }
 
@@ -344,7 +345,7 @@
   position: absolute;
   right: 3px;
   top: 1px;
-  font-size: 9px;
+  font-size: 11px; /* P-16: cifra del atajo, decorativa */
   color: var(--c-texto-2);
 }
 
@@ -359,14 +360,14 @@
 .cartucho .barra-acciones--menu .accion-motivo {
   display: block;
   padding: 0 8px 2px 40px;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   color: var(--c-empeora);
 }
 
 .cartucho .cc-menu .barra-ut {
   margin-top: 4px;
   padding: 3px 8px;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
 }
 
 .cartucho .cc-menu .barra-ut::before {
@@ -551,143 +552,6 @@
   padding: 10px 0 0;
 }
 
-.tl[data-orientacion="vertical"] {
-  contain: none;
-  height: 100%;
-  border: none;
-  background: transparent;
-}
-
-.tl[data-orientacion="vertical"] .tl-carril {
-  left: auto;
-  right: auto;
-  top: 0;
-}
-
-.tl[data-orientacion="vertical"] .tl-carril--arriba {
-  left: 0;
-  background: linear-gradient(to left, rgb(79 143 240 / 14%), transparent);
-}
-
-.tl[data-orientacion="vertical"] .tl-carril--abajo {
-  background: linear-gradient(to right, rgb(224 81 63 / 14%), transparent);
-}
-
-.tl[data-orientacion="vertical"] .tl-eje {
-  border: none;
-  background: transparent;
-}
-
-.tl[data-orientacion="vertical"] .tl-eje::before {
-  /* La vara del eje, en el centro. */
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(50% - 2px);
-  width: 4px;
-  background: #e8dcc0;
-  box-shadow: 0 0 0 2px #2a2016;
-}
-
-.tl[data-orientacion="vertical"] .tl-marca {
-  left: calc(50% - 4px);
-  width: 8px;
-  height: 2px;
-  background: #e8dcc0;
-}
-
-.tl[data-orientacion="vertical"] .tl-marca--cifra {
-  left: calc(50% - 8px);
-  width: 16px;
-  height: 3px;
-}
-
-.tl[data-orientacion="vertical"] .tl-cifra {
-  top: -6px;
-  left: auto;
-  right: calc(100% + 4px);
-  font-family: var(--c-fuente);
-  font-size: 12px;
-  line-height: 12px;
-  color: var(--c-texto);
-  text-shadow: 1px 1px 0 #000;
-}
-
-.tl[data-orientacion="vertical"] .tl-ficha {
-  width: 38px;
-  height: 38px;
-}
-
-.tl[data-orientacion="vertical"] .tl-ficha .pd-retrato {
-  width: 34px !important;
-  height: 34px !important;
-}
-
-.tl[data-orientacion="vertical"] .tl-ficha--mini {
-  width: 26px;
-  height: 26px;
-}
-
-.tl[data-orientacion="vertical"] .tl-ficha--mini .pd-retrato {
-  width: 22px !important;
-  height: 22px !important;
-}
-
-.tl[data-orientacion="vertical"] .tl-orden {
-  font-size: 10px;
-}
-
-.tl[data-orientacion="vertical"] .tl-banda {
-  width: 11px;
-  height: auto;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--pd-atacar) 0 4px,
-    rgb(255 154 61 / 25%) 4px 8px
-  );
-}
-
-.tl[data-orientacion="vertical"] .tl-banda-inicio {
-  left: 50%;
-  top: 0;
-}
-
-.tl[data-orientacion="vertical"] .tl-banda-impacto {
-  left: 50%;
-  top: 100%;
-}
-
-.tl[data-orientacion="vertical"] .tl-banda--antes {
-  border-left: 1px solid #07080c;
-  border-top: 3px double var(--pd-atacar);
-}
-
-.tl[data-orientacion="vertical"] .tl-mas-tarde {
-  top: auto;
-  bottom: 0;
-  left: 4px;
-  right: 4px;
-  border-left: none;
-  border-top: 2px dashed var(--c-marino-claro);
-}
-
-.tl[data-orientacion="vertical"] .tl-fantasma {
-  border-radius: 0;
-  outline: 2px dashed var(--c-oro-claro);
-  opacity: 0.8;
-}
-
-.tl[data-orientacion="vertical"] .tl-fantasma .pd-retrato {
-  filter: brightness(0.35) saturate(0);
-  opacity: 0.85;
-}
-
-.tl[data-orientacion="vertical"] .tl-grupo {
-  border-radius: 0;
-  border: 2px solid #e8dcc0;
-}
-
 @media (max-width: 900px) {
   .cartucho .cc-cuerpo {
     flex-direction: column;
@@ -815,4 +679,67 @@
 .est-ut {
   color: var(--pd-texto-2);
   font-size: 12px;
+}
+
+/* P-17: estados escritos en claro en las fichas (sin popup). */
+.est-lista h4 {
+  margin: 6px 0 4px;
+}
+
+.est-lista ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.est-lista-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.est-lista-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.unidad-activa-estados {
+  margin: 0 2px;
+  vertical-align: middle;
+}
+
+.unidad-activa-estados .est-icono {
+  padding: 0;
+  border-width: 1px;
+}
+
+/* P-17 (DEC-092 modificada, propuesta): en pantallas bajas (La Senda a 1280×720) el menú no cabía y empujaba la
+   ventana de la unidad —y con ella sus estados— por debajo del borde. Ahora la ventana conserva siempre su parte de
+   arriba (título y estados, 104 px) y es lo primero que cede (flex-shrink alto); si aun así no cabe, el menú se
+   compacta y, como último recurso, hace scroll. */
+.cartucho .cc-izquierda .cc-menu {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.cartucho .cc-izquierda .cc-unidad {
+  flex: 0 1000 auto;
+  min-height: 104px;
+}
+
+@media (max-height: 820px) {
+  .cartucho .barra-acciones--menu .accion > button {
+    min-height: 34px;
+    padding: 1px 8px;
+  }
+
+  .cartucho .cc-menu .barra-ut {
+    margin-top: 2px;
+  }
 }

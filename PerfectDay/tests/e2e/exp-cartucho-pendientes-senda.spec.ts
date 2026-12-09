@@ -149,7 +149,9 @@ test.describe("P-05 ficha: aguante ante un rival tipo", () => {
     const nota = page.getByTestId("senda-ficha").getByTestId("senda-ficha-ser-acertada");
     await expect(nota.getByTestId("senda-ficha-aguante-texto")).toHaveText(texto);
     await expect(nota).toContainText(`más que sus ${max} PV: la derribaría de un solo golpe`);
-    await expect(nota).toContainText(`${pct(s.acierto)} de las veces`);
+    // Ola 3.1: sin tirada (v2) no se dice «el 100 % de las veces»; con tirada, sí.
+    if (s.acierto < 0.995) await expect(nota).toContainText(`${pct(s.acierto)} de las veces`);
+    else await expect(nota).not.toContainText("de las veces");
     await nota.scrollIntoViewIfNeeded();
     await evidencia(page, "aguante-un-golpe");
   });

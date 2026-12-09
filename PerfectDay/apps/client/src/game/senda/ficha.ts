@@ -14,6 +14,7 @@ import {
 } from "@perfectday/rules-core";
 import type { RivalTipo, RunState } from "@perfectday/senda";
 import { expectedStrike, type ExpectedStrike } from "../../editor/preview";
+import type { EstadoVisible } from "../estados"; // P-17
 
 /** Lado de la malla de tiradas (la misma que usa `expectedStrike` por defecto). */
 const MALLA = 40;
@@ -99,6 +100,11 @@ const pv = (x: number) => String(Math.round(x));
  * las reglas de impacto (DEC-006) un golpe de arma siempre quita algo (el impacto multiplica el daño, con suelo), de
  * modo que el acierto de un arma es el 100 %, como en el pronóstico de combate. DEC-079.
  */
+/** Ola 3.1: «acierto N %» solo si hay tirada (menos del 100 %); con las reglas v2, null. */
+export function textoAcierto(acierto: number): string | null {
+  return acierto >= 0.995 ? null : `acierto ${pct(acierto)}`;
+}
+
 export function textoAguante(
   rival: Pick<RivalTipo, "unit" | "rank">,
   acertada: {
@@ -110,17 +116,21 @@ export function textoAguante(
   enemigo: boolean,
 ): string {
   const quien = `Un ${rival.unit.name}${enemigo ? " enemigo" : ""} de rango ${rival.rank} con ${acertada.arma.name}`;
-  const acierto = `acertaría a esta unidad el ${pct(acertada.acierto)} de las veces`;
+  // Ola 3.1: sin tirada (reglas v2) siempre acierta: no se dice «el 100 % de las veces».
+  const acierto =
+    textoAcierto(acertada.acierto) === null
+      ? ""
+      : ` acertaría a esta unidad el ${pct(acertada.acierto)} de las veces y`;
   const danio = pv(acertada.danio.expected);
   const golpes = acertada.danio.hitsToKill;
   if (golpes === null || acertada.danio.expected <= 0) return `${quien} no le haría daño.`;
   if (golpes <= 1)
-    return `${quien} ${acierto} y le quitaría de media ${danio} PV por golpe, más que sus ${pvMax} PV: la derribaría de un solo golpe.`;
-  return `${quien} ${acierto} y le quitaría de media ${danio} de sus ${pvMax} PV por golpe (unos ${golpes} golpes para derribarla).`;
+    return `${quien}${acierto} le quitaría de media ${danio} PV por golpe, más que sus ${pvMax} PV: la derribaría de un solo golpe.`;
+  return `${quien}${acierto} le quitaría de media ${danio} de sus ${pvMax} PV por golpe (unos ${golpes} golpes para derribarla).`;
 }
 
 /** Ficha abierta: de una unidad de la compañía o de una unidad rival (arquetipo y rango). */
-export type FichaAbierta =
+export type FichaAbierta = (
   | { readonly kind: "propia"; readonly key: string }
   | {
       readonly kind: "rival";
@@ -128,7 +138,11 @@ export type FichaAbierta =
       readonly rank: number;
       /** Atributos con los que combate, si se conocen (en combate); si no, los de su arquetipo. */
       readonly attrs?: Attrs;
-    };
+    }
+) & {
+  /** P-17: estados alterados que tiene en la batalla en curso (solo si la ficha se abre desde el combate). */
+  readonly estados?: readonly EstadoVisible[];
+};
 
 /**
  * ¿Sigue existiendo la unidad de la ficha? Si era de la compañía y ya no está (murió), la ficha se cierra y se avisa

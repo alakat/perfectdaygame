@@ -218,6 +218,12 @@ export function PanelUnidad({
       data-activa={esActiva ? "true" : "false"}
     >
       <h2>{titulo}</h2>
+      {/* P-09, P-17: estados activos con icono, lo primero tras el título (se ven aunque la ventana se encoja). */}
+      {estados.length > 0 && (
+        <div className="pu-estados" data-testid="pu-estados">
+          <EstadosUnidad unitId={u.id} estados={estados} size={22} lado="derecha" conNombre />
+        </div>
+      )}
       <div className="pu-cabecera">
         <Retrato
           unit={def ?? { classId: "" }}
@@ -238,12 +244,6 @@ export function PanelUnidad({
           </span>
         </div>
       </div>
-      {/* P-09: estados activos con icono; al pasar el ratón o tocar, qué le pasa, con valor y duración. */}
-      {estados.length > 0 && (
-        <div className="pu-estados" data-testid="pu-estados">
-          <EstadosUnidad unitId={u.id} estados={estados} size={22} lado="derecha" conNombre />
-        </div>
-      )}
       <Barra
         icono="ui.recurso.pv"
         valor={s.pv}

@@ -55,9 +55,17 @@ describe("P-05 Aguante ante un rival tipo", () => {
       900,
       true,
     );
+    // Ola 3.1: con acierto seguro (sin tirada) ya no se dice «el 100 % de las veces»; con tirada, sí.
     expect(t).toBe(
-      `Un ${rival.unit.name} enemigo de rango 1 con Espada acertaría a esta unidad el 100 % de las veces y le quitaría de media 378 de sus 900 PV por golpe (unos 3 golpes para derribarla).`,
+      `Un ${rival.unit.name} enemigo de rango 1 con Espada le quitaría de media 378 de sus 900 PV por golpe (unos 3 golpes para derribarla).`,
     );
+    const conTirada = textoAguante(
+      rival,
+      { arma: { name: "Espada" }, danio: { expected: 378.2, hitsToKill: 3 }, acierto: 0.75 },
+      900,
+      true,
+    );
+    expect(conTirada).toContain("acertaría a esta unidad el 75 % de las veces y le quitaría");
   });
 
   it("TC-939 [alternativo] si el daño medio supera sus PV, lo dice: la derribaría de un solo golpe", () => {

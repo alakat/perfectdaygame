@@ -12,6 +12,7 @@ import type { CostAction, CostBarView } from "./costBar";
 import type { TimelineForecast } from "./forecast";
 import { nextEntries, type StackKind } from "./stackView";
 import { unitLabel } from "./combatLog";
+import type { IntencionVista, MarcaRival } from "./intenciones"; // P-14, DEC-098
 
 /** UT relativas que abarca el eje (regla cerrada 2). */
 export const ESCALA_TL = 30;
@@ -425,4 +426,74 @@ function carrilDeUnidad(state: MatchState, unitId: string, atacante: FichaTL): C
   const lado = state.units[unitId]?.side;
   if (lado === undefined || lado === atacante.lado) return atacante.carril;
   return atacante.carril === "arriba" ? "abajo" : "arriba";
+}
+
+/**
+ * P-14 (DEC-102, propuesta): modelo de la COLA DE TURNOS. El mismo `timelineModel`, sin geometría de eje (fichas
+ * de ancho 0): todo lo que actúa hasta +`escala` UT va en la lista y lo de después, a «más tarde».
+ */
+export function modeloCola(
+  state: MatchState,
+  catalog: Catalog,
+  ghost: FantasmaEntrada | null,
+  ladoArriba: Side = "A",
+): TimelineModel {
+  return timelineModel(state, catalog, ghost, { ladoArriba, anchoFicha: 0, separacion: 0 });
+}
+
+/** Una fila de la cola de turnos: un suceso de la pila o la sombra de la acción señalada (DEC-048). */
+export type FilaCola =
+  | { readonly tipo: "ficha"; readonly f: FichaTL; readonly tarde: boolean }
+  | { readonly tipo: "fantasma"; readonly g: FantasmaTL; readonly tarde: boolean };
+
+/**
+ * P-14: filas de la cola en orden de actuación. La sombra de la acción señalada va justo antes del primer suceso de
+ * la pila que quedaría detrás de ella (`indice` del pronóstico: cuántos sucesos de la pila irían antes), nunca antes
+ * de quien actúa ahora; tras +escala UT, a «más tarde».
+ */
+export function filasCola(m: TimelineModel): readonly FilaCola[] {
+  const fichas = [...m.fichas, ...m.masTarde].sort((a, b) => a.orden - b.orden);
+  const out: FilaCola[] = fichas.map((f) => ({ tipo: "ficha", f, tarde: f.x === null }));
+  const g = m.fantasma;
+  if (!g) return out;
+  const fila: FilaCola = { tipo: "fantasma", g, tarde: g.x === null };
+  const k = out.findIndex((x) => x.tipo === "ficha" && x.f.indice >= g.indice);
+  if (k < 0) out.push(fila);
+  else
+    out.splice(
+      Math.max(k, out[0]?.tipo === "ficha" && out[0].f.tipo === "activa" ? 1 : 0),
+      0,
+      fila,
+    );
+  return out;
+}
+
+/** P-14: cuándo, como cifra clara: «AHORA», «ahora» (misma UT) o «en 9 UT». */
+export function textoCuando(f: Pick<FichaTL, "tipo" | "rel">): string {
+  if (f.tipo === "activa") return "AHORA";
+  return f.rel <= 0 ? "ahora" : `en ${f.rel} UT`;
+}
+
+/**
+ * P-14 (DEC-098): la intención del rival en su fila, en corto. Si golpea, el MISMO texto que la pastilla del tablero
+ * («→ Asesino −6», daño recortado a la vida restante; «→ Asesino (cae antes)»); si no, lo que hará en dos palabras.
+ */
+export function textoIntencionFila(
+  i: Pick<IntencionVista, "tipo" | "objetivoNombre" | "cifra" | "accion">,
+  marca?: Pick<MarcaRival, "texto">,
+): string {
+  if (marca) return marca.texto;
+  const obj = i.objetivoNombre ?? "";
+  switch (i.tipo) {
+    case "golpe":
+      return `→ ${obj}${i.cifra ? ` −${i.cifra}` : ""}`;
+    case "cura":
+      return `→ ${obj}${i.cifra ? ` +${i.cifra}` : ""} (cura)`;
+    case "hechizo":
+      return `→ ${obj}: ${i.accion ?? "hechizo"}`;
+    case "acercarse":
+      return "se acerca";
+    default:
+      return "espera";
+  }
 }

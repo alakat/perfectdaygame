@@ -499,7 +499,8 @@ describe("TC-968 frase del desglose, textos del bocadillo y daño del arma (D-8)
       max: 960,
       tipico: { p10: 165, p90: 300, mediana: 230, esperado: 240 },
     });
-    expect(textoImporte(g)).toBe("Quita entre 90 y 960 PV (lo normal: 165–300)");
+    // Ola 3.1: el extremo se recorta a la vida que le queda (400); el golpe entero, entre paréntesis.
+    expect(textoImporte(g)).toBe("Quita entre 90 y 400 PV (golpe de 90–960; lo normal: 165–300)");
     expect(textoResultado(g)).toBe("Puede derribarlo (25 %)");
     expect(cifraPrincipal(g)).toBe("165–300");
     const suave = golpe({

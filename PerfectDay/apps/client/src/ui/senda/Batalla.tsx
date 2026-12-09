@@ -71,6 +71,7 @@ import { sendaConnectionOptions } from "../../game/senda/session";
 import { loadBattleLog, saveBattleLog } from "../../game/senda/storage";
 import type { MatchOptions } from "../../game/setup";
 import { LocalConnection } from "../../net/LocalConnection";
+import { estadosDeUnidad, type EstadoVisible } from "../../game/estados"; // P-17
 import { BattleReportTable } from "../BattleReportTable";
 
 const MatchScreen = lazy(() => import("../MatchScreen").then((m) => ({ default: m.MatchScreen })));
@@ -1180,9 +1181,14 @@ interface BatallaProps {
   /** «Continuar» en la pantalla de fin de la partida. */
   readonly onContinuar: (fin: FinBatalla) => void;
   /** C2-12: «Ficha completa» de una unidad propia abre su ficha (clave de la compañía). */
-  readonly onFicha?: (key: string) => void;
+  readonly onFicha?: (key: string, estados?: readonly EstadoVisible[]) => void;
   /** C2-12: «Ficha completa» de una rival abre su ficha con los atributos con los que combate. */
-  readonly onFichaRival?: (unitId: string, rank: number, attrs?: Attrs) => void;
+  readonly onFichaRival?: (
+    unitId: string,
+    rank: number,
+    attrs?: Attrs,
+    estados?: readonly EstadoVisible[],
+  ) => void;
 }
 
 /** Texto de la insignia de la rival que lleva Sentencia (ESP-011 §5.1; BRIEF-C, C2-12). */
@@ -1219,12 +1225,15 @@ export function BatallaSenda({
   const avisos = useMemo(() => avisosAsalto(run, setup), [run, setup]);
   // D-8 (DEC-095): orígenes de La Senda (rango, reliquias, luz, enseñanzas…) para el desglose del pronóstico.
   const fuentes = useMemo(() => strikeSources(ctx, run, setup), [ctx, run, setup]);
+  const [conn, setConn] = useState<LocalConnection | null>(null);
   // «Ficha completa» (C2-12): la unidad de la partida se traduce a la de la compañía o a la rival del asalto.
   const onUnitInfo = useCallback(
     (mid: string) => {
       const key = setup.unidades[mid];
+      // P-17: los estados alterados que tiene ahora en la batalla (la ficha de la compañía no los conoce).
+      const estados = conn ? estadosDeUnidad(conn.getState(), setup.catalog, mid) : [];
       if (key) {
-        onFicha?.(key);
+        onFicha?.(key, estados);
         return;
       }
       const p = run.pendiente;
@@ -1232,11 +1241,10 @@ export function BatallaSenda({
       const i = mid.startsWith("B") ? Number(mid.slice(1)) - 1 : -1;
       const x = units[i];
       const attrs = setup.armies.find((a) => a.side === "B")?.units[i]?.attrs;
-      if (x) onFichaRival?.(x.unitId, x.rank, attrs);
+      if (x) onFichaRival?.(x.unitId, x.rank, attrs, estados);
     },
-    [run, setup, onFicha, onFichaRival],
+    [run, setup, onFicha, onFichaRival, conn],
   );
-  const [conn, setConn] = useState<LocalConnection | null>(null);
   const [retomada, setRetomada] = useState(false);
   // Bytes del último registro guardado; null si la última escritura falló o no hay almacenamiento.
   const [bytes, setBytes] = useState<number | null>(null);

@@ -150,8 +150,9 @@ test.describe("HU-033 tablero con resaltados", () => {
     evidencia,
   }) => {
     // A-01 (DEC-099, ola 3): la IA espera a que el tablero termine cada acción, así que cada turno rival dura lo que
-    // sus animaciones (anim=0.3) y llegar a tener objetivo lleva más de dos minutos.
-    test.setTimeout(300_000);
+    // sus animaciones (anim=0.3) y llegar a tener objetivo lleva más de dos minutos. Ola 3.1: con la base ya iba
+    // justo (3,7 min de 5); se da margen.
+    test.setTimeout(480_000);
     await page.goto("/?modo=practica&semilla=7&ia=50&anim=0.3&rechazar=Attack");
     await esperarMiTurno(page);
     const pos = await posActiva(page);
