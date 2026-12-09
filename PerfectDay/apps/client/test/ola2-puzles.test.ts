@@ -118,7 +118,7 @@ describe("DEC-050 puzles tácticos", () => {
     const marcado: Puzzle = { ...p, objective: { kind: "eliminar", targets: ["B1"] } };
     expect(parsePuzzle(marcado).ok).toBe(true);
     expect(solvePuzzle(catalog, puzzleMap(p), marcado).solvable).toBe(true);
-    expect(objectiveText(marcado)).toContain("(B1)");
+    expect(objectiveText(marcado)).not.toContain("(B1)"); // Ola 4, A-23: el nombre, no el código
     expect(objectiveText(p)).toContain("todas las unidades enemigas");
     evidence("TC-391", "determinismo.json", { soluciones: a.solutions, nodos: a.nodes });
   });

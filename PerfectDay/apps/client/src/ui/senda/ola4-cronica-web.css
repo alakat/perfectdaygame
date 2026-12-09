@@ -1,0 +1,367 @@
+/*
+ * Ola 4, P-12 (DEC-111 propuesta): web de la crónica de una senda (`/cronica#v1.…`). Estilo del cartucho: escena
+ * del final de fondo, ventanas azul marino con esquinas doradas, placas y sprites pixelados. Es una página que se
+ * lee con scroll (no una pantalla de juego): una columna centrada, cómoda en móvil y en escritorio.
+ */
+.cw {
+  min-height: 100dvh;
+  color: var(--c-texto);
+}
+
+/* Por debajo del contenido (que no lleva posición) y por encima del fondo de la página. */
+.cw-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+.cw-cronica,
+.cw-error {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+.cw-cargando {
+  padding: 40px;
+  text-align: center;
+}
+
+.cw-cabecera {
+  text-align: center;
+}
+
+.cw-logo {
+  display: block;
+  margin: 0 auto 6px;
+}
+
+.cw-sobretitulo {
+  margin: 0;
+  color: var(--c-oro-claro);
+  font-family: var(--c-fuente);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cw-cabecera h1 {
+  display: inline-block;
+  margin: 8px auto;
+  padding: 8px 26px;
+  border: 3px solid #a8761f;
+  background: linear-gradient(#141a33, #0d1124);
+  box-shadow:
+    inset 0 0 0 2px #0a0d1c,
+    0 0 0 2px #07080f,
+    3px 4px 0 2px rgb(0 0 0 / 45%);
+  color: #f2e6c8;
+  font-size: clamp(22px, 4vw, 36px);
+  line-height: 1.2;
+  text-shadow: 2px 2px 0 #05060c;
+}
+
+.cw-subtitulo {
+  margin: 0;
+  color: var(--c-texto);
+  font-size: 15px;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.cw-compania h2,
+.cw-senda-titulo {
+  margin: 0 0 10px;
+  font-size: 20px;
+  text-align: center;
+}
+
+.cw-compania,
+.cw-puntos {
+  padding: 14px 16px;
+  background: rgb(20 26 51 / 94%);
+}
+
+.cw-minis {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cw-minis li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 96px;
+}
+
+.cw-mini-sprite {
+  display: flex;
+  align-items: flex-end;
+  min-height: 110px;
+}
+
+.cw-mini-nombre {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--c-fuente);
+  font-size: 16px;
+}
+
+.cw-mini-dato {
+  color: var(--c-texto-2);
+  font-size: 13px;
+}
+
+.cw-mini--caida .cw-mini-nombre {
+  color: var(--c-texto-2);
+}
+
+.cw-total {
+  margin: 0 0 8px;
+  font-family: var(--c-fuente);
+  font-size: 20px;
+  text-align: center;
+}
+
+.cw-total strong {
+  color: var(--c-oro-claro);
+  font-size: 40px;
+  text-shadow: 2px 2px 0 #05060c;
+}
+
+.cw-desglose {
+  width: min(100%, 460px);
+  margin: 0 auto;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.cw-desglose th {
+  font-family: var(--c-fuente-texto);
+  font-weight: normal;
+  text-align: left;
+}
+
+.cw-desglose td {
+  padding: 2px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cw-desglose tr + tr {
+  border-top: 1px solid rgb(185 174 149 / 20%);
+}
+
+.cw-nota {
+  margin: 6px 0 0;
+  color: var(--c-texto-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+.cw-senda-titulo {
+  color: var(--c-oro-claro);
+  text-shadow: 2px 2px 0 #000;
+}
+
+/* Línea de paradas: una ventana por parada, unidas por un camino a la izquierda. */
+.cw-paradas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 0 26px;
+  list-style: none;
+}
+
+.cw-paradas::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 10px;
+  width: 4px;
+  background: repeating-linear-gradient(#a8761f 0 8px, transparent 8px 14px);
+}
+
+.cw-parada {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgb(20 26 51 / 94%);
+}
+
+.cw-parada-icono {
+  position: absolute;
+  top: 10px;
+  left: -36px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #a8761f;
+  background: #0d1124;
+}
+
+.cw-parada--jefe .cw-parada-icono,
+.cw-parada--elite .cw-parada-icono {
+  border-color: #ffd54a;
+}
+
+.cw-parada-cuerpo {
+  flex: 1;
+  min-width: 0;
+  padding-left: 10px;
+}
+
+.cw-parada h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.cw-prov {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 14px;
+}
+
+.cw-prov--mas {
+  color: var(--c-mejora);
+}
+
+.cw-prov--menos {
+  color: var(--c-empeora);
+}
+
+.cw-hechos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cw-hecho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.cw-hecho-mini {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  width: 52px;
+  height: 56px;
+}
+
+.cw-hecho--ascenso {
+  color: var(--c-oro-claro);
+}
+
+.cw-hecho--muerte,
+.cw-hecho--caida {
+  color: var(--c-empeora);
+}
+
+.cw-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.cw-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 4px 22px;
+  border: 3px solid #a8761f;
+  background: #141a33;
+  box-shadow:
+    inset 0 0 0 2px #0a0d1c,
+    3px 4px 0 2px rgb(0 0 0 / 45%);
+  color: #f2e6c8;
+  font-family: var(--c-fuente);
+  font-size: 18px;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.cw-boton:hover,
+.cw-boton:focus-visible {
+  border-color: #ffd54a;
+}
+
+.cw-boton--principal {
+  border-color: #4a2e05;
+  background: linear-gradient(#ffd75e 0 3px, #f0a91c 3px);
+  color: #2a1602;
+  font-size: 24px;
+  text-shadow: 1px 1px 0 #ffe9a8;
+}
+
+.cw-pie {
+  color: var(--c-texto-2);
+  font-size: 12px;
+  text-align: center;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.cw-error-ventana {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10vh;
+  padding: 24px;
+  background: rgb(20 26 51 / 95%);
+  text-align: center;
+}
+
+.cw-error-ventana h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.cw-error-ventana p {
+  max-width: 52ch;
+  margin: 0;
+}
+
+@media (width <= 560px) {
+  .cw-hecho {
+    font-size: 14px;
+  }
+
+  .cw-hecho-mini {
+    display: none;
+  }
+}
+
+.cw-boton:focus-visible {
+  outline: 3px solid #ffd54a;
+  outline-offset: 2px;
+}

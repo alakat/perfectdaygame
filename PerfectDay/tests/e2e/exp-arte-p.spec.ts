@@ -25,6 +25,7 @@ import {
 } from "./senda-fixtures";
 import type { RunState } from "../../packages/senda/src/index";
 import { iaPorMi } from "./ajustes";
+import { empezarCon } from "./nueva-senda";
 
 const CARGA = { timeout: 60_000 };
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -357,7 +358,7 @@ test.describe("EXP-ARTE carril P: pantallas con los assets aprobados", () => {
     await expect(page.getByTestId("senda-companias")).toBeVisible();
     await quieto(page);
     await evidencia(page, "02-compania");
-    await page.getByTestId("senda-compania-guardia").click();
+    await empezarCon(page, "guardia");
     // Mapa → marchar a la primera parada elegible.
     await expect(page.getByTestId("senda-mapa")).toBeVisible(CARGA);
     await quieto(page);

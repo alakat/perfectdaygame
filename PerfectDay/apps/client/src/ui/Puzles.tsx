@@ -3,7 +3,13 @@
  * enunciado y las activaciones restantes, resultado («Resuelto en N» / «No era por ahí») y «Ver solución».
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { playerActivations, puzzleStatus, type PuzzleStatus } from "@perfectday/ai";
+import {
+  playerActivations,
+  puzzleFailure,
+  puzzleStatus,
+  type FalloPuzle,
+  type PuzzleStatus,
+} from "@perfectday/ai";
 import type { Puzzle } from "@perfectday/content";
 import { browserStorage } from "../game/dailyChallenge";
 import {
@@ -16,10 +22,12 @@ import {
   puzzleConnectionOptions,
   puzzleStars,
   storedSolution,
+  textoFallo,
   type SolvedPuzzle,
 } from "../game/puzzles";
 import type { MatchOptions } from "../game/setup";
 import { LocalConnection } from "../net/LocalConnection";
+import "./ola4-reto-puzles.css";
 
 const MatchScreen = lazy(() => import("./MatchScreen").then((m) => ({ default: m.MatchScreen })));
 
@@ -129,6 +137,8 @@ interface Progress {
   readonly status: PuzzleStatus;
   /** Activaciones propias empezadas. */
   readonly used: number;
+  /** Ola 4, A-23: por qué se falló (del núcleo); null si no está fallado. */
+  readonly fallo: FalloPuzle | null;
 }
 
 function PuzzlePlay({
@@ -145,7 +155,11 @@ function PuzzlePlay({
   const next = nextPuzzle(puzzle);
   const [attempt, setAttempt] = useState(0);
   const [conn, setConn] = useState<{ c: LocalConnection; id: number } | null>(null);
-  const [progress, setProgress] = useState<Progress>({ status: "en-curso", used: 0 });
+  const [progress, setProgress] = useState<Progress>({
+    status: "en-curso",
+    used: 0,
+    fallo: null,
+  });
   // «Ver solución» muestra la solución precalculada en los datos (DEC-050): no busca en el navegador.
   const [solved, setSolved] = useState<SolvedPuzzle | "sin-datos" | null>(null);
   // null = aún no se ha intentado guardar; false = no se pudo (almacenamiento no disponible).
@@ -156,7 +170,11 @@ function PuzzlePlay({
     const read = () => {
       const state = c.getState();
       const used = playerActivations(c.eventLog(), state);
-      setProgress({ status: puzzleStatus(puzzle, state, used), used });
+      setProgress({
+        status: puzzleStatus(puzzle, state, used),
+        used,
+        fallo: puzzleFailure(puzzle, state, used),
+      });
     };
     read();
     const off = c.subscribe(read);
@@ -167,13 +185,13 @@ function PuzzlePlay({
     };
   }, [puzzle, options, attempt]);
 
-  const { status, used } = progress;
+  const { status, used, fallo } = progress;
   useEffect(() => {
     if (status === "resuelto") setSaved(markSolved(browserStorage(), puzzle.id, used));
   }, [status, used, puzzle.id]);
 
   const retry = () => {
-    setProgress({ status: "en-curso", used: 0 });
+    setProgress({ status: "en-curso", used: 0, fallo: null });
     setSaved(null);
     setAttempt((n) => n + 1);
   };
@@ -250,6 +268,11 @@ function PuzzlePlay({
                 ? `Objetivo cumplido con ${activaciones(used)} (límite: ${puzzle.limit}).`
                 : `El objetivo no se cumplió dentro de ${activaciones(puzzle.limit)}.`}
             </p>
+            {status === "fallado" && fallo && (
+              <p className="puzle-motivo" data-testid="puzle-motivo" data-causa={fallo.causa}>
+                {textoFallo(puzzle, fallo)}
+              </p>
+            )}
             {status === "resuelto" && saved === false && (
               <p className="aviso-error" role="alert" data-testid="puzle-sin-almacenamiento">
                 No se pudo guardar el progreso en este navegador (almacenamiento no disponible).

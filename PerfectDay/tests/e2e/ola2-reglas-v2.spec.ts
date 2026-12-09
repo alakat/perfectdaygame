@@ -6,6 +6,7 @@ import { serializeRun } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import { jugadaIa } from "./ajustes";
 import { CLAVE_SENDA, inyectar, nueva, RAPIDO, SEMILLA, sendaCtx } from "./senda-fixtures";
+import { empezarCon } from "./nueva-senda";
 
 type Cell = readonly [number, number];
 const REGLAS = rulesetById();
@@ -59,7 +60,7 @@ test.describe("Conjunto de reglas activo (DEC-096)", () => {
     await evidencia(page, "aviso-reglas-distintas");
     // Se puede empezar otra senda, que ya es del conjunto activo.
     await page.getByTestId("senda-nueva").click();
-    await page.getByTestId(`senda-compania-${ctx.config.companias[0]?.id ?? ""}`).click();
+    await empezarCon(page, ctx.config.companias[0]?.id ?? "");
     await expect(page.getByTestId("senda-mapa")).toBeVisible();
     const guardada = JSON.parse(
       (await page.evaluate((k) => window.localStorage.getItem(k), CLAVE_SENDA)) ?? "{}",

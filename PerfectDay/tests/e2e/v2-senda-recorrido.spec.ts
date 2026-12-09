@@ -24,6 +24,7 @@ import {
 } from "./senda-fixtures";
 import { arrivals, type RunState } from "../../packages/senda/src/index";
 import { verArticulo } from "./cartucho-b";
+import { empezarCon } from "./nueva-senda";
 
 const CARGA = { timeout: 30_000 };
 
@@ -59,7 +60,7 @@ async function recorrido(
     permanente ? "permanente" : "clasico",
   );
   await evidencia(page, "inicio");
-  await page.getByTestId("senda-compania-guardia").click();
+  await empezarCon(page, "guardia");
 
   // 2. Mapa: la senda empieza en el modo elegido; se selecciona la primera parada elegible.
   await expect(page.getByTestId("senda-mapa")).toBeVisible();

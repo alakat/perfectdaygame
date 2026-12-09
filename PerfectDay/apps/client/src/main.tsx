@@ -1,6 +1,7 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./ui/App";
+import { esRutaCronica } from "./game/senda/cronicaWeb";
 import "./ui/styles.css";
 import "./ui/f3.css";
 import "./ui/f4.css";
@@ -23,8 +24,18 @@ import "./ui/cartucho/cartucho-pantallas-c.css"; // EXP-CARTUCHO carril C: porta
 
 const root = document.getElementById("root");
 if (!root) throw new Error("falta #root");
+// Ola 4, P-12 (DEC-111 propuesta): `/cronica#v1.…` es la web de la crónica de una senda, sin la aplicación alrededor.
+const CronicaWeb = lazy(() =>
+  import("./ui/senda/CronicaWeb").then((m) => ({ default: m.CronicaWeb })),
+);
 createRoot(root).render(
   <StrictMode>
-    <App />
+    {esRutaCronica(window.location.pathname) ? (
+      <Suspense fallback={null}>
+        <CronicaWeb />
+      </Suspense>
+    ) : (
+      <App />
+    )}
   </StrictMode>,
 );

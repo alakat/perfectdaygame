@@ -28,6 +28,7 @@ import {
   sendaCtx,
   sinDesplazamientoHorizontal,
 } from "./senda-fixtures";
+import { conEnlace, empezarCon } from "./nueva-senda";
 
 /** Abandona la senda en curso desde la cabecera y confirma. */
 async function abandonar(page: Page): Promise<void> {
@@ -103,7 +104,7 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
     await evidencia(page, "cronica-danada");
     // Se puede jugar y terminar otra senda: la crónica se escribe de nuevo, ya legible.
     await page.getByTestId("senda-nueva").click();
-    await page.getByTestId(`senda-compania-${libre()?.id ?? ""}`).click();
+    await empezarCon(page, libre()?.id ?? "");
     await expect(page.getByTestId("senda-mapa")).toBeVisible();
     await abandonar(page);
     expect((await leerCronica(page))?.sendas).toBe(1);
@@ -123,7 +124,7 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
     await expect(p2.getByTestId("senda-cronica-sin-almacenamiento")).toBeVisible();
     await evidencia(p2, "sin-almacenamiento");
     await p2.getByTestId("senda-nueva").click();
-    await p2.getByTestId(`senda-compania-${libre()?.id ?? ""}`).click();
+    await empezarCon(p2, libre()?.id ?? "");
     await abandonar(p2);
     await expect(p2.getByTestId("senda-fin-cronica-sin-guardar")).toBeVisible();
     await evidencia(p2, "fin-sin-almacenamiento");
@@ -145,7 +146,7 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
     );
     await expect(page.getByTestId(`senda-compania-${c.id}`)).toBeEnabled();
     await evidencia(page, "compania-desbloqueada");
-    await page.getByTestId(`senda-compania-${c.id}`).click();
+    await empezarCon(page, c.id);
     await expect(page.getByTestId("senda-mapa")).toBeVisible();
     const g = await leerGuardado(page);
     expect(g.companyId).toBe(c.id);
@@ -196,11 +197,13 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
     await inyectarCronica(page, cronicaCon(desb));
     await page.goto(`/?modo=senda&semilla=88&${RAPIDO}`);
     await page.getByTestId("senda-nueva").click();
-    await expect(page.getByTestId("senda-ascension-1")).toBeEnabled();
-    await page.getByTestId("senda-ascension").selectOption("1");
+    // Ola 4 (P-13): la ascensión se elige con ◀ ▶ en la barra de «Elige tu compañía».
+    await expect(page.getByTestId("senda-ascension-siguiente")).toBeEnabled();
+    await page.getByTestId("senda-ascension-siguiente").click();
+    await expect(page.getByTestId("senda-ascension")).toHaveAttribute("data-nivel", "1");
     await expect(page.getByTestId("senda-companias")).toHaveAttribute("data-ascension", "1");
     await evidencia(page, "ascension-elegida");
-    await page.getByTestId(`senda-compania-${companyId}`).click();
+    await empezarCon(page, companyId);
     await expect(page.getByTestId("senda-ascension-actual")).toHaveAttribute("data-nivel", "1");
     await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
       "data-tramos",
@@ -218,13 +221,14 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
     const req = ctx.config.desbloqueos.find((d) => d.id === desbloqueoDeAscension(1));
     await page.goto(`/?modo=senda&${RAPIDO}`);
     await page.getByTestId("senda-nueva").click();
-    await expect(page.getByTestId("senda-ascension-1")).toBeDisabled();
+    // Ola 4 (P-13): ▶ no pasa a una ascensión cerrada; lo que pide se ve en la línea de información.
+    await expect(page.getByTestId("senda-ascension-siguiente")).toBeDisabled();
     await expect(page.getByTestId("senda-ascension-bloqueada-1")).toContainText(
       req?.description ?? "",
     );
-    await expect(page.getByTestId("senda-ascension")).toHaveValue("0");
+    await expect(page.getByTestId("senda-ascension")).toHaveAttribute("data-nivel", "0");
     await evidencia(page, "ascension-bloqueada");
-    await page.getByTestId(`senda-compania-${libre()?.id ?? ""}`).click();
+    await empezarCon(page, libre()?.id ?? "");
     await expect(page.getByTestId("senda-ascension-actual")).toHaveCount(0);
     expect((await leerGuardado(page)).ascension).toBe(0);
     await evidencia(page, "senda-sin-ascension");
@@ -253,7 +257,7 @@ test.describe("La Senda R3: senda del día, compartir y tutorial", () => {
         "data-semilla",
         String(esperada.run.seed),
       );
-      await page.getByTestId(`senda-compania-${companyId}`).click();
+      await empezarCon(page, companyId);
       await expect(page.getByTestId("senda-dia-actual")).toHaveAttribute("data-dia", dia);
       return leerGuardado(page);
     };
@@ -285,7 +289,7 @@ test.describe("La Senda R3: senda del día, compartir y tutorial", () => {
     await evidencia(page, "dia-invalido");
     await page.getByTestId("senda-del-dia").click();
     await expect(page.getByTestId("senda-companias")).toHaveAttribute("data-dia", hoy);
-    await page.getByTestId(`senda-compania-${libre()?.id ?? ""}`).click();
+    await empezarCon(page, libre()?.id ?? "");
     expect((await leerGuardado(page)).dia).toBe(hoy);
     await evidencia(page, "senda-de-hoy");
   });
@@ -298,11 +302,12 @@ test.describe("La Senda R3: senda del día, compartir y tutorial", () => {
     await inyectar(page, run);
     await continuar(page);
     await abandonar(page);
-    await expect(page.getByTestId("senda-compartir-texto")).toHaveValue(esperado);
+    // Ola 4 (P-12): debajo del texto va el enlace a la web de la crónica.
+    await expect(page.getByTestId("senda-compartir-texto")).toHaveValue(conEnlace(esperado));
     await evidencia(page, "texto-para-compartir");
     await page.getByTestId("senda-compartir-copiar").click();
     await expect(page.getByTestId("senda-compartir-copiado")).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(esperado);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(conEnlace(esperado));
     await evidencia(page, "texto-copiado");
   });
 
@@ -324,7 +329,7 @@ test.describe("La Senda R3: senda del día, compartir y tutorial", () => {
     await abandonar(page);
     await page.getByTestId("senda-compartir-copiar").click();
     await expect(page.getByTestId("senda-compartir-error")).toBeVisible();
-    await expect(page.getByTestId("senda-compartir-texto")).toHaveValue(esperado);
+    await expect(page.getByTestId("senda-compartir-texto")).toHaveValue(conEnlace(esperado));
     await evidencia(page, "copia-a-mano");
   });
 

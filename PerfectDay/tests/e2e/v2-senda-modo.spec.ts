@@ -5,6 +5,7 @@ import { shareText } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import type { Page } from "@playwright/test";
 import { inyectarCronica, cronicaCompleta, leerGuardado, RAPIDO, sendaCtx } from "./senda-fixtures";
+import { conEnlace, empezarCon } from "./nueva-senda";
 
 /** Abre La Senda con una semilla y llega a la elección de compañía. */
 async function aCompanias(page: Page, semilla: number): Promise<void> {
@@ -23,7 +24,7 @@ async function abandonarYComprobar(page: Page, modo: "permanente" | "clasico"): 
   await expect(fin.getByTestId("sello-modo")).toHaveAttribute("data-modo", modo);
   const final = await leerGuardado(page);
   const texto = shareText(sendaCtx(), final);
-  await expect(page.getByTestId("senda-compartir-texto")).toHaveValue(texto);
+  await expect(page.getByTestId("senda-compartir-texto")).toHaveValue(conEnlace(texto));
   expect(texto.split("\n")[0]).toContain(
     modo === "permanente" ? "· muerte permanente ·" : "· sin muerte permanente ·",
   );
@@ -45,12 +46,11 @@ test.describe("La Senda v2: modo de muerte permanente", () => {
     await expect(page.getByTestId("senda-modo-frase")).toHaveText(
       `Quien cae en combate no vuelve. La puntuación vale × ${mult}`,
     );
-    await expect(page.getByTestId("senda-compania-guardia")).toContainText(
-      "empezar con muerte permanente",
-    );
+    // Ola 4 (P-13): el modo lo dice el botón «Empezar» de la barra.
+    await expect(page.getByTestId("senda-empezar")).toContainText("con muerte permanente");
     await evidencia(page, "selector-activado");
 
-    await page.getByTestId("senda-compania-guardia").click();
+    await empezarCon(page, "guardia");
     await expect(page.getByTestId("senda-cabecera").getByTestId("sello-modo")).toHaveAttribute(
       "data-modo",
       "permanente",
@@ -77,11 +77,10 @@ test.describe("La Senda v2: modo de muerte permanente", () => {
     await expect(page.getByTestId("senda-modo-frase")).toHaveText(
       "Las unidades caen y vuelven heridas; pueden quedar con cicatrices",
     );
-    await expect(page.getByTestId("senda-compania-guardia")).toContainText(
-      "empezar sin muerte permanente",
-    );
+    // Ola 4 (P-13): el modo lo dice el botón «Empezar» de la barra.
+    await expect(page.getByTestId("senda-empezar")).toContainText("sin muerte permanente");
     await evidencia(page, "selector-desactivado");
-    await page.getByTestId("senda-compania-guardia").click();
+    await empezarCon(page, "guardia");
     const sello = page.getByTestId("senda-cabecera").getByTestId("sello-modo");
     await expect(sello).toHaveAttribute("data-modo", "clasico");
     await expect(sello).toHaveText("Sin muerte permanente");
@@ -96,7 +95,7 @@ test.describe("La Senda v2: modo de muerte permanente", () => {
     evidencia,
   }) => {
     await aCompanias(page, 103);
-    await page.getByTestId("senda-compania-guardia").click();
+    await empezarCon(page, "guardia");
     await expect(page.getByTestId("senda-juego")).toBeVisible();
     await expect(page.getByTestId("modo-muerte-permanente")).toHaveCount(0);
     await evidencia(page, "juego-sin-selector");

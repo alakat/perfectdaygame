@@ -44,11 +44,19 @@ export function advanceClock(
   return opts.sinCierre ? next : closeDays(ctx, next, ev);
 }
 
+/** ¿Es perfecto un día con estas batallas y bajas? (ESP-009 §3.4; regla única, la usa también la previsión). */
+export function isPerfectDay(
+  dp: { readonly batallas: number; readonly maxBajas: number },
+  d: { readonly batallas: number; readonly bajas: number },
+): boolean {
+  return d.batallas >= dp.batallas && d.bajas <= dp.maxBajas;
+}
+
 /** Cierra el día en curso (ESP-009 §3.4): evento diaCerrado y, si fue perfecto, sus provisiones (si `dar`). */
 export function closeDay(ctx: SendaCtx, run: RunState, ev: RunEvent[], dar: boolean): RunState {
   const dp = effectiveConfig(ctx, run.ascension).reloj.diaPerfecto;
   const d = run.diaEnCurso;
-  const perfecto = d.batallas >= dp.batallas && d.bajas <= dp.maxBajas;
+  const perfecto = isPerfectDay(dp, d);
   ev.push({ tipo: "diaCerrado", dia: d.dia, batallas: d.batallas, bajas: d.bajas, perfecto });
   let r: RunState = {
     ...run,

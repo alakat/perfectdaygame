@@ -12,6 +12,7 @@ import {
   deadline,
   deadlineReinforcements,
   effectiveConfig,
+  utPerStretch,
   restOptions,
   slotAt,
   unitMaxPv,
@@ -38,6 +39,9 @@ import { Popup } from "../base/Popup";
 import { BarraTramos, BotonCartucho, Flotante, SpriteUnidad, Ventana } from "../cartucho";
 import { Ajustes, AsaltosRival, AvisosRival, ChipModificador, IconoLuz } from "./comun";
 import { ConfirmarMarchaNoche } from "./ConfirmarMarchaNoche"; // P-10
+import { AvisosMarcha } from "./AvisosMarcha"; // Ola 4, A-17
+import { DiaPerfecto } from "./DiaPerfecto"; // Ola 4, A-18
+import { EnciclopediaSenda } from "./EnciclopediaSenda"; // Ola 4, A-22
 import { Arbol, Bloque, DefsIso, Meseta, pts, rejilla, Rocas, ruido, tono } from "./isoSvg";
 import { arteImagen } from "../../art/assets";
 import { EscenaFondo, Objeto, useArte } from "../cartucho/Arte";
@@ -295,6 +299,7 @@ export function Mapa({
   const config = effectiveConfig(ctx, run.ascension);
   const [elegida, setElegida] = useState<string | null>(null);
   const [verCompania, setVerCompania] = useState(false);
+  const [reglas, setReglas] = useState(false); // Ola 4, A-22
   // Marcha que empieza de noche (con riesgo de mal encuentro): se confirma antes de marchar. P-10: la confirmación
   // sale junto al botón «Marchar» que la abrió (`ancla`), no debajo del mapa.
   const [nocturna, setNocturna] = useState<{
@@ -583,6 +588,8 @@ export function Mapa({
           <p className="senda-nota" data-testid="senda-mapa-dia" data-dia={reloj.dia}>
             Acto {actoNum} de {ctx.config.actos.length} · día {reloj.dia} · {FRANJA_TEXTO[franja]}
           </p>
+          {/* Ola 4, A-18: progreso del día perfecto a la vista donde se decide la marcha. */}
+          <DiaPerfecto ctx={ctx} run={run} />
         </Flotante>
         {!sel && (
           <p className="cm-pista senda-nota" data-testid="senda-mapa-detalle">
@@ -606,6 +613,20 @@ export function Mapa({
           >
             Descansar antes de marchar
           </BotonCartucho>
+          {/* Ola 4, A-22: las reglas de La Senda (enciclopedia), desde la propia senda. */}
+          <BotonCartucho
+            icono="ui.senda.ensenanza"
+            data-testid="senda-abrir-reglas"
+            onClick={() => setReglas(true)}
+          >
+            Reglas
+          </BotonCartucho>
+          <EnciclopediaSenda
+            config={config}
+            utPorTramo={utPerStretch(ctx, run)}
+            abierto={reglas}
+            onCerrar={() => setReglas(false)}
+          />
           {run.descansoUsado && (
             <span className="senda-nota cm-nota" data-testid="senda-descanso-usado">
               {motivoTexto("DESCANSO_USADO")}
@@ -816,6 +837,8 @@ function DetalleParada({
               encuentro {pct(l.riesgo)}
             </p>
           )}
+          {/* Ola 4, A-17: días que se cierran, vigilia y penalizaciones de la llegada, antes de marchar. */}
+          <AvisosMarcha ctx={ctx} run={run} llegada={l} />
           <BotonCartucho
             variante="principal"
             className="senda-principal cm-marchar"

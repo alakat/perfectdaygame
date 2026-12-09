@@ -87,14 +87,12 @@ test.describe("EXP-CARTUCHO carril C (experimento)", () => {
     await page.getByTestId("senda-nueva").click();
     await expect(page.getByTestId("senda-companias")).toBeVisible();
     await expect(page.getByTestId("modo-muerte-permanente")).toBeChecked();
-    await expect(page.locator(".cc-compania-escena [data-arte]").first()).toBeVisible();
+    await expect(page.getByTestId("senda-compania-diorama")).toBeVisible();
     await page.getByTestId("senda-compania-ficha-guardia").hover();
     await foto(page, "02-compania");
     await foto(page, "02-compania-completa", true);
     await page.getByTestId("modo-muerte-permanente").uncheck({ force: true });
-    await expect(page.getByTestId("senda-compania-guardia")).toContainText(
-      "empezar sin muerte permanente",
-    );
+    await expect(page.getByTestId("senda-empezar")).toContainText("sin muerte permanente");
     await foto(page, "02-compania-sin-muerte");
   });
 

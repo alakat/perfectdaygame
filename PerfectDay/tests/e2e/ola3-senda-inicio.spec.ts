@@ -13,6 +13,7 @@ import {
   SEMILLA,
   sendaCtx,
 } from "./senda-fixtures";
+import { empezarCon } from "./nueva-senda";
 
 const FRANJA: Readonly<Record<Franja, string>> = {
   alba: "Alba",
@@ -60,7 +61,7 @@ test.describe("La Senda: inicio y guardado", () => {
 
     const elegida = ctx.config.companias[0];
     if (!elegida) throw new Error("sin compañías");
-    await page.getByTestId(`senda-compania-${elegida.id}`).click();
+    await empezarCon(page, elegida.id);
     await expect(page.getByTestId("senda-mapa")).toBeVisible();
     const reloj = page.getByTestId("senda-reloj");
     // La senda empieza en el primer tramo del alba del día 1.
@@ -149,7 +150,7 @@ test.describe("La Senda: inicio y guardado", () => {
     // Hasta elegir compañía, la guardada sigue ahí.
     expect((await leerGuardado(page)).seed).toBe(SEMILLA);
     const id = ctx.config.companias[0]?.id ?? "";
-    await page.getByTestId(`senda-compania-${id}`).click();
+    await empezarCon(page, id);
     await expect(page.getByTestId("senda-mapa")).toBeVisible();
     expect((await leerGuardado(page)).seed).toBe(777);
     await evidencia(page, "confirmado-senda-nueva");
@@ -220,7 +221,7 @@ test.describe("La Senda: inicio y guardado", () => {
     await page.getByTestId("senda-nueva").click();
     await expect(page.getByTestId("senda-confirmar-sustituir")).toHaveCount(0);
     const id = ctx.config.companias[0]?.id ?? "";
-    await page.getByTestId(`senda-compania-${id}`).click();
+    await empezarCon(page, id);
     await expect(page.getByTestId("senda-mapa")).toBeVisible();
     expect((await leerGuardado(page)).version).toBe(2);
     await evidencia(page, "otra-senda-empezada");

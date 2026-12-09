@@ -17,6 +17,7 @@ export type RecursoCabecera =
   | "ascension"
   | "sendaDelDia"
   | "provisiones"
+  | "diaPerfecto"
   | "plazas"
   | "modo"
   | "semilla"
@@ -121,6 +122,19 @@ export function explicacionesCabecera(
       sirve:
         "Pagan el mercado (reclutas, reliquias, enseñanzas, curas y quitar penalizaciones), las plazas de despliegue y cada descanso, que cuesta provisiones por unidad (la mitad en un campamento). Sin provisiones se puede descansar, pero no cura.",
       cambia: `Se ganan al vencer batallas (más de noche), en el botín, en algunos encuentros y con cada día perfecto (${plural(r.diaPerfecto.provisiones, "provisión", "provisiones")}). Se gastan en el mercado, en las plazas y en los descansos.`,
+    },
+    // Ola 4, A-18 (DEC-112 propuesta): el progreso del día perfecto (en la placa del acto del mapa; no va en la
+    // cabecera, que a 1 440 px ya va justa: DEC-084).
+    diaPerfecto: {
+      titulo: "Día perfecto",
+      que: `El progreso del día en curso: un día es perfecto si la compañía gana ${plural(r.diaPerfecto.batallas, "batalla", "batallas")} ${
+        r.diaPerfecto.maxBajas === 0
+          ? "sin ninguna baja"
+          : `con ${plural(r.diaPerfecto.maxBajas, "baja", "bajas")} como mucho`
+      } antes del alba siguiente.`,
+      sirve: `Cada día perfecto da ${plural(r.diaPerfecto.provisiones, "provisión", "provisiones")} al cerrarse y suma puntos al final de la senda.`,
+      cambia:
+        "Cuenta las batallas ganadas y las bajas del día; vuelve a cero cada alba, cuando el día se cierra.",
     },
     plazas: {
       titulo: "Plazas de despliegue",
