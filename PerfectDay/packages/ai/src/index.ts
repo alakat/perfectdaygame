@@ -186,4 +186,5 @@ export * from "./simulate";
 export * from "./duel"; // ESP-006 T4.2, DEC-038
 export * from "./profiles"; // DEC-045
 export * from "./puzzle"; // DEC-050
+export * from "./puzzleFallo"; // Ola 4, A-23
 export * from "./intencion"; // D-5, DEC-098 (propuesta)
