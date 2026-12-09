@@ -1,0 +1,116 @@
+/*
+ * Ola 4: avisos de La Senda a la vista (A-17 marcha, A-18 día perfecto, A-19 relevo, A-20 puntuación). Clases o4-*.
+ * Sin familias de letra propias: heredan los tokens (la ola 3.1 cambia la fuente global).
+ */
+.o4-avisos-marcha {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--c-fuente-texto);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.o4-avisos-marcha > li {
+  padding: 4px 8px;
+  border-left: 3px solid var(--c-oro);
+  background: rgb(13 17 36 / 70%);
+}
+
+.o4-aviso--bueno {
+  border-left-color: var(--c-mejora) !important;
+}
+
+.o4-aviso--malo {
+  border-left-color: var(--c-empeora) !important;
+}
+
+.o4-avisos-unidades {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+
+/* A-18: progreso del día perfecto en la cabecera. */
+.o4-dia-perfecto--conseguido {
+  color: var(--c-mejora);
+}
+
+.o4-dia-perfecto--perdido {
+  color: var(--c-texto-2);
+  text-decoration: line-through;
+}
+
+/* A-19: relevo entre asaltos. */
+.o4-relevo {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border: 2px solid var(--c-oro);
+  background: rgb(13 17 36 / 85%);
+  font-family: var(--c-fuente-texto);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.o4-relevo h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.o4-relevo p,
+.o4-relevo ul {
+  margin: 2px 0;
+}
+
+.o4-relevo ul {
+  padding-left: 18px;
+}
+
+.o4-relevo-rotulo {
+  color: var(--c-oro-claro);
+}
+
+.o4-relevo-premio {
+  color: var(--c-texto-2);
+}
+
+/* A-20: desglose de la puntuación a la vista en el fin de la senda. */
+.o4-desglose {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+  max-width: 900px;
+  margin: 4px auto 6px;
+  padding: 0;
+  list-style: none;
+  font-family: var(--c-fuente-texto);
+  font-size: 14px;
+}
+
+.o4-desglose li {
+  display: flex;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid rgb(227 176 75 / 45%);
+  background: rgb(13 17 36 / 80%);
+}
+
+.o4-desglose--mas strong {
+  color: var(--c-mejora);
+}
+
+.o4-desglose--menos strong {
+  color: var(--c-empeora);
+}
+
+/* En el mapa, los flotantes dejan pasar el clic (cartucho-senda-b.css); el chip del día perfecto sí lo recibe,
+   para que su explicación salga al pasar el ratón. */
+.cm-escenario .o4-dia-perfecto {
+  pointer-events: auto;
+}

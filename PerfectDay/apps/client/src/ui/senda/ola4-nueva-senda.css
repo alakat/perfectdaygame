@@ -73,7 +73,6 @@ button.n4-placa {
 button.n4-placa:hover:not(:disabled),
 button.n4-placa:focus-visible {
   border-color: #ffd54a;
-  outline: none;
   box-shadow:
     inset 0 0 0 2px #0a0d1c,
     0 0 0 2px #07080f,
@@ -465,7 +464,6 @@ button.n4-placa:disabled {
 .n4-fila-boton:hover:not(:disabled),
 .n4-fila-boton:focus-visible {
   border-color: #6f86d6;
-  outline: none;
 }
 
 .n4-fila-nombre {
@@ -826,4 +824,12 @@ button.n4-empezar:focus-visible {
     height: auto;
     overflow: visible;
   }
+}
+
+/* Foco visible en todo lo que se maneja con teclado (accesibilidad, TC-780): contorno de 3 px. */
+button.n4-placa:focus-visible,
+.n4-fila-boton:focus-visible,
+.n4-flecha:focus-visible {
+  outline: 3px solid #ffd54a;
+  outline-offset: 2px;
 }

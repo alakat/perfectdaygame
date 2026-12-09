@@ -72,6 +72,7 @@ import { loadBattleLog, saveBattleLog } from "../../game/senda/storage";
 import type { MatchOptions } from "../../game/setup";
 import { LocalConnection } from "../../net/LocalConnection";
 import { BattleReportTable } from "../BattleReportTable";
+import { AvisoRelevo } from "./AvisoRelevo"; // Ola 4, A-19
 
 const MatchScreen = lazy(() => import("../MatchScreen").then((m) => ({ default: m.MatchScreen })));
 
@@ -565,12 +566,8 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
             </span>{" "}
             · <IconoLuz luz={p.luz} /> luz de {LUZ_TEXTO[p.luz]}
           </p>
-          {relevo && (
-            <p className="senda-aviso">
-              Relevo: las caídas en esta parada no pueden volver a entrar; las demás conservan sus
-              PV.
-            </p>
-          )}
+          {/* Ola 4, A-19: la parada sigue y qué se arrastra al siguiente asalto, a la vista. */}
+          {relevo && <AvisoRelevo ctx={ctx} run={run} />}
           <AvisosRival ctx={ctx} rival={p.rival} testid="senda-previa-avisos" />
           {/* A-06: el modificador de la batalla, siempre a la vista (antes iba en el desplegable). */}
           <p

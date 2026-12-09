@@ -540,7 +540,8 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         )}
         {relevo !== null && run.fase === "despliegue" && (
           <p className="senda-aviso" role="status" data-testid="senda-asalto-ganado">
-            Asalto {relevo} ganado. Elige quién entra en el siguiente: las caídas no pueden volver.
+            Asalto {relevo} ganado: la parada sigue. Elige quién entra en el siguiente; abajo, qué
+            se arrastra.
           </p>
         )}
         {sesion.error && (

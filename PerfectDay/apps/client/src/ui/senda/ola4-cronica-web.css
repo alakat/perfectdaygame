@@ -313,7 +313,6 @@
 .cw-boton:hover,
 .cw-boton:focus-visible {
   border-color: #ffd54a;
-  outline: none;
 }
 
 .cw-boton--principal {
@@ -360,4 +359,9 @@
   .cw-hecho-mini {
     display: none;
   }
+}
+
+.cw-boton:focus-visible {
+  outline: 3px solid #ffd54a;
+  outline-offset: 2px;
 }

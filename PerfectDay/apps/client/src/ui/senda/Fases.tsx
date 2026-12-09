@@ -57,6 +57,7 @@ import { SelloModo } from "./comun";
 import { PopupReliquia } from "./Reliquias";
 import { DetallePacto } from "./Compania";
 import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
+import "./ola4-senda.css"; // Ola 4, A-20
 import { nombreDesbloqueo } from "./Cronica";
 
 const CAUSA_EXP: Readonly<Record<string, string>> = {
@@ -1304,6 +1305,30 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
             ? ` · × ${String(score.multiplicador).replace(".", ",")} muerte permanente`
             : ""}
         </p>
+        {/* Ola 4, A-20: la puntuación desglosada a la vista (antes solo en la ventana «Crónica»). */}
+        <ul className="o4-desglose" data-testid="senda-fin-desglose">
+          {score.lineas
+            .filter((l) => l.cantidad !== 0 || l.puntos !== 0)
+            .map((l) => (
+              <li
+                key={l.concepto}
+                className={l.puntos < 0 ? "o4-desglose--menos" : "o4-desglose--mas"}
+                data-testid={`senda-fin-desglose-${l.concepto}`}
+                data-puntos={l.puntos}
+              >
+                <span>
+                  {CONCEPTO_TEXTO[l.concepto] ?? l.concepto} ({l.cantidad})
+                </span>
+                <strong>{l.puntos > 0 ? `+${l.puntos}` : l.puntos}</strong>
+              </li>
+            ))}
+          {score.multiplicador !== 1 && (
+            <li className="o4-desglose--mas" data-testid="senda-fin-desglose-multiplicador">
+              <span>Muerte permanente</span>
+              <strong>× {String(score.multiplicador).replace(".", ",")}</strong>
+            </li>
+          )}
+        </ul>
         <p
           className="senda-nota cf-dias"
           data-testid="senda-fin-dias"
