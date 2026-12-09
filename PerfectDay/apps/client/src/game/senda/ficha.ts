@@ -14,6 +14,7 @@ import {
 } from "@perfectday/rules-core";
 import type { RivalTipo, RunState } from "@perfectday/senda";
 import { expectedStrike, type ExpectedStrike } from "../../editor/preview";
+import type { EstadoVisible } from "../estados"; // P-17
 
 /** Lado de la malla de tiradas (la misma que usa `expectedStrike` por defecto). */
 const MALLA = 40;
@@ -120,7 +121,7 @@ export function textoAguante(
 }
 
 /** Ficha abierta: de una unidad de la compañía o de una unidad rival (arquetipo y rango). */
-export type FichaAbierta =
+export type FichaAbierta = (
   | { readonly kind: "propia"; readonly key: string }
   | {
       readonly kind: "rival";
@@ -128,7 +129,11 @@ export type FichaAbierta =
       readonly rank: number;
       /** Atributos con los que combate, si se conocen (en combate); si no, los de su arquetipo. */
       readonly attrs?: Attrs;
-    };
+    }
+) & {
+  /** P-17: estados alterados que tiene en la batalla en curso (solo si la ficha se abre desde el combate). */
+  readonly estados?: readonly EstadoVisible[];
+};
 
 /**
  * ¿Sigue existiendo la unidad de la ficha? Si era de la compañía y ya no está (murió), la ficha se cierra y se avisa

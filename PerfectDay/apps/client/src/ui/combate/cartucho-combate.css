@@ -816,3 +816,66 @@
   color: var(--pd-texto-2);
   font-size: 12px;
 }
+
+/* P-17: estados escritos en claro en las fichas (sin popup). */
+.est-lista h4 {
+  margin: 6px 0 4px;
+}
+
+.est-lista ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.est-lista-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.est-lista-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.unidad-activa-estados {
+  margin: 0 2px;
+  vertical-align: middle;
+}
+
+.unidad-activa-estados .est-icono {
+  padding: 0;
+  border-width: 1px;
+}
+
+/* P-17 (DEC-092 modificada, propuesta): en pantallas bajas (La Senda a 1280×720) el menú no cabía y empujaba la
+   ventana de la unidad —y con ella sus estados— por debajo del borde. Ahora la ventana conserva siempre su parte de
+   arriba (título y estados, 104 px) y es lo primero que cede (flex-shrink alto); si aun así no cabe, el menú se
+   compacta y, como último recurso, hace scroll. */
+.cartucho .cc-izquierda .cc-menu {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.cartucho .cc-izquierda .cc-unidad {
+  flex: 0 1000 auto;
+  min-height: 104px;
+}
+
+@media (max-height: 820px) {
+  .cartucho .barra-acciones--menu .accion > button {
+    min-height: 34px;
+    padding: 1px 8px;
+  }
+
+  .cartucho .cc-menu .barra-ut {
+    margin-top: 2px;
+  }
+}

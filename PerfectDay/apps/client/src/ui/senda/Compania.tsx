@@ -24,7 +24,7 @@ import {
 } from "@perfectday/senda";
 import { GRID_SIZE, shapeGrid } from "../../editor/preview";
 import { explicarApoyo } from "../../game/apoyos"; // DEC-084
-import { ICONO_ATRIBUTO, ICONO_FRANJA } from "../../game/ayuda";
+import { ayudaDe, ICONO_ATRIBUTO, ICONO_FRANJA } from "../../game/ayuda";
 import { describirEfectoReliquia, reliquiaDef } from "../../game/senda/efectos";
 import {
   accionesDe,
@@ -48,6 +48,7 @@ import { Popup } from "../base/Popup";
 import { Retrato } from "../base/Retrato";
 import { IconoLuz } from "./comun";
 import { FichaReliquia } from "./Reliquias";
+import { EstadosLista } from "../combate/EstadosUnidad"; // P-17
 
 const AFINIDAD_TEXTO = {
   diurna: "diurna",
@@ -295,6 +296,14 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
             {nombre}
             <span className="senda-nota"> · {def?.name ?? unitId}</span>
           </h3>
+          {/* P-17: abierta desde la batalla, los estados alterados que tiene ahora, con lo que hacen. */}
+          {ficha.estados && ficha.estados.length > 0 && (
+            <EstadosLista
+              unitId={propia?.key ?? unitId}
+              estados={ficha.estados}
+              titulo="Estados en esta batalla"
+            />
+          )}
           <p className="senda-nota" data-testid="senda-ficha-clase">
             {(def && rcat.classes[def.classId]?.name) ?? def?.classId ?? ""}
           </p>
@@ -383,11 +392,19 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
               >
                 {Array.from({ length: config.caidas.maxCicatrices }, (_, i) => {
                   const c = propia.cicatrices[i];
+                  const dc = c ? config.caidas.cicatrices.find((x) => x.id === c.id) : undefined;
                   return c ? (
-                    <li key={i} className="senda-hueco senda-hueco--lleno">
+                    // P-17: la cicatriz dice qué hace (atributo y valor del catálogo) y que es para siempre.
+                    <li
+                      key={i}
+                      className="senda-hueco senda-hueco--lleno"
+                      data-testid={`senda-ficha-cicatriz-${c.id}`}
+                    >
                       <Icono id="ui.recurso.cicatriz" size={16} />{" "}
-                      {config.caidas.cicatrices.find((x) => x.id === c.id)?.name ?? c.id}
-                      {c.attr ? ` (−1 ${c.attr})` : " (sin efecto)"}
+                      <strong>{dc?.name ?? c.id}</strong>
+                      {c.attr
+                        ? `: ${ayudaDe(ICONO_ATRIBUTO[c.attr]).nombre} ${String(dc?.delta ?? -1).replace("-", "−")} para el resto de la senda (secuela de una caída).`
+                        : ": sin efecto (el atributo ya estaba al mínimo)."}
                     </li>
                   ) : (
                     <li key={i} className="senda-hueco" data-testid="senda-ficha-hueco-cicatriz">

@@ -22,6 +22,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { ayudaDe, type CtxAyuda } from "../../game/ayuda";
 
 /** A-10: configuración efectiva de la senda en curso para los textos de ayuda; null fuera de una senda. */
@@ -62,6 +63,7 @@ export function Ayuda({
   const texto = entrada?.texto ?? "";
   const propio = !hijoEnfocable(children);
   const tip = useRef<HTMLSpanElement>(null);
+  const anclaRef = useRef<HTMLSpanElement>(null);
   /** P-09: el último puntero que entró fue un dedo (los eventos de ratón emulados no abren ni cierran). */
   const tactil = useRef(false);
 
@@ -71,7 +73,7 @@ export function Ayuda({
     if (!abierta || !el) return;
     if (fijo) {
       // P-09: junto al ancla, en coordenadas de la ventana, y sin salirse de ella.
-      const ancla = el.parentElement?.getBoundingClientRect();
+      const ancla = anclaRef.current?.getBoundingClientRect();
       if (!ancla) return;
       Object.assign(el.style, {
         position: "fixed",
@@ -126,8 +128,23 @@ export function Ayuda({
     }
   };
 
+  const popup = (
+    <span
+      ref={tip}
+      role="tooltip"
+      id={tipId}
+      className={`pd-ayuda pd-ayuda--${lado}${fijo ? " pd-ayuda--fijo" : ""}`}
+      data-testid="ayuda"
+    >
+      {nombre && <strong className="pd-ayuda-titulo">{nombre}</strong>}
+      {texto && <span className="pd-ayuda-texto">{texto}</span>}
+      {contenido !== undefined && <span className="pd-ayuda-extra">{contenido}</span>}
+    </span>
+  );
+
   return (
     <span
+      ref={anclaRef}
       className="pd-ayuda-ancla"
       data-ayuda-id={id}
       tabIndex={propio ? 0 : undefined}
@@ -147,19 +164,10 @@ export function Ayuda({
       onKeyDown={onKeyDown}
     >
       {children}
-      {abierta && (
-        <span
-          ref={tip}
-          role="tooltip"
-          id={tipId}
-          className={`pd-ayuda pd-ayuda--${lado}`}
-          data-testid="ayuda"
-        >
-          {nombre && <strong className="pd-ayuda-titulo">{nombre}</strong>}
-          {texto && <span className="pd-ayuda-texto">{texto}</span>}
-          {contenido !== undefined && <span className="pd-ayuda-extra">{contenido}</span>}
-        </span>
-      )}
+      {abierta &&
+        // P-17: el popup fijo va al <body> (portal): dentro de una ventana con su propio apilamiento (columna
+        // izquierda del combate) quedaba DEBAJO de la cabecera de la batalla y se cortaba su título.
+        (fijo ? createPortal(popup, document.body) : popup)}
     </span>
   );
 }

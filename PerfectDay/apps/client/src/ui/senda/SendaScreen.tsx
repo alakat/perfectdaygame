@@ -17,6 +17,7 @@ import { browserStorage, utcDay, type StorageLike } from "../../game/dailyChalle
 import { sendaContext } from "../../game/senda/context";
 import { loadCronica } from "../../game/senda/cronica";
 import { fichaVigente, type FichaAbierta } from "../../game/senda/ficha";
+import type { EstadoVisible } from "../../game/estados"; // P-17
 import { generarParte, parteDeDia, type Parte as DatosParte } from "../../game/senda/parte";
 import { prepararBatalla } from "../../game/senda/session";
 import {
@@ -227,10 +228,21 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
     setFicha(null);
     setAvisoFicha(vigente.aviso);
   }
-  const abrirFicha = useCallback((key: string) => setFicha({ kind: "propia", key }), []);
+  // P-17: desde la batalla, la ficha recibe también los estados alterados que la unidad tiene en ese momento.
+  const abrirFicha = useCallback(
+    (key: string, estados?: readonly EstadoVisible[]) =>
+      setFicha(estados ? { kind: "propia", key, estados } : { kind: "propia", key }),
+    [],
+  );
   const abrirFichaRival = useCallback(
-    (unitId: string, rank: number, attrs?: Attrs) =>
-      setFicha(attrs ? { kind: "rival", unitId, rank, attrs } : { kind: "rival", unitId, rank }),
+    (unitId: string, rank: number, attrs?: Attrs, estados?: readonly EstadoVisible[]) =>
+      setFicha({
+        kind: "rival",
+        unitId,
+        rank,
+        ...(attrs ? { attrs } : {}),
+        ...(estados ? { estados } : {}),
+      }),
     [],
   );
   // Reloj de llegada que se previsualiza en la cabecera (marcha o descanso); se borra al cambiar de fase.
@@ -535,7 +547,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
             run={run}
             ficha={vigente.ficha}
             onCerrar={() => setFicha(null)}
-            onCambiar={abrirFicha}
+            onCambiar={(key) => abrirFicha(key)}
           />
         )}
         {relevo !== null && run.fase === "despliegue" && (

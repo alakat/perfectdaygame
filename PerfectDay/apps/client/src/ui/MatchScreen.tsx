@@ -709,7 +709,7 @@ export function MatchScreen({
                     unitId={unitId}
                     estados={estados}
                     max={MAX_ICONOS_TABLERO}
-                    size={18}
+                    size={22} // P-17: 18 px se perdían junto al sprite
                     // El popup se abre hacia el centro del escenario (la cámara recorta lo que asoma).
                     lado={q.x > v.ancho / 2 ? "izquierda" : "derecha"}
                   />

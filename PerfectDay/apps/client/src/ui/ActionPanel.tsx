@@ -20,6 +20,8 @@ import { atajoLibre, controlConIntro } from "./combate/atajos";
 import { Ayuda } from "./base/Ayuda";
 import { Icono } from "./base/Icono";
 import { ICONO_DANO } from "../game/prevision"; // D-8
+import { estadosDeUnidad } from "../game/estados"; // P-17
+import { EstadosUnidad } from "./combate/EstadosUnidad"; // P-17
 
 interface Props {
   readonly state: MatchState;
@@ -243,8 +245,18 @@ export function ActionPanel(p: Props) {
       data-pos={`${u.pos[0]},${u.pos[1]}`}
     >
       {/* P-08: sin el código de la partida (el id queda en data-unidad). */}
-      <strong>{u.name}</strong> · bando {u.side} · PV {u.maxPv - u.damage}/{u.maxPv} · PM {u.pm} · (
-      {u.pos[0]},{u.pos[1]}){a && a.turnTime > 0 && <> · {a.turnTime} UT acumuladas</>}
+      <strong>{u.name}</strong>
+      {/* P-17: los estados de la activa, siempre a la vista en lo alto del menú, junto al nombre (con su popup). */}
+      <EstadosUnidad
+        unitId={u.id}
+        estados={estadosDeUnidad(p.state, p.catalog, u.id)}
+        max={4}
+        size={16}
+        lado="derecha"
+        className="unidad-activa-estados"
+      />{" "}
+      · bando {u.side} · PV {u.maxPv - u.damage}/{u.maxPv} · PM {u.pm} · ({u.pos[0]},{u.pos[1]})
+      {a && a.turnTime > 0 && <> · {a.turnTime} UT acumuladas</>}
     </p>
   ) : (
     <p data-testid="unidad-activa">Sin activación en curso</p>
