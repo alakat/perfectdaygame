@@ -3,7 +3,7 @@
  * §6.6 y §10.1). Las opciones, los atributos ofrecidos y la
  * puntuación salen del núcleo (`pendiente` y `runScore`). DEC-054, DEC-056.
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ATTRS, type Attr } from "@perfectday/content";
 import { PM_PER_AM } from "@perfectday/rules-core";
 import {
@@ -18,8 +18,10 @@ import {
   unitMaxPv,
   runScore,
   runUnlocks,
+  sendaChronicle,
   shareText,
   type ClaseReliquia,
+  type CronicaSenda,
   type OpcionPendiente,
   type RunAction,
   type RunEvent,
@@ -34,6 +36,7 @@ import {
   type QuePasaria,
 } from "../../game/senda/botin";
 import { explicacionDerrota } from "../../game/senda/tras";
+import { codificarCronica, enlaceCronica } from "../../game/senda/cronicaWeb";
 import { esEnsenanzaDeRival, nombreEnsenanza } from "../../game/senda/ensenanzas";
 import {
   ATTR_TEXTO,
@@ -938,15 +941,30 @@ interface FinProps {
 }
 
 /**
- * Compartir (`shareText` del núcleo). EXP-CARTUCHO carril C: el botón «Compartir» copia directamente; el texto se
- * enseña en una ventana flotante solo si no se pudo copiar (para copiarlo a mano) o al pedirlo.
+ * Compartir. EXP-CARTUCHO carril C: el botón «Compartir» copia directamente; el texto se enseña en una ventana
+ * flotante solo si no se pudo copiar. Ola 4, P-12 (DEC-111 propuesta): lo copiado es el texto de `shareText` y, debajo,
+ * el enlace a la web de la crónica (`/cronica#v1.…`, la senda parada a parada, sin servidor); «Ver la crónica» la abre.
  */
-function Compartir({ texto }: { texto: string }) {
+function Compartir({ texto, cronica }: { texto: string; cronica: CronicaSenda | null }) {
   const [copia, setCopia] = useState<"no" | "copiado" | "error">("no");
+  const [enlace, setEnlace] = useState<string | null>(null);
+  useEffect(() => {
+    if (!cronica) return;
+    let vivo = true;
+    void codificarCronica(cronica)
+      .then((f) => {
+        if (vivo) setEnlace(enlaceCronica(window.location.origin, f));
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [cronica]);
+  const todo = enlace ? `${texto}\n${enlace}` : texto;
   const copiar = () => {
     try {
       void navigator.clipboard
-        .writeText(texto)
+        .writeText(todo)
         .then(() => setCopia("copiado"))
         .catch(() => setCopia("error"));
     } catch {
@@ -954,7 +972,11 @@ function Compartir({ texto }: { texto: string }) {
     }
   };
   return (
-    <section className="senda-compartir cf-compartir" data-testid="senda-compartir">
+    <section
+      className="senda-compartir cf-compartir"
+      data-testid="senda-compartir"
+      data-enlace={enlace ?? ""}
+    >
       <button
         type="button"
         className="c-boton cf-boton"
@@ -963,14 +985,25 @@ function Compartir({ texto }: { texto: string }) {
       >
         <Icono id="ui.accion.copiar" size={22} /> Compartir
       </button>
+      {enlace && (
+        <a
+          className="c-boton cf-boton"
+          href={enlace}
+          target="_blank"
+          rel="noreferrer"
+          data-testid="senda-compartir-ver"
+        >
+          <Icono id="ui.senda.ensenanza" size={22} /> Ver la crónica
+        </a>
+      )}
       <div
         className={`c-ventana cf-compartir-texto${copia === "error" ? " cf-compartir-texto--abierto" : ""}`}
       >
         <h3 className="pd-sr">Texto para compartir</h3>
         <textarea
           readOnly
-          rows={3}
-          value={texto}
+          rows={4}
+          value={todo}
           aria-label="Texto para compartir"
           data-testid="senda-compartir-texto"
           onFocus={(e) => e.currentTarget.select()}
@@ -983,7 +1016,7 @@ function Compartir({ texto }: { texto: string }) {
       </div>
       {copia === "copiado" && (
         <p role="status" className="c-etiqueta cf-copiado" data-testid="senda-compartir-copiado">
-          Copiado al portapapeles.
+          Copiado al portapapeles, con el enlace a la crónica.
         </p>
       )}
     </section>
@@ -1075,6 +1108,11 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   const desbloqueos = runUnlocks(ctx, run);
   const muertes = run.cronica.flatMap((e) => (e.tipo === "unidadMuerta" ? [e] : []));
   const [cronica, setCronica] = useState(false);
+  // Ola 4, P-12: crónica parada a parada para el enlace de «Compartir» (null si la senda sigue en curso).
+  const cronicaWeb = useMemo(
+    () => (run.resultado === "en_curso" ? null : sendaChronicle(ctx, run)),
+    [ctx, run],
+  );
   const mvp = heroeMvp(run);
   const mvpDef = mvp ? ctx.catalog.units[mvp.unitId] : undefined;
   const logros = logrosDeSenda(run, score, margen, muertes.length);
@@ -1296,7 +1334,7 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
         >
           <Icono id="ui.senda.ensenanza" size={22} /> Crónica
         </button>
-        <Compartir texto={shareText(ctx, run)} />
+        <Compartir texto={shareText(ctx, run)} cronica={cronicaWeb} />
         <button
           type="button"
           className="senda-principal c-boton cv-continuar cf-boton"

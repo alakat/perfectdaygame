@@ -119,4 +119,11 @@ export {
 } from "./refuerzo"; // DEC-097
 export { companyCatalog, rivalCatalog, runCatalog, validateRunCatalog } from "./catalog";
 export { typicalRival, type RivalTipo } from "./rival";
+export {
+  sendaChronicle,
+  type CronicaSenda,
+  type HechoCronica,
+  type ParadaCronica,
+  type UnidadCronica,
+} from "./chronicle"; // Ola 4, P-12 (DEC-111 propuesta)
 export * from "./bots";
