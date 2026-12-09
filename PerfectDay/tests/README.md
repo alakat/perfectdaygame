@@ -243,6 +243,21 @@ PD_REGLAS=v1 VITE_PD_REGLAS=v1 PD_E2E_CLIENT_PORT=5192 PD_E2E_SERVER_PORT=2592 \
 
 `exp-ola1-combate.spec.ts` vale para los dos conjuntos: lee el activo y comprueba la variante que toca. Con v2 las capturas se copian con el prefijo `o2-` (evidencias en `EXP-OLA1/` y `EXP-OLA2/`); con v1, `o1c-` y `o2v1-` (evidencias en `EXP-OLA1-v1/` y `EXP-OLA2-v1/`). Gancho nuevo: `__pdGolpes()` devuelve, además, la segunda línea del número flotante (`sub`) y las causas del crítico. Los casos pasan de TC-999: los títulos admiten tres o cuatro cifras.
 
+### Ola 3 de feedback del combate: intención enemiga, parte del turno rival, reproducción sincronizada y zona de peligro
+
+D-5 (cada rival de la IA enseña qué hará en su próximo turno: objetivo y daño, en la línea de tiempo y con una marca sobre la unidad amenazada; nunca contra personas), A-01 (la IA espera a que el tablero termine cada acción y, al volver tu turno, un parte compacto y descartable resume el turno rival), A-02 (paneles, barras, línea de tiempo y registro avanzan con la animación) y A-09 (la zona de peligro sale de «Ajustes» a un botón a la vista, con la tecla P, y al señalar una casilla dice quién llega, cuándo y cuánto): TC-1006..TC-1019.
+
+```bash
+pnpm exec vitest run --project ai packages/ai/test/intencion.test.ts                  # TC-1006, TC-1007
+pnpm exec vitest run --project rules-core packages/rules-core/test/amenazas-dano.test.ts  # TC-1012, TC-1013
+pnpm exec vitest run --project client-v2 apps/client/test-v2/ola3-feedback.test.ts    # TC-1008..TC-1011
+# TC-1014..TC-1019 en el navegador con el conjunto activo (y, para el rollback, con PD_REGLAS=v1 VITE_PD_REGLAS=v1):
+PD_E2E_CLIENT_PORT=5193 PD_E2E_SERVER_PORT=2593 \
+  pnpm exec playwright test -c tests/e2e/playwright.config.ts tests/e2e/ola3-feedback-combate.spec.ts
+```
+
+Capturas en `tests/evidence/<fecha>/EXP-OLA3/<TC>/` (con v1, `EXP-OLA3-v1/`) y copia en `okf/arte/exp-arte/o3-<TC>-*.png` (con v1, `o3v1-`). Ganchos nuevos: `__pdReproduccion()` (lotes, UT y PV de lo mostrado frente a lo ya recibido) y los `data-testid` `tl-intencion`, `cc-intencion`, `parte-rival`, `peligro-casilla` y `peligro-fila`. La intención se apaga sin tocar las reglas con `"ayudas": { "intencionRival": false }` en `packages/content/data/reglas.json` o con `PD_INTENCION=0` / `VITE_PD_INTENCION=0`.
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.

@@ -20,7 +20,8 @@ interface Sonido {
 
 const tablero = (page: Page) => page.getByTestId("tablero");
 // EXP-CARTUCHO (DEC-086 modificada): los conmutadores están en el menú «Ajustes»; se abre (y queda abierto).
-const zona = async (page: Page) => (await abrirAjustes(page)).getByTestId("zona-peligro");
+// A-09 (DEC-100, ola 3): la zona de peligro sale de «Ajustes» a la vista (botón junto a la iniciativa).
+const zona = async (page: Page) => page.getByTestId("zona-peligro");
 const sonido = async (page: Page) => (await abrirAjustes(page)).getByTestId("sonido");
 
 async function esperarMiTurno(page: Page, timeout = 30_000): Promise<void> {

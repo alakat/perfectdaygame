@@ -90,8 +90,10 @@ test.describe("La Senda: batallas, botín y fin", () => {
       "data-filete",
       `var(--pd-${franja})`,
     );
+    // A-09 (DEC-100, ola 3): la zona de peligro está a la vista, fuera de «Ajustes».
+    await expect(page.getByTestId("zona-peligro")).toBeVisible();
     await enAjustes(page, async (m) => {
-      await expect(m.getByTestId("zona-peligro")).toBeVisible();
+      await expect(m.getByTestId("zona-peligro")).toHaveCount(0);
       await expect(m.getByTestId("pref-borrador")).toBeVisible();
     });
     await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", CARGA);

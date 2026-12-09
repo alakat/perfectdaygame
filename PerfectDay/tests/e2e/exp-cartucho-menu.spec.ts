@@ -225,13 +225,17 @@ test.describe("EXP-CARTUCHO menú de acciones fijo y menú «Ajustes» (DEC-086 
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto(PRACTICA);
     await miTurno(page);
-    // Sin conmutadores fuera del menú; la iniciativa empieza justo bajo el botón «Ajustes».
+    // Sin conmutadores fuera del menú salvo la zona de peligro (A-09, DEC-100: a la vista, bajo «Ajustes»); la
+    // iniciativa empieza justo debajo.
     await expect(page.getByTestId("ajustes-menu")).toHaveCount(0);
-    for (const id of ["sonido", "pref-borrador", "zona-peligro", "ia-paso", "ia-por-mi"])
+    for (const id of ["sonido", "pref-borrador", "ia-paso", "ia-por-mi"])
       await expect(page.getByTestId(id)).toHaveCount(0);
+    await expect(page.getByTestId("zona-peligro")).toBeVisible();
     const boton = await caja(page.getByTestId("ajustes-abrir"));
+    const peligro = await caja(page.getByTestId("zona-peligro"));
     const ini = await caja(page.locator(".cc-iniciativa"));
-    expect(ini.y - (boton.y + boton.height)).toBeLessThan(16);
+    expect(peligro.y - (boton.y + boton.height)).toBeLessThan(16);
+    expect(ini.y - (peligro.y + peligro.height)).toBeLessThan(16);
     await expect(
       page.getByTestId("ajustes-abrir").locator('[data-icono="ui.accion.ajustes"]'),
     ).toHaveCount(1);
@@ -240,15 +244,9 @@ test.describe("EXP-CARTUCHO menú de acciones fijo y menú «Ajustes» (DEC-086 
 
     // Abrir: todos los controles, con sus data-testid.
     const menu = await abrirAjustes(page);
-    for (const id of [
-      "leyenda-abrir",
-      "sonido",
-      "pref-borrador",
-      "zona-peligro",
-      "ia-paso",
-      "ia-por-mi",
-    ])
+    for (const id of ["leyenda-abrir", "sonido", "pref-borrador", "ia-paso", "ia-por-mi"])
       await expect(menu.getByTestId(id)).toBeVisible();
+    await expect(menu.getByTestId("zona-peligro")).toHaveCount(0); // A-09: fuera de «Ajustes»
     await evidencia(page, "02-menu-abierto");
 
     // Sonido.
@@ -268,14 +266,16 @@ test.describe("EXP-CARTUCHO menú de acciones fijo y menú «Ajustes» (DEC-086 
     await borrador.click();
     await expect(borrador).toHaveAttribute("aria-pressed", "true");
 
-    // Zona de peligro.
-    const zona = menu.getByTestId("zona-peligro");
+    // Zona de peligro: su botón está fuera del menú (A-09); se cierra el menú, se conmuta y se vuelve a abrir.
+    await cerrarAjustes(page);
+    const zona = page.getByTestId("zona-peligro");
     await zona.click();
     await expect(zona).toHaveAttribute("aria-pressed", "true");
     await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "true");
     await evidencia(page, "03-zona-de-peligro-encendida");
     await zona.click();
     await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "false");
+    await abrirAjustes(page);
 
     // Jugada de la IA.
     const antes = await enviadas(page);
@@ -324,10 +324,8 @@ test.describe("EXP-CARTUCHO menú de acciones fijo y menú «Ajustes» (DEC-086 
     await expect(page.getByTestId("ajustes-menu")).toHaveCount(0);
     await expect(page.getByTestId("leyenda-peligro")).toBeVisible();
     await evidencia(page, "01-zona-con-p-sin-menu");
-    // El estado se ve igual al abrir el menú después.
-    const menu = await abrirAjustes(page);
-    await expect(menu.getByTestId("zona-peligro")).toHaveAttribute("aria-pressed", "true");
-    await cerrarAjustes(page);
+    // El estado se ve en su botón, a la vista (A-09, DEC-100: ya no está en el menú).
+    await expect(page.getByTestId("zona-peligro")).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("p");
     await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "false");
     await page.keyboard.press("h");
