@@ -9,7 +9,7 @@ import { escenario } from "./combate-fixtures";
 import { chooseIntent, profileById } from "../../packages/ai/src/index";
 import { step } from "../../packages/rules-core/src/index";
 import { battleSetup } from "../../packages/senda/src/index";
-import { aLaVista, CARGA, expect, listo, PANTALLAS, pulsarCasilla, rozar, test } from "./ola31";
+import { aLaVista, CARGA, expect, listo, PANTALLAS, pulsarCasilla, rozar, test, V2 } from "./ola31";
 import { inyectarBatalla, sendaCtx } from "./senda-fixtures";
 
 const ASESINO = [3, 3] as const;
@@ -41,6 +41,9 @@ for (const v of PANTALLAS) {
       page,
       evidencia,
     }) => {
+      // Con las reglas v1 el golpe tiene tirada y aquí derriba al Acechador (a una unidad caída no se le aplica el
+      // estado): el camino real con v1 lo cubre TC-1021 (la IA aplica «Trabado» y sí sobrevive).
+      test.skip(!V2, "con v1 la daga derriba al objetivo: lo cubre TC-1021");
       test.setTimeout(150_000);
       await abrirSenda(page);
       await expect(page.locator('[data-testid="cc-estados"]')).toHaveCount(0);
