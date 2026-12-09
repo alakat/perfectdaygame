@@ -46,17 +46,31 @@ export const RulesetSchema = z.strictObject({
     .default([]),
 });
 
+/**
+ * Ayudas al jugador que cambian lo que sabe (no las reglas): se apagan por separado para poder volver atrás sin
+ * tocar el conjunto de reglas. D-5 (DEC-098, propuesta): `intencionRival`, la intención de cada rival de la IA.
+ */
+export const AyudasSchema = z.strictObject({ intencionRival: pieza });
+
+export interface Ayudas {
+  readonly intencionRival: boolean;
+}
+
+export const AYUDAS_POR_DEFECTO: Ayudas = { intencionRival: true };
+
 export const RulesetFileSchema = z.strictObject({
   version: z.literal(1),
   /** EL conmutador: id del conjunto activo. */
   activo: z.string().min(1).max(20),
   conjuntos: z.record(z.string().min(1).max(20), RulesetSchema),
+  ayudas: AyudasSchema.optional(),
 });
 
 export interface RulesetFile {
   readonly version: 1;
   readonly activo: string;
   readonly conjuntos: Readonly<Record<string, Ruleset>>;
+  readonly ayudas?: Ayudas;
 }
 
 /** Valida un `reglas.json`. Lanza con un mensaje legible: sin conjuntos de reglas no se puede arrancar. */
@@ -72,7 +86,12 @@ export function parseRulesets(raw: unknown): RulesetFile {
   if (!conjuntos[r.data.activo]) {
     throw new Error(`reglas.json inválido: el conjunto activo «${r.data.activo}» no existe`);
   }
-  return { version: 1, activo: r.data.activo, conjuntos };
+  return {
+    version: 1,
+    activo: r.data.activo,
+    conjuntos,
+    ...(r.data.ayudas ? { ayudas: r.data.ayudas } : {}),
+  };
 }
 
 /** Los conjuntos de reglas empaquetados (`data/reglas.json`). */
@@ -98,6 +117,21 @@ export function activeRulesetId(file: RulesetFile = RULESETS): string {
     );
   }
   return id;
+}
+
+/**
+ * Ayudas activas (D-5, DEC-098): las de `reglas.json` (por defecto, todas encendidas). `PD_INTENCION=0` (Node) o
+ * `VITE_PD_INTENCION=0` (Vite) apagan la intención del rival sin editar el fichero.
+ */
+export function ayudasActivas(file: RulesetFile = RULESETS): Ayudas {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+    ?.env;
+  const vite = (import.meta as { env?: Record<string, string | undefined> }).env;
+  const forzada = env?.["PD_INTENCION"] || vite?.["VITE_PD_INTENCION"] || undefined;
+  const base = file.ayudas ?? AYUDAS_POR_DEFECTO;
+  return forzada === undefined
+    ? base
+    : { ...base, intencionRival: forzada !== "0" && forzada !== "no" };
 }
 
 /** El conjunto pedido (por defecto, el activo). */

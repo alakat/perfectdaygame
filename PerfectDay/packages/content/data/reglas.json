@@ -1,6 +1,9 @@
 {
   "version": 1,
   "activo": "v2",
+  "ayudas": {
+    "intencionRival": true
+  },
   "conjuntos": {
     "v1": {
       "name": "Reglas originales",

@@ -9,8 +9,9 @@ import { actionCost } from "./decide";
 import type { Cell } from "./grid";
 import { inBounds, inShape, sameCell, shapeCells } from "./grid";
 import { movementReach } from "./movement";
+import { previewStrike, type PrevisionGolpe } from "./preview";
 import type { MatchState } from "./state";
-import { unitAt } from "./state";
+import { unitAt, updateUnit } from "./state";
 
 /** ¿El efecto quita PV al objetivo? (directamente o con un estado de daño periódico, como el veneno). */
 export function isHarmful(catalog: Catalog, effect: Effect): boolean {
@@ -174,4 +175,60 @@ export function threatsAt(
   }
   const order = (t: Threat) => state.unitOrder.indexOf(t.unitId);
   return out.sort((a, b) => a.ut - b.ut || order(a) - order(b));
+}
+
+/** Amenaza con lo que le haría a una unidad concreta en la casilla (A-09, zona de peligro con daño). */
+export interface ThreatDamage extends Threat {
+  /** Previsión del núcleo del golpe sobre la unidad defensora en la casilla; null si no hay a quién prever. */
+  readonly golpe: PrevisionGolpe | null;
+}
+
+export interface ThreatDamageOptions extends ThreatOptions {
+  /**
+   * Unidad sobre la que se prevé el daño. Si no está en la casilla, se coloca allí de forma hipotética (la casilla
+   * tiene que estar libre): «si dejo aquí a esta unidad, ¿cuánto le quitan?». Sin indicar, el ocupante de la casilla.
+   */
+  readonly defenderId?: string;
+}
+
+/**
+ * threatsAt con el daño (A-09; DEC-095, DEC-099 propuesta): para cada amenaza, la previsión del núcleo
+ * (previewStrike desde la casilla desde la que golpearía) sobre la unidad defensora puesta en la casilla. No
+ * reimplementa ninguna regla: coloca la unidad en un estado hipotético y deja que el motor resuelva el golpe. Si
+ * no hay defensor (casilla vacía sin `defenderId`, defensor caído o casilla ocupada por otra), `golpe` es null y
+ * la lista sigue diciendo quién llega y cuándo.
+ */
+export function threatsWithDamage(
+  state: MatchState,
+  catalog: Catalog,
+  cell: Cell,
+  opts: ThreatDamageOptions = {},
+): ThreatDamage[] {
+  const occupant = unitAt(state, cell);
+  const defId = opts.defenderId ?? occupant?.id;
+  const def = defId ? state.units[defId] : undefined;
+  const side = opts.side ?? def?.side;
+  const ts = threatsAt(state, catalog, cell, {
+    ...(side ? { side } : {}),
+    ...(opts.conMovimiento !== undefined ? { conMovimiento: opts.conMovimiento } : {}),
+  });
+  const libre = !occupant || occupant.id === def?.id;
+  if (!def?.alive || !libre) return ts.map((t) => ({ ...t, golpe: null }));
+  const hipotetico = sameCell(def.pos, cell)
+    ? state
+    : updateUnit(state, def.id, (u) => ({ ...u, pos: cell }));
+  return ts.map((t) => {
+    const p = previewStrike(hipotetico, catalog, {
+      attackerId: t.unitId,
+      actionId: t.actionId,
+      target: t.apunta,
+      from: t.desde,
+      desglose: false,
+      malla: 10,
+    });
+    const golpe = p.ok
+      ? ([p.objetivo, ...p.otros].find((g) => g?.unitId === def.id) ?? null)
+      : null;
+    return { ...t, golpe };
+  });
 }
