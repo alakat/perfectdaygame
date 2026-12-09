@@ -209,13 +209,24 @@ test.describe("Ola 3: intención enemiga (D-5, DEC-098 propuesta)", () => {
       await expect(chip).toHaveAttribute("data-objetivo", asesino);
       await expect(chip).toHaveAttribute("data-cifra", cifra(g));
     }
-    // Marca sobre el Asesino: quién va a por él (en orden de actuación) y cuánto.
-    const marca = page.locator(`[data-testid="cc-intencion"][data-unidad="${asesino}"]`);
-    await expect(marca).toBeVisible();
-    await expect(marca).toHaveAttribute("data-de", "B1,B2");
+    // Pastilla sobre cada rival que va a golpear: «→ <objetivo> −N» (la unidad atacada no lleva marca). Con 90 PV
+    // ningún golpe se recorta. El ratón la atraviesa hasta la frase completa (title) sin tapar los botones.
+    const nombre = inicio.units[asesino]?.name ?? asesino;
+    await expect(
+      page.locator(`[data-testid="cc-intencion"][data-unidad="${asesino}"]`),
+    ).toHaveCount(0);
+    for (const p of golpes) {
+      const g = p.prevision?.objetivo;
+      if (!g) throw new Error("sin previsión");
+      const pastilla = page.locator(`[data-testid="cc-intencion"][data-unidad="${p.unitId}"]`);
+      await expect(pastilla).toBeVisible();
+      await expect(pastilla).toHaveAttribute("data-objetivo", asesino);
+      await expect(pastilla).toHaveAttribute("data-cifra", cifra(g));
+      await expect(pastilla).toContainText(`→ ${nombre} −${cifra(g)}`);
+    }
     const nombreB1 = inicio.units.B1?.name ?? "B1";
     const relB1 = (golpes.find((p) => p.unitId === "B1")?.ut ?? 0) - inicio.time;
-    await expect(marca).toHaveAttribute(
+    await expect(page.locator('[data-testid="cc-intencion"][data-unidad="B1"]')).toHaveAttribute(
       "title",
       new RegExp(`${nombreB1} \\(en ${relB1} UT\\) se acercará y golpeará a`),
     );
@@ -263,10 +274,9 @@ test.describe("Ola 3: intención enemiga (D-5, DEC-098 propuesta)", () => {
           page.locator(`[data-testid="tl-intencion"][data-unidad="${p.unitId}"]`),
         ).toHaveAttribute("data-cifra", cifra(g));
     }
-    if (mejor.golpes.length === 0)
-      await expect(
-        page.locator(`[data-testid="cc-intencion"][data-unidad="${asesino}"]`),
-      ).toHaveCount(0);
+    await expect(
+      page.locator(`[data-testid="cc-intencion"][data-objetivo="${asesino}"]`),
+    ).toHaveCount(mejor.golpes.length);
     await evidencia(page, "intencion-cambia-al-alejarse");
   });
 

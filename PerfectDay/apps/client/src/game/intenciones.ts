@@ -32,6 +32,16 @@ export interface IntencionVista {
   readonly letal: MarcaLetal;
   /** El golpe es crítico (con v2, condicional y conocido de antemano). */
   readonly critico: boolean;
+  /**
+   * PV del golpe según la previsión del núcleo: extremos (`min`, `max`) y lo normal (`p10`, `p90`); con v2 son la
+   * misma cifra. null si no quita PV (cura, hechizo sin daño, acercarse, esperar).
+   */
+  readonly golpe: {
+    readonly min: number;
+    readonly max: number;
+    readonly p10: number;
+    readonly p90: number;
+  } | null;
   /** Frase completa para el tooltip y el lector de pantalla. */
   readonly texto: string;
 }
@@ -90,6 +100,10 @@ function vista(state: MatchState, catalog: Catalog, i: IntencionRival): Intencio
     cifra,
     letal,
     critico,
+    golpe:
+      g && !g.cura && g.max > 0
+        ? { min: g.min, max: g.max, p10: g.tipico.p10, p90: g.tipico.p90 }
+        : null,
     texto,
   };
 }
@@ -105,32 +119,90 @@ export function intencionesVista(
   );
 }
 
-export interface AmenazaObjetivo {
-  readonly objetivoId: string;
+/** D-5 (DEC-098): pastilla sobre el rival que actuará: a quién irá y cuánto le quitará. */
+export interface MarcaRival {
+  readonly unitId: string;
+  /** Casilla del rival (donde está ahora). */
   readonly celda: Cell;
-  /** Rivales que irán a por él, en orden de actuación. */
-  readonly de: readonly IntencionVista[];
-  /** La peor marca letal de todos ellos. */
+  readonly objetivoId: string;
+  /** Nombre del objetivo; con nombres repetidos en su bando, con su número («Soldado 2»). */
+  readonly objetivo: string;
+  /** Daño de este rival recortado a la vida que le quede al objetivo cuando actúe; null si ya habrá caído. */
+  readonly cifra: string | null;
+  /** Este golpe lo derriba seguro, puede derribarlo (v1) o no. */
   readonly letal: MarcaLetal;
+  /** Un rival anterior ya lo derriba seguro: este no llega a golpearle. */
+  readonly yaCaida: boolean;
+  /** Texto de la pastilla: «→ Asesino −6», «→ Asesino (cae antes)». */
+  readonly texto: string;
+  /** Frase completa (tooltip y lector de pantalla). */
+  readonly frase: string;
 }
 
-/** Objetivos amenazados (golpes, no curas ni hechizos sin daño), para la marca del tablero. */
-export function objetivosAmenazados(
+const banda = (a: number, b: number) => {
+  const [x, y] = [Math.round(a), Math.round(b)];
+  return x === y ? String(x) : `${Math.min(x, y)}–${Math.max(x, y)}`;
+};
+
+/** Nombre de la unidad con su número si otra viva de su bando se llama igual («Soldado 2»). */
+export function nombreDistinto(state: MatchState, unitId: string): string {
+  const u = state.units[unitId];
+  if (!u) return unitId;
+  const iguales = state.unitOrder
+    .map((id) => state.units[id])
+    .filter((x) => !!x && x.alive && x.side === u.side && x.name === u.name);
+  if (iguales.length < 2) return u.name;
+  return `${u.name} ${iguales.findIndex((x) => x?.id === u.id) + 1}`;
+}
+
+/**
+ * Pastillas de intención sobre los rivales que van a golpear (DEC-098; solo presentación de cifras del núcleo). En
+ * orden de actuación se lleva la vida que le quedará a cada objetivo: cada golpe se recorta a ella (nunca «−135»
+ * sobre 60) y se resta su mínimo seguro; si un rival anterior ya lo derriba seguro, el siguiente lo dice
+ * sin cifra («(cae antes)»). Con v2 la cifra es exacta; con v1, la banda de lo normal (p10–p90) y la calavera con «?» si solo puede
+ * derribarlo. Límite: cada golpe se prevé con el estado de ahora (el anterior no se aplica a sus modificadores).
+ */
+export function marcasDeRivales(
   state: MatchState,
   intenciones: readonly IntencionVista[],
-): readonly AmenazaObjetivo[] {
-  const por = new Map<string, IntencionVista[]>();
+): readonly MarcaRival[] {
+  const vida = new Map<string, number>();
+  const out: MarcaRival[] = [];
   for (const i of intenciones) {
-    if (i.tipo !== "golpe" || !i.objetivoId) continue;
-    const l = por.get(i.objetivoId) ?? [];
-    l.push(i);
-    por.set(i.objetivoId, l);
+    const atacante = state.units[i.unitId];
+    const obj = i.objetivoId ? state.units[i.objetivoId] : undefined;
+    if (i.tipo !== "golpe" || !i.golpe || !atacante?.alive || !obj?.alive) continue;
+    const pv = vida.get(obj.id) ?? Math.max(0, obj.maxPv - obj.damage);
+    const objetivo = nombreDistinto(state, obj.id);
+    if (pv <= 0) {
+      out.push({
+        unitId: i.unitId,
+        celda: atacante.pos,
+        objetivoId: obj.id,
+        objetivo,
+        cifra: null,
+        letal: "no",
+        yaCaida: true,
+        texto: `→ ${objetivo} (cae antes)`,
+        frase: `${i.texto}; pero ${objetivo} cae antes con otro rival`,
+      });
+      continue;
+    }
+    const g = i.golpe;
+    const letal: MarcaLetal = g.min >= pv ? "seguro" : g.max >= pv ? "posible" : "no";
+    const cifra = banda(Math.min(pv, g.p10), Math.min(pv, g.p90));
+    vida.set(obj.id, Math.max(0, pv - g.min));
+    out.push({
+      unitId: i.unitId,
+      celda: atacante.pos,
+      objetivoId: obj.id,
+      objetivo,
+      cifra,
+      letal,
+      yaCaida: false,
+      texto: `→ ${objetivo} −${cifra}`,
+      frase: i.texto,
+    });
   }
-  const peso = { no: 0, posible: 1, seguro: 2 } as const;
-  return [...por.entries()].flatMap(([id, de]) => {
-    const u = state.units[id];
-    if (!u?.alive) return [];
-    const letal = de.reduce<MarcaLetal>((m, i) => (peso[i.letal] > peso[m] ? i.letal : m), "no");
-    return [{ objetivoId: id, celda: u.pos, de, letal }];
-  });
+  return out;
 }

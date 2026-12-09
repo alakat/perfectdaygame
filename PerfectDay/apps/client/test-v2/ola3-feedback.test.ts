@@ -20,7 +20,12 @@ import {
   type MatchState,
 } from "@perfectday/rules-core";
 import { describe, expect, it } from "vitest";
-import { intencionesVista, objetivosAmenazados } from "../src/game/intenciones";
+import {
+  intencionesVista,
+  marcasDeRivales,
+  nombreDistinto,
+  type IntencionVista,
+} from "../src/game/intenciones";
 import { fraseAccion, parteDelRival, RecolectorParte } from "../src/game/parteRival";
 import { avanzarMostrado, mostradoInicial } from "../src/game/reproduccion";
 import { connectionOptions, loadContent, parseOptions } from "../src/game/setup";
@@ -248,12 +253,48 @@ describe("D-5 intenciones en la pantalla (DEC-098 propuesta)", () => {
     expect(golpe?.texto).toContain(`golpeará a ${golpe?.objetivoNombre}`);
     expect(golpe?.texto).toContain(`−${golpe?.cifra} PV`);
     expect(vistas.every((v) => s?.units[v.unitId]?.side === "B")).toBe(true);
-    const objetivos = objetivosAmenazados(s, vistas);
-    expect(objetivos.length).toBeGreaterThan(0);
-    for (const o of objetivos) {
-      expect(o.de.every((i) => i.objetivoId === o.objetivoId)).toBe(true);
-      expect(o.celda).toEqual(s.units[o.objetivoId]?.pos);
+    // Pastillas sobre los rivales que golpean (la unidad atacada no lleva marca): su casilla y su objetivo.
+    const marcas = marcasDeRivales(s, vistas);
+    expect(marcas.length).toBeGreaterThan(0);
+    for (const m of marcas) {
+      expect(m.celda).toEqual(s.units[m.unitId]?.pos);
+      expect(m.texto.startsWith(`→ ${nombreDistinto(s, m.objetivoId)}`)).toBe(true);
     }
+    // Orden y recorte: dos rivales contra una unidad con 10 PV; el primero quita 6 y el segundo 7 (lo derriba:
+    // se recorta a los 4 que le quedan); un tercero ya no llega («cae antes»).
+    const st = s;
+    const [b1, b2, b3] = Object.values(st.units).filter((u) => u.side === "B" && u.alive);
+    const victima = Object.values(st.units).find((u) => u.side === "A" && u.alive);
+    if (!b1 || !b2 || !b3 || !victima) throw new Error("unidades");
+    const conVida: typeof st = {
+      ...st,
+      units: { ...st.units, [victima.id]: { ...victima, damage: victima.maxPv - 10 } },
+    };
+    const base = vistas.find((v) => v.tipo === "golpe");
+    if (!base) throw new Error("sin golpe");
+    const contra = (unitId: string, d: number): IntencionVista => ({
+      ...base,
+      unitId,
+      objetivoId: victima.id,
+      golpe: { min: d, max: d, p10: d, p90: d },
+    });
+    const sinteticas = marcasDeRivales(conVida, [
+      contra(b1.id, 6),
+      contra(b2.id, 7),
+      contra(b3.id, 5),
+    ]);
+    expect(sinteticas.map((m) => [m.cifra, m.letal, m.yaCaida])).toEqual([
+      ["6", "no", false],
+      ["4", "seguro", false],
+      [null, "no", true],
+    ]);
+    expect(sinteticas[2]?.texto).toBe(`→ ${nombreDistinto(conVida, victima.id)} (cae antes)`);
+    // Con v1 (banda): «puede derribarlo» si solo el máximo llega.
+    const banda = marcasDeRivales(conVida, [
+      { ...contra(b1.id, 0), golpe: { min: 3, max: 15, p10: 5, p90: 8 } },
+    ]);
+    expect(banda[0]).toMatchObject({ cifra: "5–8", letal: "posible" });
+    const objetivos = marcas;
     // Sin IA en ningún bando (hot-seat o rival humano): sin intenciones.
     expect(intencionesVista(s, catalog, {})).toEqual([]);
     evidence("TC-1010", "intenciones-vista.json", { ut: s.time, vistas, objetivos });

@@ -2031,6 +2031,21 @@ export class Board {
     });
     if (cell) this.opts.onCellClick(cell, ev.pointerType);
   };
+  /**
+   * D-5 (DEC-098): casilla bajo un punto de la ventana, para las capas HTML encima del lienzo (la pastilla de
+   * intención recibe el ratón y reenvía el clic y el señalado a la casilla que tapa).
+   */
+  cellAtClient(clientX: number, clientY: number): Cell | null {
+    const canvas = this.game.canvas as HTMLCanvasElement | undefined;
+    if (!canvas || !this.booted) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    return this.scene.pick({
+      x: ((clientX - rect.left) * canvas.width) / rect.width,
+      y: ((clientY - rect.top) * canvas.height) / rect.height,
+    });
+  }
+
   // DEC-048: casilla señalada, leída del DOM como el clic; solo avisa cuando cambia.
   private hoverKey = "";
   private readonly onPointerMove = (ev: PointerEvent) => {

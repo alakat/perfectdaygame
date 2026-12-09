@@ -63,6 +63,8 @@ export interface VistaCamara {
    * previsión del golpe; null si la unidad no está en el tablero (o aún no se ha montado).
    */
   barra(unitId: string): { x: number; y: number; ancho: number; alto: number } | null;
+  /** D-5 (DEC-098): casilla bajo un punto de la ventana (clientX, clientY); null fuera del tablero. */
+  celdaEnCliente(x: number, y: number): Cell | null;
 }
 
 declare global {
@@ -564,6 +566,7 @@ export function BoardView(props: Props) {
           }
         : null;
     },
+    celdaEnCliente: (x, y) => board.current?.cellAtClient(x, y) ?? null,
   };
 
   const filete = props.frameColor;

@@ -4,7 +4,7 @@
  * rival, A-09 zona de peligro a la vista con quién, cuándo y cuánto. Solo tokens existentes (tokens.css).
  */
 
-/* ---- D-5: marca sobre la unidad que un rival va a golpear ---- */
+/* ---- D-5: pastilla sobre el rival que va a golpear (a quién y cuánto) ---- */
 .cc-intencion-capa {
   position: absolute;
   inset: 0;
@@ -27,8 +27,10 @@
   line-height: 16px;
   white-space: nowrap;
   transform: translate(-50%, -100%);
-  /* Sin ratón: no debe tapar clics del menú ni del tablero (quién y cuándo, en la línea de tiempo). */
-  pointer-events: none;
+  /* La pastilla recibe el ratón (detalle por rival en su `title`; un clic es un clic en la casilla); su capa no, y
+     queda por debajo de las ventanas fijas (z-index 5 < 6), así que no tapa sus botones. */
+  pointer-events: auto;
+  cursor: help;
   box-shadow: 0 1px 0 #07080c;
 }
 
@@ -38,9 +40,13 @@
   color: #fff;
 }
 
-.cc-intencion-n {
-  font-size: 10px;
-  opacity: 0.85;
+.cc-intencion-texto {
+  white-space: nowrap;
+}
+
+.cc-intencion--cae-antes {
+  background: var(--pd-panel-alto);
+  color: var(--pd-texto-2);
 }
 
 /* ---- D-5: intención en la ficha de la línea de tiempo ---- */

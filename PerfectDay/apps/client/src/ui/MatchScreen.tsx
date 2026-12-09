@@ -85,7 +85,7 @@ import type { VistaCamara } from "./BoardView"; // EXP-CARTUCHO
 import { apoyosRecibidos } from "../game/apoyos"; // EXP-CARTUCHO: línea verde de apoyo
 import { ayudasActivas, type Side } from "@perfectday/content"; // D-5 (DEC-098): interruptor de la intención
 import type { Evaluator } from "@perfectday/ai";
-import { intencionesVista, objetivosAmenazados } from "../game/intenciones"; // D-5, DEC-098
+import { intencionesVista, marcasDeRivales } from "../game/intenciones"; // D-5, DEC-098
 import { parteDelRival, RecolectorParte, type ParteRival } from "../game/parteRival"; // A-01, DEC-099
 import {
   avanzarMostrado,
@@ -341,7 +341,7 @@ export function MatchScreen({
     () => new Map(intenciones.map((i) => [i.unitId, i])),
     [intenciones],
   );
-  const amenazados = useMemo(() => objetivosAmenazados(state, intenciones), [state, intenciones]);
+  const marcasIntencion = useMemo(() => marcasDeRivales(state, intenciones), [state, intenciones]);
 
   // Nueva activación o movimiento hecho: la selección anterior deja de tener sentido. Se ajusta
   // durante el render y no en un useEffect: con la IA a velocidad 0 las activaciones se encadenan y el
@@ -745,35 +745,42 @@ export function MatchScreen({
             })}
           </div>
         )}
-        {/* D-5 (DEC-098): marca sobre cada unidad tuya que un rival de la IA va a golpear en su próximo turno: el daño
-            total previsto y una calavera si alguno la derriba; quién y cuándo, en su `title` y en la línea de tiempo. */}
-        {amenazados.length > 0 && (
+        {/* D-5 (DEC-098): sobre cada rival de la IA que va a golpear, a quién irá y cuánto le quitará («→ Asesino −6»,
+            calavera si lo derriba); la unidad atacada no lleva marca (Miki: parecía un estado). La frase completa, al
+            pasar el ratón. La capa no recibe el ratón; la pastilla sí, por debajo de las ventanas fijas, y un clic en
+            ella es un clic en la casilla que tapa. */}
+        {marcasIntencion.length > 0 && (
           <div className="cc-intencion-capa" data-testid="cc-intencion-capa">
-            {amenazados.map((a) => {
-              const q = v.aPantalla(a.celda);
-              const cifras = a.de.map((i) => i.cifra).filter((c): c is string => c !== null);
-              const texto = a.de.map((i) => i.texto).join(" · ");
+            {marcasIntencion.map((m) => {
+              const q = v.aPantalla(m.celda);
               return (
                 <span
-                  key={a.objetivoId}
-                  className={`cc-intencion${a.letal !== "no" ? ` cc-intencion--${a.letal}` : ""}`}
+                  key={m.unitId}
+                  className={`cc-intencion${m.letal !== "no" ? ` cc-intencion--${m.letal}` : ""}${m.yaCaida ? " cc-intencion--cae-antes" : ""}`}
                   data-testid="cc-intencion"
-                  data-unidad={a.objetivoId}
-                  data-de={a.de.map((i) => i.unitId).join(",")}
-                  data-cifras={cifras.join(",")}
-                  data-letal={a.letal}
-                  title={texto}
+                  data-unidad={m.unitId}
+                  data-objetivo={m.objetivoId}
+                  data-cifra={m.cifra ?? ""}
+                  data-letal={m.letal}
+                  data-cae-antes={m.yaCaida ? "true" : "false"}
+                  title={m.frase}
                   role="img"
-                  aria-label={`Amenazada: ${texto}`}
+                  aria-label={`Intención: ${m.frase}`}
+                  // La pastilla recibe el ratón (para su `title`) pero no se queda con él: el clic y el señalado
+                  // van a la casilla del tablero que tapa, como si no estuviera.
+                  onPointerMove={(ev) => setHoverCell(v.celdaEnCliente(ev.clientX, ev.clientY))}
+                  onClick={(ev) => {
+                    const c = v.celdaEnCliente(ev.clientX, ev.clientY);
+                    if (c) onCellClick(c, boardIdle, "mouse");
+                  }}
                   style={{
                     left: Math.round(q.x),
                     top: Math.round(q.y - v.altoFigura * 1.02),
                   }}
                 >
-                  <Icono id="ui.combate.peligro" size={12} />
-                  {a.de.length > 1 && <span className="cc-intencion-n">{a.de.length}×</span>}
-                  {cifras.length > 0 && <span>−{cifras.join("/")}</span>}
-                  {a.letal !== "no" && <Icono id="ui.recurso.muerte" size={12} />}
+                  <span className="cc-intencion-texto">{m.texto}</span>
+                  {m.letal !== "no" && <Icono id="ui.recurso.muerte" size={12} />}
+                  {m.letal === "posible" && <span aria-hidden="true">?</span>}
                 </span>
               );
             })}
