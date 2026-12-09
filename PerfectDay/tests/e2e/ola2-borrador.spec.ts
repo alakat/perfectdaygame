@@ -42,6 +42,22 @@ async function puntoDe(page: Page, c: Cell): Promise<{ x: number; y: number }> {
  * P-14 (ola 3.1): la cola de turnos es más ancha y deja menos escenario; de varias casillas se elige la última que
  * cae en el lienzo del tablero, sin ventana ni botón encima (si no, el clic iría a otra parte).
  */
+/** Las casillas de `cs` que caen sobre el lienzo del tablero (sin ventana encima). */
+async function sobreElLienzo(page: Page, cs: readonly Cell[]): Promise<Cell[]> {
+  const out: Cell[] = [];
+  for (const c of cs) {
+    const p = await puntoDe(page, c);
+    if (
+      await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === "CANVAS", [
+        p.x,
+        p.y,
+      ] as const)
+    )
+      out.push(c);
+  }
+  return out;
+}
+
 async function ultimaVisible(page: Page, cs: readonly Cell[]): Promise<Cell> {
   for (const c of [...cs].reverse()) {
     const p = await puntoDe(page, c);
@@ -106,7 +122,8 @@ test.describe("DEC-053 movimiento en borrador", () => {
       await botonesArma(page).first().click();
       const alcanceOrigen = await celdas(page, "alcance");
       await botonesArma(page).first().click();
-      for (const destino of mover.slice(-6)) {
+      // Ola 3.1: solo destinos que se ven (la cola de turnos deja menos escenario).
+      for (const destino of (await sobreElLienzo(page, mover)).slice(-6)) {
         await page.getByTestId("accion-mover").click();
         await clicCelda(page, destino);
         await expect(panel(page)).toHaveAttribute("data-borrador", "true");

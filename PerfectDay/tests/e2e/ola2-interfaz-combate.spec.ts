@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { rulesetById } from "../../packages/content/src/index";
 import type { Cell } from "../../packages/rules-core/src/index";
 import { unitMaxPv } from "../../packages/senda/src/index";
+import { cifraRecortada, textoImporte } from "../../apps/client/src/game/prevision";
 import { escenario, previsto } from "./combate-fixtures";
 import { FECHA, tcDe } from "./evidence";
 import { continuar, herida, inyectar, inyectarBatalla, nueva, sendaCtx } from "./senda-fixtures";
@@ -125,8 +126,9 @@ test.describe("Ola 2: crítico condicional en la pantalla de combate (DEC-096)",
     // Quien apoya no se repite como causa aparte, y la frase sigue siendo corta.
     expect(frase).not.toMatch(/apoyo de/);
     expect(frase.split(";").length).toBeLessThanOrEqual(2);
-    await expect(page.getByTestId("pronostico-dano")).toHaveText(`Quita ${g.min} PV`);
-    await expect(page.getByTestId("cc-bocadillo-cifra")).toContainText(String(g.min));
+    // Ola 3.1: el daño se recorta a la vida que le queda («Quita 60 PV (de 135)»).
+    await expect(page.getByTestId("pronostico-dano")).toHaveText(textoImporte(g));
+    await expect(page.getByTestId("cc-bocadillo-cifra")).toContainText(cifraRecortada(g));
     await expect(page.getByTestId("pronostico-acierto")).toHaveCount(0);
     expect(await page.getByTestId("cc-bocadillo").innerText()).not.toMatch(
       /Acierto|100 %|entre \d|lo normal/,
