@@ -230,25 +230,43 @@ test.describe("Ola 3: intención enemiga (D-5, DEC-098 propuesta)", () => {
     await evidencia(page, "intencion-en-el-tooltip-de-la-ficha");
     await page.mouse.move(2, 2);
 
-    // El jugador se aleja a una casilla a la que ninguno llega: la intención se recalcula (ya no golpean).
+    // El jugador se mueve: la intención se recalcula con el estado nuevo. Se busca una casilla a la que ninguno
+    // llegue (con v2, la hay); si no la hay (con v1 los rivales llegan más lejos), la que menos golpes recibe.
     const yo = inicio.units[asesino];
     if (!yo) throw new Error("sin asesino");
-    const destino = movementReach(inicio, e.catalog, yo)
+    const golpesTras = (c: Cell) =>
+      planes(e, { ...inicio, units: { ...inicio.units, [asesino]: { ...yo, pos: c } } }).filter(
+        (p) => p.tipo === "golpe" && p.objetivoId === asesino,
+      );
+    const opciones = movementReach(inicio, e.catalog, yo)
       .map((n) => n.cell)
-      .find((c) => {
-        const s = {
-          ...inicio,
-          units: { ...inicio.units, [asesino]: { ...yo, pos: c } },
-        };
-        return planes(e, s).every((p) => p.tipo !== "golpe");
-      });
-    if (!destino) throw new Error("sin casilla segura");
+      .filter((c) => c[0] !== yo.pos[0] || c[1] !== yo.pos[1])
+      .map((c) => ({ c, golpes: golpesTras(c) }))
+      .sort((a, b) => a.golpes.length - b.golpes.length);
+    const mejor = opciones[0];
+    if (!mejor) throw new Error("sin casillas a las que moverse");
+    if (V2) expect(mejor.golpes).toHaveLength(0);
     await page.getByTestId("accion-mover").click();
-    await pulsarCasilla(page, destino);
+    await pulsarCasilla(page, mejor.c);
     await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
     await page.mouse.move(2, 2);
-    await expect(page.getByTestId("tl-intencion")).toHaveCount(0);
-    await expect(page.getByTestId("cc-intencion")).toHaveCount(0);
+    // Las fichas enseñan exactamente las intenciones recalculadas.
+    const tras = { ...inicio, units: { ...inicio.units, [asesino]: { ...yo, pos: mejor.c } } };
+    const nuevos = planes(e, tras).filter(
+      (p) => p.tipo === "golpe" || p.tipo === "cura" || p.tipo === "hechizo",
+    );
+    await expect(page.getByTestId("tl-intencion")).toHaveCount(nuevos.length);
+    for (const p of nuevos) {
+      const g = p.prevision?.objetivo;
+      if (g && g.max > 0)
+        await expect(
+          page.locator(`[data-testid="tl-intencion"][data-unidad="${p.unitId}"]`),
+        ).toHaveAttribute("data-cifra", cifra(g));
+    }
+    if (mejor.golpes.length === 0)
+      await expect(
+        page.locator(`[data-testid="cc-intencion"][data-unidad="${asesino}"]`),
+      ).toHaveCount(0);
     await evidencia(page, "intencion-cambia-al-alejarse");
   });
 
@@ -520,15 +538,16 @@ test.describe("Ola 3: zona de peligro a la vista (A-09, DEC-100 propuesta)", () 
     await cerrarAjustes(page);
     await page.keyboard.press("p");
     await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "true");
-    // Una casilla a la que nadie llega (esquina de arriba a la izquierda, junto al Mago): sin detalle.
-    const segura = (
-      [
-        [0, 2],
-        [0, 1],
-        [1, 1],
-        [2, 0],
-      ] as Cell[]
-    ).find((c) => threatsWithDamage(inicio, e.catalog, c, { side: "A" }).length === 0);
+    // Una casilla libre a la que nadie llega: sin detalle.
+    const celdas: Cell[] = [];
+    for (let y = 0; y < inicio.map.height; y++)
+      for (let x = 0; x < inicio.map.width; x++) celdas.push([x, y]);
+    const segura = celdas.find(
+      (c) =>
+        !Object.values(inicio.units).some(
+          (u) => u.alive && u.pos[0] === c[0] && u.pos[1] === c[1],
+        ) && threatsWithDamage(inicio, e.catalog, c, { side: "A" }).length === 0,
+    );
     if (!segura) throw new Error("sin casilla segura");
     await senalar(page, segura);
     await expect(page.getByTestId("peligro-casilla")).toHaveCount(0);
