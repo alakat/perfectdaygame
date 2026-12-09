@@ -6,6 +6,7 @@
  * vuelve al estado real con una instantánea marcada `undo`. La IA envía con sendDirect (sin borrador).
  */
 import type { Catalog, Side } from "@perfectday/content";
+import type { Evaluator } from "@perfectday/ai";
 import type { DomainEvent, Intent, MatchState } from "@perfectday/rules-core";
 import { draftMove, unshownEvents, type Draft } from "../game/draft";
 import type {
@@ -49,6 +50,16 @@ export class DraftConnection implements GameConnection {
 
   get draftEnabled(): boolean {
     return this.enabled;
+  }
+
+  /** A-01 (DEC-099): la vista anima; la conexión real (la local con IA) espera. */
+  setVistaOcupada(ocupada: boolean): void {
+    this.inner.setVistaOcupada?.(ocupada);
+  }
+
+  /** D-5 (DEC-098): IA del bando, si la conexión real la conoce. */
+  iaDe(side: Side): readonly Evaluator[] | null {
+    return this.inner.iaDe?.(side) ?? null;
   }
 
   /** Activa o desactiva el borrador; al desactivarlo, un borrador pendiente se deshace. */

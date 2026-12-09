@@ -64,8 +64,11 @@ export function Bocadillo({
   alto,
   evitar = ".cc-chip, .cc-izquierda, .cc-registro",
   className = "",
+  testId = "cc-bocadillo",
   children,
 }: {
+  /** `data-testid` (A-09: el detalle de la zona de peligro usa el mismo bocadillo con otro). */
+  readonly testId?: string;
   /** Caja (px del escenario) de la unidad señalada con su barra de vida y sus marcas. */
   readonly unidad: Caja;
   /** Tamaño del escenario. */
@@ -102,7 +105,7 @@ export function Bocadillo({
     <div
       ref={ref}
       className={`cc-bocadillo cc-bocadillo--medido ${className}`.trim()}
-      data-testid="cc-bocadillo"
+      data-testid={testId}
       data-lado={pos?.lado ?? ""}
       style={{
         left: pos?.left ?? 0,

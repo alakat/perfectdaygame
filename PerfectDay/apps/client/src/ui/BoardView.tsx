@@ -25,7 +25,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Cell } from "@perfectday/rules-core";
-import { Board } from "../board/Board";
+import { Board, type PasoMostrado } from "../board/Board";
 import { makeProjection, type ProjectionKind } from "../board/projection";
 import type { Region } from "../board/arteTablero"; // EXP-ARTE
 import { sound } from "../audio/player";
@@ -167,6 +167,11 @@ interface Props {
   /** DEC-048: casilla bajo el puntero, para el pronóstico de combate. */
   readonly onCellHover?: (cell: Cell | null) => void;
   readonly onIdleChange: (idle: boolean) => void;
+  /**
+   * A-02 (DEC-099, propuesta): cada evento en cuanto se ha animado y el estado de cada lote al terminarlo, para que
+   * la pantalla muestre el estado que se ve (reproducción sincronizada).
+   */
+  readonly onShown?: (paso: PasoMostrado) => void;
   /** DEC-052: casillas objetivo del paso del tutorial (marco pulsante); omitido = ninguna. */
   readonly guideCells?: readonly Cell[];
   /** DEC-077: color del filete del marco; por defecto, el acento. */
@@ -234,6 +239,9 @@ export function BoardView(props: Props) {
       onCellClick: (c, pt) => handlers.current.onCellClick(c, b.idle, pt),
       onCellHover: (c) => handlers.current.onCellHover?.(c),
       onIdleChange: (i) => {
+        // A-01 (DEC-099): mientras el tablero anima, la IA local espera (aviso síncrono: antes de que la conexión
+        // programe la siguiente jugada).
+        connection.setVistaOcupada?.(!i);
         setIdle(i);
         handlers.current.onIdleChange(i);
       },
@@ -265,11 +273,13 @@ export function BoardView(props: Props) {
       pedidos: sound.requested(),
     });
     const off = connection.subscribe((u) => {
-      if (u.kind === "events") b.playEvents(u.events, u.state);
-      else if (u.kind === "snapshot") b.showState(u.state);
+      const paso = (p: PasoMostrado) => handlers.current.onShown?.(p); // A-02
+      if (u.kind === "events") b.playEvents(u.events, u.state, paso);
+      else if (u.kind === "snapshot") b.showState(u.state, paso);
     });
     return () => {
       off();
+      connection.setVistaOcupada?.(false); // A-01: sin tablero, la IA no espera a nadie
       delete window.__pdTablero;
       delete window.__pdSprites;
       delete window.__pdFiguras;

@@ -17,6 +17,7 @@ import "./ui/combate/combate.css"; // DEC-077 (carril U)
 import "./ui/cartucho/cartucho.css"; // EXP-CARTUCHO (DEC-086): tema por defecto de la rama experimental
 import "./ui/combate/cartucho-combate.css"; // EXP-CARTUCHO: combate sobre el tablero isométrico
 import "./ui/combate/ola1-combate.css"; // D-6, D-8, P-11: previsión en la barra de vida y bocadillo sencillo
+import "./ui/combate/ola3-combate.css"; // D-5, A-01, A-09: intención enemiga, parte del turno rival y peligro
 import "./ui/cartucho/cartucho-pantallas-c.css"; // EXP-CARTUCHO carril C: portada, compañía, botín, ascenso, reliquias y fin
 
 const root = document.getElementById("root");

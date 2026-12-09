@@ -30,6 +30,7 @@ import { Ayuda } from "../base/Ayuda";
 import { Icono } from "../base/Icono";
 import { Retrato } from "../base/Retrato";
 import { ICONO_AVISO, type AvisoUnidad } from "./avisos";
+import type { IntencionVista } from "../../game/intenciones"; // D-5, DEC-098
 
 interface Props {
   readonly state: MatchState;
@@ -44,6 +45,8 @@ interface Props {
   readonly avisos?: readonly AvisoUnidad[];
   /** EXP-CARTUCHO: columna vertical (el eje baja de +0 a +30). */
   readonly vertical?: boolean;
+  /** D-5 (DEC-098): intención de cada rival de la IA (por id de unidad); vacío contra personas. */
+  readonly intenciones?: ReadonlyMap<string, IntencionVista>;
 }
 
 /**
@@ -115,6 +118,7 @@ export function Timeline({
   ghostLabel,
   avisos,
   vertical = false,
+  intenciones,
 }: Props) {
   // EXP-CARTUCHO: las medidas dependen de la orientación (los componentes de la línea de tiempo las leen).
   FICHA = vertical ? FICHA_V : FICHA_H;
@@ -298,6 +302,11 @@ export function Timeline({
                 vertical={vertical}
                 f={f}
                 m={m}
+                intencion={
+                  f.tipo === "activa" || f.tipo === "activacion"
+                    ? intenciones?.get(f.unitId)
+                    : undefined
+                }
                 texto={textoDe.get(f.id) ?? f.etiqueta}
                 arriba={ladoArriba}
                 catalog={catalog}
@@ -367,8 +376,11 @@ function Ficha({
   comparte,
   aviso,
   mini = false,
+  intencion,
 }: {
   readonly vertical?: boolean;
+  /** D-5 (DEC-098): lo que hará esta unidad de la IA en la activación de la ficha. */
+  readonly intencion?: IntencionVista | undefined;
   readonly f: FichaTL;
   readonly m: TimelineModel;
   /** Frase de la lista accesible (U3-01): título del tooltip y nombre accesible de la ficha. */
@@ -386,9 +398,19 @@ function Ficha({
     f.tipo === "ataque-preparado" ? m.bandas.find((b) => b.id === `banda-${f.id}`) : undefined;
   const cuando = f.tipo === "activa" ? "ahora (+0)" : dentroDe(f.rel);
   const size = mini ? 20 : FICHA - 4;
+  // D-5: solo la PRÓXIMA activación de la unidad lleva su intención (es la que se ha planificado).
+  const proxima =
+    !!intencion &&
+    (f.tipo === "activa" ||
+      !m.fichas
+        .concat(m.masTarde)
+        .some((o) => o.unitId === f.unitId && o.tipo === "activacion" && o.orden < f.orden));
+  const int = proxima ? intencion : undefined;
+  const objInt = int?.objetivoId ? state.units[int.objetivoId] : undefined;
+  const defObjInt = objInt ? catalog.units[objInt.unitId] : undefined;
   return (
     <Ayuda
-      titulo={texto}
+      titulo={int ? `${texto}. Intención: ${int.texto}` : texto}
       lado={vertical ? "izquierda" : f.carril === "arriba" ? "arriba" : "abajo"}
       contenido={
         <span className="tl-ayuda">
@@ -397,6 +419,11 @@ function Ficha({
           </span>
           {f.tipo !== "activa" && f.tipo !== "activacion" && <span>{f.detalle}</span>}
           {aviso && <span className="tl-ayuda-aviso">Aviso: {aviso}</span>}
+          {int && (
+            <span className="tl-ayuda-intencion" data-testid="tl-ayuda-intencion">
+              Intención: {int.texto}
+            </span>
+          )}
           {comparte.length > 0 && <span>Mismo momento que {comparte.join(", ")}</span>}
           {banda && (
             <>
@@ -441,6 +468,34 @@ function Ficha({
         {(f.tipo === "tick" || f.tipo === "fin-estado") && (
           <span className="tl-insignia" aria-hidden="true">
             <Icono id="ui.recurso.afliccion" size={12} />
+          </span>
+        )}
+        {int && (int.tipo === "golpe" || int.tipo === "cura" || int.tipo === "hechizo") && (
+          // D-5 (DEC-098): a quién irá y cuánto le quitará (o curará), sobre la ficha.
+          <span
+            className={`tl-intencion tl-intencion--${int.tipo}${int.letal !== "no" ? ` tl-intencion--letal-${int.letal}` : ""}`}
+            data-testid="tl-intencion"
+            data-unidad={f.unitId}
+            data-objetivo={int.objetivoId ?? ""}
+            data-cifra={int.cifra ?? ""}
+            data-letal={int.letal}
+            aria-hidden="true"
+          >
+            {objInt && defObjInt && (
+              <Retrato
+                unit={defObjInt}
+                unitId={objInt.unitId}
+                bando={bandoDe(objInt.side, arriba)}
+                size={mini ? 10 : 14}
+              />
+            )}
+            {int.cifra && (
+              <span className="tl-intencion-cifra">
+                {int.tipo === "cura" ? "+" : "−"}
+                {int.cifra}
+              </span>
+            )}
+            {int.letal !== "no" && <Icono id="ui.recurso.muerte" size={11} />}
           </span>
         )}
         {aviso && (

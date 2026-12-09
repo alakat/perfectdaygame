@@ -50,12 +50,16 @@ export function useMatch(conn: GameConnection): MatchView & { dismissRejection: 
             return {
               ...v,
               state: u.state,
-              log: initialLog(conn),
+              log: initialLog(conn).map((l) => ({ ...l, lote: v.version + 1 })), // A-02
               version: v.version + 1,
               draftLines: 0,
             };
           case "events": {
-            const lines = describeEvents(u.events, u.state, conn.catalog);
+            // A-02 (DEC-099): cada línea sabe de qué lote viene, para enseñarla cuando el tablero lo muestre.
+            const lines = describeEvents(u.events, u.state, conn.catalog).map((l) => ({
+              ...l,
+              lote: v.version + 1,
+            }));
             return {
               state: u.state,
               log: [...v.log, ...lines].slice(-MAX_LOG),

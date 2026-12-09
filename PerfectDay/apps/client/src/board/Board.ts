@@ -33,6 +33,7 @@
 import * as Phaser from "phaser";
 import type { Catalog } from "@perfectday/content";
 import { shapeCells } from "@perfectday/rules-core";
+import type { PasoMostrado } from "../game/reproduccion"; // A-02
 import type { Cell, DomainEvent, MatchState, UnitState } from "@perfectday/rules-core";
 import { artById, artFor, spriteFor, type DrawOp } from "../art/library";
 import { FEEDBACK_STYLE, feedbackFor, type Feedback } from "../game/feedback";
@@ -2001,6 +2002,8 @@ class BoardScene extends Phaser.Scene {
   }
 }
 
+export type { PasoMostrado };
+
 export class Board {
   private readonly game: Phaser.Game;
   private readonly scene: BoardScene;
@@ -2108,12 +2111,28 @@ export class Board {
     }, 200);
   }
 
-  /** Anima un lote de eventos y termina sincronizando con el estado resultante. */
-  playEvents(events: readonly DomainEvent[], state: MatchState): void {
+  /**
+   * Anima un lote de eventos y termina sincronizando con el estado resultante. A-02 (DEC-099, propuesta): `onPaso`
+   * avisa de cada evento en cuanto termina su animación y del estado final del lote, para que paneles, barras y
+   * línea de tiempo avancen con lo que se ve (reproducción sincronizada).
+   */
+  playEvents(
+    events: readonly DomainEvent[],
+    state: MatchState,
+    onPaso?: (paso: PasoMostrado) => void,
+  ): void {
     const s = this.scene;
     this.kick();
     this.queue.push(() => s.ready);
-    if (this.opts.animSpeed > 0) for (const e of events) this.queue.push(() => s.animate(e));
+    if (this.opts.animSpeed > 0)
+      for (const e of events)
+        this.queue.push(async () => {
+          try {
+            await s.animate(e);
+          } finally {
+            onPaso?.({ evento: e });
+          }
+        });
     // Sin animación no hay nada que esperar: los eventos se avisan de golpe (DEC-042, sonido).
     else
       this.queue.push(() =>
@@ -2121,19 +2140,26 @@ export class Board {
           if (e.type === "AttackResolved" || e.type === "CounterAttackResolved")
             s.registrarApoyo(e); // DEC-084: sin animación no hay efecto, pero se apunta
           this.opts.onEvent?.(e);
+          onPaso?.({ evento: e });
         }),
       );
-    this.queue.push(() => s.sync(state));
+    this.queue.push(() => {
+      s.sync(state);
+      onPaso?.({ estado: state });
+    });
   }
 
-  /** Instantánea sin animación (sincronización inicial o reconexión). */
-  showState(state: MatchState): void {
+  /** Instantánea sin animación (sincronización inicial o reconexión). A-02: `onPaso` avisa al mostrarla. */
+  showState(state: MatchState, onPaso?: (paso: PasoMostrado) => void): void {
     const s = this.scene;
     this.kick();
     this.queue.clear();
     this.queue.push(
       () => s.ready,
-      () => s.sync(state),
+      () => {
+        s.sync(state);
+        onPaso?.({ estado: state, instantanea: true });
+      },
     );
   }
 

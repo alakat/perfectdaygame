@@ -83,11 +83,40 @@ import { atajoLibre, FLECHAS } from "./combate/atajos"; // DEC-077 (U3-01)
 import { BotonLeyenda, Leyenda, useLeyenda } from "./base/Leyenda"; // DEC-078
 import type { VistaCamara } from "./BoardView"; // EXP-CARTUCHO
 import { apoyosRecibidos } from "../game/apoyos"; // EXP-CARTUCHO: línea verde de apoyo
+import { ayudasActivas, type Side } from "@perfectday/content"; // D-5 (DEC-098): interruptor de la intención
+import type { Evaluator } from "@perfectday/ai";
+import { intencionesVista, objetivosAmenazados } from "../game/intenciones"; // D-5, DEC-098
+import { parteDelRival, RecolectorParte, type ParteRival } from "../game/parteRival"; // A-01, DEC-099
+import {
+  avanzarMostrado,
+  eventoDe,
+  mostradoInicial,
+  type Mostrado,
+  type PasoMostrado,
+} from "../game/reproduccion"; // A-02, DEC-099
+import { peligroEn } from "../game/peligro"; // A-09, DEC-100
+import { ParteTurnoRival } from "./combate/ParteTurnoRival"; // A-01, DEC-099
 
 declare global {
   interface Window {
     /** DEC-077 (U2-01): gancho de E2E; equivale a pasar `avisos` a la pantalla (null = los de las propiedades). */
     __pdAvisos?: (avisos: Readonly<Record<string, string>> | null) => void;
+    /**
+     * A-02 (DEC-099): gancho de E2E; lo que enseña la pantalla (el estado ya mostrado por el tablero) frente a lo que
+     * ya ha llegado de la conexión: lotes, UT y PV por unidad.
+     */
+    __pdReproduccion?: () => {
+      readonly mostrado: {
+        readonly lotes: number;
+        readonly ut: number;
+        readonly pv: Readonly<Record<string, number>>;
+      };
+      readonly real: {
+        readonly lotes: number;
+        readonly ut: number;
+        readonly pv: Readonly<Record<string, number>>;
+      };
+    };
   }
 }
 
@@ -174,12 +203,70 @@ export function MatchScreen({
     [connection, offerDraft],
   );
   useEffect(() => conn.setEnabled(offerDraft && draftPref), [conn, offerDraft, draftPref]);
-  const { state, log, rejection, dismissRejection } = useMatch(conn);
+  const {
+    log: registroReal,
+    rejection,
+    dismissRejection,
+    version: lotesReales,
+    state: estadoReal,
+  } = useMatch(conn);
   const draft = conn.pending;
   const catalog = connection.catalog;
+  // A-02 (DEC-099, propuesta): reproducción sincronizada. La pantalla enseña el estado que el TABLERO ya ha
+  // mostrado (cada evento al terminar su animación; al acabar el lote, su estado tal cual), no el que acaba de llegar
+  // de la conexión: paneles, barras de vida, línea de tiempo y registro avanzan con el golpe que se ve.
+  const mostradoRef = useRef<{ conn: DraftConnection; m: Mostrado } | null>(null);
+  if (mostradoRef.current?.conn !== conn)
+    mostradoRef.current = { conn, m: mostradoInicial(conn.getState()) };
+  const [, setPasosMostrados] = useState(0);
+  // A-01 (DEC-099, propuesta): parte del turno rival, generado de los eventos según se muestran.
+  const recolector = useMemo(() => new RecolectorParte(conn.controlledSides), [conn]);
+  const [parte, setParte] = useState<ParteRival | null>(null);
+  const onShown = useCallback(
+    (paso: PasoMostrado) => {
+      const r = mostradoRef.current;
+      if (!r || r.conn !== conn) return;
+      const antes = r.m.estado;
+      r.m = avanzarMostrado(r.m, paso);
+      const ev = eventoDe(paso);
+      if (ev) {
+        const lote = recolector.push(ev, antes);
+        if (lote) setParte(parteDelRival(lote, r.m.estado, conn.catalog, conn.controlledSides));
+      } else if ("instantanea" in paso && paso.instantanea) recolector.reiniciar();
+      setPasosMostrados((n) => n + 1);
+    },
+    [conn, recolector],
+  );
+  const mostrado = mostradoRef.current.m;
+  const state = mostrado.estado;
+  const realRef = useRef({ lotes: lotesReales, estado: estadoReal });
+  realRef.current = { lotes: lotesReales, estado: estadoReal };
+  useEffect(() => {
+    const pv = (s: typeof state) =>
+      Object.fromEntries(Object.values(s.units).map((u) => [u.id, u.maxPv - u.damage]));
+    window.__pdReproduccion = () => {
+      const m = mostradoRef.current?.m ?? mostrado;
+      const r = realRef.current;
+      return {
+        mostrado: { lotes: m.lotes, ut: m.estado.time, pv: pv(m.estado) },
+        real: { lotes: r.lotes, ut: r.estado.time, pv: pv(r.estado) },
+      };
+    };
+    return () => {
+      delete window.__pdReproduccion;
+    };
+  });
   const [selection, setSelection] = useState<Selection>(NINGUNA);
   const [hoverUnit, setHoverUnit] = useState<string | null>(null);
   const [boardIdle, setBoardIdle] = useState(true);
+  // A-02: el registro enseña las líneas de los lotes que el tablero ya ha mostrado (con el tablero quieto, todas).
+  const log = useMemo(
+    () =>
+      boardIdle
+        ? registroReal
+        : registroReal.filter((l) => l.lote === undefined || l.lote <= mostrado.lotes),
+    [boardIdle, registroReal, mostrado.lotes],
+  );
   const [autoplay, setAutoplay] = useState(false);
   const [sent, setSent] = useState(0);
   const [previewAction, setPreviewAction] = useState<CostAction | null>(null);
@@ -229,6 +316,32 @@ export function MatchScreen({
     state.status === "playing" && !!active && connection.controlledSides.includes(active.side);
   const activeId = active?.id ?? null;
   const moved = state.active?.moved ?? false;
+
+  // D-5 (DEC-098, propuesta): intención de cada rival de la IA (no contra personas: en línea no se calcula). Con el
+  // tablero quieto y en tu turno, que es cuando sirve para decidir; se recalcula con cada cambio del estado.
+  const ayudas = useMemo(() => ayudasActivas(), []);
+  const iaPorBando = useMemo(() => {
+    const out: Partial<Record<Side, readonly Evaluator[]>> = {};
+    if (options.modo === "online" || connection instanceof RemoteConnection) return out;
+    for (const side of ["A", "B"] as const) {
+      if (controlled.includes(side)) continue;
+      const ev = conn.iaDe(side);
+      if (ev) out[side] = ev;
+    }
+    return out;
+  }, [conn, connection, controlled, options.modo]);
+  const intenciones = useMemo(
+    () =>
+      ayudas.intencionRival && myTurn && boardIdle && Object.keys(iaPorBando).length > 0
+        ? intencionesVista(state, catalog, iaPorBando)
+        : [],
+    [ayudas, myTurn, boardIdle, iaPorBando, state, catalog],
+  );
+  const intencionPorUnidad = useMemo(
+    () => new Map(intenciones.map((i) => [i.unitId, i])),
+    [intenciones],
+  );
+  const amenazados = useMemo(() => objetivosAmenazados(state, intenciones), [state, intenciones]);
 
   // Nueva activación o movimiento hecho: la selección anterior deja de tener sentido. Se ajusta
   // durante el render y no en un useEffect: con la IA a velocidad 0 las activaciones se encadenan y el
@@ -291,6 +404,18 @@ export function MatchScreen({
       );
     return null;
   }, [forecastCell, selection, state, catalog, fuentes]);
+  // A-09 (DEC-100, propuesta): con la zona de peligro encendida, la casilla señalada (o la del cursor) dice quién la
+  // amenaza, cuándo actúa y cuánto le quitaría a tu unidad (la que la ocupa o, si está vacía, la activa si fuera
+  // allí). Lo calcula el núcleo (threatsWithDamage). Con un arma o un hechizo elegidos manda el pronóstico.
+  const ladoPropio: Side = controlled.length === 1 ? (controlled[0] ?? "A") : (active?.side ?? "A");
+  const celdaPeligro =
+    showThreat && boardIdle && !targeting && !forecast ? (hoverCell ?? cursor) : null;
+  const peligro = useMemo(() => {
+    if (!celdaPeligro) return null;
+    const candidata = myTurn && active?.alive ? active.id : null;
+    const p = peligroEn(state, catalog, celdaPeligro, ladoPropio, candidata);
+    return p.filas.length > 0 ? p : null;
+  }, [celdaPeligro, state, catalog, ladoPropio, myTurn, active]);
   // D-6: barras de vida con el golpe previsto: el objetivo, el resto de afectados y, con contraataque, tu unidad.
   const barrasPrev = useMemo(
     () => (forecast ? barrasPrevistas(forecast.prevision) : []),
@@ -382,6 +507,7 @@ export function MatchScreen({
   const send = useCallback(
     (intent: Intent) => {
       setSent((n) => n + 1);
+      setParte(null); // A-01: al actuar, el parte del turno rival ya está leído
       void conn.send(intent);
     },
     [conn],
@@ -619,6 +745,40 @@ export function MatchScreen({
             })}
           </div>
         )}
+        {/* D-5 (DEC-098): marca sobre cada unidad tuya que un rival de la IA va a golpear en su próximo turno: el daño
+            total previsto y una calavera si alguno la derriba; quién y cuándo, en su `title` y en la línea de tiempo. */}
+        {amenazados.length > 0 && (
+          <div className="cc-intencion-capa" data-testid="cc-intencion-capa">
+            {amenazados.map((a) => {
+              const q = v.aPantalla(a.celda);
+              const cifras = a.de.map((i) => i.cifra).filter((c): c is string => c !== null);
+              const texto = a.de.map((i) => i.texto).join(" · ");
+              return (
+                <span
+                  key={a.objetivoId}
+                  className={`cc-intencion${a.letal !== "no" ? ` cc-intencion--${a.letal}` : ""}`}
+                  data-testid="cc-intencion"
+                  data-unidad={a.objetivoId}
+                  data-de={a.de.map((i) => i.unitId).join(",")}
+                  data-cifras={cifras.join(",")}
+                  data-letal={a.letal}
+                  title={texto}
+                  role="img"
+                  aria-label={`Amenazada: ${texto}`}
+                  style={{
+                    left: Math.round(q.x),
+                    top: Math.round(q.y - v.altoFigura * 1.02),
+                  }}
+                >
+                  <Icono id="ui.combate.peligro" size={12} />
+                  {a.de.length > 1 && <span className="cc-intencion-n">{a.de.length}×</span>}
+                  {cifras.length > 0 && <span>−{cifras.join("/")}</span>}
+                  {a.letal !== "no" && <Icono id="ui.recurso.muerte" size={12} />}
+                </span>
+              );
+            })}
+          </div>
+        )}
         {apoyosActiva.length > 0 && p && (
           <svg className="cc-apoyos" aria-hidden="true" width={v.ancho} height={v.alto}>
             {apoyosActiva.map((a) => {
@@ -719,6 +879,70 @@ export function MatchScreen({
             />
           </Bocadillo>
         )}
+        {/* A-09 (DEC-100): quién amenaza la casilla señalada, cuándo actúa y cuánto quitaría. */}
+        {peligro &&
+          (() => {
+            const q = v.aPantalla(peligro.celda);
+            const caja = {
+              x: q.x - v.medioAncho,
+              y: q.y - v.altoFigura,
+              w: v.medioAncho * 2,
+              h: v.altoFigura + 16,
+            };
+            return (
+              <Bocadillo
+                unidad={caja}
+                ancho={v.ancho}
+                alto={v.alto}
+                className="cc-peligro-info"
+                testId="peligro-casilla"
+              >
+                <div
+                  className="cc-peligro-detalle"
+                  data-celda={`${peligro.celda[0]},${peligro.celda[1]}`}
+                  data-amenazas={peligro.filas.length}
+                  data-defensor={peligro.defensorId ?? ""}
+                >
+                  <p className="cc-peligro-titulo">
+                    <Icono id="ui.combate.peligro" size={14} />
+                    {peligro.filas.length === 0
+                      ? "Nadie llega aquí"
+                      : peligro.defensor
+                        ? `Peligro para ${peligro.defensor}`
+                        : "Peligro en esta casilla"}
+                  </p>
+                  {peligro.filas.length > 0 && (
+                    <ol className="cc-peligro-lista">
+                      {peligro.filas.map((f) => (
+                        <li
+                          key={f.unitId}
+                          data-testid="peligro-fila"
+                          data-unidad={f.unitId}
+                          data-rel={f.rel}
+                          data-puesto={f.puesto}
+                          data-cifra={f.cifra ?? ""}
+                          data-letal={f.letal}
+                        >
+                          <strong>{f.nombre}</strong> · {f.cuando}
+                          {!f.ahora && !f.enCola ? " tras moverse" : ""}
+                          {f.cifra !== null && (
+                            <span className="cc-peligro-cifra"> · −{f.cifra} PV</span>
+                          )}
+                          {f.letal !== "no" && (
+                            <span className="cc-peligro-letal">
+                              {" "}
+                              <Icono id="ui.recurso.muerte" size={12} />
+                              {f.letal === "posible" ? "?" : ""}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+              </Bocadillo>
+            );
+          })()}
       </>
     );
   };
@@ -745,6 +969,7 @@ export function MatchScreen({
               onCellClick={onCellClick}
               onCellHover={setHoverCell}
               onIdleChange={setBoardIdle}
+              onShown={onShown}
               guideCells={guideCells}
               avisos={avisosVis}
               cursor={cursor}
@@ -852,7 +1077,10 @@ export function MatchScreen({
           </div>
           <aside className="combate-der cc-der">
             {guide}
-            {forecast === null && (
+            {parte && myTurn && boardIdle && state.status === "playing" && (
+              <ParteTurnoRival parte={parte} propios={controlled} onCerrar={() => setParte(null)} />
+            )}
+            {forecast === null && !(parte && myTurn && !targeting) && (
               <div className="pronostico-capa combate-pronostico" data-testid="pronostico-capa">
                 {targeting ? (
                   <ForecastPanel
@@ -913,6 +1141,20 @@ export function MatchScreen({
             <Icono id="ui.accion.ajustes" size={20} />
             <span>Ajustes</span>
           </button>
+          {/* A-09 (DEC-100, propuesta): la zona de peligro sale de «Ajustes» a la vista, con su atajo P. */}
+          <button
+            type="button"
+            className={`cc-peligro-boton conmutador${showThreat ? " cc-peligro-boton--activa" : ""}`}
+            data-testid="zona-peligro"
+            aria-pressed={showThreat}
+            aria-keyshortcuts="P"
+            data-casillas={threat ? threat.now.length + threat.afterMove.length : 0}
+            title="Zona de peligro: casillas que el rival puede golpear; señala una para ver quién, cuándo y cuánto (tecla P)"
+            onClick={() => setShowThreat((x) => !x)}
+          >
+            <Icono id="ui.combate.peligro" size={18} />
+            <span>Peligro (P)</span>
+          </button>
           <div className="combate-tl cc-iniciativa">
             <Timeline
               vertical
@@ -923,6 +1165,7 @@ export function MatchScreen({
               ghost={ghost}
               ghostLabel={costView?.label ?? forecast?.actionName ?? null}
               avisos={avisosVis}
+              intenciones={intencionPorUnidad}
             />
           </div>
         </div>
@@ -988,9 +1231,6 @@ export function MatchScreen({
             autoplay={autoplay}
             onAutoplay={setAutoplay}
             onAiStep={playAiStep}
-            threatOn={showThreat}
-            threatCells={threat ? threat.now.length + threat.afterMove.length : 0}
-            onThreat={() => setShowThreat((v) => !v)}
           />
         </div>
       </Popup>

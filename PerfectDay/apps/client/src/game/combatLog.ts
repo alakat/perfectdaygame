@@ -21,6 +21,11 @@ export interface LogLine {
   readonly actor?: { readonly label: string; readonly side: Side; readonly id?: string };
   /** DEC-084: la otra unidad de la línea (defensor u objetivo), si la hay. */
   readonly target?: { readonly label: string; readonly side: Side; readonly id?: string };
+  /**
+   * A-02 (DEC-099): número del lote de la conexión que la originó (1, 2…), para enseñarla cuando el tablero termine
+   * de mostrar ese lote. Ausente en el registro inicial.
+   */
+  readonly lote?: number;
 }
 
 const SIDE_NAME = { A: "A", B: "B" } as const;
