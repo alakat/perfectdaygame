@@ -10,6 +10,7 @@ import {
   advance,
   applyAll,
   initMatch,
+  MALLA_AMENAZA,
   previewStrike,
   threatsAt,
   threatsWithDamage,
@@ -78,7 +79,7 @@ describe("A-09 zona de peligro con daño (DEC-100 propuesta)", () => {
         target: t.apunta,
         from: t.desde,
         desglose: false,
-        malla: 10,
+        malla: MALLA_AMENAZA,
       });
       if (!p.ok) throw new Error(p.message);
       expect(t.golpe?.unitId).toBe("A1");

@@ -17,6 +17,9 @@ import {
   type IntencionRival,
 } from "../../packages/ai/src/index";
 import { parteDelRival, type ParteRival } from "../../apps/client/src/game/parteRival";
+
+/** La misma malla que usa la pantalla para las intenciones (MALLA_INTENCION de game/intenciones.ts). */
+const MALLA_INTENCION = 4;
 import { rulesetById } from "../../packages/content/src/index";
 import {
   movementReach,
@@ -123,7 +126,12 @@ function escena(): { e: Escenario; asesino: string } {
 function planes(e: Escenario, state: MatchState): IntencionRival[] {
   const l = e.listo();
   const perfil = battleSetup(sendaCtx(), l.run).rival.profileId;
-  return planIntents(state, e.catalog, { B: profileById(perfil).evaluators }, { malla: 10 });
+  return planIntents(
+    state,
+    e.catalog,
+    { B: profileById(perfil).evaluators },
+    { malla: MALLA_INTENCION },
+  );
 }
 
 /** Lo que hará el turno rival si el jugador termina ahora (núcleo y IA del rival), resumido como el parte. */

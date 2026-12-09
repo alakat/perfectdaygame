@@ -177,6 +177,12 @@ export function threatsAt(
   return out.sort((a, b) => a.ut - b.ut || order(a) - order(b));
 }
 
+/**
+ * Malla de previewStrike para las amenazas (solo cuenta con las reglas originales: con v2 no hay tiradas). Pequeña:
+ * se calcula al pasar el puntero y el contraataque es un nudo anidado (malla² × malla²).
+ */
+export const MALLA_AMENAZA = 4;
+
 /** Amenaza con lo que le haría a una unidad concreta en la casilla (A-09, zona de peligro con daño). */
 export interface ThreatDamage extends Threat {
   /** Previsión del núcleo del golpe sobre la unidad defensora en la casilla; null si no hay a quién prever. */
@@ -224,7 +230,7 @@ export function threatsWithDamage(
       target: t.apunta,
       from: t.desde,
       desglose: false,
-      malla: 10,
+      malla: MALLA_AMENAZA,
     });
     const golpe = p.ok
       ? ([p.objetivo, ...p.otros].find((g) => g?.unitId === def.id) ?? null)

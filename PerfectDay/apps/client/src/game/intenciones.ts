@@ -36,8 +36,11 @@ export interface IntencionVista {
   readonly texto: string;
 }
 
-/** Malla de la previsión de las intenciones con las reglas originales (con v2 no hay tiradas). */
-const MALLA_INTENCION = 10;
+/**
+ * Malla de la previsión de las intenciones con las reglas originales (con v2 no hay tiradas y no cuenta). Pequeña a
+ * propósito: el contraataque es un nudo anidado (malla² × malla²) y con 10 bloqueaba la pantalla varios segundos.
+ */
+export const MALLA_INTENCION = 4;
 
 function vista(state: MatchState, catalog: Catalog, i: IntencionRival): IntencionVista {
   const u = state.units[i.unitId];
