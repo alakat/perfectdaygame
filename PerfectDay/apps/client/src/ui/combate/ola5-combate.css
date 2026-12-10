@@ -147,11 +147,9 @@
     top: calc(var(--cc-chip, 48px) + 12px);
   }
 
-  /* Nombres largos («Daga envenenadora») en una línea; el completo, en el lector de pantalla y el tooltip. */
+  /* Nombres largos («Daga envenenadora») en una línea: letra algo menor (sin recortar, TC-1023). */
   .cartucho .barra-acciones--menu .accion-nombre {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    font-size: 14px;
   }
 
   /* Barra de coste: sin su título («Coste en UT»), que la barra ya dice con su tooltip. */
