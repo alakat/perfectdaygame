@@ -158,9 +158,25 @@ const FILAS: readonly (readonly [GrupoAyuda, string, string, string])[] = [
     "Zona de peligro",
     "Casillas donde el rival puede alcanzarte en su próxima activación.",
   ],
-  ["combate", "esperar", "Esperar", "Pasa un poco de tiempo sin actuar."],
-  ["combate", "cargar", "¡A por ellos!", "Tirada para moverte más; si falla, pierdes tiempo."],
-  ["combate", "terminar", "Terminar", "Acaba la activación."],
+  // A-13 (ola 6): en qué se diferencian Esperar y Terminar, y qué se juega en «¡A por ellos!».
+  [
+    "combate",
+    "esperar",
+    "Esperar",
+    "Suma su coste en UT a lo ya gastado y acaba la activación: vuelves a actuar más tarde.",
+  ],
+  [
+    "combate",
+    "cargar",
+    "¡A por ellos!",
+    "Tirada para ganar un paso extra gratis; si falla, la activación acaba y pierdes tiempo.",
+  ],
+  [
+    "combate",
+    "terminar",
+    "Terminar",
+    "Acaba la activación sin sumar UT si ya has actuado; sin actuar, cuesta como Esperar.",
+  ],
   // La senda
   ["senda", "batalla", "Batalla", "Parada de combate normal."],
   ["senda", "elite", "Élite", "Combate duro con reliquia de premio."],

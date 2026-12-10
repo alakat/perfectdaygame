@@ -92,6 +92,7 @@ export { deploySlots } from "./core";
 export { recruitPrice, slotOffer, typicalRecruit } from "./market";
 export {
   applyInitialPv,
+  battleParticipants, // A-15 (ola 6)
   battleSetup,
   mostValuable,
   participants,
@@ -136,6 +137,14 @@ export {
   type ParadaCronica,
   type UnidadCronica,
 } from "./chronicle"; // Ola 4, P-12 (DEC-111 propuesta)
+export {
+  battleReward,
+  fallRisks,
+  previewBattleReward,
+  type PrevisionRecompensa,
+  type RecompensaBatalla,
+  type RiesgoCaida,
+} from "./prevision"; // Ola 6, A-05 y A-16
 export {
   perfectDayProgress,
   previewMarch,

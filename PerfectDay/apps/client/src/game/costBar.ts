@@ -5,7 +5,13 @@
  * los mismos que aplica el servidor.
  */
 import type { Catalog } from "@perfectday/content";
-import { actionCost, attackTargets, castCost, reachableCells } from "@perfectday/rules-core";
+import {
+  actionCost,
+  activationEndUt,
+  attackTargets,
+  castCost,
+  reachableCells,
+} from "@perfectday/rules-core";
 import type { MatchState, UnitState } from "@perfectday/rules-core";
 import { activeUnit, unitActions } from "./selection";
 
@@ -77,12 +83,16 @@ function previewOf(
       if (!s || u.pm < s.pmCost) return null;
       return { ut: castCost(state, catalog, u, s), ends: true, label: s.name };
     }
+    // A-13 (ola 6): las UT con las que acaba la activación las da el núcleo (las mismas que aplica decide).
     case "esperar":
-      return { ut: actionCost(state, catalog, u, "wait"), ends: true, label: "Esperar" };
-    case "terminar":
-      // Terminar sin haber gastado nada cuesta como esperar (núcleo: EndActivation).
       return {
-        ut: a.turnTime > 0 ? 0 : actionCost(state, catalog, u, "wait"),
+        ut: (activationEndUt(state, catalog, u.id, "esperar") ?? a.turnTime) - a.turnTime,
+        ends: true,
+        label: "Esperar",
+      };
+    case "terminar":
+      return {
+        ut: (activationEndUt(state, catalog, u.id, "terminar") ?? a.turnTime) - a.turnTime,
         ends: true,
         label: "Terminar",
       };

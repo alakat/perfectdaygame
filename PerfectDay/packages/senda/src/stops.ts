@@ -6,7 +6,7 @@
 import { ATTRS, type Attr, type Luz, type TipoDescanso } from "@perfectday/content";
 import { autoDeploy, deployableCells, unitCost } from "@perfectday/protocol";
 import type { Llegada } from "./types";
-import { companyAttrs, rivalAttrs, unitMaxPv } from "./attrs";
+import { companyAttrs, rivalAttrs } from "./attrs";
 import { rivalCatalog } from "./catalog";
 import {
   deadlineReinforcements,
@@ -18,7 +18,7 @@ import {
   relicFactor,
   slotAt,
 } from "./clock";
-import { byKey, deploySlots, initialPv } from "./core";
+import { byKey, deploySlots, isBadlyWounded } from "./core";
 import { healAllowed } from "./curaciones"; // DEC-124
 import {
   availableRelics,
@@ -238,12 +238,7 @@ export function deployPending(
   const malheridas: string[] = [];
   for (const u of run.compania) {
     ajustes[u.key] = companyAttrs(ctx, run, u, { luz, reloj, modificador }).batalla;
-    if (
-      initialPv(ctx, run, u, reloj, modificador) <
-      config.caidas.umbralMalherida * unitMaxPv(ctx, run, u.key)
-    ) {
-      malheridas.push(u.key);
-    }
+    if (isBadlyWounded(ctx, run, u, reloj, modificador)) malheridas.push(u.key); // A-16: mismo criterio que fallRisks
   }
   const rcat = rivalCatalog(ctx);
   const ajustesAsalto = assaultDef(config, rival.plantillaId, estado.asalto)?.ajustes ?? [];

@@ -134,9 +134,12 @@ test.describe("DEC-053 movimiento en borrador", () => {
         await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
         expect(await pos(page)).toBe(`${destino[0]},${destino[1]}`);
         expect(await contador(page, "confirmadas")).toBe(confirmadas); // nada enviado
-        await expect(page.getByTestId("registro-combate")).toContainText(
-          `se mueve a (${destino[0]},${destino[1]})`,
-        );
+        // Ola 6 (A-14): sin coordenadas en el texto; el destino va en data-destino.
+        await expect(
+          page.locator(
+            `[data-testid="registro-linea"][data-destino="${destino[0]},${destino[1]}"]`,
+          ),
+        ).not.toHaveCount(0);
         const arma = await armaConObjetivo(page);
         if (arma) {
           await evidencia(page, "borrador-en-el-destino-con-objetivo");

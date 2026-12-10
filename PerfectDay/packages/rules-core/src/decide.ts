@@ -59,6 +59,68 @@ export function castCost(
   return initiativeCost(spell.castUt ?? catalog.rules.costs.cast, ini);
 }
 
+/**
+ * UT con las que acaba la activación al Esperar o al Terminar. Esperar suma su coste a lo ya gastado; Terminar no suma
+ * nada si ya se ha gastado algo y, sin haber actuado, equivale a esperar (evita reactivaciones a coste 0).
+ */
+function endUt(
+  state: MatchState,
+  catalog: Catalog,
+  a: ActiveTurn,
+  u: UnitState,
+  como: "esperar" | "terminar",
+): number {
+  const espera = actionCost(state, catalog, u, "wait");
+  if (como === "esperar") return a.turnTime + espera;
+  return a.turnTime > 0 ? a.turnTime : espera;
+}
+
+/**
+ * Ola 6, A-13: UT totales de la activación de `unitId` si ahora Espera o Termina (las mismas que aplicará `decide`);
+ * null si no es la unidad activa.
+ */
+export function activationEndUt(
+  state: MatchState,
+  catalog: Catalog,
+  unitId: string,
+  como: "esperar" | "terminar",
+): number | null {
+  const a = state.active;
+  const u = state.units[unitId];
+  if (state.status !== "playing" || !a || a.unitId !== unitId || !u?.alive) return null;
+  return endUt(state, catalog, a, u, como);
+}
+
+/** Ola 6, A-13: lo que se juega en el próximo intento de «¡A por ellos!». */
+export interface ChargeOdds {
+  /** Número del próximo intento (1..maxIntentos). */
+  readonly intento: number;
+  readonly maxIntentos: number;
+  /** Probabilidad de éxito del próximo intento (la misma que usará el motor). */
+  readonly probabilidad: number;
+  /** Premio si sale bien: pasos extra a una casilla adyacente, gratis. */
+  readonly pasos: number;
+  /** UT totales con las que acaba la activación si falla. */
+  readonly utSiFalla: number;
+}
+
+/** Ola 6, A-13: previsión del próximo «¡A por ellos!» de la unidad activa; null sin intentos o si no es la activa. */
+export function chargeOdds(state: MatchState, catalog: Catalog, unitId: string): ChargeOdds | null {
+  const a = state.active;
+  const u = state.units[unitId];
+  if (state.status !== "playing" || !a || a.unitId !== unitId || !u?.alive) return null;
+  const { p0, decay, maxTries } = catalog.rules.charge;
+  if (a.chargeTries >= maxTries) return null;
+  const intento = a.chargeTries + 1;
+  return {
+    intento,
+    maxIntentos: maxTries,
+    probabilidad: chargeProbability(p0, decay, intento),
+    pasos: 1,
+    utSiFalla: a.turnTime + actionCost(state, catalog, u, "chargeFail"),
+  };
+}
+
 export function decide(state: MatchState, intent: Intent, catalog: Catalog): DecideResult {
   if (state.status === "ended") return reject("PARTIDA_TERMINADA", "la partida ha terminado");
   if (
@@ -88,11 +150,10 @@ export function decide(state: MatchState, intent: Intent, catalog: Catalog): Dec
     case "Charge":
       return decideCharge(ctx, a, u);
     case "Wait":
-      endActivation(ctx, u.id, a.turnTime + actionCost(state, catalog, u, "wait"));
+      endActivation(ctx, u.id, endUt(state, catalog, a, u, "esperar")); // A-13
       return { ok: true, events: ctx.events };
     case "EndActivation":
-      // Cerrar sin haber actuado equivale a esperar (evita reactivaciones a coste 0).
-      endActivation(ctx, u.id, a.turnTime > 0 ? a.turnTime : actionCost(state, catalog, u, "wait"));
+      endActivation(ctx, u.id, endUt(state, catalog, a, u, "terminar")); // A-13
       return { ok: true, events: ctx.events };
   }
 }

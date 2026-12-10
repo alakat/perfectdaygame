@@ -71,12 +71,32 @@ const AURA_SOLDADO: readonly Cell[] = [
   [5, 0],
 ];
 
+// Ola 6 (A-11), lección 7: el Asesino (INI 3) actúa antes que el Goliath y envenena con su daga.
+const ASESINO: Attrs = { ATQ: 3, DEF: 4, FUE: 2, RES: 4, INI: 3, VIT: 8, AM: 1, MOV: 3 };
+/**
+ * Ola 6 (A-11), lección 6: casillas a las que el Soldado en [3, 2] llega y que quedan fuera de la zona de peligro del
+ * Goliath en [6, 2] (ni ahora ni tras moverse le alcanza). Lo comprueba TC-1405 con `threatsAt` del núcleo.
+ */
+const FUERA_DE_PELIGRO: readonly Cell[] = [
+  [2, 2],
+  [2, 1],
+  [2, 3],
+  [3, 1],
+  [3, 3],
+  [3, 0],
+  [2, 0],
+  [1, 1],
+  [1, 3],
+  [2, 4],
+  [4, 0],
+];
+
 export const LESSONS: readonly Lesson[] = [
   {
     n: 1,
     titulo: "Mover y atacar",
     texto:
-      "Mandas un Soldado (bando A, azul). Enfrente hay un Goliath enemigo. En cada activación puedes mover y después actuar.",
+      "Mandas un Soldado (bando azul). Enfrente hay un Goliath enemigo. En cada activación puedes mover y después actuar.",
     mapId: "map.original_10x10",
     semilla: 101,
     ejercitos: {
@@ -111,7 +131,7 @@ export const LESSONS: readonly Lesson[] = [
     n: 2,
     titulo: "El tiempo es la moneda",
     texto:
-      "Aquí no hay turnos fijos: cada acción cuesta unidades de tiempo (UT) y la pila de activación ordena quién actúa antes. Gastar poco te devuelve el mando pronto.",
+      "Aquí no hay rondas fijas: cada acción cuesta unidades de tiempo (UT) y la cola de turnos ordena quién actúa antes. Gastar poco te devuelve el mando pronto.",
     mapId: "map.original_10x10",
     semilla: 202,
     ejercitos: {
@@ -122,7 +142,7 @@ export const LESSONS: readonly Lesson[] = [
       {
         titulo: "Gasta poco: espera",
         texto:
-          "Pulsa «Esperar». Es la acción más barata: mira en la barra de coste las UT que gastas y, en la pila de activación, lo pronto que vuelves a actuar.",
+          "Pulsa «Esperar». Es la acción más barata: mira en la barra de coste las UT que gastas y, en la cola de turnos, lo pronto que vuelves a actuar.",
         avanza: { evento: "ActivationEnded", bando: "A", utMax: 4 },
       },
       {
@@ -134,25 +154,25 @@ export const LESSONS: readonly Lesson[] = [
       {
         titulo: "Gasta mucho: termina tras mover",
         texto:
-          "Pulsa «Terminar» (o ataca si llegas). Esta activación ha costado más UT que esperar.",
+          "Pulsa «Terminar» (o ataca si llegas). Tras mover, Terminar no suma nada: acabas con lo que costó moverte, que es más que esperar.",
         avanza: { evento: "ActivationEnded", bando: "A", utMin: 5 },
       },
       {
-        titulo: "Mira la pila de activación",
+        titulo: "Mira la cola de turnos",
         texto:
-          "Tu siguiente activación ha quedado más lejos en la línea de tiempo: el rival puede actuar antes. Espera a recuperar el mando.",
+          "Tu siguiente activación ha quedado más abajo en la cola de turnos: el rival puede actuar antes. Espera a recuperar el mando.",
         avanza: { evento: "ActivationStarted", bando: "A" },
       },
     ],
     cierre:
       "Cada UT que gastas retrasa tu próxima activación: elegir cuánto gastar es la decisión central del juego.",
   },
-  // DEC-052: lecciones 3 a 5 (línea de tiempo, apoyos y hechizos), con el mismo motor de pasos.
+  // DEC-052: lecciones 3 a 5 (cola de turnos, apoyos y hechizos), con el mismo motor de pasos.
   {
     n: 3,
-    titulo: "La línea de tiempo",
+    titulo: "La cola de turnos",
     texto:
-      "La pila de activación es la línea de tiempo: quién actúa y en qué UT. Antes de decidir, la fila fantasma de la pila te enseña dónde quedarás según lo que elijas.",
+      "La cola de turnos (a la derecha) dice quién actúa y dentro de cuántas UT. Antes de decidir, la fila «Tu acción te pondrá aquí» te enseña dónde quedarás según lo que elijas.",
     mapId: "map.original_10x10",
     semilla: 303,
     ejercitos: {
@@ -163,29 +183,29 @@ export const LESSONS: readonly Lesson[] = [
       {
         titulo: "Mira antes de decidir: espera",
         texto:
-          "Pasa el ratón por «Esperar»: en la pila aparece una fila fantasma con la UT a la que volverías. Esperar cuesta poco y te deja cerca del principio. Pulsa «Esperar».",
+          "Pasa el ratón por «Esperar»: en la cola aparece la fila «Tu acción te pondrá aquí» con la UT a la que volverías. Esperar cuesta poco y te deja cerca del principio. Pulsa «Esperar».",
         avanza: { evento: "ActivationEnded", bando: "A", utMax: 4 },
       },
       {
         titulo: "Actúa y gasta",
         texto:
-          "Ahora pulsa «Mover» y avanza por una casilla resaltada; después «Terminar». Mover cuesta muchas más UT: la fila fantasma te lo enseña antes de confirmar.",
+          "Ahora pulsa «Mover» y avanza por una casilla resaltada; después «Terminar». Mover cuesta muchas más UT: la fila «Tu acción te pondrá aquí» te lo enseña antes de confirmar.",
         avanza: { evento: "ActivationEnded", bando: "A", utMin: 8 },
       },
       {
         titulo: "El rival se adelanta",
         texto:
-          "Has quedado más lejos en la línea de tiempo: el Goliath actúa antes que tú. Mira cómo la pila le pone delante.",
+          "Has quedado más abajo en la cola de turnos: el Goliath actúa antes que tú. Mira cómo la cola le pone delante.",
         avanza: { evento: "ActivationStarted", bando: "B" },
       },
       {
         titulo: "Recuperas el mando",
-        texto: "Cuando la línea de tiempo llegue a tu UT, vuelves a actuar.",
+        texto: "Cuando la cola de turnos llegue a ti, vuelves a actuar.",
         avanza: { evento: "ActivationStarted", bando: "A" },
       },
     ],
     cierre:
-      "Quien gasta menos UT vuelve antes: la pila y su fila fantasma te dicen quién actuará después de cada decisión.",
+      "Quien gasta menos UT vuelve antes: la cola de turnos y su fila «Tu acción te pondrá aquí» te dicen quién actuará después de cada decisión.",
   },
   {
     n: 4,
@@ -264,6 +284,111 @@ export const LESSONS: readonly Lesson[] = [
     ],
     cierre:
       "Un hechizo cuesta PM aunque falle: el pronóstico te dice el coste y el riesgo antes de lanzarlo.",
+  },
+  // Ola 6 (A-11): el vocabulario nuevo del combate (intención, zona de peligro, estados, Esperar frente a Terminar y
+  // «¡A por ellos!»), con el mismo motor de pasos.
+  {
+    n: 6,
+    titulo: "Intención y peligro",
+    texto:
+      "La IA no esconde sus planes: en la cola de turnos y sobre el rival ves su intención (a quién irá y cuánto le quitará). La zona de peligro marca las casillas donde te puede golpear.",
+    mapId: "map.original_10x10",
+    semilla: 606,
+    ejercitos: {
+      A: [{ unitId: "unit.soldier", pos: [3, 2], attrs: SOLDADO }],
+      B: [{ unitId: "unit.goliath", pos: [6, 2], attrs: GOLIATH }],
+    },
+    pasos: [
+      {
+        titulo: "Sal del peligro",
+        texto:
+          "Mira la intención del Goliath en la cola de turnos («→ Soldado −N»). Pulsa «Peligro» (tecla P) para ver las casillas que alcanza y, con «Mover», ponte en una resaltada fuera de ellas.",
+        avanza: { evento: "UnitMoved", bando: "A", destino: FUERA_DE_PELIGRO },
+        casillas: FUERA_DE_PELIGRO,
+      },
+      {
+        titulo: "Terminar no suma",
+        texto:
+          "Ya te has movido: pasa el ratón por «Terminar» y por «Esperar». Terminar acaba sin sumar UT; Esperar sumaría su coste y volverías más tarde. Pulsa «Terminar».",
+        avanza: { evento: "ActivationEnded", bando: "A", utMax: 8 },
+      },
+      {
+        titulo: "El rival cambia de plan",
+        texto:
+          "Fuera de su alcance, el Goliath ya no puede golpearte: su intención pasa a acercarse. Espera a que actúe.",
+        avanza: { evento: "ActivationStarted", bando: "B" },
+      },
+    ],
+    cierre:
+      "Antes de moverte, mira la intención del rival y la zona de peligro: te dicen quién te golpeará, cuándo y cuánto.",
+  },
+  {
+    n: 7,
+    titulo: "Estados",
+    texto:
+      "Algunas armas y hechizos dejan un estado alterado (veneno, parálisis…). Su icono sale junto a la unidad y en su ventana, y sus efectos ocupan su propia fila en la cola de turnos. Mandas un Asesino.",
+    mapId: "map.original_10x10",
+    semilla: 707,
+    ejercitos: {
+      A: [{ unitId: "unit.assassin", pos: [5, 2], attrs: ASESINO }],
+      B: [{ unitId: "unit.goliath", pos: [6, 2], attrs: GOLIATH }],
+    },
+    pasos: [
+      {
+        titulo: "Envenena",
+        texto:
+          "Pulsa «Daga envenenadora» y ataca al Goliath, que está a tu lado. Si le hieres, queda Envenenado: mira el icono junto a él.",
+        avanza: { evento: "StateApplied" },
+        resaltaUnidades: ["unit.goliath"],
+      },
+      {
+        titulo: "El veneno actúa solo",
+        texto:
+          "El veneno le quita vida cada pocas UT sin que hagas nada. En la cola de turnos tiene su propia fila; cuando llegue, el registro lo dirá. Juega hasta entonces (Esperar basta).",
+        avanza: { evento: "StateTicked" },
+      },
+      {
+        titulo: "Mira cuánto le queda",
+        texto:
+          "Cuando el Asesino vuelva a actuar, pasa el ratón por el icono del veneno junto al Goliath: dice qué hace y cuántas UT le quedan.",
+        avanza: { evento: "ActivationStarted", unidad: "unit.assassin" },
+      },
+    ],
+    cierre:
+      "Los estados duran unas UT y actúan solos: la cola de turnos dice cuándo, y el icono de la unidad, qué le pasa.",
+  },
+  {
+    n: 8,
+    titulo: "¡A por ellos!",
+    texto:
+      "«¡A por ellos!» es una apuesta: si sale, ganas un paso extra gratis; si falla, la activación acaba y pierdes tiempo. El botón dice la probabilidad y el premio antes de pulsarlo.",
+    mapId: "map.original_10x10",
+    semilla: 808,
+    ejercitos: {
+      A: [{ unitId: "unit.soldier", pos: [2, 2], attrs: SOLDADO }],
+      B: [{ unitId: "unit.goliath", pos: [7, 2], attrs: GOLIATH }],
+    },
+    pasos: [
+      {
+        titulo: "Muévete",
+        texto: "Pulsa «Mover» y acércate al Goliath todo lo que puedas.",
+        avanza: { evento: "UnitMoved", bando: "A" },
+      },
+      {
+        titulo: "Apuesta",
+        texto:
+          "Pasa el ratón por «¡A por ellos!»: dice la probabilidad de este intento y que el premio es un paso extra. Púlsalo.",
+        avanza: { evento: "ChargeAttempted", bando: "A" },
+      },
+      {
+        titulo: "Cierra la activación",
+        texto:
+          "Si salió, da tu paso extra con «Mover» (o vuelve a intentarlo: cada intento es menos probable) y pulsa «Terminar». Si falló, la activación ya ha acabado.",
+        avanza: { evento: "ActivationEnded", bando: "A" },
+      },
+    ],
+    cierre:
+      "«¡A por ellos!» sirve para llegar donde no llegas: úsalo cuando el paso extra valga el riesgo de perder el tiempo.",
   },
 ];
 

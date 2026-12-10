@@ -16,6 +16,7 @@ import { chargeHint } from "../game/chargeHint";
 import type { CostAction } from "../game/costBar";
 import { activeUnit, type Selection } from "../game/selection";
 import { accionesDe, type AccionVista } from "./combate/acciones";
+import { nombreBando } from "../game/textosCombate"; // A-14 (ola 6)
 import { atajoLibre, controlConIntro } from "./combate/atajos";
 import { Ayuda } from "./base/Ayuda";
 import { Icono } from "./base/Icono";
@@ -178,11 +179,13 @@ export function ActionPanel(p: Props) {
           onClick={onClick}
           {...hover(costOf(v))}
           title={
-            v.kind === "cargar"
+            // A-13 (ola 6): Esperar, Terminar y «¡A por ellos!» explican su diferencia y lo que se juega.
+            v.ayuda ??
+            (v.kind === "cargar"
               ? chargeHint(p.catalog, a?.chargeTries ?? 0)
               : prepared
                 ? "Ataque preparado: se resuelve más tarde en la pila"
-                : undefined
+                : undefined)
           }
         >
           {i < TECLAS && (
@@ -217,7 +220,7 @@ export function ActionPanel(p: Props) {
             )}
             {/* Con el daño a la vista, «inmediato» sobra: solo se dice la preparación o el coste en PM. */}
             {!(v.dano && v.detalle === "inmediato") && (
-              <span className="accion-cuando">
+              <span className="accion-cuando" data-testid={`accion-cuando-${v.id}`}>
                 {prepared && <Icono id="ui.tiempo.carga" size={12} />}
                 {v.detalle}
               </span>
@@ -255,7 +258,8 @@ export function ActionPanel(p: Props) {
         lado="derecha"
         className="unidad-activa-estados"
       />{" "}
-      · bando {u.side} · PV {u.maxPv - u.damage}/{u.maxPv} · PM {u.pm} · ({u.pos[0]},{u.pos[1]})
+      {/* A-14 (ola 6): el bando por su color y sin coordenadas. */}· {nombreBando(u.side)} · PV{" "}
+      {u.maxPv - u.damage}/{u.maxPv} · PM {u.pm}
       {a && a.turnTime > 0 && <> · {a.turnTime} UT acumuladas</>}
     </p>
   ) : (

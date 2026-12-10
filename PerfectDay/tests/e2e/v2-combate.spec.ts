@@ -797,7 +797,7 @@ test.describe("DEC-077 avisos de combate y ficha en popup (U2-01, U2-02)", () =>
     await expect(boton).toHaveAttribute("data-unidad", /^B\d$/);
     await boton.click();
     await expect(popup.getByTestId("ficha")).toHaveAttribute("data-unidad", /^B\d$/);
-    await expect(popup.getByTestId("ficha")).toContainText("bando B");
+    await expect(popup.getByTestId("ficha")).toContainText("bando rojo"); // A-14 (ola 6)
     await evidencia(page, "ficha-rival");
     await popup.getByTestId("ficha-cerrar").click();
     await expect(popup.getByTestId("ficha")).toHaveAttribute("data-unidad", activa);

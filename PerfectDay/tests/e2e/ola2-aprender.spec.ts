@@ -419,7 +419,7 @@ test.describe("DEC-052 tutorial jugable: lecciones 3 a 5 y casillas resaltadas (
     await evidencia(page, "fuera-del-aura-sigue-en-el-paso-1");
   });
 
-  test("TC-417 lección 5: proyectil con su coste en PM y probabilidad de fallo, cura y pantalla de tutorial completado", async ({
+  test("TC-417 lección 5: proyectil con su coste en PM y probabilidad de fallo, cura y paso a la lección 6", async ({
     page,
     evidencia,
   }) => {
@@ -456,14 +456,10 @@ test.describe("DEC-052 tutorial jugable: lecciones 3 a 5 y casillas resaltadas (
       else await page.waitForTimeout(200);
     }
     await expect(guia(page)).toHaveAttribute("data-completa", "true", CARGA);
-    await expect(page.getByTestId("guia-siguiente")).toHaveCount(0);
-    await expect(page.getByTestId("tutorial-completado")).toContainText("Tutorial completado");
-    await expect(page.getByTestId("tutorial-ir-reto")).toHaveAttribute("href", /modo=reto/);
-    await evidencia(page, "tutorial-completado");
-    await page.getByTestId("tutorial-ir-puzles").click();
-    await expect(page.getByTestId("puzles-lista")).toBeVisible(CARGA);
-    await expect(page).toHaveURL(/modo=puzle/);
-    await evidencia(page, "puzles-desde-el-tutorial");
+    // Ola 6 (A-11): la lección 5 ya no es la última; el «Tutorial completado» lo prueba TC-1416 en la lección 8.
+    await expect(page.getByTestId("guia-siguiente")).toHaveAttribute("href", /leccion=6/);
+    await expect(page.getByTestId("tutorial-completado")).toHaveCount(0);
+    await evidencia(page, "leccion-5-completada");
   });
 
   test("TC-418 casilla resaltada de la lección 1: el marco sigue al paso y no aparece fuera del tutorial", async ({

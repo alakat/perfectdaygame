@@ -285,8 +285,9 @@ test.describe("La Senda: batallas, botín y fin", () => {
     }
     const malherida = run.compania[0]?.key ?? "";
     expect(p.malheridas).toContain(malherida);
+    // Ola 6 (A-16): con muerte permanente, caer es morir; la cicatriz es solo del modo clásico.
     await expect(page.getByTestId(`senda-aviso-cicatriz-${malherida}`)).toContainText(
-      "si cae, se llevará una cicatriz",
+      "si cae, muere",
     );
     await evidencia(page, "antes-de-la-batalla-nocturna");
 

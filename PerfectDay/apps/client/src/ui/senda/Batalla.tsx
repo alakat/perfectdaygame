@@ -11,8 +11,11 @@ import type { Attrs } from "@perfectday/content";
 import { autoDeploy, deployableCells } from "@perfectday/protocol";
 import type { Cell, DomainEvent, MatchState } from "@perfectday/rules-core";
 import {
+  battleParticipants, // A-15 (ola 6)
   battleStretches,
   effectiveConfig,
+  fallRisks, // A-16 (ola 6)
+  previewBattleReward, // A-05 (ola 6)
   strikeSources,
   rivalCatalog,
   rivalDeployment,
@@ -25,6 +28,7 @@ import {
   type AjusteAtributo,
   type BattleSetup,
   type Luz,
+  type RiesgoCaida,
   type RunEvent,
   type RunState,
   type SendaCtx,
@@ -74,6 +78,7 @@ import { LocalConnection } from "../../net/LocalConnection";
 import { estadosDeUnidad, type EstadoVisible } from "../../game/estados"; // P-17
 import { BattleReportTable } from "../BattleReportTable";
 import { AvisoRelevo } from "./AvisoRelevo"; // Ola 4, A-19
+import { reglaParticipacion, textoRecompensa, textoRiesgo } from "../../game/senda/textosBatalla"; // Ola 6: A-05, A-15, A-16
 
 const MatchScreen = lazy(() => import("../MatchScreen").then((m) => ({ default: m.MatchScreen })));
 
@@ -188,6 +193,11 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
   // Catálogo con el que se librará la batalla (enseñanzas de luz con los números de esta luz y, de noche, el
   // alcance reducido); de noche se compara con el de día para avisar de qué armas pierden alcance (ESP-008 §7.4).
   const config = effectiveConfig(ctx, run.ascension);
+  // Ola 6: A-16, qué les pasa a las malheridas si caen (modo clásico); A-05, la recompensa de ganar (con 0 UT).
+  const riesgos = fallRisks(ctx, run);
+  const recompensa = previewBattleReward(ctx, run, 0);
+  const textoPremio = recompensa ? textoRecompensa(recompensa) : null;
+  const enRiesgo = orden.filter((k) => riesgos[k] === "muerte");
   const cat = runCatalog(ctx, run, p.luz);
   const catDia = p.luz === "noche" ? runCatalog(ctx, run, "dia") : null;
   const perdidoPropio = (key: string) => {
@@ -582,6 +592,28 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
               <span className="senda-nota">Sin modificador de batalla.</span>
             )}
           </p>
+          {/* A-05 (ola 6): lo que da ganar, con el bono de rapidez y el botín nocturno (previewBattleReward). */}
+          {recompensa && textoPremio && (
+            <div
+              className="cdp-recompensa"
+              data-testid="senda-recompensa-prevista"
+              data-total={recompensa.total}
+              data-rapidez={recompensa.rapidez}
+              data-rapidez-hasta={recompensa.rapidezHastaUt ?? ""}
+              data-noche={recompensa.noche ? "true" : "false"}
+              data-nocturno={recompensa.nocturno}
+            >
+              <p className="cdp-recompensa-titulo">
+                <Icono id="ui.recurso.prov" size={16} /> Ganar da hasta{" "}
+                <strong>{recompensa.total}</strong> provisiones
+              </p>
+              <ul className="cdp-recompensa-lineas">
+                {textoPremio.lineas.slice(1).map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {p.rival.refuerzosPlazo > 0 && (
             <p
               className="senda-aviso"
@@ -694,6 +726,8 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
                 enBatalla={elegidas.includes(u.key)}
                 bloqueada={p.bloqueadas.includes(u.key)}
                 malherida={p.malheridas.includes(u.key)}
+                riesgo={riesgos[u.key] ?? null}
+                participaApoyo={config.experiencia.participaApoyo === true}
                 ajustes={p.ajustes[u.key] ?? []}
                 luz={p.luz}
                 config={config}
@@ -711,8 +745,8 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
             data-testid="senda-casilla-rechazada"
             data-casilla={`${rechazada[0]},${rechazada[1]}`}
           >
-            La casilla ({rechazada[0]},{rechazada[1]}) está fuera de tu zona de despliegue: no se
-            acepta.
+            {/* A-14 (ola 6): sin coordenadas; la casilla se ve en el tablero. */}
+            Esa casilla está fuera de tu zona de despliegue: no se acepta.
           </p>
         )}
         {fueraDeZona && (
@@ -782,6 +816,16 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
                       </span>
                     )}
                     {bloqueada && <SelloMuerte permanente={run.muertePermanente} compacto />}
+                    {/* A-16 (ola 6): calavera si caer en esta batalla la mata (modo clásico). */}
+                    {!bloqueada && riesgos[u.key] === "muerte" && (
+                      <span
+                        className="cdp-riesgo-muerte"
+                        data-testid={`senda-riesgo-muerte-${u.key}`}
+                        title={textoRiesgo("muerte")}
+                      >
+                        <Icono id="ui.recurso.muerte" size={14} etiqueta={textoRiesgo("muerte")} />
+                      </span>
+                    )}
                   </button>
                   <span className="pd-sr" data-testid={`senda-despliegue-estado-${u.key}`}>
                     {estadoTexto}
@@ -833,6 +877,21 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
               Un empate o una batalla sin vencedor también cuentan como derrota.
             </span>
           </p>
+          {/* A-16 (ola 6): en el modo clásico, quién de las elegidas muere si cae en esta batalla. */}
+          {enRiesgo.length > 0 && (
+            <p
+              className="senda-aviso cdp-aviso-muerte"
+              role="alert"
+              data-testid="senda-aviso-riesgo-muerte"
+              data-unidades={enRiesgo.join(",")}
+            >
+              <Icono id="ui.recurso.muerte" size={16} />{" "}
+              {enRiesgo.map((k) => run.compania.find((x) => x.key === k)?.nombre ?? k).join(", ")}{" "}
+              {enRiesgo.length === 1 ? "está malherida" : "están malheridas"} y con las cicatrices
+              llenas: si {enRiesgo.length === 1 ? "cae" : "caen"} en esta batalla,{" "}
+              {enRiesgo.length === 1 ? "muere" : "mueren"}.
+            </p>
+          )}
           {aMano && !completo && (
             <p className="senda-aviso" data-testid="senda-despliegue-incompleto">
               Coloca todas las unidades elegidas o pulsa «Despliegue automático».
@@ -901,6 +960,8 @@ function DetalleUnidad({
   enBatalla,
   bloqueada,
   malherida,
+  riesgo,
+  participaApoyo,
   ajustes,
   luz,
   config,
@@ -913,6 +974,9 @@ function DetalleUnidad({
   enBatalla: boolean;
   bloqueada: boolean;
   malherida: boolean;
+  /** A-16 (ola 6): qué le pasa si cae (modo clásico); null si no está malherida o hay muerte permanente. */
+  riesgo: RiesgoCaida | null;
+  participaApoyo: boolean;
   ajustes: readonly AjusteAtributo[];
   luz: Luz;
   config: ReturnType<typeof effectiveConfig>;
@@ -933,6 +997,15 @@ function DetalleUnidad({
             ? "En batalla · ganará Experiencia si participa"
             : "Reserva · no gana Experiencia"}
       </p>
+      {/* A-15 (ola 6): qué cuenta como participar (de la configuración: participaApoyo). */}
+      {!bloqueada && (
+        <p
+          className="senda-nota cdp-participa-regla"
+          data-testid={`senda-participa-regla-${u.key}`}
+        >
+          <Icono id="ui.recurso.exp" size={14} /> {reglaParticipacion(participaApoyo)}
+        </p>
+      )}
       <p className="cdp-senalada-linea">
         <IconoLuz luz={luz} /> <Ajustes lista={ajustes} testid={`senda-ajustes-${u.key}`} />
         {alcance}
@@ -965,10 +1038,23 @@ function DetalleUnidad({
           })}
         </ul>
       )}
-      {malherida && (
-        <p className="senda-aviso" data-testid={`senda-aviso-cicatriz-${u.key}`}>
-          Está malherida: si cae, se llevará una cicatriz.
+      {/* A-16 (ola 6): con las cicatrices llenas, caer es la muerte (lo dice el núcleo con fallRisks). */}
+      {malherida && riesgo === "muerte" ? (
+        <p
+          className="senda-aviso cdp-aviso-muerte"
+          data-testid={`senda-aviso-muerte-${u.key}`}
+          data-riesgo="muerte"
+        >
+          <Icono id="ui.recurso.muerte" size={14} /> {textoRiesgo("muerte")}
         </p>
+      ) : (
+        malherida && (
+          <p className="senda-aviso" data-testid={`senda-aviso-cicatriz-${u.key}`}>
+            {run.muertePermanente
+              ? "Está malherida: si cae, muere (muerte permanente)."
+              : textoRiesgo("cicatriz")}
+          </p>
+        )
       )}
     </>
   );
@@ -1088,6 +1174,9 @@ function CabeceraBatalla({
   const unidadesRival = setup.armies.find((a) => a.side === "B")?.units.length ?? 0;
   const fueraDeZona =
     run.pendiente?.fase === "batalla" && run.pendiente.rival.avisos.includes("fueraDeZona");
+  // A-05 (ola 6): lo que daría ganar ahora (UT de esta partida más las de los asaltos anteriores).
+  const premio = previewBattleReward(ctx, run, ut);
+  const textoPremio = premio ? textoRecompensa(premio) : null;
   return (
     <div
       className="senda-batalla-cabecera"
@@ -1141,6 +1230,40 @@ function CabeceraBatalla({
         </span>
       </Ayuda>
       <SelloModo muertePermanente={run.muertePermanente} />
+      {/* A-05 (ola 6): recompensa prevista con el bono de rapidez y el botín nocturno; el desglose, en su ayuda. */}
+      {premio && textoPremio && (
+        <Ayuda
+          titulo={`Ganar ahora: ${premio.total} provisiones`}
+          contenido={
+            <span className="senda-recompensa-ayuda">
+              {textoPremio.lineas.map((l) => (
+                <span key={l}>{l}</span>
+              ))}
+            </span>
+          }
+          lado="abajo"
+          fijo
+        >
+          <span
+            className="senda-batalla-recompensa"
+            data-testid="senda-batalla-recompensa"
+            data-total={premio.total}
+            data-rapidez={premio.rapidez}
+            data-rapidez-hasta={premio.rapidezHastaUt ?? ""}
+            data-noche={premio.noche ? "true" : "false"}
+            data-nocturno={premio.nocturno}
+          >
+            <Icono id="ui.recurso.prov" size={16} />
+            {textoPremio.corto}
+            {premio.rapidez > 0 && (
+              <small className="senda-batalla-rapidez" data-testid="senda-batalla-rapidez">
+                <Icono id="ui.tiempo.ut" size={12} />+{premio.rapidez}
+              </small>
+            )}
+            <span className="pd-sr"> {textoPremio.frase}</span>
+          </span>
+        </Ayuda>
+      )}
       <span
         className="senda-medidor"
         data-testid="medidor-tramo"
@@ -1273,6 +1396,8 @@ export function BatallaSenda({
     },
     [run, setup, onFicha, onFichaRival, conn],
   );
+  // A-15 (ola 6): quién ya cuenta como participante (lo da el núcleo con los eventos de la partida).
+  const [participan, setParticipan] = useState<readonly string[]>([]);
   const [retomada, setRetomada] = useState(false);
   // Bytes del último registro guardado; null si la última escritura falló o no hay almacenamiento.
   const [bytes, setBytes] = useState<number | null>(null);
@@ -1304,6 +1429,28 @@ export function BatallaSenda({
     };
     // onTerminada es estable para cada batalla (la crea el padre con useCallback).
   }, [setup, options.aiDelayMs, onTerminada, storage]);
+  // A-15 (ola 6): se relee con cada actualización de la conexión (la senda de la fase «batalla» no cambia durante ella).
+  useEffect(() => {
+    if (!conn) return;
+    const leer = () => {
+      const keys = new Set(battleParticipants(run, setup, conn.eventLog()));
+      const ids = Object.entries(setup.unidades)
+        .filter(([, k]) => keys.has(k))
+        .map(([mid]) => mid);
+      setParticipan((prev) => (prev.join() === ids.join() ? prev : ids));
+    };
+    leer();
+    return conn.subscribe(leer);
+  }, [conn, run, setup]);
+  const participacion = useMemo(
+    () => ({
+      ids: participan,
+      regla: reglaParticipacion(
+        effectiveConfig(ctx, run.ascension).experiencia.participaApoyo === true,
+      ),
+    }),
+    [participan, ctx, run.ascension],
+  );
   const matchOptions: MatchOptions = {
     ...options,
     modo: "senda",
@@ -1338,6 +1485,7 @@ export function BatallaSenda({
             frameColor={COLOR_FRANJA[slotAt(effectiveConfig(ctx, run.ascension), setup.reloj)]}
             avisos={avisos}
             fuentes={fuentes}
+            participacion={participacion}
             {...(onFicha || onFichaRival ? { onUnitInfo } : {})}
             header={<CabeceraBatalla ctx={ctx} run={run} setup={setup} conn={conn} />}
             onExit={() => onContinuar({ state: conn.getState(), events: conn.eventLog() })}

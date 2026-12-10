@@ -186,8 +186,10 @@ export function GuiaTutorial({
             // DEC-052: tras la última lección, el tutorial entero está completado.
             <div className="tutorial-completado" data-testid="tutorial-completado">
               <p>
+                {/* Ola 6 (A-11): con el vocabulario nuevo y las lecciones 6 a 8. */}
                 <strong>Tutorial completado.</strong> Ya conoces lo esencial: mover y atacar, el
-                tiempo, la línea de tiempo, los apoyos y los hechizos. Ponlo a prueba:
+                tiempo, la cola de turnos, los apoyos, los hechizos, la intención y el peligro, los
+                estados y «¡A por ellos!». Ponlo a prueba:
               </p>
               <p className="botones">
                 <a className="boton" data-testid="tutorial-ir-puzles" href={modeHref("puzle")}>
