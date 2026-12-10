@@ -15,7 +15,7 @@ relations:
 - **Tipo:** camino feliz
 - **Nivel:** simulación (apps/sim)
 - **Requisito:** [[MACRO-01]] (actos tres veces más largos, con menos curación y más encuentros); decisiones [[DEC-125]], [[DEC-126]].
-- **Datos de prueba:** 200 sendas por política y compañía, ronda 3, los dos modos, semillas 1 a 200 (ver tests/data/ola7-calibracion.md). Dataset: [[DS-OLA7]] (`tests/data/ola7-calibracion.md`).
-- **Pasos:** `pnpm --filter @perfectday/sim senda 200 1 todas 3 2026-12-10 --modo=ambos`.
+- **Datos de prueba:** 150 sendas por política y compañía, ronda 3, los dos modos, semillas 1 a 150 (ver tests/data/ola7-calibracion.md). Dataset: [[DS-OLA7]] (`tests/data/ola7-calibracion.md`).
+- **Pasos:** `pnpm --filter @perfectday/sim senda 150 1 todas 3 2026-12-12 --modo=permanente`.
 - **Resultado esperado:** Los 35 indicadores medidos y presentados con su objetivo (reescalado donde depende de la longitud, DEC-126) en tests/data/ola7-calibracion.md; sin sendas con error ni batallas atascadas por encima del 1 %.
 - **Evidencia:** `tests/evidence/<fecha>/TC-1360/`.

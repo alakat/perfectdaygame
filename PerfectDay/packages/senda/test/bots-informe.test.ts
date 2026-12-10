@@ -583,8 +583,9 @@ describe("TC-537 métricas del reloj y de las penalizaciones", () => {
     expect(fila(30)).toMatchObject({ valores: [1.5, 100], cumple: false });
     expect(fila(31)).toMatchObject({ valores: [25, 50, 25], cumple: false });
     expect(fila(29)).toMatchObject({ valor: 20, cumple: true });
-    // DEC-126 (ola 7): objetivos reescalados a la senda larga (12–18 encuentros y 1,3–3,1 días perfectos).
-    expect(vigilado("Malos encuentros")).toMatchObject({ valor: 1, cumple: false });
+    // DEC-126 (ola 7): días perfectos reescalados a la senda larga (1,3–3,1).
+    // DEC-130: sin objetivo (la frecuencia la decide la noche).
+    expect(vigilado("Malos encuentros")).toMatchObject({ valor: 1, cumple: null });
     expect(vigilado("Días perfectos")).toMatchObject({ valor: 0.5, cumple: false });
     evidence("TC-537", "metricas.json", {
       resumenes: rs,

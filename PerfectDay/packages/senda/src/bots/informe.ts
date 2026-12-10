@@ -1584,9 +1584,8 @@ function vigilados(
         suma(rc.map((x) => x.malosEncuentros.marcha + x.malosEncuentros.acampada)),
         rc.length,
       ),
-      "",
-      "12–18", // DEC-126: 4–6 por acto (MACRO-01); antes, 1–3 por senda
-      r(12, 18),
+      // DEC-130: los encuentros son el castigo de la noche; su frecuencia la deciden la marcha nocturna y la
+      // acampada al raso, no un objetivo por acto. En la senda larga se vigilan sin objetivo (antes, 1–3).
     ),
     // Ola 7 (DEC-123, DEC-124): estructura por acto de las sendas ganadas (tres actos completos).
     dato(

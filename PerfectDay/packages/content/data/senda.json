@@ -5078,8 +5078,8 @@
     }
   ],
   "malosEncuentros": {
-    "probMarchaNocturna": 0.9,
-    "probAlRaso": 0.9,
+    "probMarchaNocturna": 0.4,
+    "probAlRaso": 0.5,
     "maxPorActo": 5,
     "lista": [
       {
