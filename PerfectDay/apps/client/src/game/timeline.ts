@@ -493,6 +493,8 @@ export function textoIntencionFila(
       return `→ ${obj}: ${i.accion ?? "hechizo"}`;
     case "acercarse":
       return "se acerca";
+    case "cae":
+      return "cae antes de actuar"; // DEC-122
     default:
       return "espera";
   }

@@ -9,8 +9,9 @@
  * la rueda y los botones, desplazamiento arrastrando, encuadre inicial centrado en la acción y seguimiento de la
  * unidad activa. `superposicion` pinta encima, en coordenadas del escenario, lo que va junto a una casilla
  * (bocadillo del pronóstico, líneas de apoyo; el menú de acciones ya va fijo fuera de la cámara, DEC-086 modificada).
- * Ola 1 de feedback (D-6, A-08, P-11), OPCIONAL y hoy sin activar (nadie pasa `ventanas`; ver el informe de la ola: rompía
- * los E2E que pulsan casillas de las esquinas): la cámara encuadra y sigue a la unidad activa dentro de la ZONA ÚTIL del
+ * Ola 1 de feedback (D-6, A-08, P-11), reactivada en la ola 5 (DEC-121: se desactivó porque rompía los E2E que pulsan
+ * casillas de las esquinas; la causa eran los límites del encuadre al revés): la cámara encuadra y sigue a la unidad
+ * activa dentro de la ZONA ÚTIL del
  * escenario, la que no tapan las ventanas fijas (`ventanas`: cabecera, menú de acciones y ventana de la unidad,
  * registro), para que barras, rótulos y auras no queden debajo; y no cambia de foco mientras el tablero anima un
  * lote de eventos (lo que se está viendo no se va de la vista a mitad).
@@ -41,7 +42,9 @@ import { ICONO_AVISO, type AvisoUnidad } from "./combate/avisos";
 import {
   acotar,
   encuadre,
+  encuadreEnZona, // DEC-121
   enfocar,
+  enZona, // DEC-121
   zoomEn,
   CAMARA_INICIAL,
   type Camara,
@@ -194,6 +197,8 @@ interface Props {
     readonly arriba?: string;
     readonly izquierda?: string;
     readonly abajo?: string;
+    /** DEC-121: la columna flotante de la derecha (pronóstico, guía del tutorial, leyenda). */
+    readonly derecha?: string;
   };
 }
 
@@ -328,24 +333,27 @@ export function BoardView(props: Props) {
   // Zona útil: el escenario menos lo que tapan las ventanas fijas. `margen` va en un ref para que un cambio de
   // alto de la cabecera no vuelva a encuadrar (se perdería el zoom del jugador); `medido` avisa de la primera medida.
   const ventanas = props.ventanas;
-  const margen = useRef({ izq: 0, arr: 0, aba: 0 });
+  const margen = useRef({ izq: 0, arr: 0, aba: 0, der: 0 });
   const [medido, setMedido] = useState(0);
   useEffect(() => {
     const el = visor.current;
     if (!el || !ventanas) return;
     const raiz: ParentNode = el.closest(".cc-escena") ?? document;
-    const piezas = [ventanas.arriba, ventanas.izquierda, ventanas.abajo].map((sel) =>
-      sel ? raiz.querySelector(sel) : null,
+    const piezas = [ventanas.arriba, ventanas.izquierda, ventanas.abajo, ventanas.derecha].map(
+      (sel) => (sel ? raiz.querySelector(sel) : null),
     );
     const medir = () => {
       const base = el.getBoundingClientRect();
-      const [arriba, izquierda, abajo] = piezas.map((p) => p?.getBoundingClientRect() ?? null);
+      const [arriba, izquierda, abajo, derecha] = piezas.map(
+        (p) => p?.getBoundingClientRect() ?? null,
+      );
       // Nunca más del 45 % del escenario por lado: en una ventana diminuta manda el tablero.
       const tope = (v: number, total: number) => Math.round(Math.max(0, Math.min(v, total * 0.45)));
       const m = {
         arr: arriba ? tope(arriba.bottom - base.top, base.height) : 0,
         izq: izquierda ? tope(izquierda.right - base.left, base.width) : 0,
         aba: abajo ? tope(base.bottom - abajo.top, base.height) : 0,
+        der: derecha && derecha.width > 0 ? tope(base.right - derecha.left, base.width) : 0,
       };
       const antes = margen.current;
       margen.current = m;
@@ -353,7 +361,8 @@ export function BoardView(props: Props) {
       if (
         Math.abs(m.arr - antes.arr) > 40 ||
         Math.abs(m.izq - antes.izq) > 40 ||
-        Math.abs(m.aba - antes.aba) > 40
+        Math.abs(m.aba - antes.aba) > 40 ||
+        Math.abs(m.der - antes.der) > 40
       )
         setMedido((n) => n + 1);
       else margen.current = { ...m };
@@ -364,32 +373,19 @@ export function BoardView(props: Props) {
     ro.observe(el);
     for (const p of piezas) if (p) ro.observe(p);
     return () => ro.disconnect();
-  }, [ventanas?.arriba, ventanas?.izquierda, ventanas?.abajo]);
+  }, [ventanas?.arriba, ventanas?.izquierda, ventanas?.abajo, ventanas?.derecha]);
   /** Zona útil del escenario (px): origen y tamaño. */
   const util = () => {
     const m = margen.current;
     return {
       x: m.izq,
       y: m.arr,
-      t: { w: Math.max(160, tam.w - m.izq), h: Math.max(120, tam.h - m.arr - m.aba) },
+      t: { w: Math.max(160, tam.w - m.izq - m.der), h: Math.max(120, tam.h - m.arr - m.aba) },
     };
   };
-  /** Aplica una operación de cámara pensada para un escenario del tamaño de la zona útil. */
-  const enUtil = (c: Camara, fn: (c: Camara, t: { w: number; h: number }) => Camara): Camara => {
-    const u = util();
-    const r = fn({ ...c, x: c.x - u.x, y: c.y - u.y }, u.t);
-    // Si el mundo cabe entero en el escenario, se sigue viendo entero (como siempre): solo se arrima a la zona útil
-    // lo que se pueda sin sacarlo del escenario. Si no cabe, manda la zona útil.
-    const eje = (pos: number, origen: number, utilTam: number, total: number, mundoPx: number) =>
-      mundoPx <= total
-        ? Math.min(Math.max(origen + (utilTam - mundoPx) / 2, 0), total - mundoPx)
-        : pos + origen;
-    return {
-      s: r.s,
-      x: eje(r.x, u.x, u.t.w, tam.w, mundo.w * r.s),
-      y: eje(r.y, u.y, u.t.h, tam.h, mundo.h * r.s),
-    };
-  };
+  /** Aplica una operación de cámara pensada para un escenario del tamaño de la zona útil (DEC-121: `enZona`). */
+  const enUtil = (c: Camara, fn: (c: Camara, t: { w: number; h: number }) => Camara): Camara =>
+    enZona(c, util(), tam, mundo, fn);
   /** Caja (mundo) de lo que ocupa cada unidad viva: su casilla y la figura de pie. */
   const cajaAccion = useCallback((): Caja => {
     const st = connection.getState();
@@ -416,28 +412,10 @@ export function BoardView(props: Props) {
       return;
     }
     // La escala es la de siempre (la del escenario entero: el zoom no cambia por las ventanas fijas); lo que
-    // cambia es dónde se centra: la acción (o la activa, si no cabe) en el centro de la zona útil.
+    // cambia es dónde se centra: la acción (o la activa, si no cabe) en el centro de la zona útil (DEC-121).
     const caja = cajaAccion();
     const s = encuadre(caja, mundo, tam, proj.unit * 2, foco).s;
-    const u = util();
-    // Si la acción entera cabe en el escenario (aunque no en la zona útil), se sigue viendo entera: se arrima a
-    // la zona útil sin sacar ninguna unidad del escenario. Si no cabe, se centra la activa en la zona útil.
-    const cabe = (caja.x1 - caja.x0) * s <= tam.w && (caja.y1 - caja.y0) * s <= tam.h;
-    const centro =
-      !cabe && foco ? foco : { x: (caja.x0 + caja.x1) / 2, y: (caja.y0 + caja.y1) / 2 };
-    const entre = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
-    const x0 = u.x + u.t.w / 2 - centro.x * s;
-    const y0 = u.y + u.t.h / 2 - centro.y * s;
-    setCam(
-      enUtil(
-        {
-          s,
-          x: cabe ? entre(x0, tam.w - caja.x1 * s, -caja.x0 * s) : x0,
-          y: cabe ? entre(y0, tam.h - caja.y1 * s, -caja.y0 * s) : y0,
-        },
-        (q, t) => acotar(q, t, mundo),
-      ),
-    );
+    setCam(encuadreEnZona(caja, mundo, tam, util(), s, foco));
     // `medido`: al conocer las ventanas fijas se encuadra de nuevo en la zona útil.
   }, [tam, cajaAccion, connection, proj, medido]);
   // Tamaño del escenario.

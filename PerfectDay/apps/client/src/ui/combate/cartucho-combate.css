@@ -201,9 +201,10 @@
   padding: 0 12px;
 }
 
+/* DEC-121 (ola 5): el aviso breve sale bajo el chip superior (antes, a 64 px, tapaba la cabecera de la batalla). */
 .cartucho .notificaciones {
   position: absolute;
-  top: 64px;
+  top: calc(var(--cc-chip, 48px) + 16px);
   left: 50%;
   z-index: 8;
   transform: translateX(-50%);
@@ -212,7 +213,7 @@
 
 .cartucho .aviso-rechazo {
   position: absolute;
-  top: 64px;
+  top: calc(var(--cc-chip, 48px) + 16px); /* DEC-121 */
   left: 50%;
   z-index: 9;
   transform: translateX(-50%);

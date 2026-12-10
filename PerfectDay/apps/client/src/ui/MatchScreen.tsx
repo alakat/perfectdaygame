@@ -94,7 +94,7 @@ import {
   type Mostrado,
   type PasoMostrado,
 } from "../game/reproduccion"; // A-02, DEC-099
-import { peligroEn } from "../game/peligro"; // A-09, DEC-100
+import { peligroEn, toquePeligro } from "../game/peligro"; // A-09, DEC-100, DEC-120
 import { ParteTurnoRival } from "./combate/ParteTurnoRival"; // A-01, DEC-099
 
 declare global {
@@ -159,6 +159,8 @@ interface Props {
    * de la previsión. Solo son etiquetas: no cambian ninguna cifra.
    */
   readonly fuentes?: PreviewSources;
+  /** DEC-120: se llama una vez cuando la pantalla enseña el final (partida terminada y el tablero quieto). */
+  readonly onFinMostrado?: () => void;
 }
 
 /**
@@ -174,6 +176,17 @@ function LeyendaCombate({ pedida }: { readonly pedida: number }) {
   }, [pedida, abrir]);
   return <Leyenda abierta={leyenda.abierta} onCerrar={leyenda.cerrar} />;
 }
+
+/**
+ * DEC-121: ventanas fijas que tapan el escenario; la cámara encuadra y sigue a la unidad activa en la zona que dejan
+ * libre (BoardView, `ventanas`).
+ */
+const VENTANAS_FIJAS = {
+  arriba: ".cc-chip",
+  izquierda: ".cc-izquierda",
+  abajo: ".cc-registro",
+  derecha: ".cc-der",
+} as const;
 
 const mismaCelda = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 
@@ -193,6 +206,7 @@ export function MatchScreen({
   onUnitInfo,
   avisos,
   fuentes,
+  onFinMostrado,
 }: Props) {
   // DEC-053: movimiento en borrador. La vista entera (tablero, resaltados, zona de peligro, barra de
   // coste, pronóstico y pila) se alimenta de esta conexión, que da el estado proyectado.
@@ -280,6 +294,8 @@ export function MatchScreen({
   // DEC-053: en táctil no hay hover; el primer toque sobre un objetivo lo «arma» (muestra el
   // pronóstico) y el segundo sobre la misma casilla confirma.
   const [touchArmed, setTouchArmed] = useState<Cell | null>(null);
+  // DEC-120: en táctil, la casilla cuyo detalle de la zona de peligro se enseña tras tocarla (no hay «señalar»).
+  const [peligroTocado, setPeligroTocado] = useState<Cell | null>(null);
   // U3-01: cursor de casilla del teclado (flechas) para elegir destino u objetivo; null = sin cursor.
   const [cursor, setCursor] = useState<Cell | null>(null);
 
@@ -413,8 +429,11 @@ export function MatchScreen({
   // amenaza, cuándo actúa y cuánto le quitaría a tu unidad (la que la ocupa o, si está vacía, la activa si fuera
   // allí). Lo calcula el núcleo (threatsWithDamage). Con un arma o un hechizo elegidos manda el pronóstico.
   const ladoPropio: Side = controlled.length === 1 ? (controlled[0] ?? "A") : (active?.side ?? "A");
+  if (!showThreat && peligroTocado) setPeligroTocado(null); // DEC-120: al apagar la zona se olvida el toque
   const celdaPeligro =
-    showThreat && boardIdle && !targeting && !forecast ? (hoverCell ?? cursor) : null;
+    showThreat && boardIdle && !targeting && !forecast
+      ? (hoverCell ?? peligroTocado ?? cursor)
+      : null;
   const peligro = useMemo(() => {
     if (!celdaPeligro) return null;
     const candidata = myTurn && active?.alive ? active.id : null;
@@ -536,6 +555,17 @@ export function MatchScreen({
           return;
         }
         const intent = intentForClick(state, catalog, selection, cell);
+        // DEC-120: en táctil con la zona de peligro encendida, el primer toque enseña el detalle de la casilla (en
+        // un destino de «Mover», el segundo mueve); un segundo toque en una casilla sin acción lo cierra.
+        if (pointerType === "touch") {
+          const t = toquePeligro(showThreat, peligroTocado, cell, intent);
+          if (t !== "seguir") {
+            setPeligroTocado(t === "ver" ? cell : null);
+            if (there && t === "ver") setInspected(there.id);
+            return;
+          }
+        }
+        setPeligroTocado(null);
         // DEC-053: en táctil, el primer toque sobre un objetivo de arma o hechizo solo muestra el pronóstico.
         if (
           intent &&
@@ -555,7 +585,7 @@ export function MatchScreen({
       // Fuera de lo resaltado no se envía nada (TC-167); si hay una unidad, se muestra su ficha (HU-035).
       if (there) setInspected(there.id);
     },
-    [myTurn, active, state, catalog, selection, send, touchArmed],
+    [myTurn, active, state, catalog, selection, send, touchArmed, showThreat, peligroTocado],
   );
 
   // U3-01: con una acción elegida, las flechas mueven el cursor de casilla por el mapa (la primera lo
@@ -660,6 +690,12 @@ export function MatchScreen({
     () => (activeId ? apoyosRecibidos(state, catalog, activeId) : []),
     [state, catalog, activeId],
   );
+
+  // DEC-120: avisa (una vez por partida) cuando la pantalla ya enseña el final: la cabecera de La Senda espera a esto.
+  const finVisto = state.status === "ended" && boardIdle;
+  useEffect(() => {
+    if (finVisto) onFinMostrado?.();
+  }, [finVisto, onFinMostrado]);
 
   const turnText = !active
     ? "—"
@@ -991,6 +1027,7 @@ export function MatchScreen({
               cursor={cursor}
               foco={active?.alive ? active.pos : null}
               superposicion={superposicion}
+              ventanas={VENTANAS_FIJAS}
               {...(frameColor !== undefined ? { frameColor } : {})}
             />
           </div>
@@ -1145,32 +1182,35 @@ export function MatchScreen({
         </div>
         {/* Columna derecha: botón «Ajustes» arriba e iniciativa en vertical (+0 a +30) con la sombra de la acción. */}
         <div className="cc-columna c-ventana">
-          <button
-            type="button"
-            className="cc-ajustes-boton"
-            data-testid="ajustes-abrir"
-            aria-haspopup="dialog"
-            aria-expanded={ajustesAbierto}
-            title="Ajustes de la partida"
-            onClick={() => setAjustesAbierto(true)}
-          >
-            <Icono id="ui.accion.ajustes" size={20} />
-            <span>Ajustes</span>
-          </button>
-          {/* A-09 (DEC-100, propuesta): la zona de peligro sale de «Ajustes» a la vista, con su atajo P. */}
-          <button
-            type="button"
-            className={`cc-peligro-boton conmutador${showThreat ? " cc-peligro-boton--activa" : ""}`}
-            data-testid="zona-peligro"
-            aria-pressed={showThreat}
-            aria-keyshortcuts="P"
-            data-casillas={threat ? threat.now.length + threat.afterMove.length : 0}
-            title="Zona de peligro: casillas que el rival puede golpear; señala una para ver quién, cuándo y cuánto (tecla P)"
-            onClick={() => setShowThreat((x) => !x)}
-          >
-            <Icono id="ui.combate.peligro" size={18} />
-            <span>Peligro (P)</span>
-          </button>
+          {/* DEC-121: «Ajustes» y «Peligro», juntos; en pantallas bajas, en una sola fila. */}
+          <div className="cc-columna-botones">
+            <button
+              type="button"
+              className="cc-ajustes-boton"
+              data-testid="ajustes-abrir"
+              aria-haspopup="dialog"
+              aria-expanded={ajustesAbierto}
+              title="Ajustes de la partida"
+              onClick={() => setAjustesAbierto(true)}
+            >
+              <Icono id="ui.accion.ajustes" size={20} />
+              <span>Ajustes</span>
+            </button>
+            {/* A-09 (DEC-100, propuesta): la zona de peligro sale de «Ajustes» a la vista, con su atajo P. */}
+            <button
+              type="button"
+              className={`cc-peligro-boton conmutador${showThreat ? " cc-peligro-boton--activa" : ""}`}
+              data-testid="zona-peligro"
+              aria-pressed={showThreat}
+              aria-keyshortcuts="P"
+              data-casillas={threat ? threat.now.length + threat.afterMove.length : 0}
+              title="Zona de peligro: casillas que el rival puede golpear; señala una para ver quién, cuándo y cuánto (tecla P)"
+              onClick={() => setShowThreat((x) => !x)}
+            >
+              <Icono id="ui.combate.peligro" size={18} />
+              <span>Peligro (P)</span>
+            </button>
+          </div>
           <div className="combate-tl cc-iniciativa">
             {/* P-14 (DEC-102, propuesta): cola de turnos en lugar de la regla de +0 a +30. */}
             <Timeline

@@ -1104,25 +1104,40 @@ function CabeceraBatalla({
           <Icono id="ui.senda.asalto" size={16} /> Asalto {setup.asalto} de {setup.asaltos}
         </span>
       )}
+      {/* DEC-121 (ola 5): como la cabecera de la senda (DEC-084), los avisos van en icono; el texto completo, en su
+          tooltip y para el lector de pantalla. Así el chip cabe en una o dos filas a 960×640. */}
       {fueraDeZona && (
-        <span className="senda-aviso" data-testid="senda-batalla-fuera-de-zona">
-          <Icono id="ui.combate.peligro" size={16} /> Despliega fuera de su zona
-        </span>
+        <Ayuda
+          titulo="Despliega fuera de su zona"
+          contenido="El rival de esta batalla despliega fuera de su zona habitual."
+          lado="abajo"
+          fijo
+        >
+          <span className="senda-aviso" data-testid="senda-batalla-fuera-de-zona">
+            <Icono id="ui.combate.peligro" size={16} />
+            <span className="pd-sr"> Despliega fuera de su zona</span>
+          </span>
+        </Ayuda>
       )}
-      <span data-testid="senda-batalla-luz-actual" data-luz={setup.luz}>
-        <IconoLuz luz={setup.luz} /> luz de {LUZ_TEXTO[setup.luz]}
-      </span>
-      {/* A-06: el modificador de esta batalla, con su efecto. */}
+      <Ayuda titulo={`Luz de ${LUZ_TEXTO[setup.luz]}`} lado="abajo" fijo>
+        <span data-testid="senda-batalla-luz-actual" data-luz={setup.luz}>
+          <IconoLuz luz={setup.luz} />
+          <span className="pd-sr"> luz de {LUZ_TEXTO[setup.luz]}</span>
+        </span>
+      </Ayuda>
+      {/* A-06: el modificador de esta batalla; su efecto, en el tooltip (DEC-121). */}
       <ChipModificador
         config={config}
         id={setup.modificador}
         testid="senda-batalla-modificador"
         prefijo=""
+        compacto
       />
       {/* A-07: perder, empatar o atascarse termina la senda. */}
       <Ayuda titulo="Solo vale ganar" contenido={AVISO_DERROTA} lado="abajo" fijo>
         <span className="senda-nota" data-testid="senda-batalla-aviso-derrota">
-          <Icono id="ui.recurso.muerte" size={14} /> Perder o empatar termina la senda
+          <Icono id="ui.recurso.muerte" size={14} />
+          <span className="pd-sr"> Perder o empatar termina la senda</span>
         </span>
       </Ayuda>
       <SelloModo muertePermanente={run.muertePermanente} />
@@ -1153,7 +1168,8 @@ function CabeceraBatalla({
           />
         </span>
         <span data-testid="senda-batalla-tramos">
-          UT {total} · {formatTramos(tramos)} del reloj de la senda
+          UT {total} · {formatTramos(tramos)}
+          <span className="pd-sr"> del reloj de la senda</span>
         </span>
       </span>
     </div>
@@ -1177,8 +1193,14 @@ interface BatallaProps {
   readonly onTerminada: (fin: FinBatalla) => void;
   /** «Continuar» en la pantalla de fin de la partida. */
   readonly onContinuar: (fin: FinBatalla) => void;
+  /** DEC-120: la pantalla ya enseña el final de la batalla (el tablero terminó de animarlo). */
+  readonly onFinMostrado?: () => void;
   /** C2-12: «Ficha completa» de una unidad propia abre su ficha (clave de la compañía). */
-  readonly onFicha?: (key: string, estados?: readonly EstadoVisible[]) => void;
+  readonly onFicha?: (
+    key: string,
+    estados?: readonly EstadoVisible[],
+    estadosCompania?: Readonly<Record<string, readonly EstadoVisible[]>>,
+  ) => void;
   /** C2-12: «Ficha completa» de una rival abre su ficha con los atributos con los que combate. */
   readonly onFichaRival?: (
     unitId: string,
@@ -1216,6 +1238,7 @@ export function BatallaSenda({
   storage,
   onTerminada,
   onContinuar,
+  onFinMostrado,
   onFicha,
   onFichaRival,
 }: BatallaProps) {
@@ -1230,7 +1253,15 @@ export function BatallaSenda({
       // P-17: los estados alterados que tiene ahora en la batalla (la ficha de la compañía no los conoce).
       const estados = conn ? estadosDeUnidad(conn.getState(), setup.catalog, mid) : [];
       if (key) {
-        onFicha?.(key, estados);
+        // DEC-120: los de toda la compañía en la batalla, para las flechas de la ficha.
+        const st = conn?.getState();
+        const estadosCompania = Object.fromEntries(
+          Object.entries(setup.unidades).map(([m, k]) => [
+            k,
+            st ? estadosDeUnidad(st, setup.catalog, m) : [],
+          ]),
+        );
+        onFicha?.(key, estados, estadosCompania);
         return;
       }
       const p = run.pendiente;
@@ -1303,6 +1334,7 @@ export function BatallaSenda({
             connection={conn}
             options={matchOptions}
             exitLabel="Continuar"
+            {...(onFinMostrado ? { onFinMostrado } : {})}
             frameColor={COLOR_FRANJA[slotAt(effectiveConfig(ctx, run.ascension), setup.reloj)]}
             avisos={avisos}
             fuentes={fuentes}

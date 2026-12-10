@@ -700,7 +700,8 @@ export function danoDeAccion(
       : p.tipo === "hechizo"
         ? "magico"
         : "fisico";
-  const texto = tipo === "estado" ? (g.estados[0]?.nombre ?? "sin daño") : cifraPrincipal(g);
+  // DEC-120: como el pronóstico (DEC-104), la cifra del menú no pasa de la vida que le queda al objetivo.
+  const texto = tipo === "estado" ? (g.estados[0]?.nombre ?? "sin daño") : cifraRecortada(g);
   const referencia = valida === null;
   const donde = alAlcance ? "" : " si lo tuviera a su alcance";
   const frase =

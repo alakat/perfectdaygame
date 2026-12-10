@@ -106,7 +106,8 @@ test.describe("DEC-053 movimiento en borrador", () => {
     page,
     evidencia,
   }) => {
-    test.setTimeout(300_000);
+    // Ola 5: hasta 30 turnos con animación (borrador + deshacer en cada destino); con la máquina cargada pasaba de 5 min.
+    test.setTimeout(600_000);
     await page.goto("/?modo=practica&semilla=7&ia=40&anim=0.2");
     await enAjustes(page, (m) =>
       expect(m.getByTestId("pref-borrador")).toHaveAttribute("aria-pressed", "true", CARGA),
@@ -122,8 +123,11 @@ test.describe("DEC-053 movimiento en borrador", () => {
       await botonesArma(page).first().click();
       const alcanceOrigen = await celdas(page, "alcance");
       await botonesArma(page).first().click();
-      // Ola 3.1: solo destinos que se ven (la cola de turnos deja menos escenario).
-      for (const destino of (await sobreElLienzo(page, mover)).slice(-6)) {
+      // Ola 3.1: solo destinos que se ven (la cola de turnos deja menos escenario). Ola 5 (TC-432): se comprueba
+      // justo antes de pulsar cada uno: la cámara sigue a la unidad en borrador (foco en el destino) y al deshacer no
+      // vuelve, así que una casilla que se veía al principio puede haber quedado bajo el menú de acciones.
+      for (const destino of mover.slice(-8)) {
+        if ((await sobreElLienzo(page, [destino])).length === 0) continue;
         await page.getByTestId("accion-mover").click();
         await clicCelda(page, destino);
         await expect(panel(page)).toHaveAttribute("data-borrador", "true");

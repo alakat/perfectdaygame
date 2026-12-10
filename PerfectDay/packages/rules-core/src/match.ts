@@ -150,28 +150,79 @@ export function advance(state: MatchState, catalog: Catalog): readonly DomainEve
       emit(ctx, { type: "ActivationStarted", accidentId: top.id, unitId: top.unitId, ut: top.ut });
       break;
     }
-    if (top.kind === "preparedAttack") {
-      emit(ctx, { type: "PreparedAttackTriggered", accidentId: top.id, ut: top.ut });
-      processPreparedAttack(ctx, top.id, top.unitId, top.targetId, top.actionId);
-    } else if (top.kind === "stateTick") {
-      processTick(ctx, top.id, top.unitId, top.instanceId, top.ut);
-    } else {
-      // A-08: el evento nombra el estado que termina (tras aplicarlo, la instancia ya no está en la unidad).
-      const stateId = ctx.state.units[top.unitId]?.states.find(
-        (i) => i.instanceId === top.instanceId,
-      )?.stateId;
-      emit(ctx, {
-        type: "StateCleared",
-        accidentId: top.id,
-        instanceId: top.instanceId,
-        targetId: top.unitId,
-        ...(stateId !== undefined ? { stateId } : {}),
-        ut: top.ut,
-      });
-    }
+    processAccident(ctx, top);
     if (checkEnd(ctx)) break;
   }
   return ctx.events;
+}
+
+/** Un suceso de la pila que no es una activación: ataque preparado, efecto de estado o fin de un estado. */
+function processAccident(
+  ctx: Ctx,
+  top: Exclude<MatchState["stack"][number], { kind: "activation" }>,
+): void {
+  if (top.kind === "preparedAttack") {
+    emit(ctx, { type: "PreparedAttackTriggered", accidentId: top.id, ut: top.ut });
+    processPreparedAttack(ctx, top.id, top.unitId, top.targetId, top.actionId);
+  } else if (top.kind === "stateTick") {
+    processTick(ctx, top.id, top.unitId, top.instanceId, top.ut);
+  } else {
+    // A-08: el evento nombra el estado que termina (tras aplicarlo, la instancia ya no está en la unidad).
+    const stateId = ctx.state.units[top.unitId]?.states.find(
+      (i) => i.instanceId === top.instanceId,
+    )?.stateId;
+    emit(ctx, {
+      type: "StateCleared",
+      accidentId: top.id,
+      instanceId: top.instanceId,
+      targetId: top.unitId,
+      ...(stateId !== undefined ? { stateId } : {}),
+      ut: top.ut,
+    });
+  }
+}
+
+/**
+ * DEC-122 (ola 5): estado al empezar la PRÓXIMA activación de `unitId` si nadie más actúa antes. Se resuelven, en el
+ * orden de la pila, los sucesos que no son activaciones (efectos de estado como el veneno, fin de estados y ataques
+ * preparados) y se saltan las activaciones de las demás unidades (lo que harán no se sabe). Sirve para prever qué
+ * hará una unidad de la IA con lo que tendrá al actuar (intención enemiga, DEC-098). Si ya le toca, el estado tal
+ * cual; null si no tiene activación pendiente. La unidad puede llegar caída (por su veneno) o la partida terminada:
+ * quien llama lo mira. No cambia `state`.
+ */
+export function stateAtActivation(
+  state: MatchState,
+  catalog: Catalog,
+  unitId: string,
+): MatchState | null {
+  if (state.active?.unitId === unitId) return state;
+  if (state.status !== "playing") return null;
+  if (!state.stack.some((a) => a.kind === "activation" && a.unitId === unitId)) return null;
+  const ctx = newCtx(
+    {
+      ...state,
+      active: null,
+      stack: state.stack.filter((a) => a.kind !== "activation" || a.unitId === unitId),
+    },
+    catalog,
+  );
+  for (let guard = 0; guard < 100_000; guard++) {
+    const top = ctx.state.stack[0];
+    if (!top || !ctx.state.units[unitId]?.alive) break;
+    if (top.kind === "activation") {
+      // La activación se adelanta a «ahora» si su UT ya pasó (el reloj nunca retrocede).
+      emit(ctx, {
+        type: "ActivationStarted",
+        accidentId: top.id,
+        unitId,
+        ut: Math.max(top.ut, state.time),
+      });
+      break;
+    }
+    processAccident(ctx, top);
+    if (checkEnd(ctx)) break;
+  }
+  return ctx.state;
 }
 
 function processPreparedAttack(

@@ -24,6 +24,7 @@ import {
 import { FRANJA_TEXTO, formatMomento, formatTramos, LUZ_TEXTO } from "../../game/senda/format";
 import { explicacionesCabecera } from "../../game/senda/recursos";
 import { Icono } from "../base/Icono";
+import { Retrato } from "../base/Retrato"; // DEC-121
 import { BotonLeyenda, Leyenda, useLeyenda } from "../base/Leyenda";
 import { ChipModificador, IconoLuz, RelojTramos, SelloModo } from "./comun";
 import { ExplicacionDato } from "./ExplicacionRecurso";
@@ -343,7 +344,13 @@ export function Cabecera({
                 explicacion={ex.compania}
                 resumen={`${u.nombre} · ${def?.name ?? u.unitId} · rango ${u.rank} · PV ${u.pv}/${max}${u.experiencia > 0 ? ` · ${u.experiencia} de Experiencia` : ""}`}
               >
-                <strong>{u.nombre}</strong>
+                {/* DEC-121: en plena batalla, el sprite (DEC-087) en lugar del nombre, para que quepa en una fila. */}
+                {def && (
+                  <span className="senda-resumen-retrato">
+                    <Retrato unit={def} unitId={u.unitId} bando="compania" size={24} />
+                  </span>
+                )}
+                <strong className="senda-resumen-nombre">{u.nombre}</strong>
                 <span className="pd-sr">
                   {" "}
                   {def?.name ?? u.unitId} · R{u.rank} · PV {u.pv}/{max}

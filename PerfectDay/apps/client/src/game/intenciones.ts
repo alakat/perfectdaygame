@@ -41,6 +41,11 @@ export interface IntencionVista {
     readonly max: number;
     readonly p10: number;
     readonly p90: number;
+    /**
+     * DEC-122: vida del objetivo cuando el rival actúe, según el núcleo (ya descuenta su veneno y lo que la pila
+     * resuelva antes). Sin dato, la de ahora.
+     */
+    readonly pv?: number;
   } | null;
   /** Frase completa para el tooltip y el lector de pantalla. */
   readonly texto: string;
@@ -82,6 +87,10 @@ function vista(state: MatchState, catalog: Catalog, i: IntencionRival): Intencio
     case "acercarse":
       texto = `${nombre} (${cuando}) se acercará: no llega a golpear a nadie`;
       break;
+    case "cae":
+      // DEC-122: lo que la pila resuelve antes de su turno (su veneno) lo derriba.
+      texto = `${nombre} (${cuando}) caerá antes de actuar`;
+      break;
     default:
       texto = `${nombre} (${cuando}) esperará: no tiene a quién golpear`;
   }
@@ -102,7 +111,7 @@ function vista(state: MatchState, catalog: Catalog, i: IntencionRival): Intencio
     critico,
     golpe:
       g && !g.cura && g.max > 0
-        ? { min: g.min, max: g.max, p10: g.tipico.p10, p90: g.tipico.p90 }
+        ? { min: g.min, max: g.max, p10: g.tipico.p10, p90: g.tipico.p90, pv: g.pv }
         : null,
     texto,
   };
@@ -161,18 +170,25 @@ export function nombreDistinto(state: MatchState, unitId: string): string {
  * sobre 60) y se resta su mínimo seguro; si un rival anterior ya lo derriba seguro, el siguiente lo dice
  * sin cifra («(cae antes)»). Con v2 la cifra es exacta; con v1, la banda de lo normal (p10–p90) y la calavera con «?» si solo puede
  * derribarlo. Límite: cada golpe se prevé con el estado de ahora (el anterior no se aplica a sus modificadores).
+ * DEC-122: la vida de partida es la que el núcleo prevé para el objetivo al actuar el rival (su veneno ya restado);
+ * a ella se le resta lo que le quitan los rivales anteriores.
  */
 export function marcasDeRivales(
   state: MatchState,
   intenciones: readonly IntencionVista[],
 ): readonly MarcaRival[] {
-  const vida = new Map<string, number>();
+  // Daño seguro que ya le quitan los rivales anteriores, por objetivo.
+  const recibido = new Map<string, number>();
   const out: MarcaRival[] = [];
   for (const i of intenciones) {
     const atacante = state.units[i.unitId];
     const obj = i.objetivoId ? state.units[i.objetivoId] : undefined;
     if (i.tipo !== "golpe" || !i.golpe || !atacante?.alive || !obj?.alive) continue;
-    const pv = vida.get(obj.id) ?? Math.max(0, obj.maxPv - obj.damage);
+    const g = i.golpe;
+    const pv = Math.max(
+      0,
+      (g.pv ?? Math.max(0, obj.maxPv - obj.damage)) - (recibido.get(obj.id) ?? 0),
+    );
     const objetivo = nombreDistinto(state, obj.id);
     if (pv <= 0) {
       out.push({
@@ -188,10 +204,9 @@ export function marcasDeRivales(
       });
       continue;
     }
-    const g = i.golpe;
     const letal: MarcaLetal = g.min >= pv ? "seguro" : g.max >= pv ? "posible" : "no";
     const cifra = banda(Math.min(pv, g.p10), Math.min(pv, g.p90));
-    vida.set(obj.id, Math.max(0, pv - g.min));
+    recibido.set(obj.id, (recibido.get(obj.id) ?? 0) + Math.min(pv, g.min));
     out.push({
       unitId: i.unitId,
       celda: atacante.pos,
