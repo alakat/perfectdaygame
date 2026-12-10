@@ -14,7 +14,15 @@ export * from "./progression";
 export * from "./movement";
 export { apply, applyAll, emptyState, nextAccidentId } from "./apply";
 export { decide, actionCost, castCost, attackTargets } from "./decide";
-export { initMatch, advance, step, replay, MatchSetupError, PM_PER_AM } from "./match";
+export {
+  initMatch,
+  advance,
+  step,
+  replay,
+  stateAtActivation, // DEC-122
+  MatchSetupError,
+  PM_PER_AM,
+} from "./match";
 export type { ArmyInput, ArmyUnitInput } from "./match";
 export * from "./preview";
 export * from "./threats";

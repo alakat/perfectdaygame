@@ -4,16 +4,19 @@
  * (chooseIntent con los mismos evaluadores del perfil) sobre un estado hipotético en el que a la unidad ya le toca,
  * encadenando lo que haría (moverse y luego golpear) hasta que actúa o cierra la activación. La IA es determinista
  * (no tira dados para decidir: mismo estado → misma intención, DEC-045), así que la intención coincide con lo que
- * hará si el tablero no cambia antes de su turno; si cambia (el jugador se mueve, alguien cae, un estado actúa al
- * empezar su activación), se vuelve a calcular con el estado nuevo. El daño lo da previewStrike del núcleo
+ * hará si el tablero no cambia antes de su turno; si cambia (el jugador se mueve, alguien cae), se vuelve a calcular
+ * con el estado nuevo. DEC-122 (ola 5): lo que la pila resuelve ANTES de su turno (veneno y otros efectos de estado,
+ * fin de estados, ataques preparados) ya se tiene en cuenta: se decide sobre `stateAtActivation` del núcleo, así que
+ * la vida del objetivo, el «cae antes» y la letalidad parten de lo que habrá al actuar, y si la unidad cae antes por
+ * su propio veneno su intención es «cae». El daño lo da previewStrike del núcleo
  * (DEC-095): con el daño v2 es una sola cifra; con las reglas originales, una banda (DEC-096).
  */
 import type { Catalog } from "@perfectday/content";
 import {
-  apply,
   applyAll,
   decide,
   previewStrike,
+  stateAtActivation,
   unitAt,
   type Cell,
   type Intent,
@@ -22,8 +25,11 @@ import {
 } from "@perfectday/rules-core";
 import { chooseIntent, DEFAULT_EVALUATORS, type Evaluator } from "./index";
 
-/** Qué hará: golpear (arma o hechizo que quita PV), curar, otro hechizo, solo acercarse o esperar. */
-export type TipoIntencion = "golpe" | "cura" | "hechizo" | "acercarse" | "esperar";
+/**
+ * Qué hará: golpear (arma o hechizo que quita PV), curar, otro hechizo, solo acercarse o esperar; «cae» si un efecto
+ * que la pila resuelve antes de su turno (su veneno) la derriba y no llega a actuar (DEC-122).
+ */
+export type TipoIntencion = "golpe" | "cura" | "hechizo" | "acercarse" | "esperar" | "cae";
 
 export interface IntencionRival {
   readonly unitId: string;
@@ -44,18 +50,6 @@ export interface IntencionRival {
 /** Pasos como mucho de una activación planificada (mover y actuar; el resto es margen). */
 const MAX_PASOS = 6;
 
-/** Estado hipotético en el que a `unitId` le toca actuar; null si no tiene activación pendiente. */
-function estadoConTurno(state: MatchState, unitId: string): MatchState | null {
-  if (state.active?.unitId === unitId) return state;
-  const acc = state.stack.find((a) => a.kind === "activation" && a.unitId === unitId);
-  if (!acc) return null;
-  // La activación se adelanta a «ahora» si su UT ya pasó (el reloj nunca retrocede).
-  return apply(
-    { ...state, active: null },
-    { type: "ActivationStarted", accidentId: acc.id, unitId, ut: Math.max(acc.ut, state.time) },
-  );
-}
-
 /**
  * Intención de la unidad `unitId` en su próxima activación, con los evaluadores de su IA. null si la partida no
  * está en juego, la unidad no existe o está caída, o no tiene activación pendiente.
@@ -70,8 +64,24 @@ export function planIntent(
   if (state.status !== "playing") return null;
   const u = state.units[unitId];
   if (!u?.alive) return null;
-  let s = estadoConTurno(state, unitId);
-  if (!s) return null;
+  // DEC-122: el estado al empezar su activación, con lo que la pila resuelva antes (veneno, ataques preparados…).
+  const alActuar = stateAtActivation(state, catalog, unitId);
+  if (!alActuar) return null;
+  if (!alActuar.units[unitId]?.alive) {
+    const acc = state.stack.find((a) => a.kind === "activation" && a.unitId === unitId);
+    return {
+      unitId,
+      tipo: "cae",
+      ut: Math.max(acc?.ut ?? state.time, state.time),
+      mueveA: null,
+      actionId: null,
+      objetivo: null,
+      objetivoId: null,
+      prevision: null,
+    };
+  }
+  if (alActuar.status !== "playing") return null;
+  let s = alActuar;
   const ut = s.time;
   let mueveA: Cell | null = null;
   for (let paso = 0; paso < MAX_PASOS; paso++) {
