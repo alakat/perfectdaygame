@@ -159,6 +159,15 @@ test.describe("EXP-ARTE tablero con los assets aprobados", () => {
     );
     await page.goto("/?modo=practica&semilla=7&anim=0&ia=40&ejercito=soldier,goliath,archer,mage");
     await listo(page);
+    // La escena crea las fichas al terminar la precarga (DEC-089), que con la máquina cargada puede acabar después
+    // de `listo`: se espera a que estén las fichas y registradas las tres texturas fallidas.
+    const FALLIDAS = ["sprite-soldado:azul", "loseta-marca-suelo-a:rombo", "obstaculo-marca-roca"];
+    await expect
+      .poll(async () => {
+        const x = await arte(page);
+        return !!x?.unidades.A1 && FALLIDAS.every((f) => x.fallidas.includes(f));
+      }, CARGA)
+      .toBe(true);
     const a = await arte(page);
     expect(a?.fallidas).toEqual(
       expect.arrayContaining([

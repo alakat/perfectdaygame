@@ -127,7 +127,16 @@ test.describe("F4 editor de unidades con servidor falso", () => {
     await page.getByTestId("listo").click();
     await expect(page.getByTestId("partida")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false");
-    // El tablero dibuja con el sprite elegido la unidad propia y la del rival (que la usa también).
+    // El tablero dibuja con el sprite elegido la unidad propia y la del rival (que la usa también). Las fichas
+    // salen cuando la escena termina de precargar las texturas (DEC-089): se espera a que estén.
+    await expect
+      .poll(
+        async () => Object.keys(await page.evaluate(() => window.__pdSprites?.() ?? {})).length,
+        {
+          timeout: 15_000,
+        },
+      )
+      .toBeGreaterThan(0);
     const sprites = await page.evaluate(() => window.__pdSprites?.() ?? {});
     expect(
       Object.values(sprites).filter((s) => s === "sprite.archer.2").length,
@@ -301,8 +310,13 @@ test.describe("F4 editor de unidades con servidor falso", () => {
     await page.getByTestId("listo").click();
     await expect(page.getByTestId("partida")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false");
-    const s = await page.evaluate(() => window.__pdSprites?.() ?? {});
-    expect(s.A1).toBe("sprite.soldier.3");
+    // La escena de Phaser crea las fichas al terminar de precargar las texturas (DEC-089): con la máquina cargada
+    // llega después de `data-animando="false"`, así que se espera a que estén las fichas.
+    const enTablero = () => page.evaluate(() => window.__pdSprites?.() ?? {});
+    await expect
+      .poll(async () => (await enTablero()).A1, { timeout: 15_000 })
+      .toBe("sprite.soldier.3");
+    const s = await enTablero();
     expect(Object.values(s).filter((v) => v === null).length).toBeGreaterThan(0);
     await evidencia(page, "tablero-con-sprite-de-carla");
   });
