@@ -13,7 +13,15 @@ export * from "./attrs";
 export * from "./progression";
 export * from "./movement";
 export { apply, applyAll, emptyState, nextAccidentId } from "./apply";
-export { decide, actionCost, castCost, attackTargets } from "./decide";
+export {
+  decide,
+  actionCost,
+  castCost,
+  attackTargets,
+  activationEndUt, // A-13 (ola 6)
+  chargeOdds, // A-13 (ola 6)
+  type ChargeOdds,
+} from "./decide";
 export {
   initMatch,
   advance,

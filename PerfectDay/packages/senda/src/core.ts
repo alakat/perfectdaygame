@@ -241,6 +241,24 @@ export function initialPv(
   return pv;
 }
 
+/**
+ * La unidad empieza malherida una batalla con ese reloj y modificador: sus PV de entrada (`initialPv`) quedan por
+ * debajo de `caidas.umbralMalherida` de sus PV máximos. Si cae, se lleva una cicatriz (o muere con las llenas).
+ */
+export function isBadlyWounded(
+  ctx: SendaCtx,
+  run: RunState,
+  u: RunUnit,
+  reloj: number,
+  modificador: string | null,
+): boolean {
+  const config = effectiveConfig(ctx, run.ascension);
+  return (
+    initialPv(ctx, run, u, reloj, modificador) <
+    config.caidas.umbralMalherida * unitMaxPv(ctx, run, u.key)
+  );
+}
+
 // ── Ascensos ────────────────────────────────────────────────────────────────────────────────────
 
 /** P-04: rango al que asciende ya la unidad (experiencia en el umbral, rango en el catálogo y hueco de héroe) o null. */
