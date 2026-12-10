@@ -101,3 +101,67 @@ export function zoomEn(c: Camara, f: number, ancla: Punto, tam: Tam, mundo: Tam)
     mundo,
   );
 }
+
+/** Zona útil del escenario: la que no tapan las ventanas fijas (origen y tamaño, en px del escenario). */
+export interface Zona {
+  readonly x: number;
+  readonly y: number;
+  readonly t: Tam;
+}
+
+/**
+ * Aplica `fn` (una operación pensada para un escenario del tamaño de la zona útil) a la cámara del escenario entero.
+ * Si el mundo cabe entero en el escenario, se sigue viendo entero: solo se arrima a la zona útil lo que se pueda sin
+ * sacarlo del escenario. Si no cabe, manda la zona útil.
+ */
+export function enZona(
+  c: Camara,
+  zona: Zona,
+  tam: Tam,
+  mundo: Tam,
+  fn: (c: Camara, t: Tam) => Camara,
+): Camara {
+  const r = fn({ ...c, x: c.x - zona.x, y: c.y - zona.y }, zona.t);
+  const eje = (pos: number, origen: number, utilTam: number, total: number, mundoPx: number) =>
+    mundoPx <= total
+      ? Math.min(Math.max(origen + (utilTam - mundoPx) / 2, 0), total - mundoPx)
+      : pos + origen;
+  return {
+    s: r.s,
+    x: eje(r.x, zona.x, zona.t.w, tam.w, mundo.w * r.s),
+    y: eje(r.y, zona.y, zona.t.h, tam.h, mundo.h * r.s),
+  };
+}
+
+/**
+ * DEC-121 (ola 5): encuadre de la acción en la zona útil, a la escala `s` (la de siempre, la del escenario entero).
+ * Si la acción entera cabe en el escenario, su centro va al centro de la zona útil sin sacar ninguna unidad del
+ * escenario; si no cabe, se centra la unidad activa (`foco`) en la zona útil. Antes, los límites del «entre» iban al
+ * revés y la acción quedaba pegada a la izquierda, bajo el menú de acciones (por eso se desactivó la zona útil).
+ */
+export function encuadreEnZona(
+  caja: Caja,
+  mundo: Tam,
+  tam: Tam,
+  zona: Zona,
+  s: number,
+  foco: Punto | null,
+): Camara {
+  const cabe = (caja.x1 - caja.x0) * s <= tam.w && (caja.y1 - caja.y0) * s <= tam.h;
+  const centro = !cabe && foco ? foco : { x: (caja.x0 + caja.x1) / 2, y: (caja.y0 + caja.y1) / 2 };
+  const entre = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+  const x0 = zona.x + zona.t.w / 2 - centro.x * s;
+  const y0 = zona.y + zona.t.h / 2 - centro.y * s;
+  // Que ninguna unidad salga del escenario: caja.x0 · s + x ≥ 0 y caja.x1 · s + x ≤ ancho (y lo mismo en alto).
+  return enZona(
+    {
+      s,
+      x: cabe ? entre(x0, -caja.x0 * s, tam.w - caja.x1 * s) : x0,
+      y: cabe ? entre(y0, -caja.y0 * s, tam.h - caja.y1 * s) : y0,
+    },
+    zona,
+    tam,
+    mundo,
+    (q, t) => acotar(q, t, mundo),
+  );
+}

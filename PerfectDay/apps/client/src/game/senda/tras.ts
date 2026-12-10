@@ -277,3 +277,15 @@ export function explicacionDerrota(
           : "",
   };
 }
+
+/**
+ * DEC-120 (ola 5): la senda que enseña la cabecera durante una batalla. El núcleo resuelve la batalla en cuanto la
+ * conexión la da por terminada, pero el tablero aún anima el último golpe (reproducción sincronizada, DEC-099): hasta
+ * que la pantalla enseña el final, la cabecera (barras de la compañía, reloj…) sigue con la senda de antes.
+ */
+export function runDeCabecera(
+  run: RunState,
+  batalla: { readonly runAntes: RunState; readonly finMostrado: boolean } | null,
+): RunState {
+  return batalla && !batalla.finMostrado ? batalla.runAntes : run;
+}

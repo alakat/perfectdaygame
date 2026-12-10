@@ -8,6 +8,7 @@ import {
   threatsWithDamage,
   unitAt,
   type Cell,
+  type Intent,
   type MatchState,
   type ThreatDamage,
 } from "@perfectday/rules-core";
@@ -110,4 +111,23 @@ export function peligroEn(
     defensor: defensorId ? (state.units[defensorId]?.name ?? defensorId) : null,
     filas,
   };
+}
+
+/**
+ * DEC-120 (ola 5): en táctil no hay «señalar» (el detalle de la zona dependía del ratón). Con la zona encendida, qué
+ * hace un toque en `celda` (`tocada`: la casilla cuyo detalle ya se enseña; `intent`: lo que haría el toque):
+ * «ver» enseña el detalle de esa casilla; «cerrar» lo quita (segundo toque en una casilla sin acción); «seguir»: el
+ * toque sigue su curso (mover tras ver el peligro del destino, o el pronóstico de un arma, que manda, DEC-100).
+ */
+export function toquePeligro(
+  zona: boolean,
+  tocada: Cell | null,
+  celda: Cell,
+  intent: Intent | null,
+): "ver" | "cerrar" | "seguir" {
+  if (!zona) return "seguir";
+  if (intent && (intent.type === "Attack" || intent.type === "Cast")) return "seguir";
+  const misma = tocada !== null && tocada[0] === celda[0] && tocada[1] === celda[1];
+  if (intent) return misma ? "seguir" : "ver";
+  return misma ? "cerrar" : "ver";
 }

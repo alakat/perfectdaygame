@@ -122,8 +122,11 @@ test.describe("DEC-053 movimiento en borrador", () => {
       await botonesArma(page).first().click();
       const alcanceOrigen = await celdas(page, "alcance");
       await botonesArma(page).first().click();
-      // Ola 3.1: solo destinos que se ven (la cola de turnos deja menos escenario).
-      for (const destino of (await sobreElLienzo(page, mover)).slice(-6)) {
+      // Ola 3.1: solo destinos que se ven (la cola de turnos deja menos escenario). Ola 5 (TC-432): se comprueba
+      // justo antes de pulsar cada uno: la cámara sigue a la unidad en borrador (foco en el destino) y al deshacer no
+      // vuelve, así que una casilla que se veía al principio puede haber quedado bajo el menú de acciones.
+      for (const destino of mover.slice(-8)) {
+        if ((await sobreElLienzo(page, [destino])).length === 0) continue;
         await page.getByTestId("accion-mover").click();
         await clicCelda(page, destino);
         await expect(panel(page)).toHaveAttribute("data-borrador", "true");

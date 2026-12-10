@@ -1,0 +1,192 @@
+/*
+ * Ola 5 (DEC-121): la batalla de La Senda cabe a 960×640 sin scroll en el menú de acciones ni en la cola de turnos,
+ * sin romper 1280×720 ni 1440×900. Lo que se come el alto (la franja del logotipo, la cabecera de la senda, la nota
+ * de batalla retomada y el chip de la batalla) se compacta; el menú y la cola, por debajo de 820 px de alto, usan
+ * filas más bajas (DEC-103: la ventana de la unidad conserva su cabecera y cede la primera).
+ */
+
+/* ---- Lo que hay encima de la batalla ---- */
+
+/* La franja del logotipo y del estado del servidor no aporta nada en plena batalla de La Senda. */
+.app:has(.senda-batalla .partida.combate.cartucho) > .cabecera {
+  display: none;
+}
+
+/* «Batalla retomada donde la dejaste»: aviso flotante que se desvanece, sin robar una fila al combate. */
+.senda-batalla {
+  position: relative;
+}
+
+.senda-batalla > [data-testid="senda-batalla-retomada"] {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  z-index: 20;
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--c-borde, #3a3350);
+  border-radius: 4px;
+  background: rgb(20 26 35 / 92%);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: o5-se-desvanece 6s ease-in forwards;
+}
+
+@keyframes o5-se-desvanece {
+  0%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Cabecera de la senda durante la batalla: una sola fila (sin el «Sin reliquias», que ya dice el inventario). */
+.app:has(.senda-batalla) .senda-cabecera {
+  row-gap: 2px;
+}
+
+.app:has(.senda-batalla) .senda-cabecera [data-testid="senda-reliquias-vacia"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* La compañía, con su sprite en lugar del nombre (el nombre, en el tooltip y para el lector de pantalla). */
+.senda-resumen-retrato {
+  display: none;
+}
+
+.app:has(.senda-batalla) .senda-cabecera .senda-resumen-retrato {
+  display: inline-flex;
+}
+
+.app:has(.senda-batalla) .senda-cabecera .senda-resumen-nombre {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Chip de la batalla: iconos y cifras (el texto completo, en tooltip y para el lector de pantalla) ---- */
+.cartucho .cc-chip:has(.senda-batalla-cabecera) {
+  gap: 2px 12px;
+  padding: 4px 10px;
+}
+
+/* Los datos de la batalla y la barra de turno fluyen en las mismas filas del chip (una a 1280, dos a 960). */
+.cartucho .cc-chip .senda-batalla-cabecera {
+  display: contents;
+}
+
+/* El reloj de tramos de la batalla repite el de la cabecera de la senda, justo encima: solo para el lector. */
+.cartucho .cc-chip .senda-batalla-cabecera > [data-testid="reloj-tramos"],
+.cartucho .cc-chip .senda-batalla-cabecera .senda-sello-texto,
+.cartucho .cc-chip:has(.senda-batalla-cabecera) .barra-turno .semilla {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cartucho .cc-chip .senda-batalla-cabecera .pd-ayuda-ancla {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* DEC-121: envoltorio de «Ajustes» y «Peligro» en la columna derecha (apilados, como antes). */
+.cartucho .cc-columna-botones {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ---- Menú de acciones en pantallas bajas: una acción no disponible ocupa una fila y su motivo (DEC-103) ---- */
+@media (max-height: 820px) {
+  .cartucho .barra-acciones--menu .accion--apagada > button {
+    grid-template-areas: "icono nombre ut";
+  }
+
+  .cartucho .barra-acciones--menu .accion--apagada .accion-detalle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Esperar y Terminar: su frase fija («pasa un poco de tiempo», «acaba la activación») queda para el lector. */
+  .cartucho
+    .barra-acciones--menu
+    :is([data-tipo="esperar"], [data-tipo="terminar"])
+    .accion-detalle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .cartucho .barra-acciones--menu :is([data-tipo="esperar"], [data-tipo="terminar"]) > button {
+    grid-template-areas: "icono nombre ut";
+  }
+
+  .cartucho .cc-izquierda {
+    top: calc(var(--cc-chip, 48px) + 12px);
+  }
+
+  /* Nombres largos («Daga envenenadora») en una línea; el completo, en el lector de pantalla y el tooltip. */
+  .cartucho .barra-acciones--menu .accion-nombre {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* Barra de coste: sin su título («Coste en UT»), que la barra ya dice con su tooltip. */
+  .cartucho .cc-menu .barra-ut > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* La frase de la barra de coste en una línea (la completa, en su tooltip): elegir una acción no hace crecer el menú. */
+  .cartucho .cc-menu .barra-ut-texto {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* Columna derecha: «Ajustes» y «Peligro» en una fila; la cola gana su alto. */
+  .cartucho .cc-columna:not(:has(.tl--plegada)) > .cc-columna-botones {
+    flex-direction: row;
+  }
+
+  .cartucho .cc-columna:not(:has(.tl--plegada)) > .cc-columna-botones > * {
+    flex: 1 1 0;
+    gap: 4px;
+    min-width: 0;
+    padding: 3px 4px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .cartucho .barra-acciones--menu .accion-motivo {
+    padding-bottom: 1px;
+    line-height: 1.2;
+  }
+}

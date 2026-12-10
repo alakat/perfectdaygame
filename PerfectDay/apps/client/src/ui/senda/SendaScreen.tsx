@@ -16,7 +16,8 @@ import { battleReport } from "../../game/battleReport";
 import { browserStorage, utcDay, type StorageLike } from "../../game/dailyChallenge";
 import { sendaContext } from "../../game/senda/context";
 import { loadCronica } from "../../game/senda/cronica";
-import { fichaVigente, type FichaAbierta } from "../../game/senda/ficha";
+import { cambiarFicha, fichaVigente, type FichaAbierta } from "../../game/senda/ficha";
+import { runDeCabecera } from "../../game/senda/tras"; // DEC-120
 import type { EstadoVisible } from "../../game/estados"; // P-17
 import { generarParte, parteDeDia, type Parte as DatosParte } from "../../game/senda/parte";
 import { prepararBatalla } from "../../game/senda/session";
@@ -195,6 +196,8 @@ interface BatallaEnCurso {
   readonly setup: BattleSetup;
   /** Datos de «Tras la batalla» en cuanto la senda la resuelve. */
   readonly tras: DatosTras | null;
+  /** DEC-120: la pantalla ya enseña el final (el tablero terminó de animar el último golpe). */
+  readonly finMostrado: boolean;
 }
 
 interface JuegoProps {
@@ -212,7 +215,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   // guardada en esa fase, que retoma su registro: ESP-009 §4.5). Se mantiene montada hasta «Continuar».
   const [batalla, setBatalla] = useState<BatallaEnCurso | null>(() => {
     const setup = prepararBatalla(ctx, run);
-    return setup ? { runAntes: run, setup, tras: null } : null;
+    return setup ? { runAntes: run, setup, tras: null, finMostrado: false } : null;
   });
   const [tras, setTras] = useState<DatosTras | null>(null);
   // Asalto recién ganado (para el aviso de la pantalla de relevo); null si no hay.
@@ -229,9 +232,19 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
     setAvisoFicha(vigente.aviso);
   }
   // P-17: desde la batalla, la ficha recibe también los estados alterados que la unidad tiene en ese momento.
+  // DEC-120: y los de toda la compañía, para que las flechas de la ficha no los pierdan.
   const abrirFicha = useCallback(
-    (key: string, estados?: readonly EstadoVisible[]) =>
-      setFicha(estados ? { kind: "propia", key, estados } : { kind: "propia", key }),
+    (
+      key: string,
+      estados?: readonly EstadoVisible[],
+      estadosCompania?: Readonly<Record<string, readonly EstadoVisible[]>>,
+    ) =>
+      setFicha({
+        kind: "propia",
+        key,
+        ...(estados ? { estados } : {}),
+        ...(estadosCompania ? { estadosCompania } : {}),
+      }),
     [],
   );
   const abrirFichaRival = useCallback(
@@ -303,7 +316,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
     if (p?.ok) setRelevo(null);
     if (p?.ok && action.type === "desplegar") {
       const setup = prepararBatalla(ctx, p.run);
-      if (setup) setBatalla({ runAntes: p.run, setup, tras: null });
+      if (setup) setBatalla({ runAntes: p.run, setup, tras: null, finMostrado: false });
     }
     return p;
   };
@@ -330,6 +343,9 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         setup={batalla.setup}
         options={options}
         onTerminada={onTerminada}
+        onFinMostrado={() =>
+          setBatalla((b) => (b && !b.finMostrado ? { ...b, finMostrado: true } : b))
+        }
         onFicha={abrirFicha}
         onFichaRival={abrirFichaRival}
         onContinuar={(fin) => {
@@ -517,7 +533,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
       >
         <Cabecera
           ctx={ctx}
-          run={run}
+          run={runDeCabecera(run, batalla)} // DEC-120: espera a que se vea el final de la batalla
           sinGuardado={sesion.sinGuardado}
           onAbandonar={run.fase === "fin" ? null : () => setAbandonando(true)}
           onFicha={abrirFicha}
@@ -547,7 +563,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
             run={run}
             ficha={vigente.ficha}
             onCerrar={() => setFicha(null)}
-            onCambiar={(key) => abrirFicha(key)}
+            onCambiar={(key) => setFicha((f) => (f ? cambiarFicha(f, key) : f))} // DEC-120
           />
         )}
         {relevo !== null && run.fase === "despliegue" && (

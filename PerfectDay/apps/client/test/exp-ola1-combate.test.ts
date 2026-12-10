@@ -23,6 +23,7 @@ import {
   banda,
   barrasPrevistas,
   cifraPrincipal,
+  cifraRecortada,
   COLOR_VIDA,
   danoDeAccion,
   detalleDesglose,
@@ -583,7 +584,8 @@ describe("TC-968 frase del desglose, textos del bocadillo y daño del arma (D-8)
       actionId: "weapon.blade",
       target: e.cell,
     });
-    expect(senalada?.texto).toBe(p?.objetivo ? cifraPrincipal(p.objetivo) : "");
+    // Ola 5 (DEC-120): la cifra del menú se recorta a la vida que le queda, como el bocadillo (DEC-104).
+    expect(senalada?.texto).toBe(p?.objetivo ? cifraRecortada(p.objetivo) : "");
     // Lejos del rival (posición inicial): el daño se da igual, como si lo tuviera a su alcance.
     const lejos = new LocalConnection({
       ...connectionOptions(parseOptions("?modo=hotseat&semilla=7&ejercito=soldier,mage")),

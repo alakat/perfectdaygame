@@ -131,7 +131,15 @@ export function textoAguante(
 
 /** Ficha abierta: de una unidad de la compañía o de una unidad rival (arquetipo y rango). */
 export type FichaAbierta = (
-  | { readonly kind: "propia"; readonly key: string }
+  | {
+      readonly kind: "propia";
+      readonly key: string;
+      /**
+       * DEC-120: abierta desde la batalla, los estados de CADA unidad de la compañía en ese momento (por clave), para
+       * que las flechas de anterior y siguiente no los pierdan.
+       */
+      readonly estadosCompania?: Readonly<Record<string, readonly EstadoVisible[]>>;
+    }
   | {
       readonly kind: "rival";
       readonly unitId: string;
@@ -143,6 +151,16 @@ export type FichaAbierta = (
   /** P-17: estados alterados que tiene en la batalla en curso (solo si la ficha se abre desde el combate). */
   readonly estados?: readonly EstadoVisible[];
 };
+
+/**
+ * DEC-120: la ficha de otra unidad de la compañía (flechas de anterior y siguiente). Si se abrió desde la batalla,
+ * conserva los estados de la batalla: los de la nueva unidad y el mapa de toda la compañía.
+ */
+export function cambiarFicha(ficha: FichaAbierta, key: string): FichaAbierta {
+  const mapa = ficha.kind === "propia" ? ficha.estadosCompania : undefined;
+  if (!mapa) return { kind: "propia", key };
+  return { kind: "propia", key, estados: mapa[key] ?? [], estadosCompania: mapa };
+}
 
 /**
  * ¿Sigue existiendo la unidad de la ficha? Si era de la compañía y ya no está (murió), la ficha se cierra y se avisa
