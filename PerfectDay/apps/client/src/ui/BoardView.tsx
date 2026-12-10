@@ -42,6 +42,7 @@ import { ICONO_AVISO, type AvisoUnidad } from "./combate/avisos";
 import {
   acotar,
   encuadre,
+  anclaZoom,
   encuadreEnZona, // DEC-121
   enfocar,
   enZona, // DEC-121
@@ -516,8 +517,13 @@ export function BoardView(props: Props) {
       ev.currentTarget.releasePointerCapture?.(ev.pointerId);
     }
   };
-  const zoomBoton = (f: number) =>
-    setCam((c) => enUtil(c, (q, t) => zoomEn(q, f, { x: t.w / 2, y: t.h / 2 }, t, mundo)));
+  // DEC-121: los botones acercan hacia la unidad activa (si se ve), no hacia el centro de la zona útil.
+  const zoomBoton = (f: number) => {
+    const st = connection.getState();
+    const act = st.active ? st.units[st.active.unitId] : undefined;
+    const foco = act ? proj.cellToWorld(act.pos) : null;
+    setCam((c) => enUtil(c, (q, t) => zoomEn(q, f, anclaZoom(q, t, foco), t, mundo)));
+  };
   const { hw: medioMundo } = useMemo(() => {
     const pts = proj.cellPolygon([0, 0]);
     const xs = pts.map((p) => p.x);

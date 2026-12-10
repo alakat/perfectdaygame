@@ -102,6 +102,18 @@ export function zoomEn(c: Camara, f: number, ancla: Punto, tam: Tam, mundo: Tam)
   );
 }
 
+/**
+ * Ancla del zoom con botones (DEC-121): la unidad activa si está a la vista en la zona útil, para que acercar no
+ * la mande bajo las ventanas fijas; si no hay activa o no se ve, el centro de la zona útil. `c` y `tam` en
+ * coordenadas de la zona útil (las que da `enZona`); `foco` en coordenadas del mundo.
+ */
+export function anclaZoom(c: Camara, tam: Tam, foco: Punto | null): Punto {
+  const centro = { x: tam.w / 2, y: tam.h / 2 };
+  if (!foco) return centro;
+  const p = { x: c.x + foco.x * c.s, y: c.y + foco.y * c.s };
+  return p.x >= 0 && p.x <= tam.w && p.y >= 0 && p.y <= tam.h ? p : centro;
+}
+
 /** Zona útil del escenario: la que no tapan las ventanas fijas (origen y tamaño, en px del escenario). */
 export interface Zona {
   readonly x: number;

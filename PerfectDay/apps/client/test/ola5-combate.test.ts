@@ -7,7 +7,7 @@ import { cifraPrincipal, cifraRecortada, danoDeAccion, prevision } from "../src/
 import { connectionOptions, loadContent, parseOptions } from "../src/game/setup";
 import { LocalConnection } from "../src/net/LocalConnection";
 import { armasDe } from "../src/ui/combate/acciones";
-import { encuadreEnZona } from "../src/ui/combate/camara";
+import { anclaZoom, encuadreEnZona } from "../src/ui/combate/camara";
 import type { EstadoVisible } from "../src/game/estados";
 import { cambiarFicha, type FichaAbierta } from "../src/game/senda/ficha";
 import { runDeCabecera } from "../src/game/senda/tras";
@@ -200,5 +200,21 @@ describe("TC-1307 la cámara encuadra la acción en la zona que no tapan el men�
     const c = encuadreEnZona(grande, mundo, tam, zona, 1.2, foco);
     expect(Math.abs(c.x + foco.x * c.s - (zona.x + zona.t.w / 2))).toBeLessThan(2);
     expect(Math.abs(c.y + foco.y * c.s - (zona.y + zona.t.h / 2))).toBeLessThan(2);
+  });
+});
+
+describe("TC-1308 el botón de zoom acerca hacia la unidad activa, no hacia el centro de la zona útil", () => {
+  const t = { w: 800, h: 500 };
+  it("TC-1308 con la activa a la vista, el ancla es su posición en la zona útil", () => {
+    const q = { s: 1, x: -100, y: 20 };
+    expect(anclaZoom(q, t, { x: 150, y: 60 })).toEqual({ x: 50, y: 80 });
+  });
+  it("TC-1308 [alternativo] sin activa o con la activa fuera de la zona útil, el ancla es el centro", () => {
+    const q = { s: 2, x: 0, y: 0 };
+    expect(anclaZoom(q, t, null)).toEqual({ x: 400, y: 250 });
+    expect(anclaZoom(q, t, { x: 900, y: 10 })).toEqual({ x: 400, y: 250 });
+    evidence("TC-1308", "ancla.json", {
+      dentro: anclaZoom({ s: 1, x: -100, y: 20 }, t, { x: 150, y: 60 }),
+    });
   });
 });
