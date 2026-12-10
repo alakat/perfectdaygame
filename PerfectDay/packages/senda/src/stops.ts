@@ -19,6 +19,7 @@ import {
   slotAt,
 } from "./clock";
 import { byKey, deploySlots, initialPv } from "./core";
+import { healAllowed } from "./curaciones"; // DEC-124
 import {
   availableRelics,
   buildOption,
@@ -445,6 +446,14 @@ export function restOption(
       ? me.probAlRaso
       : 0;
   const usado = lugar === "raso" && run.descansoUsado;
+  // DEC-124: el campamento tiene su propia cura; al raso, el descanso no cura si ya no cabe otra curación en el acto.
+  const curaBase =
+    lugar === "campamento" && d.campamento.cura
+      ? esAlto
+        ? d.campamento.cura.alto
+        : d.campamento.cura.acampar
+      : tarifa.cura;
+  const cabe = lugar === "campamento" || healAllowed(ctx, run, "descanso");
   return {
     id: descanso,
     texto: TEXTOS[descanso],
@@ -458,7 +467,7 @@ export function restOption(
     hasta,
     comoAlto,
     pagado,
-    cura: pagado ? tarifa.cura * relicFactor(ctx, run, "curaDescanso") : 0,
+    cura: pagado && cabe ? curaBase * relicFactor(ctx, run, "curaDescanso") : 0,
     terminaVigilia: !esAlto && inVigil(ctx, run),
     riesgo,
   };
@@ -501,7 +510,8 @@ export function lootOffer(
   const config = effectiveConfig(ctx, run.ascension);
   const rand = rngFor(run.seed, "botin", paradaId);
   const out: OpcionPendiente[] = [];
-  const tabla = [...config.botin.tabla];
+  // DEC-124: una opción de botín que cuenta como curación solo sale si aún cabe en el límite del acto.
+  const tabla = config.botin.tabla.filter((t) => healAllowed(ctx, run, `botin.${t.id}`));
   const fromTabla = (n: number) => {
     for (let k = 0; k < n; k++) {
       const idx = pickWeightedIndex(

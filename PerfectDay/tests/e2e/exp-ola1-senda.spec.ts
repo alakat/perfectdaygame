@@ -267,10 +267,15 @@ test.describe("A-03 parte de la acción", () => {
   }) => {
     const plazo = config.reloj.plazo;
     const base0 = conPrimeraParada("campamento", sinMalosEncuentros(nueva()));
+    // Ola 7: con el plazo de la senda larga (día 9), los días anteriores se dan por cerrados para que la marcha no
+    // cierre ocho días de golpe y el parte solo hable del plazo y de la vigilia.
+    const dia = Math.floor(plazo / (4 * config.reloj.tramosPorFranja)) + 1;
     const run: RunState = {
       ...base0,
       reloj: plazo,
       ultimaAcampada: plazo - config.reloj.vigilia.tramos,
+      diaEnCurso: { dia, batallas: 0, bajas: 0 },
+      diasCerrados: dia - 1,
     };
     const l = arrivals(ctx, run)[0];
     if (!l) throw new Error("sin llegada");
@@ -497,7 +502,12 @@ test.describe("A-07 derrota explicada", () => {
     evidencia,
   }) => {
     test.setTimeout(240_000);
-    const b = batallaTerminada((r) => !r.ganada);
+    // Ola 7 (DEC-125): las primeras batallas de la senda larga son más fáciles; se busca la derrota con la compañía
+    // malherida (1 PV), como en `derrotaSegura`.
+    const b = batallaTerminada(
+      (r) => !r.ganada,
+      (r) => ({ ...r, compania: r.compania.map((u) => ({ ...u, pv: 1 })) }),
+    );
     await inyectarBatalla(page, b);
     await continuar(page);
     await aTras(page);

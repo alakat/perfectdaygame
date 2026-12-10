@@ -138,7 +138,19 @@ test.describe("P-05 ficha: aguante ante un rival tipo", () => {
     page,
     evidencia,
   }) => {
-    const run = nueva();
+    // Ola 7 (DEC-125): con la supervivencia de la senda larga (vitFactor 1,3) ninguna unidad inicial cae de un golpe
+    // del rival tipo; como en TC-930, se fija a mano una unidad frágil (VIT 1, RES 0).
+    const base0 = nueva();
+    const u = base0.compania[0];
+    if (!u) throw new Error("sin compañía");
+    const debil = { ...u, attrs: { ...u.attrs, VIT: 1, RES: 0 } };
+    const run0: RunState = { ...base0, compania: [debil, ...base0.compania.slice(1)] };
+    const run: RunState = {
+      ...run0,
+      compania: run0.compania.map((x) =>
+        x.key === u.key ? { ...x, pv: unitMaxPv(sendaCtx(), run0, u.key) } : x,
+      ),
+    };
     const fragil = run.compania.find((x) => aguanteDe(run, x.key).s.danio.hitsToKill === 1);
     if (!fragil) throw new Error("ninguna unidad cae de un golpe del rival tipo");
     const { s, max, texto } = aguanteDe(run, fragil.key);

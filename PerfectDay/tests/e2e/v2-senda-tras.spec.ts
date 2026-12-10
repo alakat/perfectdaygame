@@ -125,7 +125,12 @@ test.describe("La Senda v2: tras la batalla y medidor del tramo", () => {
     evidencia,
   }) => {
     test.setTimeout(240_000);
-    const b = batallaTerminada((r) => !r.ganada);
+    // Ola 7 (DEC-125): las primeras batallas de la senda larga son más fáciles; la derrota se busca con la compañía
+    // malherida (1 PV).
+    const b = batallaTerminada(
+      (r) => !r.ganada,
+      (r) => ({ ...r, compania: r.compania.map((u) => ({ ...u, pv: 1 })) }),
+    );
     await inyectarBatalla(page, b);
     await continuar(page);
     await aTras(page);

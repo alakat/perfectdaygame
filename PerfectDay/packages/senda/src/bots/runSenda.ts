@@ -7,7 +7,7 @@ import { battleSetup, playBattle, resolveBattle } from "../battle";
 import { effectiveConfig } from "../clock";
 import { costesDeAsalto, metricasDeCombate, type MetricasAsalto } from "./informe";
 import { applyAction, createRun, legalActions } from "../run";
-import type { RunAction, RunState, SendaCtx } from "../types";
+import type { BattleSetup, RunAction, RunState, SendaCtx } from "../types";
 import type { Politica } from "./politicas";
 
 /** Acciones de la política tras las que `runSenda` corta con `LIMITE_DE_ACCIONES`. */
@@ -63,6 +63,8 @@ export function runSenda(
     maxAcciones?: number;
     /** Se llama con el RunState en fase "batalla", justo antes de jugarla. Su valor de retorno se ignora. */
     onBatalla?: (run: RunState) => void;
+    /** Se llama con cada asalto jugado: su planteamiento y la partida (ola 7, P-18: medir golpes). */
+    onAsalto?: (setup: BattleSetup, partida: ReturnType<typeof playBattle>) => void;
   },
 ): ResultadoSenda {
   const creada = createRun(ctx, {
@@ -106,6 +108,7 @@ export function runSenda(
         setup,
         input.maxEvents !== undefined ? { maxEvents: input.maxEvents } : {},
       );
+      input.onAsalto?.(setup, partida);
       const r = resolveBattle(ctx, run, partida);
       if (!r.ok) return corte(r.code);
       enParada.metricas.push({

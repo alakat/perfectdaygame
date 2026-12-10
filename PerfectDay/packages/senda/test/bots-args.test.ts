@@ -156,7 +156,7 @@ describe("TC-648 argumentos v2 del simulador", () => {
       for (const m of ["permanente", "clasico"])
         for (const f of informes(m)) rmSync(f, { force: true });
     }
-  }, 180_000);
+  }, 600_000); // ola 7: sendas tres veces más largas
 });
 
 describe("TC-649 argumentos no válidos del simulador", () => {

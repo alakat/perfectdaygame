@@ -256,8 +256,9 @@ describe("TC-966 A-03 parte generado de los eventos", () => {
     // DEC-097: tras el aviso va el refuerzo real del día que empieza (con v1, solo el del presupuesto, DEC-072).
     expect(p?.lineas.map((l) => l.clase)).toEqual(["dia", "dia", "diaCerrado", "provisiones"]);
     expect(p?.lineas[0]?.texto).toBe(TEXTO_NUEVO_DIA);
+    // Ola 7 (DEC-125): el porcentaje sale de rivales.escaladoPorDia.
     expect(p?.lineas[1]?.texto).toBe(
-      "Día 2: los rivales llegan con un 5 % más de presupuesto que el primer día.",
+      `Día 2: los rivales llegan con un ${Math.round(ctx.config.rivales.escaladoPorDia * 100)} % más de presupuesto que el primer día.`,
     );
     expect(p?.lineas[2]?.texto).toContain("¡Día perfecto!");
     expect(p?.diaPerfecto).toBe(true);

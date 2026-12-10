@@ -39,6 +39,7 @@ import { availability, buy, buySlot, marketActions, refreshMarket, slotOption } 
 import { typicalRival, type RivalTipo } from "./rival";
 import { pick, rngFor, subSeed } from "./rng";
 import { RULES_TAG_V1, runRulesTag } from "./score"; // DEC-096
+import { countHeal } from "./curaciones"; // DEC-124
 import {
   arrivalAt,
   autoCells,
@@ -297,6 +298,7 @@ export function createRun(
     descansoUsado: false,
     marchaSiguiente: 1,
     malosEncuentrosActo: 0,
+    curacionesActo: 0, // DEC-124
     diaEnCurso: { dia: 1, batallas: 0, bajas: 0 },
     diasCerrados: 0,
     diasPerfectos: 0,
@@ -583,6 +585,7 @@ function rest(ctx: SendaCtx, run: RunState, descanso: TipoDescanso): RunResult {
   const ev: RunEvent[] = [];
   let r: RunState = { ...run, descansoUsado: true };
   if (o.pagado) r = addProvisiones(r, -o.coste.provisiones, "descanso", ev);
+  if (o.cura > 0) r = countHeal(ctx, r, "descanso"); // DEC-124
   const c = enCursoOf(o, run.reloj);
   if (o.riesgo > 0) {
     const mal = tryBadEncounter(ctx, r, "acampada", o.riesgo, null, descanso, c, ev);
@@ -627,6 +630,7 @@ function camp(ctx: SendaCtx, run: RunState, accion: string, unidad: string | und
   let r = run;
   if (d.pagado) r = addProvisiones(r, -d.coste.provisiones, "descanso", ev);
   r = completeRest(ctx, r, d.descanso, enCursoOf(d, run.reloj), "campamento", false, ev);
+  r = countHeal(ctx, r, "campamento"); // DEC-124
   return done(r, d.descanso);
 }
 
@@ -672,6 +676,7 @@ function chooseLoot(
   const ev: RunEvent[] = [];
   const opts = { lugar: p.paradaId, opcionId: o.id, causa: "botin" as const, unidad };
   let r = applyEffects(ctx, run, o.efectos, opts, ev).run;
+  r = countHeal(ctx, r, `botin.${o.id}`); // DEC-124
   ev.push({ tipo: "botinElegido", paradaId: p.paradaId, opcionId: o.id });
   r = toAscensionOrMap(ctx, r, ev);
   return finish(r, ev);

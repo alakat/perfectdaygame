@@ -272,12 +272,15 @@ export function randomRun(
 }
 
 /**
- * Contexto «lineal» para los casos de R1: un solo acto con una parada por etapa, solo batallas en el sorteo, sin
- * malos encuentros ni modificadores. La regla 2 del generador pone igualmente un campamento en la última etapa.
+ * Contexto «lineal» para los casos de R1: un solo acto de 4 etapas con una parada por etapa, solo batallas en el
+ * sorteo, sin malos encuentros, sin modificadores y sin límite de curaciones. La regla 2 del generador pone igualmente un campamento en la última etapa.
  */
 export function lineal(ctx: SendaCtx): SendaCtx {
   return withConfig(ctx, (c) => {
-    c.actos = [c.actos[0]];
+    // Ola 7: los casos de R1 se escribieron con actos de 4 etapas y sin límite de curaciones (DEC-123, DEC-124).
+    c.actos = [{ ...c.actos[0], etapas: 4 }];
+    delete c.curaciones;
+    delete c.rivales.escalado; // la curva por parada de DEC-072, la que miden los casos de R1
     c.generador = {
       paradasPorEtapa: [1, 1],
       pesos: { batalla: 1, elite: 0, encrucijada: 0, campamento: 0, mercado: 0 },

@@ -51,7 +51,7 @@ describe("TC-474 jugadores automáticos y runSenda", () => {
       }
     }
     evidence("TC-474", "sendas.json", resumen);
-  }, 400_000);
+  }, 1_200_000); // ola 7: sendas tres veces más largas
 });
 
 /**

@@ -241,7 +241,7 @@ describe("TC-476 informe de balance", () => {
       "| 1 | Sendas ganadas por «cauto» (media de las compañías) | 7,5–15 % | 62,5 % | no cumple |",
     );
     expect(md).toContain(
-      `| 30 | Días que dura una senda ganada; ganadas antes del plazo | 2,5–3,5 días; 50–80 % | ${String(dias).replace(".", ",")} días; 50 % |`,
+      `| 30 | Días que dura una senda ganada; ganadas antes del plazo | 6,5–9 días; 50–80 % | ${String(dias).replace(".", ",")} días; 50 % |`,
     );
     expect(md).toContain(
       "| 10 | Unidades rivales por batalla, actos 1 / 2 / 3 | 3–4 / 4–5 / 5–6 | no medido en R1 | no medido |",
@@ -472,7 +472,7 @@ describe("TC-534 informe completo de la senda completa", () => {
       "1,4–2,8",
       "4,2–6,3",
       "1,96–2,45; 7–21 %",
-      "2,5–3,5 días; 50–80 %",
+      "6,5–9 días; 50–80 %", // DEC-126 (ola 7): reescalado a la senda larga
     ]);
     expect([1, 2, 3, 22, 23, 24, 30].map((n) => objetivo(clasico, n))).toEqual([
       "20–35 %",
@@ -481,14 +481,14 @@ describe("TC-534 informe completo de la senda completa", () => {
       "2–4",
       "6–9",
       "2,8–3,5; 10–30 %",
-      "2,5–3,5 días; 50–70 %",
+      "6,5–9 días; 50–70 %",
     ]);
     expect(permanente.tablaFinal[18]).toMatchObject({
       objetivo: "No aplica (solo por encuentros)",
       cumple: null,
     });
     expect(clasico.tablaFinal[18]).toMatchObject({ objetivo: "1–3", cumple: false });
-    // La parada mediana de la derrota es la 7: por debajo de 8–13.
+    // La parada mediana de la derrota es la 7: por debajo de 21–34 (DEC-126; antes, 8–13).
     expect(permanente.tablaFinal[6]).toMatchObject({ valor: 7, cumple: false });
     evidence("TC-534", "tabla-final.json", {
       permanente: permanente.tablaFinal,
@@ -583,8 +583,9 @@ describe("TC-537 métricas del reloj y de las penalizaciones", () => {
     expect(fila(30)).toMatchObject({ valores: [1.5, 100], cumple: false });
     expect(fila(31)).toMatchObject({ valores: [25, 50, 25], cumple: false });
     expect(fila(29)).toMatchObject({ valor: 20, cumple: true });
-    expect(vigilado("Malos encuentros")).toMatchObject({ valor: 1, cumple: true });
-    expect(vigilado("Días perfectos")).toMatchObject({ valor: 0.5, cumple: true });
+    // DEC-126 (ola 7): objetivos reescalados a la senda larga (12–18 encuentros y 1,3–3,1 días perfectos).
+    expect(vigilado("Malos encuentros")).toMatchObject({ valor: 1, cumple: false });
+    expect(vigilado("Días perfectos")).toMatchObject({ valor: 0.5, cumple: false });
     evidence("TC-537", "metricas.json", {
       resumenes: rs,
       grupo: g,

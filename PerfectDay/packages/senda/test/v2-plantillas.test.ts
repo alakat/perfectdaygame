@@ -85,6 +85,7 @@ describe("TC-681 presupuesto, mínimo, máximo y escalado por día", () => {
     const ctx = withConfig(base, (c) => {
       c.rivales.presupuestoBase = 30;
       c.rivales.presupuestoPorParada = 3;
+      delete c.rivales.escalado; // ola 7: este caso mide la curva por parada de DEC-072
       c.rivales.escaladoPorDia = 0.1;
     });
     const D = 4 * ctx.config.reloj.tramosPorFranja;
@@ -178,6 +179,7 @@ describe("TC-683 [alternativo] plantillas en los bordes", () => {
     const ctx = withConfig(base, (c) => {
       c.rivales.presupuestoBase = 1;
       c.rivales.presupuestoPorParada = 0;
+      delete c.rivales.escalado; // ola 7: sin la curva por acto (DEC-125), el presupuesto es 1
     });
     let vistos = 0;
     for (let seed = 1; seed <= 50; seed++) {

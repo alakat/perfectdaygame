@@ -118,7 +118,17 @@ export {
   type RefuerzoDelDia,
 } from "./refuerzo"; // DEC-097
 export { companyCatalog, rivalCatalog, runCatalog, validateRunCatalog } from "./catalog";
-export { typicalRival, type RivalTipo } from "./rival";
+export { stopBudget, typicalRival, type RivalTipo } from "./rival";
+// DEC-124 (ola 7): límite de curaciones por acto.
+export {
+  campsAhead,
+  countHeal,
+  healAllowed,
+  healCounts,
+  healLimit,
+  healsUsed,
+  type ClaveCuracion,
+} from "./curaciones";
 export {
   sendaChronicle,
   type CronicaSenda,

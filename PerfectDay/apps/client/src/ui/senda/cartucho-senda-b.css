@@ -28,6 +28,30 @@
   position: relative;
 }
 
+/*
+ * DEC-123 (ola 7): el mapa se desplaza dentro del escenario (la página nunca). Con un acto corto el mundo cabe y se
+ * centra con márgenes automáticos; con uno largo (12 etapas) se dibuja a escala legible y se recorre en horizontal.
+ */
+.cm-desplaza {
+  display: flex;
+  align-self: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cm-desplaza > .cm-mundo {
+  flex: 0 0 auto;
+  margin: auto;
+}
+
+.cm-desplaza--largo {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-color: var(--c-oro-oscuro) rgb(10 12 28 / 80%);
+  scrollbar-width: thin;
+}
+
 /* EXP-ARTE (DEC-089): la escena de la región desborda el grafo; el escenario la recorta. */
 .cm-escenario:has(.cm-escena) {
   position: relative;
@@ -1329,7 +1353,7 @@
 
 /* Las ventanas y avisos sobre el tablero y el mapa dejan pasar el clic salvo en sus controles. */
 .cdp-escenario > :not(.cdp-tablero),
-.cm-escenario > :not(.cm-mundo, .cm-compania) {
+.cm-escenario > :not(.cm-mundo, .cm-desplaza, .cm-compania) {
   pointer-events: none;
 }
 

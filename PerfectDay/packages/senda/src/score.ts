@@ -142,6 +142,7 @@ const runStateSchema = z.strictObject({
   descansoUsado: z.boolean(),
   marchaSiguiente: num,
   malosEncuentrosActo: num,
+  curacionesActo: num.optional(), // DEC-124
   diaEnCurso: z.strictObject({ dia: num, batallas: num, bajas: num }),
   diasCerrados: num,
   diasPerfectos: num,
@@ -171,8 +172,22 @@ export function runRulesTag(ctx: SendaCtx): string {
     : RULES_TAG_V1;
 }
 
+/** ¿El mapa guardado tiene los mismos actos, con las mismas etapas, que la configuración? (DEC-123) */
+function sameActs(
+  ctx: SendaCtx,
+  paradas: Readonly<
+    Record<string, { readonly acto: number; readonly etapa: number; readonly tipo: string }>
+  >,
+): boolean {
+  const etapas = new Map<number, number>();
+  for (const p of Object.values(paradas))
+    if (p.tipo !== "jefe") etapas.set(p.acto, Math.max(etapas.get(p.acto) ?? 0, p.etapa));
+  const actos = ctx.config.actos;
+  return etapas.size === actos.length && actos.every((a, i) => etapas.get(i + 1) === a.etapas);
+}
+
 /**
- * Lee un guardado sin lanzar: FORMATO, VERSION, REGLAS_DISTINTAS o CONFIG_DISTINTA (ESP-009 §3.3, regla 5).
+ * Lee un guardado sin lanzar: FORMATO, VERSION, REGLAS_DISTINTAS, ACTOS_DISTINTOS (DEC-123) o CONFIG_DISTINTA (ESP-009 §3.3, regla 5).
  * REGLAS_DISTINTAS (DEC-096): la senda se creó con otro conjunto de reglas (otra escala de PV, otra fórmula); no se
  * convierte ni se carga, para no corromperla. Se comprueba antes que la configuración.
  */
@@ -181,7 +196,10 @@ export function parseRun(
   text: string,
 ):
   | { ok: true; run: RunState }
-  | { ok: false; code: "FORMATO" | "VERSION" | "REGLAS_DISTINTAS" | "CONFIG_DISTINTA" } {
+  | {
+      ok: false;
+      code: "FORMATO" | "VERSION" | "REGLAS_DISTINTAS" | "ACTOS_DISTINTOS" | "CONFIG_DISTINTA";
+    } {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -197,6 +215,9 @@ export function parseRun(
   if (!r.success) return { ok: false, code: "FORMATO" };
   if ((r.data.reglas ?? RULES_TAG_V1) !== runRulesTag(ctx))
     return { ok: false, code: "REGLAS_DISTINTAS" };
+  // Ola 7 (DEC-123): una senda guardada con actos de otra longitud (p. ej. los de 4 etapas) no se continúa con la
+  // configuración actual: se avisa con su propio código, antes que el de la configuración, y no se toca.
+  if (!sameActs(ctx, r.data.paradas)) return { ok: false, code: "ACTOS_DISTINTOS" };
   if (r.data.configHash !== stableHash(ctx.config)) return { ok: false, code: "CONFIG_DISTINTA" };
   return { ok: true, run: raw as RunState };
 }

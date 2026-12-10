@@ -70,7 +70,7 @@ describe("TC-697 llegadas y avisos del rival", () => {
     }
     for (const a of ORDEN) expect(vistos[a], a).toBeGreaterThan(0);
     evidence("TC-697", "avisos.json", { llegadas, vistos });
-  }, 120_000);
+  }, 360_000); // ola 7: actos de 12 etapas
 });
 
 describe("TC-698 modificadores v2", () => {

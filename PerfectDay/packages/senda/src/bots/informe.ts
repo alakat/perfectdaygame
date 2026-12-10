@@ -208,6 +208,12 @@ export interface ResumenSenda {
   readonly cicatrices: number;
   readonly muertes: number;
   readonly malosEncuentros: { readonly marcha: number; readonly acampada: number };
+  /**
+   * Ola 7 (DEC-123, DEC-124): encrucijadas visitadas y curaciones que cuentan para el límite (descansos en un
+   * campamento y opciones de botín de `curaciones.cuentan`). Opcionales: los informes anteriores no las llevan.
+   */
+  readonly encrucijadas?: number;
+  readonly curaciones?: number;
   readonly diasPerfectos: number;
   readonly diasCerrados: number;
   /** Veces que se eligió cada opción de botín. */
@@ -449,6 +455,9 @@ export function resumirSenda(
   let acto = 0;
   let paradas = 0;
   let ganadasHasta = 0;
+  let encrucijadas = 0;
+  let curaciones = 0;
+  const cuentan = new Set(config.curaciones?.cuentan ?? []);
   // Batalla a la que se cargan las bajas que la siguen en la crónica (las emite su resolución).
   let ultima: { bajas: number } | null = null;
   const jugadas = res.batallas;
@@ -456,6 +465,7 @@ export function resumirSenda(
     switch (e.tipo) {
       case "paradaVisitada":
         paradas += 1;
+        if (e.tipoParada === "encrucijada") encrucijadas += 1;
         acto = Math.max(acto, run?.paradas[e.paradaId]?.acto ?? acto);
         ultima = null;
         break;
@@ -536,6 +546,7 @@ export function resumirSenda(
         break;
       case "botinElegido":
         contar(botin, e.opcionId);
+        if (cuentan.has(`botin.${e.opcionId}`)) curaciones += 1;
         break;
       case "compra":
         contar(elecciones.mercado, e.articuloId.startsWith("recluta.") ? "recluta" : e.articuloId);
@@ -551,6 +562,8 @@ export function resumirSenda(
         break;
       case "campamentoUsado":
         contar(elecciones.campamento, e.accion);
+        if (cuentan.has("campamento") && e.accion !== "entrenar" && e.accion !== "seguir")
+          curaciones += 1;
         break;
       case "afliccionRecibida":
         aflicciones += 1;
@@ -598,6 +611,8 @@ export function resumirSenda(
     cicatrices,
     muertes,
     malosEncuentros: malos,
+    encrucijadas,
+    curaciones,
     diasPerfectos: run?.diasPerfectos ?? 0,
     diasCerrados: run?.diasCerrados ?? 0,
     botin,
@@ -1072,23 +1087,27 @@ export const INDICADORES: readonly DefIndicador[] = [
     permanente: obj("12 puntos como máximo", r(undefined, 12)),
     unidad: " puntos",
   },
+  // DEC-126 (ola 7, pendiente de Miki): objetivos reescalados a la senda larga (12 etapas por acto, unas 39 paradas
+  // frente a 15). Con el triple de batallas, cada batalla debe ganarse más a menudo para que se gane la misma parte
+  // de las sendas (5 y 6, élites); la parada de la derrota (7), las bajas por batalla (18) y los días (30) se
+  // multiplican por la longitud. Los objetivos de antes están en tests/data/ola7-calibracion.md.
   {
     numero: 5,
     nombre: "Batallas normales ganadas",
-    permanente: obj("90–96 %", r(90, 96)),
+    permanente: obj("95–98 %", r(95, 98)),
     unidad: " %",
   },
   {
     numero: 6,
     nombre: "Élites ganadas / jefes de acto ganados / jefe final ganado",
-    permanente: obj("80–90 % / 75–88 % / 45–65 %", r(80, 90), r(75, 88), r(45, 65)),
+    permanente: obj("90–97 % / 75–88 % / 45–65 %", r(90, 97), r(75, 88), r(45, 65)), // DEC-126
     unidad: " %",
     sep: " / ",
   },
   {
     numero: 7,
     nombre: "Parada mediana de la derrota",
-    permanente: obj("Entre la 8 y la 13", r(8, 13)),
+    permanente: obj("Entre la 21 y la 34", r(21, 34)), // DEC-126
     unidad: "",
   },
   {
@@ -1154,8 +1173,8 @@ export const INDICADORES: readonly DefIndicador[] = [
   {
     numero: 18,
     nombre: "Bajas propias por batalla ganada (muertes, o caídas en el modo clásico)",
-    permanente: obj("0,1–0,3", r(0.1, 0.3)),
-    clasico: obj("0,6–1,2", r(0.6, 1.2)),
+    permanente: obj("0,04–0,12", r(0.04, 0.12)), // DEC-126
+    clasico: obj("0,2–0,45", r(0.2, 0.45)),
     unidad: "",
   },
   {
@@ -1235,8 +1254,8 @@ export const INDICADORES: readonly DefIndicador[] = [
   {
     numero: 30,
     nombre: "Días que dura una senda ganada; ganadas antes del plazo",
-    permanente: obj("2,5–3,5 días; 50–80 %", r(2.5, 3.5), r(50, 80)),
-    clasico: obj("2,5–3,5 días; 50–70 %", r(2.5, 3.5), r(50, 70)),
+    permanente: obj("6,5–9 días; 50–80 %", r(6.5, 9), r(50, 80)), // DEC-126
+    clasico: obj("6,5–9 días; 50–70 %", r(6.5, 9), r(50, 70)),
     unidad: "",
     unidades: [" días", " %"],
     sep: "; ",
@@ -1566,15 +1585,38 @@ function vigilados(
         rc.length,
       ),
       "",
-      "1–3",
-      r(1, 3),
+      "12–18", // DEC-126: 4–6 por acto (MACRO-01); antes, 1–3 por senda
+      r(12, 18),
+    ),
+    // Ola 7 (DEC-123, DEC-124): estructura por acto de las sendas ganadas (tres actos completos).
+    dato(
+      "Combates por acto en las sendas ganadas («cauto»)",
+      porSenda(suma(rcg.map((x) => x.batallas.length)), rcg.length * config.actos.length),
+    ),
+    dato(
+      "Encrucijadas por acto en las sendas ganadas («cauto»)",
+      porSenda(suma(rcg.map((x) => x.encrucijadas ?? 0)), rcg.length * config.actos.length),
+    ),
+    dato(
+      "Malos encuentros por acto en las sendas ganadas («cauto»)",
+      porSenda(
+        suma(rcg.map((x) => x.malosEncuentros.marcha + x.malosEncuentros.acampada)),
+        rcg.length * config.actos.length,
+      ),
+    ),
+    dato(
+      "Curaciones que cuentan por acto en las sendas ganadas («cauto»)",
+      porSenda(suma(rcg.map((x) => x.curaciones ?? 0)), rcg.length * config.actos.length),
+      "",
+      config.curaciones ? `${config.curaciones.maxPorActo} como máximo` : null,
+      config.curaciones ? r(undefined, config.curaciones.maxPorActo) : null,
     ),
     dato(
       "Días perfectos por senda ganada («cauto»)",
       porSenda(suma(rcg.map((x) => x.diasPerfectos)), rcg.length),
       "",
-      "0,5–1,2",
-      r(0.5, 1.2),
+      "1,3–3,1", // DEC-126: 0,5–1,2 × la longitud de la senda
+      r(1.3, 3.1),
     ),
     ...vigiladosR2(ronda, rc, config, dato),
     {

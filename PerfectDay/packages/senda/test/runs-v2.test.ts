@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { applyAction } from "../src/run";
 import { serializeRun } from "../src/score";
 import type { RunState } from "../src/types";
-import { randomRun } from "./helpers";
+import { randomRun, withConfig } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
@@ -74,6 +74,11 @@ describe("TC-602 determinismo y legalidad", () => {
   }, 300_000);
 
   it("TC-602 toda acción de legalActions es aceptada por applyAction", () => {
+    // Ola 7 (DEC-125): las plazas de la senda larga cuestan 240+ y al azar no se llega a comprarlas; con precios bajos
+    // fijados en el test, `comprarPlaza` también se prueba.
+    const ctx = withConfig(sendaCtx(), (c) => {
+      c.compania.preciosPlaza = [40, 60, 80];
+    });
     let probadas = 0;
     const porTipo: Record<string, number> = {};
     for (const muertePermanente of [true, false]) {

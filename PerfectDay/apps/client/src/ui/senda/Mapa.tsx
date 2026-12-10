@@ -5,7 +5,7 @@
  * con sus asaltos y sus avisos (`Llegada.rival`). «Marchar» confirma. El cliente no calcula tramos, costes ni curas:
  * la cabecera marca dónde se acabaría (`llegada`). DEC-060, DEC-065, DEC-079.
  */
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   arrivals,
   clockParts,
@@ -106,6 +106,14 @@ const FILA = 118;
 const MARGEN_X = 110;
 /** DEC-084: alto del mapa según las filas que usa el acto (antes, siempre tres): sin franjas vacías. */
 const altoMapa = (filas: number) => Math.max(2, filas) * FILA + 190;
+/**
+ * DEC-123 (ola 7): un acto de más de `COLUMNAS_SIN_DESPLAZAR` columnas no se encoge para caber: el mapa se dibuja a
+ * `ESCALA_LARGO` (o menos, si no cabe en alto) y se desplaza en horizontal dentro de su escenario.
+ */
+const COLUMNAS_SIN_DESPLAZAR = 7;
+const ESCALA_LARGO = 0.82;
+/** Fracción del ancho visible a la que queda la parada actual al abrir el mapa. */
+const POSICION_ACTUAL = 0.3;
 /** Semiejes de las losas del relieve y del pedestal de una parada. */
 const HW = 30;
 const HH = 15;
@@ -298,6 +306,9 @@ export function Mapa({
   const llegadas = arrivals(ctx, run);
   const config = effectiveConfig(ctx, run.ascension);
   const [elegida, setElegida] = useState<string | null>(null);
+  const desplaza = useRef<HTMLDivElement>(null);
+  // DEC-123: en un acto largo, la ventana de la parada sale hacia donde hay sitio en lo que se ve, no en el acto.
+  const [ladoVisible, setLadoVisible] = useState<"izq" | "der" | null>(null);
   const [verCompania, setVerCompania] = useState(false);
   const [reglas, setReglas] = useState(false); // Ola 4, A-22
   // Marcha que empieza de noche (con riesgo de mal encuentro): se confirma antes de marchar. P-10: la confirmación
@@ -315,6 +326,7 @@ export function Mapa({
   const ver = (l: Llegada | undefined) => onPrevisualizar?.(l?.reloj);
   const seleccionar = (id: string) => {
     setElegida(id);
+    setLadoVisible(centrar(id));
     setNocturna(null); // P-10: la confirmación era de la parada anterior
     ver(porId.get(id));
   };
@@ -393,7 +405,31 @@ export function Mapa({
   const selPos = sel ? pos.get(sel.id) : undefined;
   // Ventana al lado de la parada (no tapa las otras elegibles, que están en la misma columna): a la derecha en la
   // primera mitad del mapa, a la izquierda en la segunda.
-  const lado = selPos && selPos.x / ancho > 0.55 ? "izq" : "der";
+  const largo = etapas + 1 > COLUMNAS_SIN_DESPLAZAR;
+  const lado =
+    largo && ladoVisible ? ladoVisible : selPos && selPos.x / ancho > 0.55 ? "izq" : "der";
+  /** Px de contenido de un punto del mapa y caja visible del desplazamiento (null si no hay que desplazar). */
+  const geometria = (x: number) => {
+    const el = desplaza.current;
+    if (!largo || !el || el.scrollWidth <= el.clientWidth) return null;
+    return { el, px: (x / ancho) * el.scrollWidth, max: el.scrollWidth - el.clientWidth };
+  };
+  /** Centra la parada en lo que se ve y dice a qué lado cabe su ventana. */
+  function centrar(id: string): "izq" | "der" | null {
+    const q = pos.get(id);
+    const g = q ? geometria(q.x) : null;
+    if (!q || !g) return null;
+    const destino = Math.max(0, Math.min(g.max, g.px - g.el.clientWidth / 2));
+    g.el.scrollTo?.({ left: destino, behavior: "smooth" });
+    return (g.px - destino) / g.el.clientWidth > 0.55 ? "izq" : "der";
+  }
+  // Al abrir el mapa o al cambiar de parada o de acto, la parada actual (o la entrada) queda a la vista.
+  const xActual = (actualEnActo ? pos.get(actualEnActo.id)?.x : undefined) ?? entrada.x;
+  useEffect(() => {
+    const g = geometria(xActual);
+    if (g)
+      g.el.scrollLeft = Math.max(0, Math.min(g.max, g.px - g.el.clientWidth * POSICION_ACTUAL));
+  }, [actoNum, actualId, largo]);
 
   return (
     <main
@@ -404,182 +440,192 @@ export function Mapa({
     >
       <div className="c-escenario cm-escenario">
         <div
-          className="cm-mundo"
-          style={{
-            aspectRatio: `${ancho} / ${ALTO}`,
-            width: `min(100%, calc((100vh - 260px) * ${(ancho / ALTO).toFixed(3)}))`,
-          }}
+          ref={desplaza}
+          className={`cm-desplaza${largo ? " cm-desplaza--largo" : ""}`}
+          data-testid="senda-mapa-desplaza"
+          data-largo={largo ? "true" : "false"}
         >
-          <svg
-            className="senda-mapa-svg cm-svg"
-            data-testid="senda-mapa-svg"
-            viewBox={`0 0 ${ancho} ${ALTO}`}
-            role="group"
-            aria-label={`Mapa de ${acto?.name ?? "la senda"}`}
+          <div
+            className="cm-mundo"
+            style={{
+              aspectRatio: `${ancho} / ${ALTO}`,
+              width: largo
+                ? `calc(min(${Math.round(ALTO * ESCALA_LARGO)}px, 100vh - 290px) * ${(ancho / ALTO).toFixed(3)})`
+                : `min(100%, calc((100vh - 260px) * ${(ancho / ALTO).toFixed(3)}))`,
+            }}
           >
-            <DefsIso id="cm" />
-            <RelieveEscena
-              id={`escena-mapa-${acto?.id ?? "marca"}`} // DEC-089: la escena de la región del acto
-              ancho={ancho}
-              medio={medio}
-              respaldo={
-                <Relieve
-                  ancho={ancho}
-                  alto={ALTO}
-                  puntos={[entrada, ...pos.values()]}
-                  caminos={caminos}
-                />
-              }
-            />
-            {caminos.map((c) => (
-              <g
-                key={`c-${c.id}`}
-                className={`cm-camino${c.abierto ? " cm-camino--abierto senda-camino-abierto" : ""}${c.recorrido ? " cm-camino--recorrido" : ""}`}
-                data-testid={`senda-camino-${c.id}`}
-                data-tramos={c.tramos}
-              >
-                <title>{formatTramos(c.tramos)} de marcha</title>
-                <path d={curva(c).d} className="cm-camino-borde" />
-                <path d={curva(c).d} className="senda-camino cm-camino-trazo" />
-                <Pastilla c={c} />
-              </g>
-            ))}
-            <g data-testid="senda-nodo-entrada" className="cm-nodo cm-nodo--entrada">
-              <PeanaParada
-                c={{ x: entrada.x, y: entrada.y + 6 }}
-                hw={PEDESTAL.hw * 0.8}
+            <svg
+              className="senda-mapa-svg cm-svg"
+              data-testid="senda-mapa-svg"
+              viewBox={`0 0 ${ancho} ${ALTO}`}
+              role="group"
+              aria-label={`Mapa de ${acto?.name ?? "la senda"}`}
+            >
+              <DefsIso id="cm" />
+              <RelieveEscena
+                id={`escena-mapa-${acto?.id ?? "marca"}`} // DEC-089: la escena de la región del acto
+                ancho={ancho}
+                medio={medio}
                 respaldo={
-                  <Bloque
-                    c={{ x: entrada.x, y: entrada.y + 6 }}
-                    hw={PEDESTAL.hw * 0.8}
-                    hh={PEDESTAL.hh * 0.8}
-                    alto={PEDESTAL.alto}
-                    color={0x6c6a75}
+                  <Relieve
+                    ancho={ancho}
+                    alto={ALTO}
+                    puntos={[entrada, ...pos.values()]}
+                    caminos={caminos}
                   />
                 }
               />
-              <Placa
-                x={entrada.x}
-                y={entrada.y + 40}
-                texto={actoNum === 1 ? "Inicio" : "Entrada"}
-              />
-              {!actualEnActo && liderDef && lider && (
-                <EstasAqui x={entrada.x} y={entrada.y} def={liderDef} unitId={lider.unitId} />
-              )}
-            </g>
-            {paradas.map((p) => {
-              const q = pos.get(p.id);
-              if (!q) return null;
-              const e = estado(p);
-              const l = porId.get(p.id);
-              const motivo = motivoParada(p, actualEnActo, e);
-              const etiqueta = `${TIPO_TEXTO[p.tipo]} (etapa ${p.etapa})${
-                l
-                  ? `: llegarías el ${formatFranja(config, l.reloj).toLowerCase()}`
-                  : `. ${motivo ?? ""}`
-              }`;
-              const grande = p.tipo === "jefe" ? 1.35 : 1;
-              return (
+              {caminos.map((c) => (
                 <g
-                  key={p.id}
-                  className={`senda-nodo cm-nodo cm-nodo--${e} senda-nodo-${e}${elegida === p.id ? " cm-nodo--elegida senda-nodo--elegida" : ""}`}
-                  data-testid={`senda-nodo-${p.id}`}
-                  data-estado={e}
-                  data-tipo={p.tipo}
-                  data-elegida={elegida === p.id ? "true" : "false"}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={etiqueta}
-                  aria-pressed={elegida === p.id}
-                  onClick={() => seleccionar(p.id)}
-                  onMouseEnter={() => l && ver(l)}
-                  onMouseLeave={() => ver(elegida ? porId.get(elegida) : undefined)}
-                  onFocus={() => l && ver(l)}
-                  onBlur={() => ver(elegida ? porId.get(elegida) : undefined)}
-                  onKeyDown={(ev: KeyboardEvent<SVGGElement>) => {
-                    if (ev.key === "Enter" || ev.key === " ") {
-                      ev.preventDefault();
-                      seleccionar(p.id);
-                    }
-                  }}
+                  key={`c-${c.id}`}
+                  className={`cm-camino${c.abierto ? " cm-camino--abierto senda-camino-abierto" : ""}${c.recorrido ? " cm-camino--recorrido" : ""}`}
+                  data-testid={`senda-camino-${c.id}`}
+                  data-tramos={c.tramos}
                 >
-                  <title>{l ? etiqueta : (motivo ?? etiqueta)}</title>
-                  {e === "elegible" && (
-                    <ellipse
-                      cx={q.x}
-                      cy={q.y + 6}
-                      rx={PEDESTAL.hw * grande + 12}
-                      ry={PEDESTAL.hh * grande + 7}
-                      className="senda-nodo-latido cm-latido"
-                    />
-                  )}
-                  <PeanaParada
-                    c={{ x: q.x, y: q.y + 6 }}
-                    hw={PEDESTAL.hw * grande}
-                    className="cm-pedestal"
-                    respaldo={
-                      <Bloque
-                        c={{ x: q.x, y: q.y + 6 }}
-                        hw={PEDESTAL.hw * grande}
-                        hh={PEDESTAL.hh * grande}
-                        alto={PEDESTAL.alto}
-                        color={e === "visitada" ? 0x55535c : 0x8a8794}
-                        className="cm-pedestal"
-                      />
-                    }
-                  />
-                  <foreignObject
-                    x={q.x - 24 * grande}
-                    y={q.y - 44 * grande}
-                    width={48 * grande}
-                    height={48 * grande}
-                  >
-                    <Icono
-                      id={TIPO_ICONO[p.tipo]}
-                      size={Math.round(46 * grande)}
-                      className="senda-nodo-icono cm-icono"
-                    />
-                  </foreignObject>
-                  <Placa
-                    x={q.x}
-                    y={q.y + 30 + (grande - 1) * 20}
-                    texto={TIPO_TEXTO[p.tipo]}
-                    clase={`cm-placa--${e}`}
-                  />
-                  {l && (
-                    <text x={q.x} y={q.y - 52 * grande} className="senda-nodo-llegada cm-llegada">
-                      {formatFranja(config, l.reloj)}
-                    </text>
-                  )}
-                  {e === "actual" && liderDef && lider && (
-                    <EstasAqui x={q.x} y={q.y} def={liderDef} unitId={lider.unitId} />
-                  )}
+                  <title>{formatTramos(c.tramos)} de marcha</title>
+                  <path d={curva(c).d} className="cm-camino-borde" />
+                  <path d={curva(c).d} className="senda-camino cm-camino-trazo" />
+                  <Pastilla c={c} />
                 </g>
-              );
-            })}
-          </svg>
-          {sel && selPos && (
-            <div
-              className={`cm-ancla cm-ancla--${lado}`}
-              style={{ left: `${(selPos.x / ancho) * 100}%`, top: `${(selPos.y / ALTO) * 100}%` }}
-            >
-              <DetalleParada
-                ctx={ctx}
-                run={run}
-                parada={sel}
-                llegada={porId.get(sel.id)}
-                motivo={motivoParada(sel, actualEnActo, estado(sel))}
-                estado={estado(sel)}
-                onMarchar={marchar}
-                onFichaRival={onFichaRival}
-                onCerrar={() => {
-                  setElegida(null);
-                  setNocturna(null); // P-10: sin la ventana de la parada no queda botón al que anclarse
-                  ver(undefined);
-                }}
-              />
-            </div>
-          )}
+              ))}
+              <g data-testid="senda-nodo-entrada" className="cm-nodo cm-nodo--entrada">
+                <PeanaParada
+                  c={{ x: entrada.x, y: entrada.y + 6 }}
+                  hw={PEDESTAL.hw * 0.8}
+                  respaldo={
+                    <Bloque
+                      c={{ x: entrada.x, y: entrada.y + 6 }}
+                      hw={PEDESTAL.hw * 0.8}
+                      hh={PEDESTAL.hh * 0.8}
+                      alto={PEDESTAL.alto}
+                      color={0x6c6a75}
+                    />
+                  }
+                />
+                <Placa
+                  x={entrada.x}
+                  y={entrada.y + 40}
+                  texto={actoNum === 1 ? "Inicio" : "Entrada"}
+                />
+                {!actualEnActo && liderDef && lider && (
+                  <EstasAqui x={entrada.x} y={entrada.y} def={liderDef} unitId={lider.unitId} />
+                )}
+              </g>
+              {paradas.map((p) => {
+                const q = pos.get(p.id);
+                if (!q) return null;
+                const e = estado(p);
+                const l = porId.get(p.id);
+                const motivo = motivoParada(p, actualEnActo, e);
+                const etiqueta = `${TIPO_TEXTO[p.tipo]} (etapa ${p.etapa})${
+                  l
+                    ? `: llegarías el ${formatFranja(config, l.reloj).toLowerCase()}`
+                    : `. ${motivo ?? ""}`
+                }`;
+                const grande = p.tipo === "jefe" ? 1.35 : 1;
+                return (
+                  <g
+                    key={p.id}
+                    className={`senda-nodo cm-nodo cm-nodo--${e} senda-nodo-${e}${elegida === p.id ? " cm-nodo--elegida senda-nodo--elegida" : ""}`}
+                    data-testid={`senda-nodo-${p.id}`}
+                    data-estado={e}
+                    data-tipo={p.tipo}
+                    data-elegida={elegida === p.id ? "true" : "false"}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={etiqueta}
+                    aria-pressed={elegida === p.id}
+                    onClick={() => seleccionar(p.id)}
+                    onMouseEnter={() => l && ver(l)}
+                    onMouseLeave={() => ver(elegida ? porId.get(elegida) : undefined)}
+                    onFocus={() => l && ver(l)}
+                    onBlur={() => ver(elegida ? porId.get(elegida) : undefined)}
+                    onKeyDown={(ev: KeyboardEvent<SVGGElement>) => {
+                      if (ev.key === "Enter" || ev.key === " ") {
+                        ev.preventDefault();
+                        seleccionar(p.id);
+                      }
+                    }}
+                  >
+                    <title>{l ? etiqueta : (motivo ?? etiqueta)}</title>
+                    {e === "elegible" && (
+                      <ellipse
+                        cx={q.x}
+                        cy={q.y + 6}
+                        rx={PEDESTAL.hw * grande + 12}
+                        ry={PEDESTAL.hh * grande + 7}
+                        className="senda-nodo-latido cm-latido"
+                      />
+                    )}
+                    <PeanaParada
+                      c={{ x: q.x, y: q.y + 6 }}
+                      hw={PEDESTAL.hw * grande}
+                      className="cm-pedestal"
+                      respaldo={
+                        <Bloque
+                          c={{ x: q.x, y: q.y + 6 }}
+                          hw={PEDESTAL.hw * grande}
+                          hh={PEDESTAL.hh * grande}
+                          alto={PEDESTAL.alto}
+                          color={e === "visitada" ? 0x55535c : 0x8a8794}
+                          className="cm-pedestal"
+                        />
+                      }
+                    />
+                    <foreignObject
+                      x={q.x - 24 * grande}
+                      y={q.y - 44 * grande}
+                      width={48 * grande}
+                      height={48 * grande}
+                    >
+                      <Icono
+                        id={TIPO_ICONO[p.tipo]}
+                        size={Math.round(46 * grande)}
+                        className="senda-nodo-icono cm-icono"
+                      />
+                    </foreignObject>
+                    <Placa
+                      x={q.x}
+                      y={q.y + 30 + (grande - 1) * 20}
+                      texto={TIPO_TEXTO[p.tipo]}
+                      clase={`cm-placa--${e}`}
+                    />
+                    {l && (
+                      <text x={q.x} y={q.y - 52 * grande} className="senda-nodo-llegada cm-llegada">
+                        {formatFranja(config, l.reloj)}
+                      </text>
+                    )}
+                    {e === "actual" && liderDef && lider && (
+                      <EstasAqui x={q.x} y={q.y} def={liderDef} unitId={lider.unitId} />
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+            {sel && selPos && (
+              <div
+                className={`cm-ancla cm-ancla--${lado}`}
+                style={{ left: `${(selPos.x / ancho) * 100}%`, top: `${(selPos.y / ALTO) * 100}%` }}
+              >
+                <DetalleParada
+                  ctx={ctx}
+                  run={run}
+                  parada={sel}
+                  llegada={porId.get(sel.id)}
+                  motivo={motivoParada(sel, actualEnActo, estado(sel))}
+                  estado={estado(sel)}
+                  onMarchar={marchar}
+                  onFichaRival={onFichaRival}
+                  onCerrar={() => {
+                    setElegida(null);
+                    setLadoVisible(null);
+                    setNocturna(null); // P-10: sin la ventana de la parada no queda botón al que anclarse
+                    ver(undefined);
+                  }}
+                />
+              </div>
+            )}
+          </div>
         </div>
         <Flotante esquina="sup-izq" variante="oscura" className="cm-acto">
           <h2 data-testid="senda-acto" data-acto={actoNum}>
