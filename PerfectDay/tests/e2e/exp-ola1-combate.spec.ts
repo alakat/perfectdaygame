@@ -679,7 +679,10 @@ test.describe("P-11 ataque preparado: cargando, impacto y fallo", () => {
       e.id("unit.goliath"),
     ];
     e.mover(asesino, [9, 6]).mover("B1", [10, 6]).mover(goliath, [11, 6]).mover(mago, [12, 5]);
-    e.dejarEnPv("B1", 40);
+    // DEC-127 (ola 7): el Asesino tiene un punto menos de FUE y su daga ya no derriba a B1 desde 40 PV; B1 se deja
+    // en lo que quita la daga (sin azar, una sola cifra) para que caiga antes del impacto del Goliath.
+    const golpe = previsto(e, asesino, DAGA, "B1").objetivo?.min ?? 40;
+    e.dejarEnPv("B1", Math.min(40, golpe));
     e.activarEn(asesino, 1).activarEn(mago, 30).activarEn(goliath, 31);
     apartar(e, ["B1"]);
     // El Goliath carga contra B1 (lo va a derribar antes el Asesino) y hay otra carga contra un rival que está lejos.

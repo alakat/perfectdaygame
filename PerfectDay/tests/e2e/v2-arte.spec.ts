@@ -75,12 +75,16 @@ test.describe("La Senda v2, carril A: lenguaje visual y componentes base", () =>
         colores: Object.fromEntries(nombres.map((n) => [n, v(n).toLowerCase()])),
         titulo: v("--pd-fuente-titulo"),
         texto: v("--pd-fuente-texto"),
+        logo: v("--pd-fuente-logo"),
         foco: v("--pd-foco"),
       };
     }, Object.keys(PALETA));
     expect(vars.colores).toEqual(PALETA);
-    expect(vars.titulo).toContain("Pixelify Sans");
+    // DEC-101: fuente estándar (Atkinson Hyperlegible) en toda la interfaz, títulos incluidos; la pixelada
+    // (Pixelify Sans) queda solo para el logotipo en texto, pero sigue empaquetada.
+    expect(vars.titulo).toContain("Atkinson Hyperlegible");
     expect(vars.texto).toContain("Atkinson Hyperlegible");
+    expect(vars.logo).toContain("Pixelify Sans");
     expect(vars.foco).toMatch(/3px solid (#e8c547|rgb\(232, 197, 71\))/);
 
     const fuentes = await page.evaluate(async (pedidas) => {
@@ -106,7 +110,7 @@ test.describe("La Senda v2, carril A: lenguaje visual y componentes base", () =>
       "/fonts/PixelifySans-SemiBold.woff2",
     ]);
 
-    // La página de pruebas usa las dos familias.
+    // La página de pruebas usa la fuente estándar también en sus títulos (DEC-101).
     await page.goto(PRUEBAS);
     await expect(page.getByTestId("pruebas-ui")).toBeVisible();
     const familias = await page.evaluate(() => ({
@@ -115,7 +119,7 @@ test.describe("La Senda v2, carril A: lenguaje visual y componentes base", () =>
       titulo: getComputedStyle(document.querySelector(".pd-pruebas h2") as Element).fontFamily,
     }));
     expect(familias.texto).toContain("Atkinson Hyperlegible");
-    expect(familias.titulo).toContain("Pixelify Sans");
+    expect(familias.titulo).toContain("Atkinson Hyperlegible");
     await page.evaluate(() => document.fonts.ready);
     await evidencia(page, "pruebas-ui-con-fuentes");
     expect(externas).toEqual([]);

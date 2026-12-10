@@ -20,6 +20,16 @@ import {
 import type { RunState } from "../../packages/senda/src/index";
 
 const CARGA = { timeout: 60_000 };
+/** La compañía a 1 PV (malherida) en el despliegue de la primera parada. */
+function malherida(run: RunState): RunState {
+  if (run.pendiente?.fase !== "despliegue") return run;
+  return {
+    ...run,
+    compania: run.compania.map((u) => ({ ...u, pv: 1 })),
+    pendiente: { ...run.pendiente, malheridas: run.compania.map((u) => u.key) },
+  };
+}
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 /** Evidencias en tests/evidence/<fecha>/EXP-ARTE/<TC>/ (captura de la ventana). */
@@ -172,7 +182,9 @@ test.describe("EXP-CARTUCHO: la Experiencia ganada tras la batalla se ve", () =>
     evidencia,
   }) => {
     test.setTimeout(240_000);
-    const b = batallaTerminada((r) => !r.ganada);
+    // DEC-125 (ola 7): con el presupuesto rival de la senda larga la primera batalla con la compañía entera ya no se
+    // pierde con ninguna semilla; se entra con la compañía malherida (a 1 PV), como en `derrotaSegura`.
+    const b = batallaTerminada((r) => !r.ganada, malherida);
     await inyectarBatalla(page, b);
     await continuar(page);
     await aTras(page);

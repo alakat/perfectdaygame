@@ -306,8 +306,13 @@ test.describe("EXP-ARTE carril P: pantallas con los assets aprobados", () => {
     await inyectar(page, conPlazas(marchar(conPrimeraParada("batalla", nueva())), 3));
     await continuar(page);
     await expect(page.getByTestId("senda-despliegue")).toBeVisible();
-    await expect(page.locator('.c-sprite--png[data-tela="rojo"]').first()).toBeVisible();
-    await expect(page.locator('.c-sprite--png[data-tela="azul"]').first()).toBeVisible();
+    // DEC-121 (ola 5): la cabecera lleva el sprite de cada unidad, oculto fuera de la batalla; se busca uno visible.
+    await expect(
+      page.locator('.c-sprite--png[data-tela="rojo"]').filter({ visible: true }).first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('.c-sprite--png[data-tela="azul"]').filter({ visible: true }).first(),
+    ).toBeVisible();
     await quieto(page);
     await sinImagenesRotas(page);
     await evidencia(page, "despliegue");
@@ -323,7 +328,10 @@ test.describe("EXP-ARTE carril P: pantallas con los assets aprobados", () => {
     await page.getByTestId("senda-descansar").click();
     await expect(page.getByTestId("senda-descansar-pantalla")).toBeVisible();
     // Sprites: el lienzo procedural; iconos: el SVG; hoguera: la procedural.
-    await expect(page.locator(".c-sprite--procedural canvas").first()).toBeVisible();
+    // DEC-121: el primero puede ser el sprite oculto de la cabecera (solo se ve en la batalla); se busca uno visible.
+    await expect(
+      page.locator(".c-sprite--procedural canvas").filter({ visible: true }).first(),
+    ).toBeVisible();
     await expect(page.locator(".c-sprite--png")).toHaveCount(0);
     await expect(page.locator(".pd-icono svg").first()).toBeVisible();
     await expect(page.locator(".pd-icono--png")).toHaveCount(0);

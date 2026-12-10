@@ -94,10 +94,6 @@ async function activa(page: Page): Promise<string> {
   return (await panel.getAttribute("data-unidad")) ?? "";
 }
 
-async function acercar(page: Page, veces: number): Promise<void> {
-  for (let i = 0; i < veces; i++) await page.getByTestId("camara-acercar").click();
-}
-
 async function alejar(page: Page, veces: number): Promise<void> {
   for (let i = 0; i < veces; i++) await page.getByTestId("camara-alejar").click();
 }
@@ -378,7 +374,15 @@ test.describe("P-09 estados visibles", () => {
     await expect(mas).toHaveText("+2");
     // Las unidades rivales sin estados no llevan iconos.
     await expect(page.locator('[data-testid="cc-estados"][data-unidad="B2"]')).toHaveCount(0);
-    await acercar(page, 2);
+    // DEC-121 (ola 5): los botones acercan hacia el centro de la zona útil y la columna de estados de B1 (arriba)
+    // acababa bajo la cabecera de la senda; se acerca con la rueda sobre B1, que la deja fija en pantalla.
+    const caja = await b1.boundingBox();
+    if (!caja) throw new Error("sin caja de B1");
+    await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height + 24);
+    for (let i = 0; i < 3; i++) {
+      await page.mouse.wheel(0, -120);
+      await page.waitForTimeout(50);
+    }
     await page.mouse.move(2, 2);
     await evidencia(page, "b1-tres-y-mas");
     await b1.getByTestId("estados-mas").hover();
