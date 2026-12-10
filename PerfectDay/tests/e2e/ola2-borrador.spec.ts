@@ -106,7 +106,8 @@ test.describe("DEC-053 movimiento en borrador", () => {
     page,
     evidencia,
   }) => {
-    test.setTimeout(300_000);
+    // Ola 5: hasta 30 turnos con animación (borrador + deshacer en cada destino); con la máquina cargada pasaba de 5 min.
+    test.setTimeout(600_000);
     await page.goto("/?modo=practica&semilla=7&ia=40&anim=0.2");
     await enAjustes(page, (m) =>
       expect(m.getByTestId("pref-borrador")).toHaveAttribute("aria-pressed", "true", CARGA),
