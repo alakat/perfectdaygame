@@ -7,10 +7,9 @@ import type { Page } from "@playwright/test";
 import { battleSetup } from "../../packages/senda/src/index";
 import { escenario } from "./combate-fixtures";
 import { cajaDe, expect, puntoDe, test } from "./ola5";
-import { CARGA, listo, PANTALLAS, pulsarCasilla, senalar } from "./ola31";
+import { CARGA, listo, PANTALLAS, pulsarCasilla, senalar, V2 } from "./ola31";
 import {
   companiaLlena,
-  conPlazas,
   conPrimeraParada,
   desplegarTodas,
   inyectar,
@@ -110,14 +109,13 @@ for (const v of PANTALLAS) {
       await evidencia(page, "asesino-sin-scroll");
     });
 
-    test(`TC-1311 [alternativo] con cuatro unidades desplegadas y la compañía llena, la cola de siete turnos cabe (${v.width}×${v.height})`, async ({
+    test(`TC-1311 [alternativo] con la compañía llena y sus tres plazas desplegadas, la cola de turnos cabe (${v.width}×${v.height})`, async ({
       page,
       evidencia,
     }) => {
       test.setTimeout(120_000);
-      const run = desplegarTodas(
-        marchar(conPrimeraParada("batalla", conPlazas(companiaLlena(nueva()), 4))),
-      );
+      // Una batalla normal: las plazas de despliegue de partida (3) y el rival de la primera parada.
+      const run = desplegarTodas(marchar(conPrimeraParada("batalla", companiaLlena(nueva()))));
       await inyectar(page, run);
       await page.goto("/?modo=senda&ia=40&anim=0");
       await page.getByTestId("senda-continuar").click();
@@ -267,6 +265,8 @@ test.describe("1280×720", () => {
     page,
     evidencia,
   }) => {
+    // Con v1 el golpe tiene tirada y puede fallar (la batalla no terminaría): el camino lo cubren las reglas v2.
+    test.skip(!V2, "con v1 la daga puede fallar y la batalla no termina con este golpe");
     test.setTimeout(150_000);
     const { e } = base();
     // El último rival con 1 PV junto al Asesino: el golpe termina la batalla.

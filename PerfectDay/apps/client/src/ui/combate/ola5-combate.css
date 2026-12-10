@@ -188,3 +188,19 @@
     line-height: 1.2;
   }
 }
+
+/* ---- Cola de turnos en pantallas muy bajas (960×640): filas algo más juntas ---- */
+@media (max-height: 700px) {
+  .tl--cola .tl-lista {
+    gap: 2px;
+  }
+
+  .tl--cola .tl-fila {
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
+
+  .tl--cola .tl-ficha--activa {
+    min-height: 48px;
+  }
+}
