@@ -36,6 +36,9 @@ const AVISO_GUARDADO: Readonly<Record<string, string>> = {
   // DEC-096: la senda es de otro conjunto de reglas (otra escala de PV y otra fórmula de daño); no se convierte.
   REGLAS_DISTINTAS:
     "Tu senda guardada se jugaba con otras reglas de combate y no se puede continuar. Empieza una senda nueva.",
+  // DEC-123 (ola 7): los actos han cambiado de longitud; la senda guardada no se convierte ni se borra.
+  ACTOS_DISTINTOS:
+    "Tu senda guardada tiene actos más cortos que los de ahora y no se puede continuar.",
   CONFIG_DISTINTA: "Esta senda se guardó con otra versión de las reglas y no se puede continuar.",
 };
 

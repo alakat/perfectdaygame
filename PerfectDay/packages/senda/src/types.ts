@@ -509,6 +509,11 @@ export interface RunState {
   readonly descansoUsado: boolean;
   readonly marchaSiguiente: number;
   readonly malosEncuentrosActo: number;
+  /**
+   * Curaciones que cuentan para el límite del acto en curso (DEC-124, ola 7). Ausente en las sendas guardadas antes
+   * del límite: cuenta como 0.
+   */
+  readonly curacionesActo?: number;
   readonly diaEnCurso: { readonly dia: number; readonly batallas: number; readonly bajas: number };
   readonly diasCerrados: number;
   readonly diasPerfectos: number;

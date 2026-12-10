@@ -13,7 +13,10 @@
     "senda": "tsx src/senda.ts",
     "golpes": "tsx src/golpes.ts",
     "costes": "tsx src/costes.ts",
-    "puzles": "tsx src/puzles.ts"
+    "puzles": "tsx src/puzles.ts",
+    "estructura": "tsx src/estructura.ts",
+    "asesino": "tsx src/asesino.ts",
+    "senda-larga": "tsx src/senda-larga.ts"
   },
   "dependencies": {
     "@perfectday/rules-core": "workspace:*",

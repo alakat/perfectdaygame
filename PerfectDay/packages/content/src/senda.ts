@@ -48,6 +48,16 @@ export type ModoSenda = "permanente" | "clasico";
 export type DespliegueRival = "zona" | "flancos" | "dosBordes" | "adelantado";
 
 /** Configuración v2 de La Senda (ESP-012 §4.1). El reloj cuenta tramos; no hay horas ni minutos. DEC-065. */
+/** Límite de curaciones por acto (DEC-124). */
+export interface CuracionesDef {
+  /** Curaciones que cuentan, como mucho, en cada acto. */
+  readonly maxPorActo: number;
+  /** Campamentos en cualquier camino de un acto, [mínimo, máximo]: lo impone el generador. */
+  readonly campamentosPorCamino: readonly [number, number];
+  /** Qué cuenta como curación: "campamento", "descanso" o "botin.<id>". */
+  readonly cuentan: readonly string[];
+}
+
 export interface SendaConfig {
   readonly version: 2;
   readonly reloj: {
@@ -147,9 +157,20 @@ export interface SendaConfig {
     >;
     readonly probModificador: number;
   };
+  /**
+   * Límite de curaciones por acto (DEC-124, ola 7; definición PROVISIONAL pendiente de Miki). Ausente: sin límite.
+   * `cuentan` dice qué es una curación: "campamento" (parada de campamento: el generador lo garantiza con
+   * `campamentosPorCamino`), "descanso" (alto o acampada al raso) y "botin.<id>" (una opción de botín, p. ej. «Vendas»).
+   */
+  readonly curaciones?: CuracionesDef;
   readonly rivales: {
     readonly presupuestoBase: number;
     readonly presupuestoPorParada: number;
+    /**
+     * Curva del presupuesto por acto (DEC-125, ola 7): base + porActo[acto − 1] + porEtapa × (etapa − 1). Ausente:
+     * la curva por parada global de DEC-072 (base + presupuestoPorParada × (parada − 1)).
+     */
+    readonly escalado?: { readonly porActo: readonly number[]; readonly porEtapa: number };
     /** Escalado del presupuesto por cada alba pasada desde el día 2 (R2, N2-04). */
     readonly escaladoPorDia: number;
     /**
@@ -251,6 +272,8 @@ export interface SendaConfig {
     };
     readonly campamento: {
       readonly factorCoste: number;
+      /** Cura de los descansos en una parada de campamento (DEC-124); ausente: la de `alto` y `acampar`. */
+      readonly cura?: { readonly alto: number; readonly acampar: number };
       readonly quitaAflicciones: number;
       readonly entrenar: {
         readonly tramos: number;
@@ -815,9 +838,18 @@ export const sendaConfigSchema = z.strictObject({
     }),
     probModificador: fraccion,
   }),
+  // DEC-124 (ola 7)
+  curaciones: z
+    .strictObject({
+      maxPorActo: int.min(0),
+      campamentosPorCamino: z.tuple([int.min(0), int.min(0)]),
+      cuentan: z.array(z.string().regex(/^(campamento|descanso|botin\.[a-z0-9_]+)$/)),
+    })
+    .optional(),
   rivales: z.strictObject({
     presupuestoBase: int.min(1),
     presupuestoPorParada: nonNeg,
+    escalado: z.strictObject({ porActo: z.array(nonNeg).min(1), porEtapa: nonNeg }).optional(), // DEC-125
     escaladoPorDia: nonNeg,
     // DEC-097 (P-03)
     refuerzoDiario: z
@@ -888,6 +920,7 @@ export const sendaConfigSchema = z.strictObject({
     acampar: z.strictObject({ cura: fraccion, costePorUnidad: nonNeg, minimoTramos: int.min(0) }),
     campamento: z.strictObject({
       factorCoste: nonNeg,
+      cura: z.strictObject({ alto: fraccion, acampar: fraccion }).optional(), // DEC-124
       quitaAflicciones: int.min(0),
       entrenar: z.strictObject({ tramos: int.min(1), coste: nonNeg, experiencia: int.min(0) }),
     }),
@@ -1348,6 +1381,20 @@ function v2Errors(c: SendaConfig): string[] {
   porActo(rv.unidadesExtra.elite, ["rivales", "unidadesExtra", "elite"]);
   porActo(rv.unidadesExtra.jefe, ["rivales", "unidadesExtra", "jefe"]);
   porActo(rv.rangoMin, ["rivales", "rangoMin"]);
+  if (rv.escalado) porActo(rv.escalado.porActo, ["rivales", "escalado", "porActo"]); // DEC-125
+  // DEC-124: límite de curaciones coherente y con ids de botín que existen.
+  const cu = c.curaciones;
+  if (cu) {
+    const [minC, maxC] = cu.campamentosPorCamino;
+    if (minC > maxC) err(["curaciones", "campamentosPorCamino"], "el mínimo pasa del máximo");
+    if (cu.cuentan.includes("campamento") && maxC > cu.maxPorActo)
+      err(["curaciones", "campamentosPorCamino"], "más campamentos por camino que maxPorActo");
+    cu.cuentan.forEach((k, i) => {
+      const idBotin = k.startsWith("botin.") ? k.slice(6) : null;
+      if (idBotin !== null && !c.botin.tabla.some((b) => b.id === idBotin))
+        err(["curaciones", "cuentan", i], `opción de botín inexistente: ${idBotin}`);
+    });
+  }
   rv.unidadesMin.forEach((m, i) => {
     const max = rv.unidadesMax[i];
     if (max !== undefined && m > max) err(["rivales", "unidadesMin", i], "mayor que unidadesMax");

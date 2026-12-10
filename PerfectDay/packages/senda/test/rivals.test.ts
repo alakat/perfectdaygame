@@ -108,13 +108,12 @@ describe("TC-498 élites y jefes", () => {
       ).toEqual(resto.nucleo.map((u) => u.unitId));
       for (const u of resto.units) expect(resto.cantera).toContain(u.unitId);
       const n = 2; // parada global de la etapa 2 del acto 1
-      expect(p.rival.presupuesto).toBe(
-        Math.round(
-          (cfg.rivales.presupuestoBase + cfg.rivales.presupuestoPorParada * (n - 1)) *
-            (elite?.mult ?? 0) *
-            escalado(ctx, p),
-        ),
-      );
+      // DEC-125 (ola 7): con la curva por acto, base + porActo[0] + porEtapa × (etapa − 1).
+      const esc = cfg.rivales.escalado;
+      const base = esc
+        ? cfg.rivales.presupuestoBase + (esc.porActo[0] ?? 0) + esc.porEtapa * (n - 1)
+        : cfg.rivales.presupuestoBase + cfg.rivales.presupuestoPorParada * (n - 1);
+      expect(p.rival.presupuesto).toBe(Math.round(base * (elite?.mult ?? 0) * escalado(ctx, p)));
       out.push(p.rival);
     }
     evidence("TC-498", "elites.json", out);
@@ -197,6 +196,7 @@ describe("TC-499 [alternativo] élites y jefes en los bordes", () => {
     const c = withConfig(ctx, (x) => {
       x.rivales.presupuestoBase = 1;
       x.rivales.presupuestoPorParada = 0;
+      delete x.rivales.escalado; // ola 7: sin la curva por acto (DEC-125), el presupuesto es 1
     });
     const run0 = newRun(c, 3);
     const p = dep(enter(c, run0, jefeDe(run0, cfg.actos.length)));

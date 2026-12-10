@@ -749,6 +749,7 @@ export function resolveBattle(
     ...r,
     fase: "botin",
     malosEncuentrosActo: p.tipo === "jefe" ? 0 : r.malosEncuentrosActo,
+    curacionesActo: p.tipo === "jefe" ? 0 : (r.curacionesActo ?? 0), // DEC-124: el límite es por acto
     pendiente: { fase: "botin", paradaId: p.paradaId, origen: p.tipo, opciones: [], participantes },
   };
   const opciones = lootOffer(ctx, enBotin, p.paradaId, p.tipo, candidatas);

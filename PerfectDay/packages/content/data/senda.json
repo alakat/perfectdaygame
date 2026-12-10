@@ -29,7 +29,7 @@
       3
     ],
     "marchaMin": 1,
-    "plazo": 140,
+    "plazo": 330,
     "recargo": {
       "tramosPorUnidad": 6,
       "maxUnidades": 3,
@@ -40,7 +40,7 @@
       "afliccion": "agotamiento"
     },
     "diaPerfecto": {
-      "batallas": 2,
+      "batallas": 5,
       "maxBajas": 1,
       "provisiones": 5
     }
@@ -250,9 +250,9 @@
     "plazasMax": 6,
     "plazasMin": 2,
     "preciosPlaza": [
-      100,
-      160,
-      240
+      240,
+      340,
+      460
     ],
     "multPrecioPlaza": 1,
     "maxPorClase": 2,
@@ -261,7 +261,7 @@
     "provisionesBase": 70,
     "supervivencia": {
       "vitMin": 2,
-      "vitFactor": 1
+      "vitFactor": 1.3
     }
   },
   "companias": [
@@ -387,19 +387,19 @@
     {
       "id": "marca",
       "name": "La Marca",
-      "etapas": 4,
+      "etapas": 12,
       "rangoMaxRival": 2
     },
     {
       "id": "paso",
       "name": "El Paso",
-      "etapas": 4,
+      "etapas": 12,
       "rangoMaxRival": 2
     },
     {
       "id": "ciudadela",
       "name": "La Ciudadela",
-      "etapas": 4,
+      "etapas": 12,
       "rangoMaxRival": 3
     }
   ],
@@ -409,20 +409,39 @@
       3
     ],
     "pesos": {
-      "batalla": 45,
-      "elite": 12,
-      "encrucijada": 18,
-      "campamento": 12,
-      "mercado": 13
+      "batalla": 40,
+      "elite": 10,
+      "encrucijada": 35,
+      "campamento": 4,
+      "mercado": 11
     },
     "probModificador": 0.3
+  },
+  "curaciones": {
+    "maxPorActo": 2,
+    "campamentosPorCamino": [
+      1,
+      1
+    ],
+    "cuentan": [
+      "campamento",
+      "botin.vendas"
+    ]
   },
   "rivales": {
     "presupuestoBase": 35,
     "presupuestoPorParada": 3.4,
-    "escaladoPorDia": 0.05,
+    "escalado": {
+      "porActo": [
+        0,
+        15,
+        30
+      ],
+      "porEtapa": 0.8
+    },
+    "escaladoPorDia": 0.017,
     "refuerzoDiario": {
-      "porDia": 0.1,
+      "porDia": 0.033,
       "forma": "lineal",
       "aplicaA": [
         "vida"
@@ -3285,7 +3304,7 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1.3,
+        "mult": 1.6,
         "asaltos": [
           {
             "nombre": "Vanguardia",
@@ -3340,7 +3359,7 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1.3,
+        "mult": 1.6,
         "asaltos": [
           {
             "nombre": "Vanguardia",
@@ -3395,7 +3414,7 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1.3,
+        "mult": 1.6,
         "asaltos": [
           {
             "nombre": "Vanguardia",
@@ -3450,7 +3469,7 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1.3,
+        "mult": 1.6,
         "asaltos": [
           {
             "nombre": "Vanguardia",
@@ -3505,7 +3524,7 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1.3,
+        "mult": 1.6,
         "asaltos": [
           {
             "nombre": "Horda",
@@ -3556,7 +3575,7 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1.3,
+        "mult": 1.6,
         "asaltos": [
           {
             "nombre": "Línea de tiro",
@@ -3612,7 +3631,7 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1.3,
+        "mult": 1.6,
         "asaltos": [
           {
             "nombre": "Línea de tiro",
@@ -3668,7 +3687,7 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1.3,
+        "mult": 1.6,
         "asaltos": [
           {
             "nombre": "Horda",
@@ -3718,7 +3737,7 @@
           "noche"
         ],
         "peso": 1,
-        "mult": 1.5,
+        "mult": 1.8,
         "asaltos": [
           {
             "nombre": "Vanguardia",
@@ -3816,7 +3835,7 @@
       1
     ],
     "jefes": {
-      "rangoExtra": 0
+      "rangoExtra": 1
     },
     "jefeFinal": {
       "asaltosExtra": 0,
@@ -3909,16 +3928,16 @@
     "elite": 5,
     "jefe": 10,
     "umbrales": {
-      "2": 40,
-      "3": 145,
-      "4": 165,
-      "5": 175
+      "2": 120,
+      "3": 435,
+      "4": 495,
+      "5": 525
     },
     "participaApoyo": true
   },
   "economia": {
-    "batalla": 18,
-    "elite": 28,
+    "batalla": 8,
+    "elite": 13,
     "jefe": 40,
     "rapidezUtReferencia": 80,
     "rapidezPaso": 10,
@@ -3928,16 +3947,20 @@
     "multPrecio": 1,
     "alto": {
       "tramos": 2,
-      "cura": 0.35,
+      "cura": 0.2,
       "costePorUnidad": 2
     },
     "acampar": {
-      "cura": 0.75,
-      "costePorUnidad": 4,
+      "cura": 0.45,
+      "costePorUnidad": 3,
       "minimoTramos": 8
     },
     "campamento": {
       "factorCoste": 0.5,
+      "cura": {
+        "alto": 0.5,
+        "acampar": 0.9
+      },
       "quitaAflicciones": 1,
       "entrenar": {
         "tramos": 3,
@@ -5057,7 +5080,7 @@
   "malosEncuentros": {
     "probMarchaNocturna": 0.4,
     "probAlRaso": 0.5,
-    "maxPorActo": 2,
+    "maxPorActo": 5,
     "lista": [
       {
         "id": "ladrones",
@@ -5446,14 +5469,14 @@
   },
   "ajustesUnidad": {
     "unit.assassin": {
-      "FUE": -1
+      "FUE": -2
     }
   },
   "puntuacion": {
-    "batalla": 100,
-    "elite": 200,
+    "batalla": 35,
+    "elite": 70,
     "jefe": 300,
-    "diaPerfecto": 250,
+    "diaPerfecto": 100,
     "tramoDeMargen": 9,
     "tramosDeMargenMax": 40,
     "unidadViva": 150,
@@ -5497,7 +5520,7 @@
         {
           "ruta": "reloj.plazo",
           "op": "sumar",
-          "valor": -10
+          "valor": -30
         }
       ]
     },
@@ -5656,7 +5679,7 @@
             "noche",
             "crepusculo"
           ],
-          "minimo": 11
+          "minimo": 30
         }
       },
       "otorga": {
@@ -5998,11 +6021,11 @@
         },
         {
           "ruta": "rivales.presupuestoBase",
-          "valor": 32
+          "valor": 22
         },
         {
           "ruta": "experiencia.umbrales.2",
-          "valor": 45
+          "valor": 120
         },
         {
           "ruta": "rivales.catalogo.units.unit\\.rival_acechador.baseCost",

@@ -254,12 +254,16 @@ describe("TC-997 el parte del nuevo día dice el refuerzo real", () => {
     const d2 = reinforcementOfDay(config, 2);
     expect(d2.vida).toBeCloseTo(config.rivales.refuerzoDiario?.porDia ?? -1, 10);
     expect(refuerzo?.texto).toBe(textoRefuerzoDelDia(d2));
+    // Ola 7 (DEC-125): los porcentajes salen de senda.json (escaladoPorDia y refuerzoDiario.porDia).
+    const pc = (x: number) => Math.round(x * 100);
+    const E = config.rivales.escaladoPorDia;
+    const P = config.rivales.refuerzoDiario?.porDia ?? 0;
     expect(refuerzo?.texto).toBe(
-      "Día 2: los rivales llegan con un 5 % más de presupuesto y un 10 % más de vida que el primer día.",
+      `Día 2: los rivales llegan con un ${pc(E)} % más de presupuesto y un ${pc(P)} % más de vida que el primer día.`,
     );
     expect(refuerzo?.leer).toBe(true);
     expect(textoRefuerzoDelDia(reinforcementOfDay(config, 3))).toBe(
-      "Día 3: los rivales llegan con un 10 % más de presupuesto y un 20 % más de vida que el primer día.",
+      `Día 3: los rivales llegan con un ${pc(2 * E)} % más de presupuesto y un ${pc(2 * P)} % más de vida que el primer día.`,
     );
     // Sin refuerzo de vida (regla apagada) solo se anuncia el presupuesto; el primer día, nada.
     expect(textoRefuerzoDelDia({ dia: 2, presupuesto: 0.05, vida: 0 })).toBe(

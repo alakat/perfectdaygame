@@ -288,7 +288,8 @@ describe("TC-651 métricas por batalla y participación", () => {
     expect(fila(13)).toMatchObject({ valores: [30, 60], cumple: false });
     expect(fila(14)).toMatchObject({ valores: [3, 6], cumple: true });
     // Una baja en 4 batallas ganadas; 1 desplegada ociosa de 15.
-    expect(fila(18)).toMatchObject({ valor: 0.25, cumple: true });
+    // DEC-126 (ola 7): 0,04–0,12 bajas por batalla ganada en la senda larga.
+    expect(fila(18)).toMatchObject({ valor: 0.25, cumple: false });
     expect(fila(25)).toMatchObject({ valor: 6.7, cumple: true });
     // Solo hay jefe final: élites y jefes de acto «sin datos».
     expect(fila(6)).toMatchObject({
@@ -305,8 +306,8 @@ describe("TC-651 métricas por batalla y participación", () => {
     // Una caída en 3 batallas ganadas.
     expect(clasico.tablaFinal[17]).toMatchObject({
       valor: 0.33,
-      objetivo: "0,6–1,2",
-      cumple: false,
+      objetivo: "0,2–0,45",
+      cumple: true, // DEC-126: 0,33 entra en el objetivo reescalado del modo clásico
     });
     expect(clasico.grupos[0]?.progresion.pctNoParticipan).toBe(0);
     evidence("TC-651", "indicadores-por-batalla.json", {

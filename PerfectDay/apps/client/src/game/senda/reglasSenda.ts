@@ -88,6 +88,7 @@ export function reglasSenda(config: SendaConfig, opts: OpcionesReglas = {}): rea
   const pts = config.puntuacion;
   const mp = config.modos.muertePermanente;
   const d = config.descansos;
+  const cu = config.curaciones; // DEC-124
   const e = config.economia;
   return [
     {
@@ -195,6 +196,29 @@ export function reglasSenda(config: SendaConfig, opts: OpcionesReglas = {}): rea
           "tramo",
           "tramos",
         )} y da ${d.campamento.entrenar.experiencia} de experiencia.`,
+        // DEC-124 (ola 7): la cura del campamento y el límite de curaciones por acto, leídos de la configuración.
+        ...(d.campamento.cura
+          ? [
+              `En un campamento el alto cura el ${pct(d.campamento.cura.alto)} y acampar, el ${pct(d.campamento.cura.acampar)}.`,
+            ]
+          : []),
+        ...(cu
+          ? [
+              `Curaciones: como mucho ${plural(cu.maxPorActo, "curación", "curaciones")} por acto (${lista(
+                cu.cuentan.map((k) =>
+                  k === "campamento"
+                    ? "el campamento"
+                    : k === "descanso"
+                      ? "los descansos al raso"
+                      : `el botín «${config.botin.tabla.find((b) => `botin.${b.id}` === k)?.name ?? k}»`,
+                ),
+              )}). Cada camino del acto pasa por ${
+                cu.campamentosPorCamino[0] === cu.campamentosPorCamino[1]
+                  ? plural(cu.campamentosPorCamino[0], "campamento", "campamentos")
+                  : `entre ${cu.campamentosPorCamino[0]} y ${cu.campamentosPorCamino[1]} campamentos`
+              }; lo demás solo se ofrece si aún cabe.`,
+            ]
+          : []),
       ],
     },
     {

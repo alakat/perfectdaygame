@@ -19,6 +19,7 @@ import {
   type RunState,
   type SendaCtx,
 } from "../src";
+import { companyVit } from "../src/catalog";
 import { dayLength } from "../src/clock";
 import { enFase, newRun } from "./helpers";
 import { evidence, rawSenda, sendaCtx, sendaCtxFor } from "./support";
@@ -117,15 +118,22 @@ describe("TC-985 una sola fórmula para la compañía y los rivales", () => {
 
   it("TC-985 con v2 la compañía no tiene VIT mínima propia: sus PV son VIT × escala de PV", () => {
     const escala = v2.catalog.rules.reglas?.escala.pv ?? 0;
-    expect(v2.config.compania.supervivencia).toEqual({ vitMin: 1, vitFactor: 1 });
-    // Sin la muleta, la VIT de partida es la del catálogo más los ajustes de unidad declarados y visibles de La
-    // Senda (DEC-085), que valen igual para esa unidad en la compañía y como rival.
+    // Ola 7 (DEC-125): sin VIT mínima (vitMin 1), pero con el factor de supervivencia de la senda larga.
+    const sup = v2.config.compania.supervivencia;
+    expect(sup.vitMin).toBe(1);
+    // Sin la muleta de la VIT mínima, la VIT de partida es la del catálogo más los ajustes de unidad declarados y
+    // visibles de La Senda (DEC-085), que valen igual para esa unidad en la compañía y como rival, por el factor de
+    // supervivencia de la compañía (DEC-083), que no toca a los rivales.
     const ajuste = v2.config.ajustesUnidad?.["unit.archer"]?.VIT ?? 0;
-    expect(companyCatalog(v2, 0).units["unit.archer"]?.baseAttrs.VIT).toBe(1 + ajuste);
+    expect(companyCatalog(v2, 0).units["unit.archer"]?.baseAttrs.VIT).toBe(
+      companyVit(sup, 1 + ajuste),
+    );
     expect(rivalCatalog(v2).units["unit.archer"]?.baseAttrs.VIT).toBe(1 + ajuste);
     // Con v1, la muleta sigue: VIT mínima 2.
     expect(v1.config.compania.supervivencia.vitMin).toBe(2);
-    expect(companyCatalog(v1, 0).units["unit.archer"]?.baseAttrs.VIT).toBe(2);
+    expect(companyCatalog(v1, 0).units["unit.archer"]?.baseAttrs.VIT).toBe(
+      companyVit(v1.config.compania.supervivencia, 1),
+    );
     for (const companyId of ["guardia", "cazadores", "circulo"]) {
       const run = newRun(v2, 5, companyId);
       for (const u of run.compania) {
@@ -137,25 +145,30 @@ describe("TC-985 una sola fórmula para la compañía y los rivales", () => {
   });
 });
 
+/** Refuerzo de vida por día de senda.json (DEC-097, reescalado en la ola 7). */
+const P = v2.config.rivales.refuerzoDiario?.porDia ?? 0;
+
 describe("TC-987 refuerzo diario de los rivales: días 1, 2 y 3", () => {
-  it("TC-987 el factor es 1, 1,1 y 1,2 con los números de senda.json", () => {
+  // Ola 7 (DEC-125): el refuerzo por día se reescala a la senda larga; el caso lee `porDia` de senda.json.
+  it("TC-987 el factor es 1, 1 + porDia y 1 + 2 × porDia con los números de senda.json", () => {
     const def = v2.config.rivales.refuerzoDiario;
     expect(def).toEqual({
-      porDia: 0.1,
+      porDia: P,
       forma: "lineal",
       aplicaA: ["vida"],
       en: ["batalla", "elite", "jefe"],
       max: 2,
     });
-    expect([1, 2, 3, 4].map((d) => dailyFactor(def, d))).toEqual([1, 1.1, 1.2, 1.3]);
+    expect(P).toBeGreaterThan(0);
+    [1, 2, 3, 4].forEach((d) => expect(dailyFactor(def, d)).toBeCloseTo(1 + P * (d - 1), 10));
     for (const tipo of ["batalla", "elite", "jefe"] as const) {
       expect(rivalLifeFactor(v2.config, 1, tipo)).toBe(1);
-      expect(rivalLifeFactor(v2.config, 2, tipo)).toBeCloseTo(1.1, 10);
-      expect(rivalLifeFactor(v2.config, 3, tipo)).toBeCloseTo(1.2, 10);
+      expect(rivalLifeFactor(v2.config, 2, tipo)).toBeCloseTo(1 + P, 10);
+      expect(rivalLifeFactor(v2.config, 3, tipo)).toBeCloseTo(1 + 2 * P, 10);
     }
   });
 
-  it("TC-987 la batalla del día 2 tiene rivales con un 10 % más de PV máximos y la del día 3, un 20 %; la compañía no cambia", () => {
+  it("TC-987 la batalla del día 2 tiene rivales con porDia más de PV máximos y la del día 3, el doble; la compañía no cambia", () => {
     const escala = v2.catalog.rules.reglas?.escala.pv ?? 0;
     const porDia: Record<string, unknown> = {};
     let base: readonly number[] = [];
@@ -170,7 +183,7 @@ describe("TC-987 refuerzo diario de los rivales: días 1, 2 y 3", () => {
       if (dia === 1) base = sinRefuerzo;
       // Mismos rivales los tres días (misma parada y semilla): solo cambian sus PV máximos.
       expect(sinRefuerzo).toEqual(base);
-      const factor = 1 + 0.1 * (dia - 1);
+      const factor = 1 + P * (dia - 1);
       rivales.forEach((u, i) => {
         expect(u.maxPv, `día ${dia} ${u.id}`).toBe(Math.round((sinRefuerzo[i] ?? 0) * factor));
         // Entran con todos sus PV reforzados.
@@ -216,14 +229,14 @@ describe("TC-988 refuerzo diario apagado o con otros parámetros", () => {
     if (!base) throw new Error("sin refuerzo en v2");
     expect(dailyFactor({ ...base, porDia: 0 }, 5)).toBe(1);
     expect(dailyFactor(undefined, 5)).toBe(1);
-    expect(dailyFactor({ ...base, forma: "compuesta" }, 3)).toBeCloseTo(1.21, 10);
+    expect(dailyFactor({ ...base, forma: "compuesta" }, 3)).toBeCloseTo((1 + P) ** 2, 10);
     expect(dailyFactor({ ...base, porDia: 0.5, max: 1.6 }, 4)).toBe(1.6);
     const soloJefes = {
       ...v2.config,
       rivales: { ...v2.config.rivales, refuerzoDiario: { ...base, en: ["jefe" as const] } },
     };
     expect(rivalLifeFactor(soloJefes, 3, "batalla")).toBe(1);
-    expect(rivalLifeFactor(soloJefes, 3, "jefe")).toBeCloseTo(1.2, 10);
+    expect(rivalLifeFactor(soloJefes, 3, "jefe")).toBeCloseTo(1 + 2 * P, 10);
     const sinVida = {
       ...v2.config,
       rivales: { ...v2.config.rivales, refuerzoDiario: { ...base, aplicaA: [] } },
@@ -322,14 +335,15 @@ describe("TC-997 refuerzo del día para el parte", () => {
     const run = newRun(v2, 1);
     expect(dailyReinforcement(v2, run, 1)).toEqual({ dia: 1, presupuesto: 0, vida: 0 });
     const d2 = dailyReinforcement(v2, run, 2);
-    expect(d2.presupuesto).toBeCloseTo(0.05, 10);
-    expect(d2.vida).toBeCloseTo(0.1, 10);
+    const E = v2.config.rivales.escaladoPorDia;
+    expect(d2.presupuesto).toBeCloseTo(E, 10);
+    expect(d2.vida).toBeCloseTo(P, 10);
     const d3 = dailyReinforcement(v2, run, 3);
-    expect(d3.presupuesto).toBeCloseTo(0.1, 10);
-    expect(d3.vida).toBeCloseTo(0.2, 10);
+    expect(d3.presupuesto).toBeCloseTo(2 * E, 10);
+    expect(d3.vida).toBeCloseTo(2 * P, 10);
     // Con v1 solo existe el del presupuesto.
     const d2v1 = dailyReinforcement(v1, newRun(v1, 1), 2);
-    expect(d2v1.presupuesto).toBeCloseTo(0.05, 10);
+    expect(d2v1.presupuesto).toBeCloseTo(v1.config.rivales.escaladoPorDia, 10);
     expect(d2v1.vida).toBe(0);
   });
 });

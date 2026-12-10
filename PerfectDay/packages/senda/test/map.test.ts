@@ -97,7 +97,7 @@ describe("TC-482 mapa de tres actos con marchas", () => {
     }
     evidence("TC-482", "tipos-1000-semillas.json", total);
     evidence("TC-482", "mapa-semilla-1.json", newRun(ctx, 1, "guardia").paradas);
-  }, 120_000);
+  }, 360_000); // ola 7: actos de 12 etapas
 
   it("TC-482 una senda al azar recorre los tres actos y su reloj pasa del día 1", () => {
     // Días cortos fijados en el test (2 tramos por franja, 8 por día): las marchas de los tres actos, de al menos
@@ -162,5 +162,5 @@ describe("TC-483 [alternativo] reglas del generador bajo pesos extremos", () => 
       }
     }
     evidence("TC-483", "pesos-extremos.json", out);
-  }, 60_000);
+  }, 360_000); // ola 7: actos de 12 etapas
 });

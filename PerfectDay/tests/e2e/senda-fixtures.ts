@@ -861,12 +861,15 @@ export function ensenablesDe(unitId: string): readonly string[] {
 export function rivalDebil(
   run: RunState,
   elegir: (unitId: string) => boolean = () => true,
+  /** Ola 7: unidad que sustituye a la elegida (por defecto, la propia elegida). */
+  sustituta?: string,
 ): RunState | null {
   const p = run.pendiente;
   if (p?.fase !== "despliegue") return null;
   const asalto = p.rival.asaltos[0];
   const u = p.rival.asaltos.flatMap((a) => a.units).find((x) => elegir(x.unitId));
   if (!asalto || !u) return null;
+  const unitId = sustituta ?? u.unitId;
   return {
     ...run,
     pendiente: {
@@ -874,7 +877,7 @@ export function rivalDebil(
       rival: {
         ...p.rival,
         refuerzosPlazo: 0,
-        asaltos: [{ ...asalto, units: [{ unitId: u.unitId, rank: 1, sentencia: false }] }],
+        asaltos: [{ ...asalto, units: [{ unitId, rank: 1, sentencia: false }] }],
       },
       asaltos: 1,
       ajustesRival: [p.ajustesRival[0] ?? []],
@@ -903,10 +906,16 @@ export function enBotinConTrofeo(
   const ctx = sendaCtx();
   const deTipo = (id: string) =>
     tipos.includes(ctx.config.rivales.ensenables.find((e) => e.id === id)?.tipo ?? "");
+  // Ola 7 (DEC-125): con el presupuesto de la senda larga, las élites del primer acto casi nunca llevan una unidad con
+  // enseñanza de arma o hechizo; si el rival sorteado no la lleva, se pone la primera del catálogo de rivales que sí.
+  const portadora = Object.keys(rivalCatalog(ctx).units)
+    .sort()
+    .find((id) => ensenablesDe(id).some(deTipo));
   for (let seed = SEMILLA; seed < SEMILLA + 300; seed++) {
-    const despliegue = rivalDebil(marchar(preparar(conPrimeraParada("elite", nueva(seed)))), (id) =>
-      ensenablesDe(id).some(deTipo),
-    );
+    const marchada = marchar(preparar(conPrimeraParada("elite", nueva(seed))));
+    const despliegue =
+      rivalDebil(marchada, (id) => ensenablesDe(id).some(deTipo)) ??
+      (portadora ? rivalDebil(marchada, () => true, portadora) : null);
     if (!despliegue) continue;
     const r = jugarYResolver(despliegue);
     const trofeo =

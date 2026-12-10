@@ -118,6 +118,137 @@ function imposeRules(
   return t;
 }
 
+/** Campamentos por camino desde cada parada hasta el final del acto (máximo y mínimo) y desde el inicio hasta ella. */
+function campCounts(t: TipoEtapa[][], edges: number[][][]) {
+  const E = t.length;
+  const c = (e: number, i: number) => (t[e]?.[i] === "campamento" ? 1 : 0);
+  const sufMax: number[][] = [];
+  const sufMin: number[][] = [];
+  for (let e = E - 1; e >= 0; e--) {
+    sufMax[e] = (t[e] ?? []).map((_, i) => {
+      const nx = e < E - 1 ? (edges[e]?.[i] ?? []).map((j) => sufMax[e + 1]?.[j] ?? 0) : [0];
+      return c(e, i) + Math.max(...nx);
+    });
+    sufMin[e] = (t[e] ?? []).map((_, i) => {
+      const nx = e < E - 1 ? (edges[e]?.[i] ?? []).map((j) => sufMin[e + 1]?.[j] ?? 0) : [0];
+      return c(e, i) + Math.min(...nx);
+    });
+  }
+  const preMax: number[][] = [];
+  const preMin: number[][] = [];
+  for (let e = 0; e < E; e++) {
+    const fila = t[e] ?? [];
+    if (e === 0) {
+      preMax[0] = fila.map((_, i) => c(0, i));
+      preMin[0] = fila.map((_, i) => c(0, i));
+      continue;
+    }
+    const antMax = fila.map(() => -Infinity);
+    const antMin = fila.map(() => Infinity);
+    (edges[e - 1] ?? []).forEach((dest, i) => {
+      for (const j of dest) {
+        antMax[j] = Math.max(antMax[j] ?? -Infinity, preMax[e - 1]?.[i] ?? 0);
+        antMin[j] = Math.min(antMin[j] ?? Infinity, preMin[e - 1]?.[i] ?? 0);
+      }
+    });
+    preMax[e] = fila.map((_, j) => c(e, j) + (antMax[j] ?? 0));
+    preMin[e] = fila.map((_, j) => c(e, j) + (antMin[j] ?? 0));
+  }
+  /** Máximo y mínimo de campamentos de los caminos que pasan por (e, i). */
+  const por = (e: number, i: number) => ({
+    max: (preMax[e]?.[i] ?? 0) + (sufMax[e]?.[i] ?? 0) - c(e, i),
+    min: (preMin[e]?.[i] ?? 0) + (sufMin[e]?.[i] ?? 0) - c(e, i),
+  });
+  return {
+    max: Math.max(...(sufMax[0] ?? [0])),
+    min: Math.min(...(sufMin[0] ?? [0])),
+    por,
+  };
+}
+
+/** Predecesores de (e, i): las paradas de la etapa e − 1 con un camino hasta ella. */
+const predecesores = (edges: number[][][], e: number, i: number): number[] =>
+  e === 0 ? [] : (edges[e - 1] ?? []).flatMap((dest, k) => (dest.includes(i) ? [k] : []));
+
+/**
+ * Límite de curaciones (DEC-124, ola 7): todo camino del acto pasa por entre `minC` y `maxC` campamentos. Lo
+ * garantiza el generador, no la suerte. Primero quita campamentos de los caminos que se pasan (pasan a mercado o
+ * encrucijada, que tampoco son de combate: la regla 4 no cambia), dejando el de la última etapa (regla 2) para el
+ * final; después añade campamentos en los caminos que no llegan, preferentemente en paradas sin combate y en la
+ * segunda mitad del acto. Si no lo consigue, recurre a columnas de campamentos (siempre válido).
+ */
+function imposeCamps(
+  t: TipoEtapa[][],
+  edges: number[][][],
+  rand: () => number,
+  pesos: Readonly<Record<TipoEtapa, number>>,
+  minC: number,
+  maxC: number,
+): void {
+  const E = t.length;
+  const sinCombate = (): TipoEtapa => {
+    const total = pesos.mercado + pesos.encrucijada;
+    return total <= 0 || rand() * total < pesos.mercado ? "mercado" : "encrucijada";
+  };
+  for (let guard = 0; guard < 200; guard++) {
+    const k = campCounts(t, edges);
+    if (k.max <= maxC) break;
+    const sobran: [number, number][] = [];
+    t.forEach((fila, e) =>
+      fila.forEach((x, i) => {
+        if (x === "campamento" && k.por(e, i).max > maxC) sobran.push([e, i]);
+      }),
+    );
+    const fuera = sobran.filter(([e]) => e < E - 1);
+    const lista = fuera.length > 0 ? fuera : sobran;
+    const [e, i] = lista[Math.floor(rand() * lista.length) % lista.length] ?? [0, 0];
+    // En las etapas 2 y 3 queda un mercado (regla 6: servicio antes de la cuarta etapa).
+    (t[e] as TipoEtapa[])[i] = e <= 2 ? "mercado" : sinCombate();
+  }
+  for (let guard = 0; guard < 200; guard++) {
+    const k = campCounts(t, edges);
+    if (k.min >= minC) break;
+    const cands: { e: number; i: number; peso: number }[] = [];
+    t.forEach((fila, e) =>
+      fila.forEach((x, i) => {
+        if (e === 0 || x === "campamento") return;
+        const p = k.por(e, i);
+        if (p.min >= minC || p.max + 1 > maxC) return;
+        const vecinos = [
+          ...predecesores(edges, e, i).map((j) => t[e - 1]?.[j]),
+          ...(edges[e]?.[i] ?? []).map((j) => t[e + 1]?.[j]),
+        ];
+        const enCombate = combate(x);
+        if (enCombate && vecinos.some((v) => v !== undefined && !combate(v))) return;
+        cands.push({ e, i, peso: (enCombate ? 1 : 4) * (e >= E / 2 ? 3 : 1) });
+      }),
+    );
+    if (cands.length === 0) break;
+    const total = cands.reduce((s, x) => s + x.peso, 0);
+    let r = rand() * total;
+    const elegido = cands.find((x) => (r -= x.peso) < 0) ?? cands[cands.length - 1];
+    if (elegido) (t[elegido.e] as TipoEtapa[])[elegido.i] = "campamento";
+  }
+  const k = campCounts(t, edges);
+  if (k.min >= minC && k.max <= maxC && minCombats(t, edges) >= 2) return;
+  // Columnas: la última etapa y, si hace falta más de una, cada dos etapas hacia atrás; los demás campamentos pasan
+  // a mercado o encrucijada y las paradas sin combate junto a una columna, a batalla (regla 4).
+  const columnas: number[] = [];
+  for (let n = 0, e = E - 1; n < minC && e >= 1; n++, e -= 2) columnas.push(e);
+  t.forEach((fila, e) =>
+    fila.forEach((x, i) => {
+      if (x === "campamento" && !columnas.includes(e))
+        (t[e] as TipoEtapa[])[i] = e <= 2 ? "mercado" : sinCombate();
+    }),
+  );
+  for (const e of columnas) {
+    t[e] = (t[e] ?? []).map(() => "campamento");
+    for (const v of [e - 1, e + 1])
+      if (v >= 0 && v < E && !columnas.includes(v))
+        t[v] = (t[v] ?? []).map((x) => (combate(x) ? x : "batalla"));
+  }
+}
+
 /** Paradas de todos los actos con sus caminos y los tramos base de cada marcha (sorteados de reloj.marchas). */
 export function buildStops(config: SendaConfig, seed: number): Record<string, Parada> {
   const marcha = (origen: string, destino: string) =>
@@ -139,6 +270,12 @@ export function buildStops(config: SendaConfig, seed: number): Record<string, Pa
       Array.from({ length: n }, () => TIPOS[pickWeightedIndex(pesos, rand)] ?? "batalla"),
     );
     const tipos = imposeRules(sorteo, edges, rand, config.generador.pesos);
+    // DEC-124: el límite de curaciones por acto lo garantiza el generador.
+    const cu = config.curaciones;
+    if (cu?.cuentan.includes("campamento")) {
+      const [minC, maxC] = cu.campamentosPorCamino;
+      imposeCamps(tipos, edges, rand, config.generador.pesos, minC, maxC);
+    }
     const id = (e: number, p: number) => `a${a}e${e}p${p}`;
     const jefe = id(E + 1, 0);
     tipos.forEach((fila, e0) => {

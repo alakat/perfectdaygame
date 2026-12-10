@@ -53,5 +53,5 @@ describe("TC-653 humo de la configuración de la calibración parcial", () => {
       atascadas,
       porPoliticaYModo: resumen,
     });
-  }, 240_000);
+  }, 900_000); // ola 7: sendas tres veces más largas
 });

@@ -101,7 +101,7 @@ describe("TC-502 [alternativo] casillas que no valen", () => {
 });
 
 describe("TC-505 [alternativo] guardado de otra configuración", () => {
-  it("TC-505 [alternativo] un RunState de la configuración de R1 (un acto, plazo del alba del día 2) da CONFIG_DISTINTA", () => {
+  it("TC-505 [alternativo] un RunState de la configuración de R1 (un acto) da ACTOS_DISTINTOS y uno con otro plazo, CONFIG_DISTINTA", () => {
     const r1 = withConfig(sendaCtx(), (c) => {
       c.actos = [c.actos[0]];
       c.reloj.plazo = 4 * c.reloj.tramosPorFranja; // alba del día 2
@@ -121,8 +121,15 @@ describe("TC-505 [alternativo] guardado de otra configuración", () => {
     const guardado = serializeRun(newRun(r1, 3));
     let res: ReturnType<typeof parseRun> | undefined;
     expect(() => (res = parseRun(sendaCtx(), guardado))).not.toThrow();
-    expect(res).toEqual({ ok: false, code: "CONFIG_DISTINTA" });
+    // Ola 7 (DEC-123): un solo acto no es la estructura de ahora; avisa con ACTOS_DISTINTOS antes que la huella.
+    expect(res).toEqual({ ok: false, code: "ACTOS_DISTINTOS" });
     expect(parseRun(r1, guardado).ok).toBe(true);
-    evidence("TC-505", "config-distinta.json", res);
+    // Con los mismos actos y otro número de la configuración (el plazo), CONFIG_DISTINTA.
+    const otroPlazo = withConfig(sendaCtx(), (c) => {
+      c.reloj.plazo = 4 * c.reloj.tramosPorFranja;
+    });
+    const mismaEstructura = parseRun(sendaCtx(), serializeRun(newRun(otroPlazo, 3)));
+    expect(mismaEstructura).toEqual({ ok: false, code: "CONFIG_DISTINTA" });
+    evidence("TC-505", "config-distinta.json", { res, mismaEstructura });
   });
 });
