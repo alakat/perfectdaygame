@@ -96,6 +96,12 @@ import {
 } from "../game/reproduccion"; // A-02, DEC-099
 import { peligroEn, toquePeligro } from "../game/peligro"; // A-09, DEC-100, DEC-120
 import { ParteTurnoRival } from "./combate/ParteTurnoRival"; // A-01, DEC-099
+import {
+  describirTerreno,
+  nombreBando,
+  terrenosDelMapa,
+  textoRechazo,
+} from "../game/textosCombate"; // Ola 6: A-12, A-14
 
 declare global {
   interface Window {
@@ -161,6 +167,11 @@ interface Props {
   readonly fuentes?: PreviewSources;
   /** DEC-120: se llama una vez cuando la pantalla enseña el final (partida terminada y el tablero quieto). */
   readonly onFinMostrado?: () => void;
+  /**
+   * A-15 (ola 6): La Senda. Ids de la partida de las unidades propias que ya cuentan como participantes (lo da el
+   * núcleo con `battleParticipants`) y la regla de qué cuenta como participar. Sin él, no se marca nada.
+   */
+  readonly participacion?: { readonly ids: readonly string[]; readonly regla: string };
 }
 
 /**
@@ -207,6 +218,7 @@ export function MatchScreen({
   avisos,
   fuentes,
   onFinMostrado,
+  participacion,
 }: Props) {
   // DEC-053: movimiento en borrador. La vista entera (tablero, resaltados, zona de peligro, barra de
   // coste, pronóstico y pila) se alimenta de esta conexión, que da el estado proyectado.
@@ -440,6 +452,28 @@ export function MatchScreen({
     const p = peligroEn(state, catalog, celdaPeligro, ladoPropio, candidata);
     return p.filas.length > 0 ? p : null;
   }, [celdaPeligro, state, catalog, ladoPropio, myTurn, active]);
+  // A-12 (ola 6): qué hace el terreno de la casilla señalada. Se enseña solo en una casilla vacía de un terreno distinto
+  // del predominante del mapa (árbol, roca…), sin pronóstico ni detalle de peligro (que ya lo lleva); la leyenda del
+  // tablero lista todos los del mapa. Los textos salen del catálogo (textosCombate.ts).
+  const predominante = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const t of state.map.terrain.flat()) n.set(t, (n.get(t) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  }, [state.map]);
+  const terrenosLeyenda = useMemo(() => terrenosDelMapa(catalog, state.map), [catalog, state.map]);
+  const celdaTerreno = boardIdle && !forecast && !peligro ? (hoverCell ?? cursor) : null;
+  const terrenoSenalado = useMemo(() => {
+    if (!celdaTerreno || unitAt(state, celdaTerreno)) return null;
+    const tid = state.map.terrain[celdaTerreno[1]]?.[celdaTerreno[0]];
+    if (tid === undefined || tid === predominante) return null;
+    const t = describirTerreno(catalog, tid);
+    return t ? { celda: celdaTerreno, t } : null;
+  }, [celdaTerreno, state, catalog, predominante]);
+  const terrenoPeligro = useMemo(() => {
+    if (!peligro) return null;
+    const tid = state.map.terrain[peligro.celda[1]]?.[peligro.celda[0]];
+    return tid === undefined ? null : describirTerreno(catalog, tid);
+  }, [peligro, state.map, catalog]);
   // D-6: barras de vida con el golpe previsto: el objetivo, el resto de afectados y, con contraataque, tu unidad.
   const barrasPrev = useMemo(
     () => (forecast ? barrasPrevistas(forecast.prevision) : []),
@@ -701,7 +735,7 @@ export function MatchScreen({
     ? "—"
     : myTurn
       ? connection.controlledSides.length > 1
-        ? `Turno del bando ${active.side}`
+        ? `Turno del ${nombreBando(active.side)}` // A-14 (ola 6)
         : "Tu turno"
       : options.modo === "online"
         ? "Turno del rival"
@@ -955,6 +989,15 @@ export function MatchScreen({
                   data-amenazas={peligro.filas.length}
                   data-defensor={peligro.defensorId ?? ""}
                 >
+                  {terrenoPeligro && (
+                    <p
+                      className="cc-casilla-terreno"
+                      data-testid="peligro-terreno"
+                      data-terreno={terrenoPeligro.id}
+                    >
+                      <strong>{terrenoPeligro.nombre}.</strong> {terrenoPeligro.efecto}
+                    </p>
+                  )}
                   <p className="cc-peligro-titulo">
                     <Icono id="ui.combate.peligro" size={14} />
                     {peligro.filas.length === 0
@@ -991,6 +1034,38 @@ export function MatchScreen({
                       ))}
                     </ol>
                   )}
+                </div>
+              </Bocadillo>
+            );
+          })()}
+        {/* A-12 (ola 6): qué hace el terreno de la casilla señalada (árbol, roca…). */}
+        {terrenoSenalado &&
+          (() => {
+            const q = v.aPantalla(terrenoSenalado.celda);
+            const caja = {
+              x: q.x - v.medioAncho,
+              y: q.y - v.altoFigura,
+              w: v.medioAncho * 2,
+              h: v.altoFigura + 16,
+            };
+            const t = terrenoSenalado.t;
+            return (
+              <Bocadillo
+                unidad={caja}
+                ancho={v.ancho}
+                alto={v.alto}
+                className="cc-casilla-info"
+                testId="casilla-terreno"
+              >
+                <div
+                  className="cc-casilla-detalle"
+                  data-terreno={t.id}
+                  data-coste={t.coste}
+                  data-transitable={t.transitable ? "true" : "false"}
+                >
+                  <p className="cc-casilla-titulo">{t.nombre}</p>
+                  <p>{t.efecto}</p>
+                  <p className="cc-casilla-nota">{t.nota}</p>
                 </div>
               </Bocadillo>
             );
@@ -1053,7 +1128,8 @@ export function MatchScreen({
               data-testid="aviso-rechazo"
               data-motivo={rejection.reason}
             >
-              <strong>Intención rechazada</strong> ({rejection.reason}): {rejection.message}
+              {/* A-14 (ola 6): el motivo en palabras; el código del núcleo, solo en data-motivo. */}
+              <strong>No se puede:</strong> {textoRechazo(rejection.reason, rejection.message)}
               <button type="button" onClick={dismissRejection} aria-label="Cerrar aviso">
                 ×
               </button>
@@ -1175,7 +1251,13 @@ export function MatchScreen({
               >
                 Leyenda del tablero
               </button>
-              {(leyendaAbierta || showThreat) && <LeyendaTablero peligro={showThreat} />}
+              {(leyendaAbierta || showThreat) && (
+                <LeyendaTablero
+                  peligro={showThreat}
+                  terrenos={terrenosLeyenda}
+                  {...(participacion ? { participacion: participacion.regla } : {})}
+                />
+              )}
             </div>
             {extraPanel}
           </aside>
@@ -1223,6 +1305,7 @@ export function MatchScreen({
               avisos={avisosVis}
               intenciones={intencionPorUnidad}
               marcas={marcaPorRival}
+              {...(participacion ? { participacion } : {})}
             />
           </div>
         </div>

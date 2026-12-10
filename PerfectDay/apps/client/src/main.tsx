@@ -21,6 +21,7 @@ import "./ui/combate/ola1-combate.css"; // D-6, D-8, P-11: previsión en la barr
 import "./ui/combate/ola3-combate.css"; // D-5, A-01, A-09: intención enemiga, parte del turno rival y peligro
 import "./ui/combate/cola-turnos.css"; // P-14 (DEC-102): la línea de tiempo como cola de turnos
 import "./ui/combate/ola5-combate.css"; // DEC-121: la batalla de La Senda cabe a 960×640
+import "./ui/combate/ola6-combate.css"; // Ola 6: participación, terrenos, recompensa y riesgo de muerte
 import "./ui/cartucho/cartucho-pantallas-c.css"; // EXP-CARTUCHO carril C: portada, compañía, botín, ascenso, reliquias y fin
 
 const root = document.getElementById("root");

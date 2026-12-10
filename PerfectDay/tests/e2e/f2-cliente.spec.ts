@@ -124,7 +124,12 @@ test.describe("HU-033 tablero con resaltados", () => {
     await expect(page.getByTestId("unidad-activa")).toHaveAttribute("data-unidad", id ?? "");
     expect(await posActiva(page)).toEqual(destino);
     // P-08: el registro nombra por nombre; la unidad se localiza por data-unidad.
-    await expect(lineaDe(page, id, `se mueve a (${destino[0]},${destino[1]})`)).not.toHaveCount(0);
+    // Ola 6 (A-14): el texto ya no lleva coordenadas; el destino va en data-destino.
+    await expect(
+      lineaDe(page, id, "se mueve").and(
+        page.locator(`[data-destino="${destino[0]},${destino[1]}"]`),
+      ),
+    ).not.toHaveCount(0);
     await evidencia(page, "unidad-movida");
 
     // Ataque: seleccionar el arma resalta su alcance y los objetivos; clic en el enemigo → intención.
@@ -189,7 +194,9 @@ test.describe("HU-033 tablero con resaltados", () => {
     const aviso = page.getByTestId("aviso-rechazo");
     await expect(aviso).toBeVisible();
     await expect(aviso).toHaveAttribute("data-motivo", "RECHAZO_DE_PRUEBA");
-    await expect(aviso).toContainText("Intención rechazada");
+    // Ola 6 (A-14): el motivo en palabras, sin el código.
+    await expect(aviso).toContainText("Rechazo configurado en el servidor de prueba");
+    await expect(aviso).not.toContainText("RECHAZO_DE_PRUEBA");
     await expect(page.getByTestId("unidad-activa")).toHaveText(unidad ?? "");
     await expect(page.getByTestId("reloj")).toHaveText(reloj ?? "");
     await expect(page.getByTestId("pila")).toHaveText(pila ?? "");
@@ -307,7 +314,7 @@ test.describe("T2.3 partida de práctica", () => {
     expect(["A", "B"]).toContain(ganador);
     await expect(fin).toContainText(ganador === "A" ? "¡Victoria!" : "Derrota");
     await expect(page.getByTestId("registro-combate")).toContainText(
-      `Fin de la partida: gana el bando ${ganador}`,
+      `Fin de la partida: gana el bando ${ganador === "A" ? "azul" : "rojo"}`, // A-14 (ola 6)
     );
     await evidencia(page, "fin-de-partida");
     await page.getByTestId("nueva-partida").click();

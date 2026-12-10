@@ -4,6 +4,7 @@
  */
 import type { Attr, Catalog, Effect, Modifier, Side } from "@perfectday/content";
 import type { CancelReason, CritCause, DomainEvent, MatchState } from "@perfectday/rules-core";
+import { causaMuerte, nombreBando } from "./textosCombate"; // A-14 (ola 6)
 
 export type LogTone = "info" | "combate" | "muerte" | "fin";
 
@@ -26,9 +27,9 @@ export interface LogLine {
    * de mostrar ese lote. Ausente en el registro inicial.
    */
   readonly lote?: number;
+  /** A-14 (ola 6): casilla de destino de un movimiento («x,y»), solo como dato (el texto ya no lleva coordenadas). */
+  readonly destino?: string;
 }
-
-const SIDE_NAME = { A: "A", B: "B" } as const;
 
 /**
  * Cómo se nombra a una unidad en el registro, la línea de tiempo, el pronóstico y los paneles. P-08: solo su nombre;
@@ -193,15 +194,18 @@ function textoEvento(e: DomainEvent, state: MatchState, catalog: Catalog): LogLi
       return { text: "Empieza la partida", tone: "info" };
     case "ActivationStarted":
       return { text: `Se activa ${n(e.unitId)} (UT ${e.ut})`, tone: "info" };
+    // A-14 (ola 6): sin coordenadas; el destino se ve en el tablero.
     case "UnitMoved":
       return e.charge
         ? {
-            text: `${n(e.unitId)} avanza a (${e.to[0]},${e.to[1]}) con «¡A por ellos!»`,
+            text: `${n(e.unitId)} avanza un paso con «¡A por ellos!»`,
             tone: "info",
+            destino: `${e.to[0]},${e.to[1]}`,
           }
         : {
-            text: `${n(e.unitId)} se mueve a (${e.to[0]},${e.to[1]}) · ${e.utCost} UT`,
+            text: `${n(e.unitId)} se mueve · ${e.utCost} UT`,
             tone: "info",
+            destino: `${e.to[0]},${e.to[1]}`,
           };
     case "ChargeAttempted":
       return {
@@ -310,8 +314,11 @@ function textoEvento(e: DomainEvent, state: MatchState, catalog: Catalog): LogLi
         tone: "combate",
       };
     }
-    case "UnitDied":
-      return { text: `${n(e.unitId)} muere (${e.cause})`, tone: "muerte" };
+    case "UnitDied": {
+      // A-14 (ola 6): la causa en palabras, nunca el código del núcleo («estado state.poisoned»).
+      const causa = causaMuerte(e.cause, catalog);
+      return { text: `${n(e.unitId)} muere${causa ? ` ${causa}` : ""}`, tone: "muerte" };
+    }
     case "ActivationEnded":
       return {
         text: `${n(e.unitId)} termina su activación · próxima en UT ${e.nextUt}`,
@@ -320,7 +327,7 @@ function textoEvento(e: DomainEvent, state: MatchState, catalog: Catalog): LogLi
     case "MatchEnded":
       return {
         text: e.winner
-          ? `Fin de la partida: gana el bando ${SIDE_NAME[e.winner]}`
+          ? `Fin de la partida: gana el ${nombreBando(e.winner)}`
           : "Fin de la partida: empate",
         tone: "fin",
       };

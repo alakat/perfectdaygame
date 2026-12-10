@@ -1,0 +1,158 @@
+/* Ola 6 (hallazgos de combate): marca de participación (A-15), terrenos en la leyenda y en la casilla (A-12),
+   recompensa de la batalla (A-05) y aviso de muerte en el despliegue (A-16). Nada cambia de alto el menú, la cola
+   ni el chip de la batalla (DEC-121: a 960×640 el combate cabe sin scroll). */
+
+/* A-15: marca sobre el sprite de la cola de quien ya ha participado. */
+.tl-participa {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #07080c;
+  border-radius: 50%;
+  background: var(--c-oro, #e3b04b);
+  color: #1b1626;
+}
+
+.tl-participa--no {
+  display: none;
+}
+
+.tl-participa--muestra {
+  position: static;
+}
+
+.tl-ayuda-participa {
+  color: var(--c-oro-claro, #ffe08a);
+}
+
+/* A-12: terrenos en la leyenda del tablero (colores del tablero). */
+.capa-muestra-terreno {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 1px solid #07080c;
+  border-radius: 3px;
+  background: #7fb256;
+}
+
+.capa-muestra-terreno--rock {
+  background: #9a958c;
+}
+
+.capa-muestra-terreno--tree {
+  background: radial-gradient(circle at 50% 45%, #2f6b2a 0 40%, #5f9a43 42%);
+}
+
+/* A-12: bocadillo de la casilla señalada con su terreno. */
+.cc-bocadillo.cc-casilla-info {
+  width: max-content;
+  max-width: 260px;
+  pointer-events: none;
+}
+
+.cc-casilla-detalle {
+  padding: 5px 8px;
+  border: 2px solid var(--c-oro, #e3b04b);
+  border-radius: 3px;
+  background: rgb(27 22 38 / 95%);
+  box-shadow: 0 2px 0 #07080c;
+  color: var(--pd-texto);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.cc-casilla-detalle p {
+  margin: 0;
+}
+
+.cc-casilla-titulo {
+  color: var(--c-oro-claro, #ffe08a);
+  font-weight: bold;
+}
+
+.cc-casilla-nota {
+  opacity: 0.8;
+}
+
+.cc-casilla-terreno {
+  margin: 0 0 3px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgb(255 255 255 / 15%);
+}
+
+/* A-05: recompensa en el chip de la batalla (una sola fila) y en el despliegue. */
+.senda-batalla-recompensa {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.senda-batalla-rapidez {
+  color: var(--c-oro-claro, #ffe08a);
+  font-size: 12px;
+}
+
+.senda-recompensa-ayuda {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cdp-recompensa {
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+.cdp-recompensa-titulo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.cdp-recompensa-lineas {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+/* A-16: calavera en la tarjeta de la malherida con las cicatrices llenas y aviso junto a «Empezar». */
+.cdp-riesgo-muerte {
+  position: absolute;
+  bottom: 18px;
+  left: 2px;
+  display: inline-flex;
+  padding: 1px;
+  border-radius: 50%;
+  background: #7a1f1f;
+}
+
+.cdp-aviso-muerte {
+  border-color: var(--pd-empeora, #ee7a6e);
+  color: var(--pd-empeora, #ee7a6e);
+  font-weight: bold;
+}
+
+.cdp-participa-regla {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12px;
+}
+
+/* DEC-121: a 960 de ancho el chip de la batalla no puede pasar de dos filas; la recompensa se queda en su cifra (el
+   bono de rapidez, en su ayuda) y la barra del medidor cede su sitio (las UT y los tramos siguen en texto). */
+@media (max-width: 1100px) {
+  .cartucho .cc-chip .senda-batalla-rapidez,
+  .cartucho .cc-chip .senda-medidor-barra {
+    display: none;
+  }
+}

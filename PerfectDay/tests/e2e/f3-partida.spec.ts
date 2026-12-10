@@ -140,7 +140,7 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     await clicCelda(page, [9, 9]);
     await page.getByTestId("accion-ficha-completa").click();
     await expect(ficha(page)).toHaveAttribute("data-unidad", /^B\d$/);
-    await expect(ficha(page)).toContainText("bando B");
+    await expect(ficha(page)).toContainText("bando rojo"); // A-14 (ola 6)
     await evidencia(page, "ficha-rival");
     await page.getByTestId("ficha-cerrar").click();
     await expect(ficha(page)).toHaveAttribute("data-unidad", activa);

@@ -43,6 +43,7 @@ import { Ayuda } from "../base/Ayuda";
 import { Icono } from "../base/Icono";
 import { Retrato } from "../base/Retrato";
 import { ICONO_AVISO, type AvisoUnidad } from "./avisos";
+import { textoParticipa } from "../../game/senda/textosBatalla"; // A-15 (ola 6)
 
 interface Props {
   readonly state: MatchState;
@@ -59,6 +60,8 @@ interface Props {
   readonly intenciones?: ReadonlyMap<string, IntencionVista>;
   /** D-5 (DEC-098): pastillas del tablero (daño recortado a la vida restante), para decir lo mismo en la fila. */
   readonly marcas?: ReadonlyMap<string, MarcaRival>;
+  /** A-15 (ola 6): La Senda; ids que ya han participado y la regla de qué cuenta como participar. */
+  readonly participacion?: { readonly ids: readonly string[]; readonly regla: string };
 }
 
 const TIPO_TEXTO = {
@@ -91,6 +94,7 @@ export function Timeline({
   avisos,
   intenciones,
   marcas,
+  participacion,
 }: Props) {
   const [plegada, setPlegada] = useState(leerPlegada);
   const plegar = () => {
@@ -138,6 +142,11 @@ export function Timeline({
         state={state}
         aviso={avisoDe.get(f.unitId)}
         grupo={grupoDe.get(f.id)}
+        participa={
+          participacion && state.units[f.unitId]?.side === "A"
+            ? participacion.ids.includes(f.unitId)
+            : undefined
+        }
         plegada={plegada}
       />
     </li>
@@ -254,6 +263,7 @@ function Ficha({
   marca,
   grupo,
   plegada,
+  participa,
 }: {
   readonly f: FichaTL;
   readonly m: TimelineModel;
@@ -268,6 +278,8 @@ function Ficha({
   readonly marca?: MarcaRival | undefined;
   readonly grupo?: { readonly n: number; readonly primera: boolean } | undefined;
   readonly plegada: boolean;
+  /** A-15 (ola 6): la unidad propia ya ha participado (true), aún no (false) o no aplica (undefined). */
+  readonly participa?: boolean | undefined;
 }) {
   const def = catalog.units[f.catalogId] ?? { classId: "" };
   const objetivo = f.objetivoCatalogId ? catalog.units[f.objetivoCatalogId] : undefined;
@@ -298,6 +310,9 @@ function Ficha({
           </span>
           {f.tipo !== "activa" && f.tipo !== "activacion" && <span>{f.detalle}</span>}
           {aviso && <span className="tl-ayuda-aviso">Aviso: {aviso}</span>}
+          {participa !== undefined && (f.tipo === "activa" || f.tipo === "activacion") && (
+            <span className="tl-ayuda-participa">{textoParticipa(participa)}</span>
+          )}
           {int && (
             <span className="tl-ayuda-intencion" data-testid="tl-ayuda-intencion">
               Intención: {int.texto}
@@ -343,6 +358,18 @@ function Ficha({
           {compacta && (
             <span className="tl-insignia" aria-hidden="true">
               <Icono id="ui.recurso.afliccion" size={12} />
+            </span>
+          )}
+          {/* A-15 (ola 6): marca de quien ya ha participado (ganará Experiencia). */}
+          {unidad && participa !== undefined && (
+            <span
+              className={`tl-participa${participa ? "" : " tl-participa--no"}`}
+              data-testid="tl-participa"
+              data-unidad={f.unitId}
+              data-participa={participa ? "true" : "false"}
+              aria-hidden="true"
+            >
+              {participa && <Icono id="ui.recurso.exp" size={12} />}
             </span>
           )}
         </span>

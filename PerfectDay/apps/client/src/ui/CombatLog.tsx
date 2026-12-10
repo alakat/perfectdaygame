@@ -18,7 +18,8 @@ export function iconoLinea(l: LogLine): string {
   if (l.tone === "fin") return "ui.senda.jefe";
   const t = l.text;
   if (/«¡A por ellos!»/.test(t)) return "ui.combate.cargar";
-  if (/ se mueve a /.test(t)) return "ui.combate.mov";
+  // A-14 (ola 6): el movimiento ya no lleva coordenadas («se mueve · 8 UT»); se reconoce por su tipo o su texto.
+  if (l.kind === "UnitMoved" || / se mueve( a | ·)/.test(t)) return "ui.combate.mov";
   if (/ prepara |ataque preparado/.test(t)) return "ui.tiempo.carga";
   if (/ lanza | falla .*PM/.test(t)) return "ui.combate.hechizo";
   // A-08: aplicar, sufrir el efecto periódico y perder un estado llevan el icono de estado.
@@ -159,6 +160,7 @@ export function CombatLog({
               data-icono={icono}
               data-categoria={cat}
               data-bando={bando(l.actor?.side)}
+              data-destino={l.destino} // A-14 (ola 6): el destino, como dato y no en el texto
             >
               <span className="registro-icono" aria-hidden="true">
                 <Icono id={icono} size={14} />

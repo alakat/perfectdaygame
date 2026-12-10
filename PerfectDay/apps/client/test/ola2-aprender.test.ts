@@ -236,7 +236,7 @@ describe("DEC-052 tutorial jugable: motor de pasos y progreso", () => {
   });
 
   it("TC-405 lecciones como datos, URL y progreso guardado con y sin almacenamiento", () => {
-    expect(LESSONS.map((l) => l.n)).toEqual([1, 2, 3, 4, 5]);
+    expect(LESSONS.map((l) => l.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]); // ola 6 (A-11): lecciones 6 a 8
     for (const l of LESSONS) {
       expect(l.pasos.length).toBeGreaterThanOrEqual(3);
       for (const side of ["A", "B"] as const)

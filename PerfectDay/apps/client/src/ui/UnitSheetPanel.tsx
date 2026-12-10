@@ -3,6 +3,7 @@
  * en el editor de unidades va incrustada (ESP-004 §5). `pinned`: la unidad no es la activa y la ficha
  * ofrece volver a ella.
  */
+import { nombreBando } from "../game/textosCombate"; // A-14 (ola 6)
 import type { Catalog } from "@perfectday/content";
 import type { MatchState } from "@perfectday/rules-core";
 import { fmtNum, unitSheet } from "../game/unitSheet";
@@ -73,7 +74,8 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
         />
       </div>
       <p className={`ficha-nombre bando-${s.side}`}>
-        <strong>{s.name}</strong> · bando {s.side} · rango {s.rank} · ({s.pos[0]},{s.pos[1]})
+        {/* A-14 (ola 6): el bando por su color y sin coordenadas. */}
+        <strong>{s.name}</strong> · {nombreBando(s.side)} · rango {s.rank}
       </p>
       <p>
         <span data-testid="ficha-pv">

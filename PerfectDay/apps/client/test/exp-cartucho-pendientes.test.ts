@@ -212,7 +212,7 @@ describe("P-08 y P-09 estados visibles y unidades sin código", () => {
       state,
       catalog,
     );
-    expect(linea?.text).toBe(`${state.units.B1?.name} muere (prueba)`);
+    expect(linea?.text).toBe(`${state.units.B1?.name} muere`); // A-14 (ola 6): sin la causa en código
     expect(linea?.actor).toMatchObject({ id: "B1", side: "B" });
     const panel = renderToStaticMarkup(
       createElement(PanelUnidad, {

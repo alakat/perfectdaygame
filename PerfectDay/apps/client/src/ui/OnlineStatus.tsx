@@ -1,5 +1,6 @@
 import { useEffect, useReducer } from "react";
 import type { RemoteConnection } from "../net/RemoteConnection";
+import { nombreBando } from "../game/textosCombate"; // A-14 (ola 6)
 
 /** Estado de la partida en línea: nombres, bando propio y aviso de desconexión (HU-023). */
 export function OnlineStatus({ connection }: { connection: RemoteConnection }) {
@@ -10,7 +11,7 @@ export function OnlineStatus({ connection }: { connection: RemoteConnection }) {
   return (
     <div className="estado-online" data-testid="estado-online">
       <span data-testid="mi-bando">
-        {connection.playerName} · bando {connection.side ?? "?"}
+        {connection.playerName} · {connection.side ? nombreBando(connection.side) : "sin bando"}
       </span>
       {!connection.connected && (
         <span className="aviso" data-testid="yo-desconectado">

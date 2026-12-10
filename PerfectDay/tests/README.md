@@ -258,6 +258,20 @@ PD_E2E_CLIENT_PORT=5193 PD_E2E_SERVER_PORT=2593 \
 
 Capturas en `tests/evidence/<fecha>/EXP-OLA3/<TC>/` (con v1, `EXP-OLA3-v1/`) y copia en `okf/arte/exp-arte/o3-<TC>-*.png` (con v1, `o3v1-`). Ganchos nuevos: `__pdReproduccion()` (lotes, UT y PV de lo mostrado frente a lo ya recibido) y los `data-testid` `tl-intencion`, `cc-intencion`, `parte-rival`, `peligro-casilla` y `peligro-fila`. La intención se apaga sin tocar las reglas con `"ayudas": { "intencionRival": false }` en `packages/content/data/reglas.json` o con `PD_INTENCION=0` / `VITE_PD_INTENCION=0`.
 
+### Ola 6: hallazgos de combate (A-05, A-11..A-16)
+
+Recompensa de la batalla a la vista (A-05), terrenos explicados (A-12), Esperar frente a Terminar y «¡A por ellos!» con probabilidad y premio (A-13), textos sin jerga (A-14), participación marcada (A-15), aviso de muerte en el despliegue del modo clásico (A-16) y tutorial con el vocabulario nuevo y las lecciones 6 a 8 (A-11): TC-1400..TC-1405 (unitarios) y TC-1410..TC-1416 (E2E).
+
+```bash
+pnpm exec vitest run --project senda packages/senda/test/ola6-hallazgos.test.ts           # TC-1400, TC-1401, TC-1403
+pnpm exec vitest run --project rules-core packages/rules-core/test/ola6-acciones.test.ts  # TC-1402
+pnpm exec vitest run --project client apps/client/test/ola6-hallazgos.test.ts            # TC-1404, TC-1405
+PD_E2E_CLIENT_PORT=5192 PD_E2E_SERVER_PORT=2592 PD_CAPTURAS=<checkout>/okf/arte/exp-arte \
+  pnpm exec playwright test -c tests/e2e/playwright.config.ts tests/e2e/ola6-hallazgos.spec.ts
+```
+
+Capturas en `tests/evidence/<fecha>/OLA6/<TC>/` (con v1, `OLA6-v1/`) y copia en `okf/arte/exp-arte/o6-<TC>-*.png` (con v1, `o6v1-`). Ganchos nuevos: `senda-recompensa-prevista`, `senda-batalla-recompensa`, `casilla-terreno`, `capa-terreno`, `peligro-terreno`, `accion-cuando-<acción>`, `tl-participa`, `capa-participa`, `senda-riesgo-muerte-<key>`, `senda-aviso-riesgo-muerte`, `senda-aviso-muerte-<key>` y `data-destino` en las líneas de movimiento del registro.
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.
