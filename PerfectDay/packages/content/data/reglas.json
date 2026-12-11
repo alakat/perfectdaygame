@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "activo": "v2",
+  "ayudas": {
+    "intencionRival": true
+  },
+  "conjuntos": {
+    "v1": {
+      "name": "Reglas originales",
+      "piezas": {
+        "d1": false,
+        "d2": false,
+        "d3": false,
+        "p03": false
+      }
+    },
+    "v2": {
+      "name": "Núcleo del daño v2",
+      "piezas": {
+        "d1": true,
+        "d2": true,
+        "d3": true,
+        "p03": true
+      },
+      "critico": {
+        "mult": 1.5,
+        "con": {
+          "preparado": true,
+          "estado": true,
+          "apoyo": true
+        }
+      },
+      "escala": {
+        "pv": 30,
+        "dano": 15
+      },
+      "formula": {
+        "impactoBase": 1,
+        "impactoMin": 0.1,
+        "danoMin": 0.34
+      },
+      "catalogo": [
+        {
+          "ruta": "weapons.weapon\\.axe.damage.sourceCoef",
+          "valor": 1
+        },
+        {
+          "ruta": "weapons.weapon\\.axe.strength",
+          "valor": 2
+        }
+      ]
+    }
+  }
+}

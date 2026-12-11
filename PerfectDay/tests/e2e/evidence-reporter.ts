@@ -20,7 +20,7 @@ export default class EvidenceReporter implements Reporter {
 
   onTestEnd(test: TestCase, result: TestResult): void {
     const fila: Fila = {
-      tc: /^(TC-\d{3})/.exec(test.title)?.[1] ?? "TC-???",
+      tc: /^(TC-\d{3,4})/.exec(test.title)?.[1] ?? "TC-???",
       titulo: test.title,
       estado: result.status,
       duracionMs: result.duration,

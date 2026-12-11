@@ -3,8 +3,10 @@
  * aplicándolos con el MISMO reductor apply(), de modo que decidir y repetir nunca divergen (DEC-009).
  */
 import type { Catalog, Effect, Id, Weapon } from "@perfectday/content";
+import { pvScaleOf } from "@perfectday/content";
 import { apply, nextAccidentId } from "./apply";
 import { effectiveAttrs } from "./attrs";
+import { critCauses, criticoCondicional, impactoSinTirada, type CritCause } from "./critico";
 import type { DomainEvent } from "./events";
 import { strikeOutcome, toPv } from "./formulas";
 import type { Cell } from "./grid";
@@ -44,6 +46,35 @@ export interface StrikeOptions {
   readonly focus?: Cell;
 }
 
+/**
+ * Tiradas de un golpe según el conjunto de reglas del catálogo (DEC-096): con las reglas originales, dos (r1 impacto
+ * y r2 crítico/roce); D-1 retira la primera y D-2 la segunda. Con las dos piezas el golpe no consume tiradas: el
+ * daño es determinista. Devuelve también las causas del crítico condicional (null si el crítico va por tirada).
+ */
+function strikeRolls(
+  ctx: Ctx,
+  att: UnitState,
+  def: UnitState,
+  prepared: boolean,
+): {
+  readonly rolls: readonly number[];
+  readonly r1: number;
+  readonly r2: number;
+  readonly causas: CritCause[] | null;
+} {
+  const rules = ctx.catalog.rules;
+  const sinImpacto = impactoSinTirada(rules);
+  const condicional = criticoCondicional(rules);
+  const rolls = peek(ctx, (sinImpacto ? 0 : 1) + (condicional ? 0 : 1));
+  return {
+    rolls,
+    // Sin tirada de impacto, el punto central: el término de suerte vale 0 con cualquier `luck`.
+    r1: sinImpacto ? 0.5 : (rolls[0] ?? 0),
+    r2: condicional ? 0.5 : (rolls[sinImpacto ? 0 : 1] ?? 0),
+    causas: condicional ? critCauses(ctx.state, ctx.catalog, att, def, prepared) : null,
+  };
+}
+
 /** Combate en dos fases de un arma (DEC-006, DEC-018): r1 impacto, r2 crítico/roce. */
 export function resolveStrike(
   ctx: Ctx,
@@ -58,7 +89,7 @@ export function resolveStrike(
   const aAttrs = effectiveAttrs(s, ctx.catalog, att, "attack");
   const dAttrs = effectiveAttrs(s, ctx.catalog, def, "defense");
   const distance = opts.focus ? floorEuclid(opts.focus, def.pos) : 0;
-  const [r1 = 0, r2 = 0] = peek(ctx, 2);
+  const { rolls, r1, r2, causas } = strikeRolls(ctx, att, def, opts.prepared);
   const o = strikeOutcome(
     weapon.hit,
     weapon.damage,
@@ -69,6 +100,7 @@ export function resolveStrike(
     r2,
     ctx.catalog.rules.damageScale,
     distance,
+    causas ? { crit: causas.length > 0 } : undefined, // DEC-096
   );
   emit(ctx, {
     type: opts.counter ? "CounterAttackResolved" : "AttackResolved",
@@ -80,12 +112,13 @@ export function resolveStrike(
     attacker: aAttrs,
     defender: dAttrs,
     distance,
-    rolls: [r1, r2],
+    rolls,
     hitMod: o.hitMod,
     baseDamage: o.baseDamage,
     multiplier: o.multiplier,
     crit: o.crit,
     weak: o.weak,
+    ...(causas && causas.length > 0 ? { critBy: causas } : {}),
     damage: o.damage,
     defenderPv: Math.max(0, def.maxPv - def.damage - o.damage),
     prepared: opts.prepared,
@@ -180,7 +213,11 @@ export function flatEffectDelta(
     case "percentVitDamage":
       return Math.floor((recipient.maxPv * effect.percent) / 100);
     case "heal":
-      return -Math.min(recipient.damage, toPv(effect.coef * sAttrs[effect.attr], scale));
+      // DEC-096: la cura se mide en vida, así que usa la escala de PV (con las reglas originales es la misma).
+      return -Math.min(
+        recipient.damage,
+        toPv(effect.coef * sAttrs[effect.attr], pvScaleOf(ctx.catalog.rules)),
+      );
     case "death":
       return Math.max(0, recipient.maxPv - recipient.damage);
     default:
@@ -211,7 +248,7 @@ export function applySpellEffect(
     if (effect.kind === "damage") {
       const aAttrs = effectiveAttrs(ctx.state, ctx.catalog, caster, "attack");
       const dAttrs = effectiveAttrs(ctx.state, ctx.catalog, r, "defense");
-      const [r1 = 0, r2 = 0] = peek(ctx, 2);
+      const { rolls, r1, r2, causas } = strikeRolls(ctx, caster, r, false);
       const o = strikeOutcome(
         effect.hit,
         effect.damage,
@@ -222,6 +259,7 @@ export function applySpellEffect(
         r2,
         ctx.catalog.rules.damageScale,
         floorEuclid(center, r.pos),
+        causas ? { crit: causas.length > 0 } : undefined, // DEC-096
       );
       emit(ctx, {
         type: "SpellEffectResolved",
@@ -230,10 +268,11 @@ export function applySpellEffect(
         spellId,
         effect: effect.kind,
         failure,
-        rolls: [r1, r2],
+        rolls,
         hitMod: o.hitMod,
         crit: o.crit,
         weak: o.weak,
+        ...(causas && causas.length > 0 ? { critBy: causas } : {}),
         damageDelta: o.damage,
       });
       continue;

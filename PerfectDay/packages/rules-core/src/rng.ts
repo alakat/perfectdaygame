@@ -78,3 +78,10 @@ export function advanceRng(rng: RngState, n: number): RngState {
   for (let i = 0; i < n; i++) r = nextFloat(r)[1];
   return r;
 }
+
+/**
+ * Extremos de una tirada del generador de partida: sfc32 devuelve k / 2^32 con k entero, así que la mayor tirada
+ * posible es (2^32 − 1) / 2^32 y la menor positiva 1 / 2^32. Los usa la previsión de golpes para acotar. DEC-095
+ */
+export const ROLL_MIN = 1 / 4294967296;
+export const ROLL_MAX = 4294967295 / 4294967296;

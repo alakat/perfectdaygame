@@ -21,6 +21,7 @@ import { CLASE_TEXTO, describirEfectoReliquia } from "../../game/senda/efectos";
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
 import { Retrato } from "../base/Retrato";
+import { Pestanas } from "../cartucho";
 
 export const CLASES: readonly ClaseReliquia[] = ["reliquia", "pacto", "maldicion"];
 
@@ -97,7 +98,30 @@ interface InventarioProps {
   readonly onCerrar: () => void;
 }
 
-/** Popup del inventario: tres estantes y el detalle de la seleccionada. */
+type Filtro = "todas" | "llevo" | "descubiertas" | "sin-descubrir";
+
+const FILTROS: readonly { readonly id: Filtro; readonly texto: string }[] = [
+  { id: "todas", texto: "Todas" },
+  { id: "llevo", texto: "Llevo" },
+  { id: "descubiertas", texto: "Descubiertas" },
+  { id: "sin-descubrir", texto: "Sin descubrir" },
+];
+
+const pasaFiltro = (f: Filtro, e: EstadoReliquia | "desconocida"): boolean =>
+  f === "todas" ||
+  (f === "llevo" && (e === "llevada" || e === "desconocida")) ||
+  (f === "descubiertas" && e !== "oculta") ||
+  (f === "sin-descubrir" && e === "oculta");
+
+/** Casillas del cinturón «Lleva la compañía»: como mínimo estas, aunque lleve menos. */
+const CASILLAS_CINTURON = 8;
+
+/**
+ * Popup del inventario. EXP-CARTUCHO carril C (mockup cartucho-v2/11-reliquias-b): arriba, lo que lleva la compañía
+ * como cinturón de casillas; debajo, el álbum por secciones (reliquias, pactos, maldiciones) con filtros y contador,
+ * siluetas con candado para lo no descubierto, y el detalle en una ventana flotante a la derecha que sigue a la
+ * casilla por la que se pasa o la pulsada.
+ */
 export function InventarioReliquias({ ctx, run, vistas, onCerrar }: InventarioProps) {
   const config = effectiveConfig(ctx, run.ascension);
   const modo = modoDe(run);
@@ -106,79 +130,151 @@ export function InventarioReliquias({ ctx, run, vistas, onCerrar }: InventarioPr
   // Un id que la configuración no conoce (guardado antiguo): se enseña con el glifo genérico y su id.
   const desconocidas = run.reliquias.filter((id) => !conocidas.has(id));
   const [elegida, setElegida] = useState<string | null>(run.reliquias[0] ?? null);
+  const [vista, setVista] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<Filtro>("todas");
   const descubiertas = lista.filter((r) => estadoReliquia(run, vistas, r.id) !== "oculta").length;
+  const foco = vista ?? elegida;
+  const pasar = (id: string) => ({
+    onMouseEnter: () => setVista(id),
+    onMouseLeave: () => setVista(null),
+    onFocus: () => setVista(id),
+    onBlur: () => setVista(null),
+  });
+  const huecos = Math.max(0, CASILLAS_CINTURON - run.reliquias.length);
   return (
     <Popup
       titulo="Reliquias, pactos y maldiciones"
       abierto
       onCerrar={onCerrar}
-      ancho={980}
+      ancho={1240}
       testId="senda-inventario"
     >
-      <div className="senda-inventario" data-descubiertas={descubiertas} data-total={lista.length}>
-        <div className="senda-inventario-estantes">
-          {CLASES.map((clase) => {
-            const deClase = lista.filter((r) => r.clase === clase);
-            return (
-              <section
-                key={clase}
-                className={`senda-estante senda-estante--${clase}`}
-                data-testid={`senda-estante-${clase}`}
-                data-cantidad={deClase.length}
-              >
-                <h3>
-                  <Icono id={ICONO_CLASE[clase]} size={18} /> {ESTANTE_TEXTO[clase]}
-                </h3>
-                <ul>
-                  {deClase.map((r) => {
-                    const estado = estadoReliquia(run, vistas, r.id);
-                    const nombre =
-                      estado === "oculta" ? `${CLASE_TEXTO[clase]} sin descubrir` : r.name;
-                    return (
-                      <li key={r.id}>
-                        <button
-                          type="button"
-                          className={`senda-estante-ficha${elegida === r.id ? " senda-estante-ficha--elegida" : ""}`}
-                          data-testid={`senda-inventario-${r.id}`}
-                          data-estado={estado}
-                          data-clase={clase}
-                          aria-label={nombre.charAt(0).toUpperCase() + nombre.slice(1)}
-                          aria-pressed={elegida === r.id}
-                          onClick={() => setElegida(r.id)}
-                        >
-                          <FichaReliquia def={r} estado={estado} />
-                        </button>
-                      </li>
-                    );
-                  })}
-                  {clase === "reliquia" &&
-                    desconocidas.map((id) => (
-                      <li key={id}>
-                        <button
-                          type="button"
-                          className={`senda-estante-ficha${elegida === id ? " senda-estante-ficha--elegida" : ""}`}
-                          data-testid={`senda-inventario-${id}`}
-                          data-estado="desconocida"
-                          aria-label={`Reliquia desconocida: ${id}`}
-                          aria-pressed={elegida === id}
-                          onClick={() => setElegida(id)}
-                        >
-                          <FichaReliquia def={{ clase: "reliquia" }} estado="llevada" />
-                        </button>
-                      </li>
-                    ))}
-                </ul>
-              </section>
-            );
-          })}
+      <div
+        className="senda-inventario cr-inventario"
+        data-descubiertas={descubiertas}
+        data-total={lista.length}
+        data-filtro={filtro}
+      >
+        <section className="c-ventana cr-cinturon" data-testid="senda-cinturon">
+          <h3 className="cr-cinturon-titulo">Lleva la compañía</h3>
+          <ul className="cr-casillas">
+            {run.reliquias.map((id) => {
+              const def = config.reliquias.lista.find((r) => r.id === id);
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    className={`cr-casilla${elegida === id ? " cr-casilla--elegida" : ""}`}
+                    data-testid={`senda-cinturon-${id}`}
+                    aria-label={def?.name ?? `Reliquia desconocida: ${id}`}
+                    aria-pressed={elegida === id}
+                    onClick={() => setElegida(id)}
+                    {...pasar(id)}
+                  >
+                    <FichaReliquia def={def ?? { clase: "reliquia" }} estado="llevada" size={40} />
+                  </button>
+                </li>
+              );
+            })}
+            {Array.from({ length: huecos }, (_, i) => (
+              <li key={`hueco-${i}`} className="cr-casilla cr-casilla--vacia" aria-hidden="true" />
+            ))}
+          </ul>
+        </section>
+        <div className="cr-album-y-detalle">
+          <section className="c-ventana cr-album">
+            <div className="cr-filtros">
+              <Pestanas
+                pestanas={FILTROS.map((f) => ({ id: f.id, texto: f.texto }))}
+                activa={filtro}
+                onCambiar={(id) => setFiltro(id as Filtro)}
+                etiqueta="Filtrar el álbum"
+                className="cr-pestanas"
+              />
+              <span className="cr-contador" data-testid="senda-inventario-contador">
+                {descubiertas} / {lista.length}
+                <span className="pd-sr"> descubiertas</span>
+              </span>
+            </div>
+            <div className="senda-inventario-estantes cr-estantes">
+              {CLASES.map((clase) => {
+                const deClase = lista.filter((r) => r.clase === clase);
+                const visibles = deClase.filter((r) =>
+                  pasaFiltro(filtro, estadoReliquia(run, vistas, r.id)),
+                );
+                const extra =
+                  clase === "reliquia" && pasaFiltro(filtro, "desconocida") ? desconocidas : [];
+                return (
+                  <section
+                    key={clase}
+                    className={`senda-estante senda-estante--${clase} cr-estante`}
+                    data-testid={`senda-estante-${clase}`}
+                    data-cantidad={deClase.length}
+                  >
+                    <h3 className="cr-banderola">
+                      <span className="cr-banderola-tela" aria-hidden="true">
+                        <Icono id={ICONO_CLASE[clase]} size={26} />
+                      </span>
+                      <span className="cr-banderola-texto">{ESTANTE_TEXTO[clase]}</span>
+                    </h3>
+                    <ul>
+                      {visibles.map((r) => {
+                        const estado = estadoReliquia(run, vistas, r.id);
+                        const nombre =
+                          estado === "oculta" ? `${CLASE_TEXTO[clase]} sin descubrir` : r.name;
+                        return (
+                          <li key={r.id}>
+                            <button
+                              type="button"
+                              className={`senda-estante-ficha cr-casilla${elegida === r.id ? " senda-estante-ficha--elegida cr-casilla--elegida" : ""}`}
+                              data-testid={`senda-inventario-${r.id}`}
+                              data-estado={estado}
+                              data-clase={clase}
+                              aria-label={nombre.charAt(0).toUpperCase() + nombre.slice(1)}
+                              aria-pressed={elegida === r.id}
+                              onClick={() => setElegida(r.id)}
+                              {...pasar(r.id)}
+                            >
+                              <FichaReliquia def={r} estado={estado} size={36} />
+                            </button>
+                          </li>
+                        );
+                      })}
+                      {extra.map((id) => (
+                        <li key={id}>
+                          <button
+                            type="button"
+                            className={`senda-estante-ficha cr-casilla${elegida === id ? " senda-estante-ficha--elegida cr-casilla--elegida" : ""}`}
+                            data-testid={`senda-inventario-${id}`}
+                            data-estado="desconocida"
+                            aria-label={`Reliquia desconocida: ${id}`}
+                            aria-pressed={elegida === id}
+                            onClick={() => setElegida(id)}
+                            {...pasar(id)}
+                          >
+                            <FichaReliquia def={{ clase: "reliquia" }} estado="llevada" size={36} />
+                          </button>
+                        </li>
+                      ))}
+                      {visibles.length + extra.length === 0 && (
+                        <li className="senda-nota cr-vacio">Nada con este filtro.</li>
+                      )}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          </section>
+          <div className="c-ventana cr-detalle">
+            <DetalleReliquia
+              ctx={ctx}
+              run={run}
+              vistas={vistas}
+              id={foco}
+              ninguna={descubiertas === 0}
+            />
+          </div>
         </div>
-        <DetalleReliquia
-          ctx={ctx}
-          run={run}
-          vistas={vistas}
-          id={elegida}
-          ninguna={descubiertas === 0}
-        />
       </div>
     </Popup>
   );

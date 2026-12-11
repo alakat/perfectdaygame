@@ -16,6 +16,7 @@ import {
   ESCALA_TL,
   listaAccesibleTL,
   preparacionFantasma,
+  modeloCola,
   timelineModel,
   type FichaTL,
   type TimelineModel,
@@ -28,7 +29,7 @@ import { Retrato } from "../src/ui/base/Retrato";
 import { BoardView } from "../src/ui/BoardView";
 import { avisosVisibles, type AvisoUnidad } from "../src/ui/combate/avisos";
 import { abrirFicha } from "../src/ui/combate/ficha";
-import { ANCHO_INICIAL_TL, geometriaTL, Timeline } from "../src/ui/combate/Timeline";
+import { Timeline } from "../src/ui/combate/Timeline";
 import { PanelUnidad } from "../src/ui/combate/PanelUnidad";
 import { evidence, manualScheduler } from "./support";
 
@@ -470,6 +471,7 @@ describe("TC-766 [alternativo] un aviso de una unidad que no existe, caída o si
 /** Entradas de la lista ordenada accesible del marcado de la línea de tiempo (U3-01). */
 function listaDelMarcado(html: string): {
   ficha: string;
+  unidad: string;
   orden: number;
   clase: string;
   nombre: string;
@@ -486,16 +488,20 @@ function listaDelMarcado(html: string): {
       .replace(/&lt;/g, "<")
       .replace(/&gt;/g, ">")
       .replace(/&amp;/g, "&");
-  return (ol[1] ?? "")
-    .split(/(?=<li )/)
-    .filter((c) => c.startsWith("<li "))
-    .map((c) => ({
-      ficha: /data-ficha="([^"]+)"/.exec(c)?.[1] ?? "",
-      orden: Number(/data-orden="(\d+)"/.exec(c)?.[1]),
-      clase: /class="([^"]+)"/.exec(c)?.[1] ?? "",
-      nombre: des(/class="pd-ayuda-ancla"[^>]*aria-label="([^"]*)"/.exec(c)?.[1] ?? ""),
-      paradas: (c.match(/tabindex="0"/g) ?? []).length,
-    }));
+  return (
+    (ol[1] ?? "")
+      .split(/(?=<li )/)
+      // P-14: solo las filas de sucesos (el separador «más tarde» y la sombra de la acción no son entradas).
+      .filter((c) => c.startsWith("<li ") && c.includes('data-testid="tl-lista-entrada"'))
+      .map((c) => ({
+        ficha: /data-ficha="([^"]+)"/.exec(c)?.[1] ?? "",
+        unidad: /data-unidad="([^"]+)"/.exec(c)?.[1] ?? "",
+        orden: Number(/data-orden="(\d+)"/.exec(c)?.[1]),
+        clase: /class="([^"]+)"/.exec(c)?.[1] ?? "",
+        nombre: des(/class="pd-ayuda-ancla"[^>]*aria-label="([^"]*)"/.exec(c)?.[1] ?? ""),
+        paradas: (c.match(/tabindex="0"/g) ?? []).length,
+      }))
+  );
 }
 
 const lineaTL = (state: MatchState, avisos?: readonly AvisoUnidad[]) =>
@@ -552,16 +558,21 @@ describe("TC-813 la línea de tiempo expone una lista ordenada accesible que coi
     const s = partida("?modo=hotseat&semilla=7");
     const avisos = avisosVisibles(s, { B1: "Lleva Sentencia" });
     const lista = listaDelMarcado(lineaTL(s, avisos));
-    const de = (unitId: string) =>
-      lista.filter((e) => e.nombre.includes(`${s.units[unitId]?.name ?? ""} ${unitId}`));
-    expect(de("B1")[0]?.nombre).toMatch(/ B1 rival, .+; aviso: Lleva Sentencia$/);
-    expect(lista.filter((e) => / A\d+ rival/.test(e.nombre))).toEqual([]);
-    expect(lista.filter((e) => / B\d+,/.test(e.nombre))).toEqual([]);
+    // P-08: la frase nombra a la unidad por su nombre, sin el código de la partida (que va en data-unidad).
+    const de = (unitId: string) => lista.filter((e) => e.unidad === unitId);
+    expect(de("B1")[0]?.nombre).toMatch(
+      new RegExp(`: ${s.units.B1?.name ?? ""} rival, .+; aviso: Lleva Sentencia$`),
+    );
+    expect(lista.filter((e) => /\b[AB]\d+\b/.test(e.nombre))).toEqual([]);
+    const lado = (e: { unidad: string }) => s.units[e.unidad]?.side;
+    expect(lista.filter((e) => lado(e) === "A" && / rival,/.test(e.nombre))).toEqual([]);
+    expect(lista.filter((e) => lado(e) === "B" && !/ rival,/.test(e.nombre))).toEqual([]);
     const segunda = lista.find((e) => e.orden === 2)?.nombre ?? "";
     expect(segunda).toMatch(/, activación en UT \d+, dentro de \d+ UT \(\+\d+\)(; aviso: .+)?$/);
 
-    // El grupo de arriba a +29 no cabe (pasa entero a «más tarde») y una ficha de abajo a +30 sí: en la
-    // lista, las de «más tarde» van antes que esa ficha posterior del eje (orden de actuación, no de caja).
+    // P-14 (DEC-102): en la cola de turnos, «más tarde» es lo que actúa a más de +30 UT. El bando A pasa a +31
+    // (a «más tarde») y una ficha de B a +30 (aún en la cola): la de B va antes en la lista y las de «más tarde»,
+    // al final, tras el separador, con su orden de actuación intacto.
     const unaB = s.stack.find((a) => s.units[a.unitId]?.side === "B");
     if (!unaB) throw new Error("sin activación de B");
     const movida: MatchState = {
@@ -569,26 +580,25 @@ describe("TC-813 la línea de tiempo expone una lista ordenada accesible que coi
       stack: s.stack
         .map((a) =>
           s.units[a.unitId]?.side === "A"
-            ? { ...a, ut: s.time + 29 }
+            ? { ...a, ut: s.time + 31 }
             : a.id === unaB.id
               ? { ...a, ut: s.time + 30 }
               : a,
         )
         .sort((a, b) => a.ut - b.ut || a.prio - b.prio || a.seq - b.seq),
     };
-    // DEC-084: con la geometría con la que se pinta la línea de tiempo (fichas de 26 px).
-    const { anchoFicha, separacion } = geometriaTL(ANCHO_INICIAL_TL);
-    const m = timelineModel(movida, catalog, null, { anchoFicha, separacion });
+    const m = modeloCola(movida, catalog, null);
     expect(m.masTarde.length).toBeGreaterThan(1);
+    expect(m.masTarde.every((f) => f.rel > 30)).toBe(true);
     const visibleTardia = m.fichas.find((f) => f.id === unaB.id);
-    expect(visibleTardia).toBeDefined();
-    expect(m.masTarde.every((f) => f.orden < (visibleTardia?.orden ?? 0))).toBe(true);
+    expect(visibleTardia?.rel).toBe(30);
+    expect(m.masTarde.every((f) => f.orden > (visibleTardia?.orden ?? 0))).toBe(true);
     const intercalada = listaDelMarcado(lineaTL(movida));
     expect(intercalada.map((e) => e.ficha)).toEqual(esperado(movida));
     expect(intercalada.map((e) => e.orden)).toEqual(intercalada.map((_, k) => k + 1));
     const tarde = intercalada.filter((e) => e.clase.includes("tl-tarde")).map((e) => e.ficha);
     expect(tarde).toEqual(m.masTarde.map((f) => f.id));
-    expect(intercalada.at(-1)?.ficha).toBe(unaB.id);
+    expect(intercalada.at(-1)?.ficha).toBe(m.masTarde.at(-1)?.id);
     evidence("TC-813", "frases-y-mas-tarde.json", {
       lista: lista.map((e) => e.nombre),
       intercalada: intercalada.map((e) => ({

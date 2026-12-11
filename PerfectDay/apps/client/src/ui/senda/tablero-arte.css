@@ -1,0 +1,124 @@
+/*
+ * EXP-ARTE, carril T (DEC-087, DEC-089, DEC-090): piezas y obstáculos del despliegue de La Senda pintados con los
+ * assets aprobados. Todo en px de mundo (la cámara escala `.cdp-mundo`); pixel art nítido.
+ */
+.cdp-obstaculo,
+.cdp-silueta,
+.cdp-pieza--arte img {
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cdp-obstaculo {
+  position: absolute;
+  max-width: none;
+  transform-origin: 50% 100%;
+}
+
+/* Sobre una casilla de zona se aclara un poco para que se lea la zona. */
+.cdp-obstaculo--capa {
+  opacity: 0.85;
+}
+
+/* Tapa a una unidad: se aclara (sin llegar a fantasma) y la unidad se remarca con su silueta. */
+.cdp-obstaculo--tapa {
+  opacity: 0.68;
+}
+
+.cdp-silueta {
+  position: absolute;
+  z-index: 9000;
+  max-width: none;
+  transform: translate(-50%, -100%);
+  opacity: 0.45;
+}
+
+.cdp-silueta--compania {
+  filter: brightness(0) invert(78%) sepia(40%) saturate(500%) hue-rotate(180deg);
+}
+
+.cdp-silueta--rival {
+  filter: brightness(0) invert(70%) sepia(60%) saturate(700%) hue-rotate(320deg);
+}
+
+.cdp-silueta.cdp-arte-sprite--espejo {
+  transform: translate(-50%, -100%) scaleX(-1);
+}
+
+/* La pieza es la huella de los pies (centrada en el punto de apoyo); el sprite sobresale hacia arriba. */
+.cdp-pieza.cdp-pieza--arte {
+  width: 56px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  justify-content: center;
+}
+
+.cdp-pieza--arte > .cdp-base,
+.cdp-pieza--arte > .cdp-aro,
+.cdp-pieza--arte > .cdp-arte-sprite,
+.cdp-pieza--arte > .cdp-marca,
+.cdp-pieza--arte > .cdp-vida {
+  position: absolute;
+  left: 50%;
+  max-width: none;
+  pointer-events: none;
+}
+
+.cdp-pieza--arte > .cdp-base {
+  top: 50%;
+  width: 84px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+}
+
+.cdp-base--compania {
+  border: 3px solid #0b1030;
+  border-radius: 50%;
+  background: #2f6fe0;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 35%);
+}
+
+.cdp-base--rival {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: #d23b3b;
+  box-shadow: inset 0 0 0 4px #0b1030;
+}
+
+.cdp-pieza--arte > .cdp-aro {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.cdp-pieza--arte > .cdp-arte-sprite {
+  bottom: 50%;
+  transform: translateX(-50%);
+}
+
+.cdp-pieza--arte > .cdp-arte-sprite--espejo {
+  transform: translateX(-50%) scaleX(-1);
+}
+
+.cdp-pieza--arte > .cdp-marca {
+  z-index: 3;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.cdp-pieza--arte > .cdp-vida {
+  top: calc(50% + 16px);
+  transform: translateX(-50%);
+}
+
+.cdp-pieza--arte.cdp-pieza--auto > .cdp-arte-sprite {
+  opacity: 0.92;
+}
+
+.cdp-pieza--arte.cdp-pieza--senalada::before {
+  top: 50%;
+  bottom: auto;
+  z-index: -1;
+  width: 120px;
+  height: 60px;
+  transform: translate(-50%, -50%);
+}

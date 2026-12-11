@@ -22,8 +22,60 @@ import {
   formatMomento,
   ICONO_LUZ,
 } from "../../game/senda/format";
+import { Ayuda } from "../base/Ayuda";
 import { Icono } from "../base/Icono";
 import { Retrato } from "../base/Retrato";
+import "./popups-senda.css";
+
+/**
+ * A-06: chip del modificador de una batalla (Emboscada, Barro…) con su nombre y su efecto, tal como los trae la
+ * configuración. Va en el detalle de la parada del mapa, en el despliegue y en la cabecera de la batalla; con
+ * `compacto` (cabecera de la senda) enseña solo el nombre y deja el efecto en su tooltip y para el lector de pantalla.
+ * No pinta nada sin modificador.
+ */
+export function ChipModificador({
+  config,
+  id,
+  testid,
+  prefijo = "Modificador: ",
+  compacto = false,
+}: {
+  readonly config: SendaConfig;
+  readonly id: string | null;
+  readonly testid: string;
+  readonly prefijo?: string;
+  readonly compacto?: boolean;
+}) {
+  if (id === null) return null;
+  const m = config.modificadores.find((x) => x.id === id);
+  const nombre = m?.name ?? id;
+  const efecto = m?.description ?? "";
+  const chip = (
+    <span
+      className={`smod${compacto ? " smod--compacto" : ""}`}
+      data-testid={testid}
+      data-modificador={id}
+    >
+      <Icono id="ui.senda.batalla" size={14} />
+      <span>
+        {prefijo}
+        <strong>{nombre}</strong>
+      </span>
+      {efecto && <span className={compacto ? "pd-sr" : "smod-efecto"}>{efecto}</span>}
+    </span>
+  );
+  return compacto ? (
+    <Ayuda titulo={nombre} contenido={efecto} lado="abajo" fijo>
+      {chip}
+    </Ayuda>
+  ) : (
+    chip
+  );
+}
+
+/** A-07: en La Senda, una batalla que no se gana (derrota, empate o atascada) termina la senda (DEC-080). */
+export const AVISO_DERROTA =
+  "Si pierdes esta batalla, la senda termina aquí. Un empate o una batalla atascada (sin vencedor) también cuentan como derrota.";
 
 /** Icono de la luz; decorativo: el texto de la luz va siempre al lado. */
 export function IconoLuz({ luz, size = 16 }: { readonly luz: Luz; readonly size?: number }) {

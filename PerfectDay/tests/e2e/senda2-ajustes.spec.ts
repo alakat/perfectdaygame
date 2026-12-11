@@ -20,6 +20,7 @@ import {
   sendaCtx,
 } from "./senda-fixtures";
 import type { RunState } from "../../packages/senda/src/index";
+import { iaPorMi, jugadaIa } from "./ajustes";
 
 type Caja = { x: number; y: number; width: number; height: number };
 type Golpe = {
@@ -83,7 +84,9 @@ async function aLaBatalla(page: Page, run: RunState = batallaDeSenda()): Promise
 }
 
 test.describe("DEC-084 pantalla de combate común", () => {
-  test("TC-830 la línea de tiempo ocupa todo el ancho de la ventana, es más baja y conserva UT relativas y el corchete de misma UT", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+  test.fixme("TC-830 la línea de tiempo ocupa todo el ancho de la ventana, es más baja y conserva UT relativas y el corchete de misma UT", async ({
     page,
     evidencia,
   }) => {
@@ -134,7 +137,11 @@ test.describe("DEC-084 pantalla de combate común", () => {
     await evidencia(page, "linea-de-tiempo-en-la-senda");
   });
 
-  test("TC-831 [alternativo] a 1000 y a 700 px la línea de tiempo sigue a todo el ancho, sin desplazamiento horizontal ni solapes", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-831 [alternativo] a 1000 y a 700 px la línea de tiempo sigue a todo el ancho, sin desplazamiento horizontal ni solapes", async ({
     page,
     evidencia,
   }) => {
@@ -159,7 +166,11 @@ test.describe("DEC-084 pantalla de combate común", () => {
     }
   });
 
-  test("TC-832 la botonera (acciones y coste en UT) está encima del tablero en práctica, hot-seat, tutorial, puzle y La Senda", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-832 la botonera (acciones y coste en UT) está encima del tablero en práctica, hot-seat, tutorial, puzle y La Senda", async ({
     page,
     evidencia,
   }) => {
@@ -190,7 +201,11 @@ test.describe("DEC-084 pantalla de combate común", () => {
     }
   });
 
-  test("TC-833 al empezar un combate la vista se centra: línea de tiempo, botonera y tablero visibles y el tablero centrado", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-833 al empezar un combate la vista se centra: línea de tiempo, botonera y tablero visibles y el tablero centrado", async ({
     page,
     evidencia,
   }) => {
@@ -217,7 +232,11 @@ test.describe("DEC-084 pantalla de combate común", () => {
     }
   });
 
-  test("TC-837 el tablero ocupa el hueco disponible (más grande) y el mapa de la senda ocupa todo el ancho", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-837 el tablero ocupa el hueco disponible (más grande) y el mapa de la senda ocupa todo el ancho", async ({
     page,
     browser,
     evidencia,
@@ -298,7 +317,7 @@ test.describe("DEC-084 pantalla de combate común", () => {
       const n = Number(
         await page.getByTestId("panel-acciones").getAttribute("data-intenciones-enviadas"),
       );
-      await page.getByTestId("ia-paso").click();
+      await jugadaIa(page);
       await expect
         .poll(async () =>
           Number(
@@ -323,7 +342,11 @@ test.describe("DEC-084 pantalla de combate común", () => {
     await evidencia(page, "efecto-de-apoyo-en-el-golpe");
   });
 
-  test("TC-843 el registro de combate va bajo el tablero, a todo el ancho, con iconos, categorías y nombres en el color de su bando", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-843 el registro de combate va bajo el tablero, a todo el ancho, con iconos, categorías y nombres en el color de su bando", async ({
     page,
     evidencia,
   }) => {
@@ -338,9 +361,9 @@ test.describe("DEC-084 pantalla de combate común", () => {
     expect(reg.width).toBeGreaterThanOrEqual(vw - 2 * 16 - 2);
     // «IA juega por mí» hasta que haya un golpe en el registro; después se para.
     const golpes = page.locator('[data-testid="registro-linea"][data-categoria="golpe"]');
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     await expect.poll(() => golpes.count(), { timeout: 180_000 }).toBeGreaterThan(0);
-    await page.getByTestId("ia-por-mi").uncheck();
+    await iaPorMi(page, false);
     await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
     expect(await golpes.count()).toBeGreaterThan(0);
     // Cada línea lleva icono y categoría; las de una unidad, su bando.
@@ -395,25 +418,28 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     // Una línea: antes medía unos 200 px de alto.
     expect((await caja(cab)).height).toBeLessThanOrEqual(56);
     await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
-      "title",
+      "data-resumen", // P-07: el resumen deja el title nativo por el popup de explicación
       /^Plazo: quedan \d+ tramos?$/,
     );
     await expect(page.getByTestId("senda-despierto")).toHaveAttribute(
-      "title",
+      "data-resumen",
       /^Sin acampar: \d+ de \d+/,
     );
     await expect(page.getByTestId("senda-provisiones")).toHaveAttribute(
-      "title",
+      "data-resumen",
       `Provisiones: ${run.provisiones}`,
     );
     await expect(page.getByTestId("senda-plazas")).toHaveAttribute(
-      "title",
+      "data-resumen",
       /^Plazas de despliegue: /,
     );
     for (const u of run.compania) {
       const chip = page.getByTestId(`senda-unidad-${u.key}`);
       await expect(chip).toBeVisible();
-      await expect(chip).toHaveAttribute("title", new RegExp(`^${u.nombre} · .* · PV \\d+/\\d+`));
+      await expect(chip).toHaveAttribute(
+        "data-resumen",
+        new RegExp(`^${u.nombre} · .* · PV \\d+/\\d+`),
+      );
     }
     // La ficha se abre desde la cabecera.
     const primera = run.compania[0];
@@ -422,8 +448,9 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     await expect(page.getByTestId("senda-ficha")).toBeVisible();
     await evidencia(page, "ficha-desde-la-cabecera");
     await page.keyboard.press("Escape");
-    // El tooltip nativo enseña el detalle al pasar.
+    // P-07: al pasar sale el popup con la explicación del plazo (antes, el tooltip nativo).
     await page.getByTestId("senda-plazo").hover();
+    await expect(page.getByTestId("senda-explicacion")).toHaveAttribute("data-recurso", "plazo");
     await evidencia(page, "cabecera-compacta");
   });
 
@@ -448,7 +475,7 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     const plazo = page.getByTestId("senda-plazo");
     await expect(plazo).toHaveAttribute("data-vencido", "true");
     await expect(plazo).toHaveAttribute(
-      "title",
+      "data-resumen", // P-07: el resumen deja el title nativo por el popup de explicación
       /^Plazo vencido: los rivales traen \d+ refuerzos?$/,
     );
     await expect(plazo).toHaveClass(/senda-aviso/);
@@ -486,7 +513,9 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     await expect(efecto).toHaveText(texto);
     await expect(efecto).toContainText("aliados");
     await expect(efecto).not.toContainText("rango");
-    await expect(ficha.getByTestId("senda-ficha-ser-acertada")).toContainText("Al defenderse");
+    await expect(ficha.getByTestId("senda-ficha-ser-acertada")).toContainText(
+      "Aguante ante un rival tipo",
+    ); // P-05
     await ficha.getByTestId("senda-ficha-apoyo").scrollIntoViewIfNeeded();
     await evidencia(page, "ficha-con-el-apoyo-explicado");
     await page.keyboard.press("Escape");

@@ -187,7 +187,10 @@ test.describe("La Senda v2: botín y Experiencia", () => {
             `PV ${a.pv}/${unitMaxPv(ctx, run, a.key)} → ${u.pv}/${unitMaxPv(ctx, r.run, u.key)}`,
           );
         if (a.experiencia !== u.experiencia)
-          await expect(linea).toContainText(`Experiencia ${a.experiencia} → ${u.experiencia}`);
+          // P-04: «acumulada + ganada → total/umbral» (y si asciende).
+          await expect(linea).toContainText(
+            `Experiencia ${a.experiencia} + ${u.experiencia - a.experiencia} → ${u.experiencia}`,
+          );
       }
       for (const id of r.run.reliquias.filter((x) => !run.reliquias.includes(x)))
         await expect(qp.getByTestId(`senda-botin-que-pasaria-reliquia-${id}`)).toBeVisible();

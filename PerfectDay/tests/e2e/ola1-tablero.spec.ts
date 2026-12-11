@@ -2,6 +2,7 @@
 // Modo práctica local (LocalConnection); bajo automatización el sonido no crea AudioContext: se comprueba lo pedido.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { abrirAjustes, cerrarAjustes, jugadaIa, iaPorMi } from "./ajustes";
 
 type Cell = readonly [number, number];
 interface Golpe {
@@ -18,8 +19,10 @@ interface Sonido {
 }
 
 const tablero = (page: Page) => page.getByTestId("tablero");
-const zona = (page: Page) => page.getByTestId("zona-peligro");
-const sonido = (page: Page) => page.getByTestId("sonido");
+// EXP-CARTUCHO (DEC-086 modificada): los conmutadores están en el menú «Ajustes»; se abre (y queda abierto).
+// A-09 (DEC-100, ola 3): la zona de peligro sale de «Ajustes» a la vista (botón junto a la iniciativa).
+const zona = async (page: Page) => page.getByTestId("zona-peligro");
+const sonido = async (page: Page) => (await abrirAjustes(page)).getByTestId("sonido");
 
 async function esperarMiTurno(page: Page, timeout = 30_000): Promise<void> {
   await expect(page.getByTestId("turno")).toHaveAttribute("data-mi-turno", "true", { timeout });
@@ -75,25 +78,27 @@ test.describe("DEC-042 zona de peligro", () => {
   }) => {
     await page.goto("/?modo=practica&semilla=7&anim=0&ia=40");
     await esperarMiTurno(page);
-    await expect(zona(page)).toHaveAttribute("aria-pressed", "false");
+    await expect(await zona(page)).toHaveAttribute("aria-pressed", "false");
     await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "false");
     await expect(tablero(page)).toHaveAttribute("data-peligro-casillas", "0");
     await evidencia(page, "zona-apagada");
 
-    await zona(page).click();
-    await expect(zona(page)).toHaveAttribute("aria-pressed", "true");
+    await (await zona(page)).click();
+    await expect(await zona(page)).toHaveAttribute("aria-pressed", "true");
     await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "true");
     const ahora = await num(page, "data-peligro-ahora");
     const trasMover = await num(page, "data-peligro-tras-mover");
     expect(ahora).toBeGreaterThan(0);
     expect(trasMover).toBeGreaterThan(0);
     expect(await num(page, "data-peligro-casillas")).toBe(ahora + trasMover);
-    expect(Number(await zona(page).getAttribute("data-casillas"))).toBe(ahora + trasMover);
+    expect(Number(await (await zona(page)).getAttribute("data-casillas"))).toBe(ahora + trasMover);
     expect(await celdas(page, "data-peligro-ahora-celdas")).toHaveLength(ahora);
+    await cerrarAjustes(page);
     await expect(page.getByTestId("leyenda-peligro")).toBeVisible();
     await evidencia(page, "zona-encendida-con-el-boton");
 
-    // Atajo de teclado: «P» apaga y vuelve a encender.
+    // Atajo de teclado (sin el menú abierto): «P» apaga y vuelve a encender.
+    await cerrarAjustes(page);
     await page.keyboard.press("p");
     await expect(tablero(page)).toHaveAttribute("data-zona-peligro", "false");
     await expect(page.getByTestId("leyenda-peligro")).toHaveCount(0);
@@ -152,7 +157,7 @@ test.describe("DEC-042 golpes que se sienten", () => {
     const errores = vigilarErrores(page);
     await page.goto("/?modo=practica&semilla=11&anim=0.15&ia=0");
     await esperarMiTurno(page);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     await expect
       .poll(async () => (await golpes(page)).length, { timeout: 120_000 })
       .toBeGreaterThan(2);
@@ -169,7 +174,7 @@ test.describe("DEC-042 golpes que se sienten", () => {
     // Camino alternativo: sin animación la partida llega al final sin mostrar (ni esperar) ningún golpe.
     await page.goto("/?modo=practica&semilla=11&anim=0&ia=0");
     await esperarMiTurno(page);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 150_000 });
     expect(await golpes(page)).toEqual([]);
     await evidencia(page, "fin-sin-animacion");
@@ -188,7 +193,7 @@ test.describe("DEC-042 golpes que se sienten", () => {
     expect(
       await page.evaluate(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches),
     ).toBe(true);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     await expect
       .poll(async () => (await golpes(page)).length, { timeout: 120_000 })
       .toBeGreaterThan(0);
@@ -208,12 +213,12 @@ test.describe("DEC-042 sonido procedural", () => {
     const errores = vigilarErrores(page);
     await page.goto("/?modo=practica&semilla=7&anim=0&ia=40");
     await esperarMiTurno(page);
-    await expect(sonido(page)).toHaveAttribute("data-silenciado", "false");
-    await expect(sonido(page)).toHaveText("Sonido: sí");
+    await expect(await sonido(page)).toHaveAttribute("data-silenciado", "false");
+    await expect(await sonido(page)).toHaveText("Sonido: sí");
     // Juega unas activaciones: movimientos y turnos propios piden sus sonidos.
     for (let i = 0; i < 4; i++) {
       const antes = await enviadas(page);
-      await page.getByTestId("ia-paso").click();
+      await jugadaIa(page);
       await expect.poll(() => enviadas(page)).toBeGreaterThan(antes);
       await esperarMiTurno(page);
     }
@@ -224,27 +229,27 @@ test.describe("DEC-042 sonido procedural", () => {
     expect(con.pedidos).toContain("turno");
     await evidencia(page, "sonido-activo");
 
-    await sonido(page).click();
-    await expect(sonido(page)).toHaveAttribute("data-silenciado", "true");
-    await expect(sonido(page)).toHaveText("Sonido: no");
+    await (await sonido(page)).click();
+    await expect(await sonido(page)).toHaveAttribute("data-silenciado", "true");
+    await expect(await sonido(page)).toHaveText("Sonido: no");
     expect(await page.evaluate(() => localStorage.getItem("pd.sonido"))).toBe("0");
     await evidencia(page, "sonido-silenciado");
 
     // La preferencia sobrevive a recargar y en silencio no se pide ningún sonido.
     await page.reload();
     await esperarMiTurno(page);
-    await expect(sonido(page)).toHaveAttribute("data-silenciado", "true");
+    await expect(await sonido(page)).toHaveAttribute("data-silenciado", "true");
     for (let i = 0; i < 3; i++) {
       const antes = await enviadas(page);
-      await page.getByTestId("ia-paso").click();
+      await jugadaIa(page);
       await expect.poll(() => enviadas(page)).toBeGreaterThan(antes);
       await esperarMiTurno(page);
     }
     expect((await estadoSonido(page)).pedidos).toEqual([]);
     await evidencia(page, "silencio-tras-recargar");
 
-    await sonido(page).click();
-    await expect(sonido(page)).toHaveAttribute("data-silenciado", "false");
+    await (await sonido(page)).click();
+    await expect(await sonido(page)).toHaveAttribute("data-silenciado", "false");
     expect(await page.evaluate(() => localStorage.getItem("pd.sonido"))).toBe("1");
     expect(errores).toEqual([]);
   });
@@ -264,13 +269,13 @@ test.describe("DEC-042 sonido procedural", () => {
     });
     await page.goto("/?modo=practica&semilla=7&anim=0&ia=40");
     await esperarMiTurno(page);
-    await expect(sonido(page)).toHaveAttribute("data-silenciado", "false");
-    await sonido(page).click();
-    await expect(sonido(page)).toHaveAttribute("data-silenciado", "true");
-    await sonido(page).click();
-    await expect(sonido(page)).toHaveAttribute("data-silenciado", "false");
+    await expect(await sonido(page)).toHaveAttribute("data-silenciado", "false");
+    await (await sonido(page)).click();
+    await expect(await sonido(page)).toHaveAttribute("data-silenciado", "true");
+    await (await sonido(page)).click();
+    await expect(await sonido(page)).toHaveAttribute("data-silenciado", "false");
     const antes = await enviadas(page);
-    await page.getByTestId("ia-paso").click();
+    await jugadaIa(page);
     await expect.poll(() => enviadas(page)).toBeGreaterThan(antes);
     await esperarMiTurno(page);
     expect((await estadoSonido(page)).contexto).toBe(false);

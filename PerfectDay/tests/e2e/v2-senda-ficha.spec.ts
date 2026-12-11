@@ -13,6 +13,7 @@ import {
 import { expectedStrike } from "../../apps/client/src/editor/preview";
 import { expect, test } from "./evidence";
 import { conRivalQue, continuar, elegirParada, inyectar, nueva, sendaCtx } from "./senda-fixtures";
+import { abrirCompania } from "./cartucho-b";
 
 test.describe("La Senda v2: ficha de unidad", () => {
   test("TC-713 ficha propia: desglose de atributos, acciones contra el rival tipo y flechas", async ({
@@ -37,6 +38,7 @@ test.describe("La Senda v2: ficha de unidad", () => {
     };
     await inyectar(page, run);
     await continuar(page);
+    await abrirCompania(page); // EXP-CARTUCHO: la compañía, en su ventana
     await page.getByTestId(`senda-tarjeta-${u0.key}`).click();
     const ficha = page.getByTestId("senda-ficha");
     await expect(ficha).toBeVisible();

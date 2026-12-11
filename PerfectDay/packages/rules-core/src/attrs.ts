@@ -66,6 +66,42 @@ export function stateModifiers(u: UnitState): Modifier[] {
   return u.states.flatMap((s) => s.modifiers);
 }
 
+/** Origen de una capa de modificadores de una unidad: un estado alterado suyo o el apoyo de una aliada. DEC-095 */
+export type AttrLayerSource =
+  | { readonly kind: "state"; readonly stateId: string; readonly instanceId: string }
+  | { readonly kind: "support"; readonly supportId: string; readonly providerId: string };
+
+export interface AttrLayer {
+  readonly source: AttrLayerSource;
+  readonly modifiers: readonly Modifier[];
+}
+
+/**
+ * Capas de modificadores que se aplican sobre los atributos base de la unidad, en el orden en que las usa
+ * effectiveAttrs(): primero sus estados alterados y, con rol, los apoyos que la cubren. Es la ÚNICA lista de la que
+ * salen tanto los atributos efectivos como el desglose de la previsión, de modo que no pueden divergir. DEC-095
+ */
+export function attrLayers(
+  state: MatchState,
+  catalog: Catalog,
+  u: UnitState,
+  role?: SupportRole,
+): AttrLayer[] {
+  const out: AttrLayer[] = u.states.map((s) => ({
+    source: { kind: "state", stateId: s.stateId, instanceId: s.instanceId },
+    modifiers: s.modifiers,
+  }));
+  if (role) {
+    for (const a of aurasAt(state, catalog, u.pos, u.side, role, u.id)) {
+      out.push({
+        source: { kind: "support", supportId: a.supportId, providerId: a.providerId },
+        modifiers: a.modifiers,
+      });
+    }
+  }
+  return out;
+}
+
 /**
  * Atributos efectivos. Sin rol: base + estados (movimiento, iniciativa). Con rol: además los
  * apoyos aplicables en combate (quien da el apoyo no se apoya a sí mismo).
@@ -76,9 +112,59 @@ export function effectiveAttrs(
   u: UnitState,
   role?: SupportRole,
 ): Attrs {
-  const mods: Modifier[] = stateModifiers(u);
-  if (role) {
-    for (const a of aurasAt(state, catalog, u.pos, u.side, role, u.id)) mods.push(...a.modifiers);
-  }
+  const mods = attrLayers(state, catalog, u, role).flatMap((l) => l.modifiers);
   return applyModifiers(u.attrs, mods);
+}
+
+/**
+ * Ajuste ya sumado en los atributos base de una unidad (UnitState.attrs) del que se quiere conservar el origen:
+ * puntos de rango, reliquias, aflicciones, luz… Lo aporta quien crea la partida (La Senda); el núcleo solo lo
+ * muestra en el desglose, nunca lo vuelve a aplicar. DEC-095
+ */
+export interface AttrSource {
+  readonly attr: Attr;
+  readonly delta: number;
+  /** Causa legible por máquina: "rango", "reliquia", "afliccion", "afinidad", "modificador", "cicatriz"… */
+  readonly causa: string;
+  /** Id del elemento que lo causa (reliquia, aflicción…) o null. */
+  readonly origen: string | null;
+  /** Nombre para el jugador. */
+  readonly nombre: string;
+}
+
+/** Parte de un atributo efectivo con su origen. La suma de `delta` es el atributo efectivo. DEC-095 */
+export interface AttrPart {
+  readonly kind: "base" | "source" | "state" | "support";
+  readonly delta: number;
+  readonly source: AttrSource | AttrLayerSource | null;
+}
+
+/**
+ * Desglose por origen de un atributo efectivo: base, ajustes con origen ya sumados en la base (`sources`) y cada
+ * capa (estado o apoyo). Cada capa se mide aplicándola con applyModifiers() sobre las anteriores, así que la suma
+ * de las partes es exactamente el atributo efectivo, también con multiplicadores y con el suelo en 0. DEC-095
+ */
+export function explainAttr(
+  base: Attrs,
+  layers: readonly AttrLayer[],
+  attr: Attr,
+  sources: readonly AttrSource[] = [],
+): AttrPart[] {
+  const own = sources.filter((s) => s.attr === attr && s.delta !== 0);
+  const out: AttrPart[] = [
+    { kind: "base", delta: base[attr] - own.reduce((t, s) => t + s.delta, 0), source: null },
+    ...own.map((s): AttrPart => ({ kind: "source", delta: s.delta, source: s })),
+  ];
+  const mods: Modifier[] = [];
+  let prev = applyModifiers(base, mods)[attr];
+  // El suelo en 0 de la base (sin capas) se anota contra la base.
+  if (prev !== base[attr] && out[0])
+    out[0] = { ...out[0], delta: out[0].delta + prev - base[attr] };
+  for (const l of layers) {
+    mods.push(...l.modifiers);
+    const next = applyModifiers(base, mods)[attr];
+    if (next !== prev) out.push({ kind: l.source.kind, delta: next - prev, source: l.source });
+    prev = next;
+  }
+  return out;
 }

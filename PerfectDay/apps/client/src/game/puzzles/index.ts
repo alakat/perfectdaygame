@@ -4,19 +4,21 @@
  */
 import {
   applyPuzzlePv,
+  type FalloPuzle,
   puzzleArmies,
   puzzleForbidden,
   solutionText,
   solvePuzzle,
   type PuzzleSolution,
 } from "@perfectday/ai";
-import { parsePuzzle, type GameMap, type Puzzle } from "@perfectday/content";
+import { parsePuzzle, type Catalog, type GameMap, type Puzzle } from "@perfectday/content";
 import type { Intent } from "@perfectday/rules-core";
 import type { LocalConnectionOptions } from "../../net/LocalConnection";
 import type { StorageLike } from "../dailyChallenge";
 import { bundledMaps } from "../maps";
 import { loadContent, type MatchOptions } from "../setup";
 import data from "./puzzles.json";
+import dataV2 from "./puzzles.v2.json";
 
 export interface RejectedPuzzle {
   readonly index: number;
@@ -50,9 +52,18 @@ export function loadPuzzles(raw: unknown, mapIds: ReadonlySet<string>): PuzzleSe
 
 let cache: PuzzleSet | null = null;
 
+/**
+ * Datos de los puzles para un catálogo (DEC-096): un puzle fija PV iniciales y trae su solución precalculada, y
+ * las dos cosas dependen de la escala y de la fórmula de daño. Con la reescala (pieza D-3) se usan los de
+ * `puzzles.v2.json`; con las reglas originales, los de `puzzles.json`, que no se tocan.
+ */
+export function puzzleDataFor(catalog: Pick<Catalog, "rules">): unknown {
+  return catalog.rules.reglas?.piezas.d3 ? dataV2 : data;
+}
+
 /** Puzles empaquetados con el cliente, en orden de dificultad creciente. */
 export function bundledPuzzles(): PuzzleSet {
-  cache ??= loadPuzzles(data as unknown, new Set(bundledMaps().keys()));
+  cache ??= loadPuzzles(puzzleDataFor(loadContent().catalog), new Set(bundledMaps().keys()));
   return cache;
 }
 
@@ -131,16 +142,48 @@ export function solveBundled(puzzle: Puzzle): SolvedPuzzle {
   return { ...r, steps: r.solution ? solutionText(catalog, map, puzzle, r.solution) : [] };
 }
 
+/**
+ * Nombre de una unidad enemiga del puzle por su id de partida («B1»…): el de catálogo; si hay varias con el mismo
+ * nombre, numeradas («Soldado 2»). Ola 4, A-23: el jugador no ve códigos.
+ */
+export function nombreObjetivo(puzzle: Puzzle, id: string): string {
+  const { catalog } = loadContent();
+  const i = Number(id.slice(1)) - 1;
+  const u = id.startsWith("B") ? puzzle.enemy[i] : undefined;
+  const nombre = u ? catalog.units[u.unitId]?.name : undefined;
+  if (!u || !nombre) return "unidad";
+  const iguales = puzzle.enemy.filter((e) => catalog.units[e.unitId]?.name === nombre);
+  if (iguales.length === 1) return nombre;
+  return `${nombre} ${puzzle.enemy.slice(0, i + 1).filter((e) => catalog.units[e.unitId]?.name === nombre).length}`;
+}
+
 export function objectiveText(puzzle: Puzzle): string {
   const o = puzzle.objective;
   const n = puzzle.limit === 1 ? "1 activación" : `${puzzle.limit} activaciones`;
   if (o.kind === "eliminar-todas") return `Elimina a todas las unidades enemigas en ${n}.`;
-  const { catalog } = loadContent();
-  const names = o.targets.map((t) => {
-    const u = puzzle.enemy[Number(t.slice(1)) - 1];
-    return `${(u && catalog.units[u.unitId]?.name) ?? "unidad"} (${t})`;
-  });
+  // Ola 4, A-23: el objetivo por su nombre («Elimina a Arquero»), no por su código («B1»).
+  const names = o.targets.map((t) => nombreObjetivo(puzzle, t));
   return `Elimina a ${names.join(" y ")} en ${n}.`;
+}
+
+/**
+ * Ola 4, A-23 (DEC-115 propuesta): por qué se falló el puzle, a partir de `puzzleFailure` del núcleo: la causa y
+ * quién del objetivo sigue en pie con su vida. "" si no hay fallo.
+ */
+export function textoFallo(puzzle: Puzzle, fallo: FalloPuzle | null): string {
+  if (!fallo) return "";
+  const causa =
+    fallo.causa === "limite"
+      ? puzzle.limit === 1
+        ? "Se acabó tu única activación sin cumplir el objetivo."
+        : `Se acabaron tus ${puzzle.limit} activaciones sin cumplir el objetivo.`
+      : fallo.causa === "derrota"
+        ? `El rival acabó con tu ${fallo.propiasCaidas === 1 ? "unidad" : "compañía"} antes de cumplir el objetivo.`
+        : "La partida terminó sin cumplir el objetivo.";
+  const enPie = fallo.enPie
+    .map((u) => `${nombreObjetivo(puzzle, u.id)} (${u.pv} de ${u.maxPv} PV)`)
+    .join(", ");
+  return `${causa} ${fallo.enPie.length === 1 ? "Sigue en pie" : "Siguen en pie"}: ${enPie}.`;
 }
 
 export const PUZLES_STORAGE_KEY = "perfectday.puzles.v1";

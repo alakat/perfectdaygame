@@ -6,7 +6,9 @@
  */
 import {
   applyAction,
+  previewExperience,
   unitMaxPv,
+  type PrevisionExperiencia,
   type RunAction,
   type RunEvent,
   type RunState,
@@ -30,6 +32,8 @@ export interface CambioUnidad {
   readonly pvMaxDespues: number | null;
   readonly expAntes: number | null;
   readonly expDespues: number | null;
+  /** P-04: experiencia final sobre el umbral y si asciende, tal como la da el núcleo; null si no gana experiencia. */
+  readonly experiencia: PrevisionExperiencia | null;
   /** Ids de las enseñanzas que aprendería. */
   readonly aprende: readonly string[];
   /** Entra en la compañía (recluta) o sale de ella. */
@@ -54,6 +58,9 @@ export function quePasaria(ctx: SendaCtx, run: RunState, action: RunAction): Que
   const r = applyAction(ctx, run, action);
   if (!r.ok) return { ok: false, code: r.code };
   const despues = r.run;
+  // P-04: la experiencia final y el ascenso los da el núcleo (`previewExperience`), no se deducen aquí (DEC-079).
+  const prevision = previewExperience(ctx, run, action);
+  const experiencias = prevision.ok ? prevision.unidades : [];
   const keys = [
     ...run.compania.map((u) => u.key),
     ...despues.compania.map((u) => u.key).filter((k) => !run.compania.some((u) => u.key === k)),
@@ -70,6 +77,7 @@ export function quePasaria(ctx: SendaCtx, run: RunState, action: RunAction): Que
       pvMaxDespues: d ? unitMaxPv(ctx, despues, key) : null,
       expAntes: a ? a.experiencia : null,
       expDespues: d ? d.experiencia : null,
+      experiencia: experiencias.find((x) => x.unidad === key) ?? null,
       aprende: d
         ? d.ensenanzas
             .filter((e) => !a?.ensenanzas.some((x) => x.id === e.id && x.tipo === e.tipo))
@@ -96,4 +104,32 @@ export function quePasaria(ctx: SendaCtx, run: RunState, action: RunAction): Que
     reliquiasPerdidas: run.reliquias.filter((id) => !despues.reliquias.includes(id)),
     tramos: despues.reloj - run.reloj,
   };
+}
+
+/**
+ * P-04: experiencia final de una unidad en una decisión que da experiencia, con el formato que pidió Miki:
+ * «acumulada + ganada → total/umbral» y, si asciende, «¡Ascenso a rango N!». Los números son los del núcleo.
+ */
+export function textoExperienciaFinal(p: PrevisionExperiencia): string {
+  const total = p.umbral === null ? `${p.despues}` : `${p.despues}/${p.umbral}`;
+  const ascenso = p.asciende
+    ? ` · ¡Ascenso a rango ${p.rangoNuevo}!`
+    : p.umbral === null
+      ? " · ya tiene el rango máximo"
+      : ` · no asciende todavía (faltan ${p.faltan})`;
+  return `${p.antes} + ${p.ganada} → ${total}${ascenso}`;
+}
+
+/**
+ * P-04: experiencia final de `unidad` si se aplicara `action` (entrenar, una opción de encuentro o de botín que da
+ * experiencia). Null si la acción no es válida o esa unidad no ganaría experiencia.
+ */
+export function experienciaFinal(
+  ctx: SendaCtx,
+  run: RunState,
+  action: RunAction,
+  unidad: string,
+): PrevisionExperiencia | null {
+  const r = previewExperience(ctx, run, action);
+  return r.ok ? (r.unidades.find((x) => x.unidad === unidad) ?? null) : null;
 }

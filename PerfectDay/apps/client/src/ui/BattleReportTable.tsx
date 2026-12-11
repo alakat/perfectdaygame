@@ -23,7 +23,7 @@ function Row({ u, mvp }: { u: UnitReport; mvp: boolean }) {
       className={`${mvp ? "mvp" : ""} ${u.alive ? "" : "caida"}`.trim()}
     >
       <th scope="row">
-        {u.name} {u.id}
+        {u.name /* P-08: sin el código de la partida (el id queda en data-unidad) */}
         {mvp && (
           <span className="insignia-mvp" title="Unidad más valiosa de su bando">
             MVP
@@ -76,7 +76,7 @@ export function BattleReportTable({ report, controlledSides }: Props) {
               <tr className="informe-bando">
                 <th colSpan={6} scope="rowgroup">
                   {sideTitle(side, controlledSides)} · más valiosa:{" "}
-                  <span data-testid={`mvp-${side}`}>{mvp ? `${mvp.name} ${mvp.id}` : "nadie"}</span>
+                  <span data-testid={`mvp-${side}`}>{mvp ? mvp.name : "nadie"}</span>
                 </th>
               </tr>
               {units.map((u) => (

@@ -6,9 +6,11 @@
  * DEC-068), plazas (DEC-069) y modos (DEC-080).
  */
 import { z } from "zod";
+import { setNumbersByPath } from "./reglas";
 import {
   ATTRS,
   type Attr,
+  type Ruleset,
   type Spell,
   type StateDef,
   type Support,
@@ -46,6 +48,16 @@ export type ModoSenda = "permanente" | "clasico";
 export type DespliegueRival = "zona" | "flancos" | "dosBordes" | "adelantado";
 
 /** Configuración v2 de La Senda (ESP-012 §4.1). El reloj cuenta tramos; no hay horas ni minutos. DEC-065. */
+/** Límite de curaciones por acto (DEC-124). */
+export interface CuracionesDef {
+  /** Curaciones que cuentan, como mucho, en cada acto. */
+  readonly maxPorActo: number;
+  /** Campamentos en cualquier camino de un acto, [mínimo, máximo]: lo impone el generador. */
+  readonly campamentosPorCamino: readonly [number, number];
+  /** Qué cuenta como curación: "campamento", "descanso" o "botin.<id>". */
+  readonly cuentan: readonly string[];
+}
+
 export interface SendaConfig {
   readonly version: 2;
   readonly reloj: {
@@ -145,11 +157,27 @@ export interface SendaConfig {
     >;
     readonly probModificador: number;
   };
+  /**
+   * Límite de curaciones por acto (DEC-124, ola 7; definición PROVISIONAL pendiente de Miki). Ausente: sin límite.
+   * `cuentan` dice qué es una curación: "campamento" (parada de campamento: el generador lo garantiza con
+   * `campamentosPorCamino`), "descanso" (alto o acampada al raso) y "botin.<id>" (una opción de botín, p. ej. «Vendas»).
+   */
+  readonly curaciones?: CuracionesDef;
   readonly rivales: {
     readonly presupuestoBase: number;
     readonly presupuestoPorParada: number;
+    /**
+     * Curva del presupuesto por acto (DEC-125, ola 7): base + porActo[acto − 1] + porEtapa × (etapa − 1). Ausente:
+     * la curva por parada global de DEC-072 (base + presupuestoPorParada × (parada − 1)).
+     */
+    readonly escalado?: { readonly porActo: readonly number[]; readonly porEtapa: number };
     /** Escalado del presupuesto por cada alba pasada desde el día 2 (R2, N2-04). */
     readonly escaladoPorDia: number;
+    /**
+     * Refuerzo diario de los rivales (P-03, DEC-097; ESP-013 §6). Solo está en la configuración si la pieza `p03`
+     * del conjunto de reglas está activa (`applySendaRuleset` lo retira si no): ausente = sin refuerzo.
+     */
+    readonly refuerzoDiario?: RefuerzoDiarioDef;
     /** Por acto. */
     readonly unidadesMin: readonly number[];
     readonly unidadesMax: readonly number[];
@@ -244,6 +272,8 @@ export interface SendaConfig {
     };
     readonly campamento: {
       readonly factorCoste: number;
+      /** Cura de los descansos en una parada de campamento (DEC-124); ausente: la de `alto` y `acampar`. */
+      readonly cura?: { readonly alto: number; readonly acampar: number };
       readonly quitaAflicciones: number;
       readonly entrenar: {
         readonly tramos: number;
@@ -540,6 +570,20 @@ const luz = z.enum(["dia", "crepusculo", "noche"]);
 const afinidad = z.enum(["diurna", "nocturna", "crepuscular", "neutra"]);
 const actoId = z.enum(["marca", "paso", "ciudadela"]);
 const id = z.string().min(1).max(80);
+
+/** Refuerzo diario de los rivales (P-03, DEC-097): parámetros propios para poder cambiarlo u optimizarlo aparte. */
+export interface RefuerzoDiarioDef {
+  /** Incremento por día a partir del segundo (0,1 = +10 %). 0 apaga la regla. */
+  readonly porDia: number;
+  /** «lineal»: 1 + p·(día − 1). «compuesta»: (1 + p)^(día − 1). */
+  readonly forma: "lineal" | "compuesta";
+  /** A qué se aplica. «vida»: PV máximos de las unidades rivales. */
+  readonly aplicaA: readonly "vida"[];
+  /** En qué tipos de parada. */
+  readonly en: readonly ("batalla" | "elite" | "jefe")[];
+  /** Tope del factor. */
+  readonly max: number;
+}
 const texto = z.string().trim().min(1).max(400);
 const num = z.number().finite();
 const nonNeg = num.min(0);
@@ -794,10 +838,29 @@ export const sendaConfigSchema = z.strictObject({
     }),
     probModificador: fraccion,
   }),
+  // DEC-124 (ola 7)
+  curaciones: z
+    .strictObject({
+      maxPorActo: int.min(0),
+      campamentosPorCamino: z.tuple([int.min(0), int.min(0)]),
+      cuentan: z.array(z.string().regex(/^(campamento|descanso|botin\.[a-z0-9_]+)$/)),
+    })
+    .optional(),
   rivales: z.strictObject({
     presupuestoBase: int.min(1),
     presupuestoPorParada: nonNeg,
+    escalado: z.strictObject({ porActo: z.array(nonNeg).min(1), porEtapa: nonNeg }).optional(), // DEC-125
     escaladoPorDia: nonNeg,
+    // DEC-097 (P-03)
+    refuerzoDiario: z
+      .strictObject({
+        porDia: z.number().min(0).max(5),
+        forma: z.enum(["lineal", "compuesta"]),
+        aplicaA: z.array(z.enum(["vida"])).max(4),
+        en: z.array(z.enum(["batalla", "elite", "jefe"])).max(3),
+        max: z.number().min(1).max(100),
+      })
+      .optional(),
     unidadesMin: porActo(1),
     unidadesMax: porActo(1),
     maxPorClase: int.min(1),
@@ -857,6 +920,7 @@ export const sendaConfigSchema = z.strictObject({
     acampar: z.strictObject({ cura: fraccion, costePorUnidad: nonNeg, minimoTramos: int.min(0) }),
     campamento: z.strictObject({
       factorCoste: nonNeg,
+      cura: z.strictObject({ alto: fraccion, acampar: fraccion }).optional(), // DEC-124
       quitaAflicciones: int.min(0),
       entrenar: z.strictObject({ tramos: int.min(1), coste: nonNeg, experiencia: int.min(0) }),
     }),
@@ -1317,6 +1381,20 @@ function v2Errors(c: SendaConfig): string[] {
   porActo(rv.unidadesExtra.elite, ["rivales", "unidadesExtra", "elite"]);
   porActo(rv.unidadesExtra.jefe, ["rivales", "unidadesExtra", "jefe"]);
   porActo(rv.rangoMin, ["rivales", "rangoMin"]);
+  if (rv.escalado) porActo(rv.escalado.porActo, ["rivales", "escalado", "porActo"]); // DEC-125
+  // DEC-124: límite de curaciones coherente y con ids de botín que existen.
+  const cu = c.curaciones;
+  if (cu) {
+    const [minC, maxC] = cu.campamentosPorCamino;
+    if (minC > maxC) err(["curaciones", "campamentosPorCamino"], "el mínimo pasa del máximo");
+    if (cu.cuentan.includes("campamento") && maxC > cu.maxPorActo)
+      err(["curaciones", "campamentosPorCamino"], "más campamentos por camino que maxPorActo");
+    cu.cuentan.forEach((k, i) => {
+      const idBotin = k.startsWith("botin.") ? k.slice(6) : null;
+      if (idBotin !== null && !c.botin.tabla.some((b) => b.id === idBotin))
+        err(["curaciones", "cuentan", i], `opción de botín inexistente: ${idBotin}`);
+    });
+  }
   rv.unidadesMin.forEach((m, i) => {
     const max = rv.unidadesMax[i];
     if (max !== undefined && m > max) err(["rivales", "unidadesMin", i], "mayor que unidadesMax");
@@ -1483,11 +1561,96 @@ function v2Errors(c: SendaConfig): string[] {
   return errors;
 }
 
-/** Valida `senda.json`: forma, las validaciones de ESP-009 §3.1 y las de v2 (ESP-012 §4.1). Nunca lanza. */
+/** Bloque `reglas` de senda.json: ajustes de la propia configuración que solo valen con una pieza activa. DEC-096 */
+const sendaRulesBlockSchema = z.strictObject({
+  d3: z
+    .strictObject({
+      ajustes: z
+        .array(z.strictObject({ ruta: z.string().min(1).max(200), valor: z.number() }))
+        .max(500)
+        .default([]),
+      /**
+       * Ajustes de balance de unidades del catálogo base solo con D-3 (mismo formato que `ajustesUnidad`, DEC-085):
+       * se suman, atributo a atributo, a los de la configuración.
+       */
+      ajustesUnidad: z.record(id, z.partialRecord(attr, int.min(-5).max(5))).default({}),
+    })
+    .optional(),
+});
+
+/**
+ * senda.json para un conjunto de reglas (DEC-096, DEC-097; ESP-013 §7.2). Sobre una copia: 1) con la pieza D-3,
+ * aplica `reglas.d3.ajustes` (números de la propia configuración: rivales, presupuesto, supervivencia) y suma
+ * `reglas.d3.ajustesUnidad` a `ajustesUnidad`; 2) retira el
+ * bloque `reglas`; 3) sin la pieza P-03, retira `rivales.refuerzoDiario`. Con las reglas originales el resultado es,
+ * por tanto, la configuración de v1 sin nada nuevo (mismo `configHash`: las sendas guardadas con v1 se cargan).
+ * Idempotente. Un ajuste que no lleva a un número es un error de datos.
+ */
+export function applySendaRuleset(
+  raw: unknown,
+  reglas: Ruleset | undefined,
+): { ok: true; config: unknown } | { ok: false; errors: readonly string[] } {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw))
+    return { ok: true, config: raw };
+  let doc = { ...(raw as Record<string, unknown>) };
+  const bloque = doc["reglas"];
+  delete doc["reglas"];
+  if (bloque !== undefined) {
+    const b = sendaRulesBlockSchema.safeParse(bloque);
+    if (!b.success) {
+      return {
+        ok: false,
+        errors: b.error.issues.map((i) => `reglas.${i.path.join(".")}: ${i.message}`),
+      };
+    }
+    if (reglas?.piezas.d3 && b.data.d3) {
+      const r = setNumbersByPath(doc, b.data.d3.ajustes);
+      if (!r.ok) {
+        return {
+          ok: false,
+          errors: [`reglas.d3.ajustes: la ruta ${r.ruta} no lleva a un número de la configuración`],
+        };
+      }
+      doc = r.doc as Record<string, unknown>;
+      const extra = Object.entries(b.data.d3.ajustesUnidad);
+      if (extra.length > 0) {
+        const previos = (doc["ajustesUnidad"] ?? {}) as Record<string, Record<string, number>>;
+        const suma: Record<string, Record<string, number>> = { ...previos };
+        for (const [unitId, delta] of extra) {
+          const u = { ...(suma[unitId] ?? {}) };
+          for (const [a, d] of Object.entries(delta)) u[a] = (u[a] ?? 0) + (d ?? 0);
+          suma[unitId] = u;
+        }
+        doc = { ...doc, ajustesUnidad: suma };
+      }
+    }
+  }
+  const rivales = doc["rivales"];
+  if (
+    !reglas?.piezas.p03 &&
+    rivales !== null &&
+    typeof rivales === "object" &&
+    "refuerzoDiario" in rivales
+  ) {
+    const resto = { ...(rivales as Record<string, unknown>) };
+    delete resto["refuerzoDiario"];
+    doc = { ...doc, rivales: resto };
+  }
+  return { ok: true, config: doc };
+}
+
+/**
+ * Valida `senda.json`: forma, las validaciones de ESP-009 §3.1 y las de v2 (ESP-012 §4.1). Nunca lanza.
+ * `reglas` es el conjunto de reglas del catálogo con el que se va a jugar (`catalog.rules.reglas`; sin indicar, las
+ * originales): la configuración se resuelve antes para ese conjunto con `applySendaRuleset`. DEC-096
+ */
 export function parseSendaConfig(
   raw: unknown,
+  reglas?: Ruleset,
 ): { ok: true; config: SendaConfig } | { ok: false; errors: readonly string[] } {
-  const r = sendaConfigSchema.safeParse(raw);
+  const resuelta = applySendaRuleset(raw, reglas);
+  if (!resuelta.ok) return resuelta;
+  const r = sendaConfigSchema.safeParse(resuelta.config);
   if (!r.success) {
     return {
       ok: false,

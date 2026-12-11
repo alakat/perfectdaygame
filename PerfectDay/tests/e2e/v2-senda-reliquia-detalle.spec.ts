@@ -13,6 +13,7 @@ import {
   reemplazar,
   sendaCtx,
 } from "./senda-fixtures";
+import { verArticulo } from "./cartucho-b";
 
 const nombre = (id: string) =>
   sendaCtx().config.reliquias.lista.find((r) => r.id === id)?.name ?? "";
@@ -57,6 +58,7 @@ test.describe("La Senda v2: detalle de reliquia común", () => {
     if (!art?.reliquiaId) throw new Error("sin reliquia a la venta");
     await reemplazar(page, mercado);
     await continuar(page);
+    await verArticulo(page, art.id); // EXP-CARTUCHO: puestos en pestañas
     await page.getByTestId(`senda-articulo-detalle-${art.id}`).click();
     await comprobarPopup(page, art.reliquiaId, "descubierta");
     await evidencia(page, "detalle-en-el-mercado");
@@ -65,8 +67,9 @@ test.describe("La Senda v2: detalle de reliquia común", () => {
       .getByRole("button", { name: /cerrar/i })
       .click();
     await expect(page.getByTestId("senda-reliquia-popup")).toHaveCount(0);
+    // EXP-CARTUCHO (DEC-088): sin cesta; ver el detalle no compra.
     await expect(page.getByTestId(`senda-articulo-${art.id}`)).toHaveAttribute(
-      "data-en-cesta",
+      "data-vendido",
       "false",
     );
 

@@ -2,13 +2,20 @@
  * Preparación de la partida de práctica en el navegador: catálogo y mapa de packages/content
  * importados como JSON por Vite, ejércitos espejo y opciones por query string (desarrollo y E2E).
  */
-import { loadCatalog, loadTiledMap, type Catalog, type GameMap } from "@perfectday/content";
+import {
+  loadCatalog,
+  loadTiledMap,
+  withRuleset,
+  type Catalog,
+  type GameMap,
+} from "@perfectday/content";
 import { isProfileId, mirrorArmies, profileById, type ProfileId } from "@perfectday/ai";
 import type { Intent } from "@perfectday/rules-core";
 import catalogJson from "../../../../packages/content/data/catalog.json";
 import mapJson from "../../../../packages/content/data/maps/original-10x10.tmj?raw";
 import type { Controller, LocalConnectionOptions } from "../net/LocalConnection";
 import type { ProjectionKind } from "../board/projection";
+import { regionDeActo, type Region } from "../board/arteTablero"; // EXP-ARTE
 import {
   challengeArmies,
   generateChallenge,
@@ -52,6 +59,11 @@ export interface MatchOptions {
    * válida por una al azar; La Senda valida la suya aparte y avisa.
    */
   readonly semillaTexto?: string | null;
+  /**
+   * EXP-ARTE: región que viste el tablero isométrico (suelo, cortado y obstáculos). La Senda la fija por el acto de
+   * la parada; en los demás modos, `?region=marca|paso|ciudadela` (por defecto, La Marca).
+   */
+  readonly region?: Region;
 }
 
 const INTENT_TYPES: readonly Intent["type"][] = [
@@ -101,10 +113,12 @@ export function parseOptions(search: string): MatchOptions {
     animSpeed: num("anim", 1),
     aiDelayMs: num("ia", 600),
     rejectNext: INTENT_TYPES.find((t) => t === rechazar) ?? null,
-    vista: q.get("vista") === "iso" ? "isometrica" : "cenital",
+    // EXP-CARTUCHO (DEC-086): la isométrica es la vista por defecto de la rama; `?vista=cenital` vuelve a la otra.
+    vista: q.get("vista") === "cenital" ? "cenital" : "isometrica",
     dia: q.get("dia"),
     rival: isProfileId(rival) ? rival : null,
     puzleId: q.get("id"),
+    region: regionDeActo(q.get("region")), // EXP-ARTE
     ...(modo === "senda" ? { semillaTexto: q.get("semilla") } : {}), // DEC-054
   };
 }
@@ -122,8 +136,11 @@ export function loadContent(): { catalog: Catalog; map: GameMap } {
   if (cached) return cached;
   const r = loadCatalog(catalogJson as unknown);
   if (!r.ok) throw new Error(`catálogo inválido: ${JSON.stringify(r.errors)}`);
-  const map = loadTiledMap(JSON.parse(mapJson) as unknown, r.catalog);
-  cached = { catalog: r.catalog, map };
+  // DEC-096: el catálogo local (práctica, reto diario, tutorial, puzles y La Senda) es el del conjunto de reglas
+  // activo (`reglas.json › activo`, o VITE_PD_REGLAS); con «v1» es el catálogo original sin tocar.
+  const catalog = withRuleset(r.catalog);
+  const map = loadTiledMap(JSON.parse(mapJson) as unknown, catalog);
+  cached = { catalog, map };
   return cached;
 }
 

@@ -8,6 +8,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { APIResponse, Browser, Page } from "@playwright/test";
 import { expect, FECHA, test } from "./evidence";
+import { iaPorMi } from "./ajustes";
+import { abrirEnLinea } from "./portada";
 
 test.describe.configure({ mode: "serial" });
 
@@ -19,6 +21,7 @@ const RUN = Date.now().toString(36).slice(-5);
 async function login(browser: Browser, alias: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto(URL);
+  await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
   await page.getByTestId("login-fake-nombre").fill(alias);
   await page.getByTestId("login-fake").click();
   const confirmar = page.getByTestId("alias-confirmar");
@@ -37,6 +40,7 @@ async function entrarLobby(page: Page): Promise<void> {
 }
 
 async function abrirEditor(page: Page): Promise<void> {
+  await abrirEnLinea(page); // DEC-094: el editor se abre desde la ventana «En línea»
   await page.getByTestId("abrir-editor").click();
   await expect(page.getByTestId("mis-unidades")).toBeVisible();
 }
@@ -56,8 +60,7 @@ const hastaFase = (page: Page, f: string, timeout = 15_000) =>
   expect(page.getByTestId("sala")).toHaveAttribute("data-fase", f, { timeout });
 
 const autoplay = async (p: Page) => {
-  const box = p.getByTestId("ia-por-mi");
-  if (!(await box.isChecked())) await box.check();
+  await iaPorMi(p);
 };
 
 /** Evidencia no visual (peticiones y respuestas HTTP) junto a las capturas del caso. */

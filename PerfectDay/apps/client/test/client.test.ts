@@ -138,7 +138,7 @@ describe("TC-024 lógica no visual del cliente", () => {
     expect(c2.log).toEqual(c1.log);
     const lines = describeEvents(c1.log, c1.getState(), catalog);
     evidence("TC-024", "registro-partida-ia-contra-ia.txt", lines.map((l) => l.text).join("\n"));
-    expect(lines.at(-1)?.text).toMatch(/^Fin de la partida: gana el bando [AB]$/);
+    expect(lines.at(-1)?.text).toMatch(/^Fin de la partida: gana el bando (azul|rojo)$/); // A-14 (ola 6)
   });
 
   it("TC-024 los resaltados son los de rules-core y un clic fuera de ellos no produce intención", async () => {
@@ -206,7 +206,7 @@ describe("TC-024 lógica no visual del cliente", () => {
     expect(describeEvent(died, s, catalog)).toMatchObject({ tone: "muerte" });
     expect(
       describeEvent({ type: "MatchEnded", winner: "B", reason: "aniquilacion" }, s, catalog),
-    ).toMatchObject({ text: "Fin de la partida: gana el bando B", tone: "fin" });
+    ).toMatchObject({ text: "Fin de la partida: gana el bando rojo", tone: "fin" }); // A-14 (ola 6)
     evidence("TC-024", "registro-ejemplos.txt", [crit?.text, weak?.text].join("\n"));
   });
 

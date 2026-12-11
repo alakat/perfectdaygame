@@ -1,8 +1,14 @@
 // Ola 2, carril E: puzles tácticos «gana en N activaciones» (DEC-050). Todo es local (LocalConnection) y
 // determinista: el primer puzle («alcance») lo resuelve la IA por defecto paso a paso («Paso de IA»), y
 // terminar la activación sin actuar lo falla (lo comprueba también el test unitario TC-393).
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
+import { rulesetById } from "../../packages/content/src/index";
 import { expect, test } from "./evidence";
+import { abrirAjustes, cerrarAjustes } from "./ajustes";
+import { elegirEnPortada } from "./portada";
 
 const CLAVE = "perfectday.puzles.v1";
 const PUZLE = "alcance";
@@ -11,6 +17,35 @@ const RAPIDO = "anim=0&ia=0";
 const CARGA = { timeout: 60_000 };
 
 type Cell = readonly [number, number];
+
+/**
+ * DEC-096: los puzles (PV, semilla y solución guardada) dependen del conjunto de reglas activo; el test lee los del
+ * conjunto activo en vez de fijar sus cifras, como hace el cliente (`puzzleDataFor`).
+ */
+interface PasoGuardado {
+  readonly type: string;
+  readonly to?: Cell;
+  readonly actionId?: string;
+  readonly target?: Cell;
+}
+const DATOS = JSON.parse(
+  readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../apps/client/src/game/puzzles",
+      rulesetById().piezas.d3 ? "puzzles.v2.json" : "puzzles.json",
+    ),
+    "utf8",
+  ),
+) as {
+  id: string;
+  solved: { solution: PasoGuardado[]; solutions: number };
+}[];
+const guardado = (id: string) => {
+  const p = DATOS.find((x) => x.id === id);
+  if (!p) throw new Error(`puzle desconocido: ${id}`);
+  return p.solved;
+};
 
 async function clicCelda(page: Page, c: Cell): Promise<void> {
   const p = await page.evaluate(
@@ -53,7 +88,8 @@ async function resolver(page: Page): Promise<void> {
   await esperarMiTurno(page);
   const resultado = page.getByTestId("puzle-resultado");
   for (let i = 0; i < 4 && !(await resultado.isVisible()); i++) {
-    const paso = page.getByTestId("ia-paso");
+    // EXP-CARTUCHO (DEC-086 modificada): «Jugada de la IA» está en el menú «Ajustes».
+    const paso = (await abrirAjustes(page)).getByTestId("ia-paso");
     await expect(paso).toBeEnabled({ timeout: 30_000 });
     const antes = await page
       .getByTestId("panel-acciones")
@@ -70,6 +106,7 @@ async function resolver(page: Page): Promise<void> {
         .catch(() => undefined),
     ]);
   }
+  await cerrarAjustes(page);
   await expect(resultado).toBeVisible({ timeout: 30_000 });
 }
 
@@ -80,7 +117,7 @@ test.describe("DEC-050 puzles tácticos", () => {
   }) => {
     test.setTimeout(240_000);
     await page.goto(`/?${RAPIDO}`);
-    await page.getByTestId("puzles").click();
+    await elegirEnPortada(page, "puzles"); // DEC-094: en su submenú
     await expect(page.getByTestId("puzles-lista")).toBeVisible();
     await expect(page.locator("[data-testid^='jugar-']")).toHaveCount(4);
     await expect(page.getByTestId(`puzle-${PUZLE}`)).toHaveAttribute("data-estado", "pendiente");
@@ -191,10 +228,13 @@ test.describe("DEC-050 puzles tácticos", () => {
     await expect(page.getByTestId("puzle-veredicto")).toHaveText("Resuelto en 2");
     // «Ver solución» sale al momento: viene precalculada en los datos.
     await page.getByTestId("puzle-ver-solucion-fin").click();
-    await expect(page.getByTestId("puzle-solucion").locator("li")).toHaveCount(3, {
-      timeout: 5_000,
-    });
-    await expect(page.getByTestId("puzle-soluciones")).toHaveText("77");
+    await expect(page.getByTestId("puzle-solucion").locator("li")).toHaveCount(
+      guardado("distancia").solution.length,
+      { timeout: 5_000 },
+    );
+    await expect(page.getByTestId("puzle-soluciones")).toHaveText(
+      String(guardado("distancia").solutions),
+    );
     await evidencia(page, "distancia-resuelto-en-2-con-solucion");
 
     // «Puzle siguiente» lleva a «contraataque»: golpear desde fuera del alcance de su espada.
@@ -202,21 +242,26 @@ test.describe("DEC-050 puzles tácticos", () => {
     await expect(page.getByTestId("puzle")).toHaveAttribute("data-id", "contraataque");
     await esperarMiTurno(page);
     await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
-    // Lancero: a (4,3) y lanzada a 2 casillas al Soldado en (4,1).
-    await page.getByTestId("accion-mover").click();
-    await expect.poll(async () => (await resaltadas(page, "mover")).length).toBeGreaterThan(0);
-    await clicCelda(page, [4, 3]);
-    await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
-    await atacar(page, "weapon.spear");
-    await evidencia(page, "lanzada-desde-fuera-de-su-alcance");
-    // Arquero: a (3,4) y flechazo.
-    await esperarMiTurno(page);
-    await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
-    await page.getByTestId("accion-mover").click();
-    await expect.poll(async () => (await resaltadas(page, "mover")).length).toBeGreaterThan(0);
-    await clicCelda(page, [3, 4]);
-    await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
-    await atacar(page, "weapon.bow");
+    // Se juega la solución guardada del conjunto activo: cada movimiento y cada ataque, en su orden.
+    let primera = true;
+    for (const paso of guardado("contraataque").solution) {
+      await esperarMiTurno(page);
+      await expect(page.getByTestId("tablero")).toHaveAttribute("data-animando", "false", CARGA);
+      if (paso.type === "Move" && paso.to) {
+        await page.getByTestId("accion-mover").click();
+        await expect.poll(async () => (await resaltadas(page, "mover")).length).toBeGreaterThan(0);
+        await clicCelda(page, paso.to);
+      } else if (paso.type === "Attack" && paso.actionId && paso.target) {
+        await page.getByTestId(`accion-${paso.actionId}`).click();
+        await expect
+          .poll(async () => (await resaltadas(page, "objetivo")).length)
+          .toBeGreaterThan(0);
+        expect(await resaltadas(page, "objetivo")).toContainEqual(paso.target);
+        await clicCelda(page, paso.target);
+        if (primera) await evidencia(page, "lanzada-desde-fuera-de-su-alcance");
+        primera = false;
+      } else throw new Error(`paso de solución no previsto: ${paso.type}`);
+    }
     await expect(resultado).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("puzle-veredicto")).toHaveText("Resuelto en 2");
     await evidencia(page, "contraataque-resuelto-en-2");

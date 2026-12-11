@@ -6,7 +6,7 @@
 import { ATTRS, type Attr, type Luz, type TipoDescanso } from "@perfectday/content";
 import { autoDeploy, deployableCells, unitCost } from "@perfectday/protocol";
 import type { Llegada } from "./types";
-import { companyAttrs, rivalAttrs, unitMaxPv } from "./attrs";
+import { companyAttrs, rivalAttrs } from "./attrs";
 import { rivalCatalog } from "./catalog";
 import {
   deadlineReinforcements,
@@ -18,7 +18,8 @@ import {
   relicFactor,
   slotAt,
 } from "./clock";
-import { byKey, deploySlots, initialPv } from "./core";
+import { byKey, deploySlots, isBadlyWounded } from "./core";
+import { healAllowed } from "./curaciones"; // DEC-124
 import {
   availableRelics,
   buildOption,
@@ -156,6 +157,8 @@ export function arrivalAt(
   const ajustes: Record<string, readonly AjusteAtributo[]> = {};
   for (const u of run.compania) ajustes[u.key] = companyAttrs(ctx, run, u, { luz, reloj }).batalla;
   const combate = parada.tipo === "batalla" || parada.tipo === "elite" || parada.tipo === "jefe";
+  // A-06: el rival y el modificador que fijaría `combatStop` al entrar (deterministas por semilla y parada).
+  const previsto = combate ? stopRival(ctx, run, parada, reloj) : null;
   return {
     paradaId: parada.id,
     tramos,
@@ -165,7 +168,8 @@ export function arrivalAt(
     riesgo,
     refuerzosPlazo: deadlineReinforcements(ctx, run, reloj),
     ajustes,
-    rival: combate ? stopRival(ctx, run, parada, reloj).rival : null,
+    rival: previsto?.rival ?? null,
+    modificador: previsto?.modificador ?? null,
   };
 }
 
@@ -234,12 +238,7 @@ export function deployPending(
   const malheridas: string[] = [];
   for (const u of run.compania) {
     ajustes[u.key] = companyAttrs(ctx, run, u, { luz, reloj, modificador }).batalla;
-    if (
-      initialPv(ctx, run, u, reloj, modificador) <
-      config.caidas.umbralMalherida * unitMaxPv(ctx, run, u.key)
-    ) {
-      malheridas.push(u.key);
-    }
+    if (isBadlyWounded(ctx, run, u, reloj, modificador)) malheridas.push(u.key); // A-16: mismo criterio que fallRisks
   }
   const rcat = rivalCatalog(ctx);
   const ajustesAsalto = assaultDef(config, rival.plantillaId, estado.asalto)?.ajustes ?? [];
@@ -442,6 +441,14 @@ export function restOption(
       ? me.probAlRaso
       : 0;
   const usado = lugar === "raso" && run.descansoUsado;
+  // DEC-124: el campamento tiene su propia cura; al raso, el descanso no cura si ya no cabe otra curación en el acto.
+  const curaBase =
+    lugar === "campamento" && d.campamento.cura
+      ? esAlto
+        ? d.campamento.cura.alto
+        : d.campamento.cura.acampar
+      : tarifa.cura;
+  const cabe = lugar === "campamento" || healAllowed(ctx, run, "descanso");
   return {
     id: descanso,
     texto: TEXTOS[descanso],
@@ -455,7 +462,7 @@ export function restOption(
     hasta,
     comoAlto,
     pagado,
-    cura: pagado ? tarifa.cura * relicFactor(ctx, run, "curaDescanso") : 0,
+    cura: pagado && cabe ? curaBase * relicFactor(ctx, run, "curaDescanso") : 0,
     terminaVigilia: !esAlto && inVigil(ctx, run),
     riesgo,
   };
@@ -498,7 +505,8 @@ export function lootOffer(
   const config = effectiveConfig(ctx, run.ascension);
   const rand = rngFor(run.seed, "botin", paradaId);
   const out: OpcionPendiente[] = [];
-  const tabla = [...config.botin.tabla];
+  // DEC-124: una opción de botín que cuenta como curación solo sale si aún cabe en el límite del acto.
+  const tabla = config.botin.tabla.filter((t) => healAllowed(ctx, run, `botin.${t.id}`));
   const fromTabla = (n: number) => {
     for (let k = 0; k < n; k++) {
       const idx = pickWeightedIndex(

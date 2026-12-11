@@ -27,6 +27,11 @@ export interface Projection {
   depth(c: Cell): number;
   /** Escala útil para dimensionar fichas y textos. */
   readonly unit: number;
+  /**
+   * Alto en px del canto del bloque bajo el tablero (sensación de diorama). 0 en la cenital; en la
+   * isométrica es solo presentación: la rejilla lógica no tiene alturas (DEC-020).
+   */
+  readonly relief: number;
 }
 
 interface Dims {
@@ -43,6 +48,7 @@ export function cenital(d: Dims, tile: number): Projection {
     width: d.cols * tile,
     height: d.rows * tile,
     unit: tile,
+    relief: 0,
     cellToWorld: ([x, y]) => ({ x: x * tile + tile / 2, y: y * tile + tile / 2 }),
     worldToCell: ({ x, y }) => {
       const cx = Math.floor(x / tile);
@@ -59,23 +65,45 @@ export function cenital(d: Dims, tile: number): Projection {
   };
 }
 
-/** Vista isométrica 2:1 (rombos de `tile` × `tile/2`), solo presentación (DEC-020). */
-export function isometrica(d: Dims, tile: number): Projection {
+/** Holguras de la vista isométrica: aire arriba (árboles y figuras de la fila del fondo) y canto abajo. */
+export interface IsoOptions {
+  /** Px libres sobre el vértice superior del rombo del mapa. */
+  readonly top?: number;
+  /** Alto del canto del bloque bajo los bordes delanteros (px). */
+  readonly relief?: number;
+  /** Escala de fichas y textos respecto al lado del rombo (por defecto 0,5). */
+  readonly unitScale?: number;
+}
+
+/**
+ * Vista isométrica 2:1 (rombos de `tile` × `tile/2`), solo presentación (DEC-020). Con `opts` deja aire
+ * arriba para lo que sobresale de la fila del fondo y abajo para el canto del bloque; el clic sigue
+ * siendo exacto sobre la cara de arriba del rombo (el mapa no tiene alturas).
+ */
+export function isometrica(d: Dims, tile: number, opts: IsoOptions = {}): Projection {
   const hw = tile / 2;
   const hh = tile / 4;
+  const top = opts.top ?? 0;
+  const relief = opts.relief ?? 0;
   const ox = d.rows * hw; // desplazamiento para que x=0 no quede en negativo
-  const center = (x: number, y: number): Point => ({ x: ox + (x - y) * hw, y: hh + (x + y) * hh });
+  const center = (x: number, y: number): Point => ({
+    x: ox + (x - y) * hw,
+    y: top + hh + (x + y) * hh,
+  });
   return {
     kind: "isometrica",
     width: (d.cols + d.rows) * hw,
-    height: (d.cols + d.rows) * hh,
-    unit: tile / 2,
+    height: top + (d.cols + d.rows) * hh + relief,
+    unit: tile * (opts.unitScale ?? 0.5),
+    relief,
     cellToWorld: ([x, y]) => center(x, y),
     worldToCell: ({ x, y }) => {
+      // Coordenadas continuas de la casilla: el rombo de (cx, cy) es el cuadrado |u-cx|,|v-cy| < 0,5.
       const a = (x - ox) / hw;
-      const b = (y - hh) / hh;
-      const cx = Math.round((a + b) / 2);
-      const cy = Math.round((b - a) / 2);
+      const b = (y - top - hh) / hh;
+      // `+ 0` normaliza el -0 que da Math.round(-0,4) (la casilla 0 se compararía mal con toEqual/Object.is).
+      const cx = Math.round((a + b) / 2) + 0;
+      const cy = Math.round((b - a) / 2) + 0;
       return inside(d, cx, cy) ? [cx, cy] : null;
     },
     cellPolygon: ([x, y]) => {
@@ -87,10 +115,28 @@ export function isometrica(d: Dims, tile: number): Projection {
         { x: c.x - hw, y: c.y },
       ];
     },
+    // Fila diagonal (x + y) primero: a igual diagonal no se solapan, el desempate por x es estable.
     depth: ([x, y]) => (x + y) * d.cols + x,
   };
 }
 
+/**
+ * EXP-ARTE (DEC-089): lado del rombo isométrico en px de mundo. Los rombos de suelo aprobados miden 256 × 128: a 128
+ * cada píxel del lienzo toma uno de cada dos de la textura (reducción entera) y sprites, aros y obstáculos se pintan
+ * a su tamaño real (el Soldado, 96 px: 1,5 alturas de rombo). La cámara o la CSS escalan el lienzo entero.
+ */
+export const TESELA_ISO = 128;
+
+/**
+ * Proyección del tablero. La cenital usa `tile`; la isométrica, rombos de `TESELA_ISO` (fijo, ver arriba), con
+ * aire arriba para árboles y figuras y canto de bloque abajo; las fichas, más grandes respecto a la casilla (de
+ * pie, sobresalen hacia arriba como en un diorama).
+ */
 export function makeProjection(kind: ProjectionKind, d: Dims, tile = 56): Projection {
-  return kind === "isometrica" ? isometrica(d, tile * 1.6) : cenital(d, tile);
+  if (kind !== "isometrica") return cenital(d, tile);
+  const t = TESELA_ISO;
+  // EXP-CARTUCHO (DEC-086, regla 2): el canto es un cortado que cae hacia la oscuridad; EXP-ARTE: lo bastante alto
+  // para que la tira del cortado (a escala 1) llegue a su franja oscura antes de fundirse. Solo cambia el alto del
+  // lienzo, no la rejilla. Arriba, aire para el árbol (144 px) de la fila del fondo.
+  return isometrica(d, t, { top: t * 0.9, relief: t * 1.9, unitScale: 0.56 });
 }

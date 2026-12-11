@@ -933,7 +933,9 @@ describe("TC-170/TC-171 ficha de unidad", () => {
     expect(sheet.states[0]).toMatchObject({ name: "Envenenado", remainingUt: 20 });
     expect(sheet.states[0]?.effect).toMatch(/daño periódico cada 10 UT/);
     expect(sheet.states[1]).toMatchObject({ name: "Paralizado", remainingUt: 5, effect: "-3 MOV" });
-    expect(sheet.supportsReceived[0]).toMatch(/Tormenta de espadas de A2/);
+    // P-08: quien apoya, por su nombre (sin el código de la partida).
+    expect(sheet.supportsReceived[0]).toMatch(/^Tormenta de espadas de Soldado \(/);
+    expect(sheet.supportsReceived[0]).not.toMatch(/\b[AB]\d\b/);
     expect(sheet.actions).toEqual(["Arco", "Daga"]);
     expect(JSON.stringify(sheet)).not.toMatch(/1,21|1\.21/);
     evidence("TC-170", "ficha-A1.json", sheet);
@@ -1002,13 +1004,17 @@ describe("TC-174/TC-175 registro de combate", () => {
       s,
       catalog,
     );
+    // P-08: nombres sin el código de la partida; el id viaja en actor/target para señalarla en el tablero.
     expect(lines[0]?.text).toMatch(
-      /A1 ataca a .*B1 con .*: 121 PV de daño ¡crítico! · quedan 79 PV/,
+      /^Arquero ataca a Soldado con .*: 121 PV de daño ¡crítico! · quedan 79 PV/,
     );
+    expect(lines[0]?.actor).toMatchObject({ label: "Arquero", id: "A1", side: "A" });
+    expect(lines[0]?.target).toMatchObject({ label: "Soldado", id: "B1", side: "B" });
     expect(lines[0]?.detail).toBe(
       "tiradas 41 y 95 de 100 · impacto ×0,81 · ATQ 3 contra DEF 2 · crítico ×1,50 · distancia 3",
     );
-    expect(lines[1]?.text).toMatch(/B1 contraataca a .*A1 .*37 PV de daño \(roce\)/);
+    expect(lines[1]?.text).toMatch(/^Soldado contraataca a Arquero .*37 PV de daño \(roce\)/);
+    for (const l of lines) expect(l.text).not.toMatch(/\b[AB]\d\b/);
     expect(lines[1]?.detail).toMatch(/roce ×0,50/);
     for (const l of lines) expect(`${l.text} ${l.detail}`).not.toMatch(/\d,\d+ PV|\d\.\d+ PV/);
     evidence(
@@ -1057,11 +1063,14 @@ describe("TC-174/TC-175 registro de combate", () => {
       "combate",
       "muerte",
     ]);
-    expect(lines[0]?.text).toMatch(/prepara .* contra .*B1 \(UT 30\)/);
+    expect(lines[0]?.text).toMatch(/prepara .* contra Soldado: impactará en la UT 30/); // P-11
     expect(lines[1]?.text).toMatch(/descarga su ataque preparado sobre/);
-    expect(lines[2]?.text).toMatch(/sufre Envenenado durante 30 UT \(hasta UT 60\)/);
+    // A-08: el registro nombra el estado con su efecto y su duración.
+    expect(lines[2]?.text).toMatch(
+      /sufre Envenenado \(pierde el 10 % de su vida cada 10 UT; 30 UT\)/,
+    );
     expect(lines[3]?.text).toMatch(/pierde 20 PV/);
-    expect(lines[4]?.text).toMatch(/B1 muere/);
+    expect(lines[4]?.text).toMatch(/^Soldado muere/);
     expect(describeEvent({ type: "UnitDeployed" } as DomainEvent, s, catalog)).toBeNull();
     evidence("TC-175", "registro-secuencia.txt", lines.map((l) => l.text).join("\n"));
   });

@@ -11,6 +11,7 @@ import {
   AUTHORING_SCHEMA_VERSION,
   loadCatalog,
   stableHash,
+  withRuleset,
   type Catalog,
   type EnsenanzaLuzDef,
   type Luz,
@@ -177,7 +178,7 @@ export function rivalCatalog(ctx: SendaCtx): Catalog {
     const u = conSprite[id];
     if (u && u.spriteId === undefined) conSprite[id] = { ...u, spriteId };
   }
-  const out: Catalog = {
+  const unido: Catalog = {
     ...base,
     units: { ...conSprite, ...rv.units },
     weapons: { ...base.weapons, ...rv.weapons },
@@ -185,6 +186,9 @@ export function rivalCatalog(ctx: SendaCtx): Catalog {
     supports: { ...base.supports, ...rv.supports },
     states: { ...base.states, ...rv.states },
   };
+  // DEC-096: el catálogo de rivales trae datos originales; el conjunto de reglas del catálogo base se le aplica
+  // igual (una sola fórmula para la compañía y los rivales). Con las reglas originales no cambia nada.
+  const out = base.rules.reglas ? withRuleset(unido, base.rules.reglas) : unido;
   rivales.set(ctx, out);
   return out;
 }

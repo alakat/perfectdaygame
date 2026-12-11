@@ -1,0 +1,443 @@
+/*
+ * P-14 (DEC-102, propuesta): la línea de tiempo del combate como COLA DE TURNOS (ui/combate/Timeline.tsx). Una fila
+ * por suceso, de arriba abajo en orden de actuación: número, sprite, nombre, «en N UT», vida en barra y, en los
+ * rivales de la IA, su intención. Aliado en azul y rival en rojo; la activa, grande y dorada. Cabe en la columna
+ * derecha a 1280×720 y a 960×640 (con scroll si hay muchos sucesos) y se puede plegar a una tira de sprites.
+ */
+
+.cartucho .cc-columna {
+  width: 224px;
+}
+
+.cartucho .cc-columna:has(.tl--plegada) {
+  width: 84px;
+}
+
+@media (max-width: 1100px) {
+  .cartucho .cc-columna {
+    width: 196px;
+  }
+}
+
+.cartucho .cc-iniciativa {
+  padding: 6px 0 0;
+}
+
+.tl.tl--cola {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  color: var(--c-texto, #f3ead2);
+  font-family: var(--pd-fuente-ui);
+}
+
+.tl--cola .tl-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 2px 4px;
+}
+
+.tl--cola .tl-titulo {
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  color: var(--c-oro-claro, #ffe08a);
+  text-transform: uppercase;
+}
+
+.tl--cola .tl-plegar {
+  min-width: 40px; /* objetivo táctil de 40 px (ESP-011 §7) */
+  min-height: 40px;
+  padding: 0 6px;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.tl--cola .tl-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 2px 4px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.tl--cola .tl-lista > li {
+  position: relative;
+  margin: 0;
+}
+
+.tl--cola .tl-lista .pd-ayuda-ancla {
+  display: block;
+}
+
+/* ---- Fila ---- */
+.tl--cola .tl-fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 3px 6px 3px 4px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-left: 5px solid var(--c-aliado, #4f8ff0);
+  border-radius: 4px;
+  background: rgb(79 143 240 / 14%);
+  cursor: default;
+}
+
+.tl--cola .tl-fila--rival {
+  border-left-color: var(--c-rival, #e0513f);
+  background: rgb(224 81 63 / 14%);
+}
+
+.tl--cola .tl-pos:hover .tl-fila {
+  outline: 2px solid #fff3b0;
+}
+
+/* Quien actúa ahora: la primera, grande y con marco dorado. */
+.tl--cola .tl-ficha--activa {
+  min-height: 54px;
+  border: 2px solid var(--c-oro, #e3b04b);
+  border-left-width: 6px;
+  box-shadow:
+    0 0 0 1px #07080c,
+    0 0 10px rgb(255 224 138 / 35%);
+}
+
+.tl--cola .tl-ficha--activa .tl-nombre {
+  font-size: 15px;
+}
+
+.tl--cola .tl-ficha--activa .tl-cuando {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--c-oro, #e3b04b);
+  color: #1b1626;
+}
+
+/* Efectos y fin de estados: filas compactas. */
+.tl--cola .tl-fila--compacta {
+  min-height: 30px;
+  padding-top: 1px;
+  padding-bottom: 1px;
+  opacity: 0.9;
+}
+
+.tl--cola .tl-orden {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #07080c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.tl--cola .tl-ficha--activa .tl-orden {
+  background: var(--c-oro, #e3b04b);
+  color: #1b1626;
+}
+
+.tl--cola .tl-sprite {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+
+.tl--cola .tl-insignia {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+}
+
+.tl--cola .tl-fila-cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tl--cola .tl-fila-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tl--cola .tl-nombre {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tl--cola .tl-cuando {
+  flex: none;
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--c-oro-claro, #ffe08a);
+  white-space: nowrap;
+}
+
+.tl--cola .tl-detalle {
+  font-size: 12px;
+  color: var(--c-texto-2, #b9ae95);
+}
+
+/* Vida en barra con su cifra. */
+.tl--cola .tl-pv {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tl--cola .tl-pv-barra {
+  flex: 1;
+  height: 6px;
+  border: 1px solid #07080c;
+  background: #2a1f1f;
+}
+
+.tl--cola .tl-pv-relleno {
+  display: block;
+  height: 100%;
+  background: var(--c-pv, #58d35b);
+}
+
+.tl--cola .tl-pv-cifra {
+  font-size: 12px;
+  color: var(--c-texto-2, #b9ae95);
+}
+
+/* Ataque preparado: «Golpe preparado → objetivo» y su barra de carga hasta el impacto. */
+.tl--cola .tl-preparado {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #ffb45e;
+}
+
+.tl--cola .tl-objetivo {
+  display: inline-flex;
+}
+
+.tl--cola .tl-banda {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 18px 0 4px;
+  border: 1px solid #ffb45e;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(255 180 94 / 18%) 0 4px,
+    rgb(255 180 94 / 6%) 4px 8px
+  );
+  cursor: help;
+}
+
+.tl--cola .tl-banda-carga {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgb(255 180 94 / 40%);
+}
+
+.tl--cola .tl-banda-texto {
+  position: relative;
+  font-size: 12px;
+  color: #fff;
+}
+
+.tl--cola .tl-banda-impacto {
+  position: absolute;
+  right: 1px;
+  top: 0;
+  display: inline-flex;
+}
+
+.tl--cola .tl-banda--fantasma {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* Intención del rival (DEC-098): el mismo texto que la pastilla del tablero. */
+.tl--cola .tl-intencion {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 0 5px;
+  border: 1px solid #07080c;
+  border-radius: 3px;
+  background: var(--pd-rival, #ee7a6e);
+  color: #07080c;
+  font-size: 13px;
+  font-weight: bold;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tl--cola .tl-intencion--cura {
+  background: var(--pd-mejora, #6fd486);
+}
+
+.tl--cola .tl-intencion--hechizo {
+  background: var(--pd-pacto, #b78cf2);
+}
+
+.tl--cola .tl-intencion--acercarse,
+.tl--cola .tl-intencion--esperar {
+  background: var(--pd-panel-alto, #262b3d);
+  color: var(--c-texto-2, #b9ae95);
+}
+
+.tl--cola .tl-intencion--letal-seguro,
+.tl--cola .tl-intencion--letal-posible {
+  background: var(--pd-objetivo, #ff4d4d);
+  color: #fff;
+}
+
+/* Misma UT que las siguientes. */
+.tl--cola .tl-grupo {
+  align-self: flex-start;
+  padding: 0 4px;
+  border: 1px solid #e8dcc0;
+  border-radius: 3px;
+  font-size: 12px;
+  color: #e8dcc0;
+}
+
+/* Aviso de la unidad (U2-01). */
+.tl--cola .tl-aviso {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  display: inline-flex;
+  border-radius: 50%;
+  background: #07080c;
+  color: var(--pd-pacto, #b78cf2);
+}
+
+/* DEC-048/053: la sombra de la acción señalada, con borde discontinuo en su puesto. */
+.tl--cola .tl-fantasma {
+  border: none;
+  outline: 2px dashed var(--c-oro-claro, #ffe08a);
+  outline-offset: -2px;
+  background: rgb(255 224 138 / 10%);
+}
+
+.tl--cola .tl-fantasma .tl-nombre {
+  color: var(--c-oro-claro, #ffe08a);
+}
+
+.tl--cola .tl-orden--fantasma {
+  background: transparent;
+  color: var(--c-oro-claro, #ffe08a);
+}
+
+/* «Más tarde»: separador con lo que cae a más de +30 UT. */
+.tl--cola .tl-mas-tarde {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 2px dashed rgb(255 255 255 / 25%);
+}
+
+.tl--cola .tl-mas-tarde-titulo {
+  font-size: 12px;
+  color: var(--c-texto-2, #b9ae95);
+}
+
+.tl--cola .tl-tarde .tl-fila {
+  opacity: 0.8;
+}
+
+/* Texto de la pila (lector de pantalla y textContent de los E2E), oculto a la vista. */
+.tl--cola .tl-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tl--cola .tl-aviso-vacio {
+  margin: 4px;
+  font-size: 13px;
+  color: var(--c-texto-2, #b9ae95);
+}
+
+.tl-ayuda {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Plegada: tira de sprites con el número y «+N». */
+.tl--cola.tl--plegada .tl-fila {
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 3px 2px;
+}
+
+.tl--cola.tl--plegada .tl-orden {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  min-width: 16px;
+  height: 16px;
+}
+
+.tl--cola.tl--plegada .tl-cuando--plegada {
+  font-size: 12px;
+}
+
+.tl--cola.tl--plegada .tl-mas-tarde-titulo {
+  display: none;
+}
+
+.tl--cola .tl-pv-barra {
+  min-width: 28px;
+}
+
+.tl--cola .tl-pv-cifra {
+  white-space: nowrap;
+}
+
+/* En la columna estrecha (pantallas de menos de 1100 px) la vida va solo en barra; la cifra, en el tooltip y en la
+   ventana de la unidad. */
+@media (max-width: 1100px) {
+  .tl--cola .tl-pv-cifra {
+    display: none;
+  }
+}
+
+.tl--cola .tl-fantasma .tl-nombre {
+  white-space: normal;
+}

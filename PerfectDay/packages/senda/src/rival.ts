@@ -5,6 +5,7 @@
  * "plantilla", "jefes", "relleno" (por asalto), "extra" y "sentencia".
  */
 import type { AsaltoDef, Catalog, Luz, PlantillaDef, SendaConfig } from "@perfectday/content";
+import { maxPvFor } from "@perfectday/content";
 import { armyCost, unitCost } from "@perfectday/protocol";
 import { createRng, PM_PER_AM, rollRankAttrs } from "@perfectday/rules-core";
 import { rivalCatalog } from "./catalog";
@@ -81,11 +82,16 @@ export function templateFor(ctx: SendaCtx, run: RunState, parada: Parada, luz: L
   return cands[Math.max(0, idx)] as PlantillaDef;
 }
 
-/** Número global de la parada: (acto − 1) × (etapas + 1) + etapa. */
-export function globalStop(ctx: SendaCtx, run: RunState, parada: Parada): number {
-  const actos = effectiveConfig(ctx, run.ascension).actos;
+/**
+ * Número global de la parada: las etapas (con el jefe) de los actos anteriores más la suya. Se cuenta sobre el mapa
+ * de la propia senda (`run.paradas`), no sobre la configuración: una senda guardada conserva su estructura (ola 7).
+ */
+export function globalStop(_ctx: SendaCtx, run: RunState, parada: Parada): number {
+  const etapasDe = new Map<number, number>();
+  for (const p of Object.values(run.paradas))
+    etapasDe.set(p.acto, Math.max(etapasDe.get(p.acto) ?? 0, p.etapa));
   let n = 0;
-  for (let a = 1; a < parada.acto; a++) n += (actos[a - 1]?.etapas ?? 0) + 1;
+  for (let a = 1; a < parada.acto; a++) n += etapasDe.get(a) ?? 0;
   return n + parada.etapa;
 }
 
@@ -116,14 +122,16 @@ export function stopBudget(
   relojLlegada: number,
 ): number {
   const rv = config.rivales;
-  const n = globalStop(ctx, run, parada);
+  // DEC-125 (ola 7): con `escalado`, curva por acto (base + porActo + porEtapa × (etapa − 1)); sin él, la de
+  // DEC-072 por parada global.
+  const base = rv.escalado
+    ? rv.presupuestoBase +
+      (rv.escalado.porActo[parada.acto - 1] ?? rv.escalado.porActo.at(-1) ?? 0) +
+      rv.escalado.porEtapa * (parada.etapa - 1)
+    : rv.presupuestoBase + rv.presupuestoPorParada * (globalStop(ctx, run, parada) - 1);
   // DEC-072: + escaladoPorDia por cada alba pasada desde el día 2.
   const albas = Math.max(0, clockParts(config, relojLlegada).dia - 1);
-  return Math.round(
-    (rv.presupuestoBase + rv.presupuestoPorParada * (n - 1)) *
-      plantilla.mult *
-      (1 + rv.escaladoPorDia * albas),
-  );
+  return Math.round(base * plantilla.mult * (1 + rv.escaladoPorDia * albas));
 }
 
 /**
@@ -385,7 +393,7 @@ export function typicalRival(ctx: SendaCtx): RivalTipo {
     rank: 1,
     unit,
     attrs,
-    pvMax: Math.round(attrs.VIT * catalog.rules.damageScale),
+    pvMax: maxPvFor(catalog.rules, attrs.VIT), // DEC-096
   };
   rivalesTipo.set(ctx, out);
   return out;

@@ -3,6 +3,7 @@
  * Todo evento que consume aleatoriedad lleva sus tiradas en `rolls` (DEC-008).
  */
 import type { Attrs, Effect, GameMap, Id, Modifier, Side } from "@perfectday/content";
+import type { CritCause } from "./critico";
 import type { Cell } from "./grid";
 
 export interface DeployedUnit {
@@ -27,13 +28,18 @@ export interface StrikeEventData {
   readonly attacker: Attrs;
   readonly defender: Attrs;
   readonly distance: number;
-  /** [r1 impacto, r2 crítico/roce]. */
-  readonly rolls: readonly [number, number];
+  /**
+   * Tiradas consumidas: [r1 impacto, r2 crítico/roce] con las reglas originales; D-1 y D-2 (DEC-096) retiran la
+   * suya, y con las dos el golpe no lleva tiradas.
+   */
+  readonly rolls: readonly number[];
   readonly hitMod: number;
   readonly baseDamage: number;
   readonly multiplier: number;
   readonly crit: boolean;
   readonly weak: boolean;
+  /** Causas del crítico condicional (DEC-096); ausente con crítico por tirada o si el golpe no es crítico. */
+  readonly critBy?: readonly CritCause[];
   /** Daño aplicado en PV enteros (DEC-018). */
   readonly damage: number;
   /** PV restantes del defensor tras el golpe. */
@@ -102,6 +108,8 @@ export type DomainEvent =
       readonly attackerId: string;
       readonly defenderId: string;
       readonly reason: CancelReason;
+      /** P-11: arma del ataque anulado, para nombrarla. Opcional: los registros anteriores no lo llevan. */
+      readonly actionId?: Id;
     }
   | {
       readonly type: "StateApplied";
@@ -120,6 +128,8 @@ export type DomainEvent =
       readonly accidentId: string;
       readonly instanceId: string;
       readonly targetId: string;
+      /** A-08: estado que actúa, para nombrarlo. Opcional: los registros anteriores no lo llevan. */
+      readonly stateId?: Id;
       readonly ut: number;
       readonly effect: Effect["kind"];
       /** Variación del daño acumulado (positiva = daño, negativa = curación). */
@@ -131,6 +141,8 @@ export type DomainEvent =
       readonly accidentId: string;
       readonly instanceId: string;
       readonly targetId: string;
+      /** A-08: estado que termina, para nombrarlo. Opcional: los registros anteriores no lo llevan. */
+      readonly stateId?: Id;
       readonly ut: number;
     }
   | {
@@ -163,6 +175,8 @@ export type DomainEvent =
       readonly hitMod: number | null;
       readonly crit: boolean;
       readonly weak: boolean;
+      /** Causas del crítico condicional (DEC-096); ausente con crítico por tirada o si no es crítico. */
+      readonly critBy?: readonly CritCause[];
       readonly damageDelta: number;
     }
   | {

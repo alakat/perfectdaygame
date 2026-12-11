@@ -22,11 +22,13 @@ test.describe("La Senda v2: encrucijada y mal encuentro", () => {
     if (p?.fase !== "encrucijada") throw new Error(`fase ${run.fase}`);
     await inyectar(page, run);
     await continuar(page);
-    await expect(page.getByTestId("senda-encrucijada").locator("h2 svg")).toHaveCount(1);
+    await expect(
+      page.getByTestId("senda-encrucijada").locator("h2 [data-arte]") /* EXP-ARTE: PNG o SVG */,
+    ).toHaveCount(1);
     for (const o of p.opciones) {
       const icono = page.getByTestId(`senda-opcion-icono-${o.id}`);
       await expect(icono).toHaveAttribute("data-icono", /^ui\./);
-      await expect(icono.locator("svg")).toHaveCount(1);
+      await expect(icono.locator("[data-arte]")).toHaveCount(1);
       const efectos = page.getByTestId(`senda-opcion-efectos-${o.id}`).locator("li");
       await expect(efectos).toHaveCount(o.efectos.length);
       for (const [i, e] of o.efectos.entries()) {
@@ -58,10 +60,14 @@ test.describe("La Senda v2: encrucijada y mal encuentro", () => {
     if (m?.fase !== "malEncuentro") throw new Error("sin mal encuentro");
     await reemplazar(page, mal);
     await continuar(page);
-    await expect(page.getByTestId("senda-mal-encuentro").locator("h2 svg")).toHaveCount(1);
+    await expect(
+      page.getByTestId("senda-mal-encuentro").locator("h2 [data-arte]") /* EXP-ARTE: PNG o SVG */,
+    ).toHaveCount(1);
     await expect(page.getByTestId("senda-mal-encuentro-origen")).toContainText("tramo");
     for (const o of m.opciones)
-      await expect(page.getByTestId(`senda-opcion-icono-${o.id}`).locator("svg")).toHaveCount(1);
+      await expect(
+        page.getByTestId(`senda-opcion-icono-${o.id}`).locator("[data-arte]"),
+      ).toHaveCount(1);
     await evidencia(page, "mal-encuentro-con-iconos");
   });
 
@@ -84,9 +90,11 @@ test.describe("La Senda v2: encrucijada y mal encuentro", () => {
     const ficha = page.getByTestId(`senda-opcion-ficha-${cara.id}`);
     await expect(ficha).toHaveAttribute("data-disponible", "false");
     await expect(ficha).toHaveClass(/senda-apagada/);
-    await expect(page.getByTestId(`senda-opcion-icono-${cara.id}`).locator("svg")).toHaveCount(1);
     await expect(
-      page.getByTestId(`senda-opcion-coste-${cara.id}`).locator("svg").first(),
+      page.getByTestId(`senda-opcion-icono-${cara.id}`).locator("[data-arte]"),
+    ).toHaveCount(1);
+    await expect(
+      page.getByTestId(`senda-opcion-coste-${cara.id}`).locator("[data-arte]").first(),
     ).toBeVisible();
     await expect(page.getByTestId(`senda-opcion-${cara.id}`)).toBeDisabled();
     await expect(page.getByTestId(`senda-opcion-motivo-${cara.id}`)).toBeVisible();

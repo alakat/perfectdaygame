@@ -236,6 +236,54 @@ export function challengeScore(r: {
   );
 }
 
+/**
+ * Ola 4, A-21 (DEC-114 propuesta): cómo se puntúa el reto, en frases generadas de PUNTOS (si cambian las cifras,
+ * cambia el texto). Se enseña en la ventana del reto, antes de jugarlo.
+ */
+export function reglasPuntuacion(): readonly string[] {
+  return [
+    `Victoria: ${PUNTOS.victoria} puntos, más ${PUNTOS.porSuperviviente} por cada unidad tuya que siga en pie.`,
+    `Rapidez: ${PUNTOS.porUtAhorrada} puntos por cada UT por debajo de ${PUNTOS.utReferencia} que tarde la partida.`,
+    `Derrota o empate: solo ${PUNTOS.porBajaEnDerrota} puntos por cada unidad rival eliminada (siempre menos que ganar).`,
+    "Cuenta tu mejor intento del día; la racha sube con cada día que lo superas.",
+  ];
+}
+
+/** Una parte de la puntuación de un resultado: qué la da y cuántos puntos suma. */
+export interface LineaPuntos {
+  readonly texto: string;
+  readonly puntos: number;
+}
+
+/** Ola 4, A-21: desglose de `challengeScore` (las líneas suman exactamente la puntuación). */
+export function desglosePuntuacion(r: {
+  readonly won: boolean;
+  readonly ut: number;
+  readonly alive: number;
+  readonly enemyDown: number;
+}): readonly LineaPuntos[] {
+  const n = (k: number, uno: string, varios: string) => `${k} ${k === 1 ? uno : varios}`;
+  if (!r.won)
+    return [
+      {
+        texto: `Derrota: ${n(r.enemyDown, "baja causada", "bajas causadas")} × ${PUNTOS.porBajaEnDerrota}`,
+        puntos: PUNTOS.porBajaEnDerrota * r.enemyDown,
+      },
+    ];
+  const ahorradas = Math.max(0, PUNTOS.utReferencia - Math.round(r.ut));
+  return [
+    { texto: "Victoria", puntos: PUNTOS.victoria },
+    {
+      texto: `${n(r.alive, "superviviente", "supervivientes")} × ${PUNTOS.porSuperviviente}`,
+      puntos: PUNTOS.porSuperviviente * r.alive,
+    },
+    {
+      texto: `Rapidez: ${ahorradas} UT por debajo de ${PUNTOS.utReferencia} × ${PUNTOS.porUtAhorrada}`,
+      puntos: PUNTOS.porUtAhorrada * ahorradas,
+    },
+  ];
+}
+
 /** Resultado del reto a partir del estado final (el jugador es el bando A). */
 export function resultFromState(c: DailyChallenge, state: MatchState): ChallengeResult {
   const units = Object.values(state.units);

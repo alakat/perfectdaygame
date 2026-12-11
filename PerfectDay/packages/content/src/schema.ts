@@ -13,6 +13,7 @@
  *  - Daño y VIT enteros en escala ×100 (`rules.damageScale`, DEC-018).
  */
 import { z } from "zod";
+import { RulesetSchema } from "./reglas";
 import { ATTRS } from "./types";
 
 export const AUTHORING_SCHEMA_VERSION = 1;
@@ -334,6 +335,8 @@ export const RulesConfigSchema = z.strictObject({
   /** ESP-006: opcionales en el esquema; el carril S los rellena en catalog.json (DEC-038). */
   pointBuy: PointBuySchema.optional(),
   balance: BalanceSchema.optional(),
+  /** DEC-096: conjunto de reglas del catálogo derivado (lo pone `withRuleset`; catalog.json no lo lleva). */
+  reglas: RulesetSchema.extend({ id: z.string().min(1).max(20) }).optional(),
 });
 
 export const MissionUnitSchema = z.strictObject({

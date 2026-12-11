@@ -1,6 +1,12 @@
 /** Calculadora de daño esperado frente a una unidad de referencia elegible (ESP-004 §5). */
 import { useState } from "react";
-import type { Attrs, Catalog } from "@perfectday/content";
+import {
+  pvScaleOf,
+  rulesetDamage,
+  rulesetHit,
+  type Attrs,
+  type Catalog,
+} from "@perfectday/content";
 import { expectedStrike, type StrikeLike } from "../../editor/preview";
 
 interface Props {
@@ -23,8 +29,27 @@ export function DamageCalculator({ catalog, strike, attacker, testId }: Props) {
   const numeric = [strike.strength, ...Object.values(strike.hit), ...Object.values(strike.damage)];
   if (numeric.some((v) => typeof v === "number" && !Number.isFinite(v)))
     return <p className="aviso">Completa los campos numéricos del arma para calcular el daño.</p>;
+  // DEC-096: el borrador guarda las funciones originales; el catálogo las transforma según su conjunto de reglas al
+  // publicarlo, así que la calculadora enseña ya el daño con las reglas con las que se va a jugar.
+  const reglas = catalog.rules.reglas;
+  const real = reglas
+    ? {
+        ...strike,
+        hit: rulesetHit(reglas, strike.hit),
+        damage: rulesetDamage(reglas, strike.damage),
+      }
+    : strike;
+  const condicional = reglas?.piezas.d2 ?? false;
   const r = ref
-    ? expectedStrike(strike, attacker, ref.baseAttrs, catalog.rules.damageScale, distance)
+    ? expectedStrike(
+        real,
+        attacker,
+        ref.baseAttrs,
+        catalog.rules.damageScale,
+        distance,
+        40,
+        pvScaleOf(catalog.rules),
+      )
     : null;
   return (
     <div className="calculadora" data-testid={testId}>
@@ -63,18 +88,29 @@ export function DamageCalculator({ catalog, strike, attacker, testId }: Props) {
                 {pv(r.expected)} PV
               </td>
             </tr>
-            <tr>
-              <th>Mínimo / máximo</th>
-              <td>
-                {pv(r.min)} / {pv(r.max)} PV
-              </td>
-            </tr>
-            <tr>
-              <th>Crítico / roce</th>
-              <td>
-                {pct(r.critP)} / {pct(r.weakP)}
-              </td>
-            </tr>
+            {r.min !== r.max && (
+              <tr>
+                <th>Mínimo / máximo</th>
+                <td>
+                  {pv(r.min)} / {pv(r.max)} PV
+                </td>
+              </tr>
+            )}
+            {condicional ? (
+              <tr>
+                <th>Con crítico (ataque preparado, objetivo con estado o golpe con apoyo)</th>
+                <td data-testid={`${testId}-critico`}>
+                  {pv(r.expected * real.damage.critMult)} PV
+                </td>
+              </tr>
+            ) : (
+              <tr>
+                <th>Crítico / roce</th>
+                <td>
+                  {pct(r.critP)} / {pct(r.weakP)}
+                </td>
+              </tr>
+            )}
             <tr>
               <th>PV de {ref.name} (rango 1)</th>
               <td>{r.targetPv}</td>
@@ -87,8 +123,10 @@ export function DamageCalculator({ catalog, strike, attacker, testId }: Props) {
         </table>
       )}
       <p className="nota">
-        Atacante: los atributos base del borrador (rango 1). Media sobre las tiradas de impacto y
-        crítico con las fórmulas del núcleo de reglas.
+        Atacante: los atributos base del borrador (rango 1).{" "}
+        {r && r.min === r.max
+          ? "Con las reglas activas el daño de un golpe no lleva tiradas."
+          : "Media sobre las tiradas de impacto y crítico con las fórmulas del núcleo de reglas."}
       </p>
     </div>
   );

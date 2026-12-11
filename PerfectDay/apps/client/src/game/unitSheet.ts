@@ -15,6 +15,8 @@ export interface SheetAttr {
 }
 
 export interface SheetState {
+  /** P-09: id del estado en el catálogo (icono de `hoja-estados`). */
+  readonly stateId: string;
   readonly name: string;
   readonly remainingUt: number;
   readonly endsAt: number;
@@ -96,6 +98,7 @@ export function unitSheet(state: MatchState, catalog: Catalog, id: string): Unit
       const st = catalog.states[s.stateId];
       const tick = st?.tick ? `daño periódico cada ${st.tick.everyUt} UT` : "";
       return {
+        stateId: s.stateId,
         name: st?.name ?? s.stateId,
         remainingUt: Math.max(0, s.endsAt - state.time),
         endsAt: s.endsAt,
@@ -104,7 +107,8 @@ export function unitSheet(state: MatchState, catalog: Catalog, id: string): Unit
     }),
     supportsReceived: [...attack, ...defense].map(
       (a) =>
-        `${catalog.supports[a.supportId]?.name ?? a.supportId} de ${a.providerId} (${modText(a.modifiers)})`,
+        // P-08: quien apoya, por su nombre (el código de la partida ya no se ve en el tablero).
+        `${catalog.supports[a.supportId]?.name ?? a.supportId} de ${state.units[a.providerId]?.name ?? a.providerId} (${modText(a.modifiers)})`,
     ),
     actions: unitActions(catalog, u).map((a) =>
       a.kind === "hechizo" ? `${a.name} (${a.pmCost} PM)` : a.prepared ? `${a.name} ⏳` : a.name,

@@ -1,4 +1,5 @@
 /** Pantalla de fin de partida con el ganador (HU-011) y el informe de batalla (DEC-044). */
+import { nombreBando } from "../game/textosCombate"; // A-14 (ola 6)
 import type { ReactNode } from "react";
 import type { Side } from "@perfectday/content";
 import type { BattleReport } from "../game/battleReport";
@@ -39,7 +40,7 @@ export function EndScreen({
       ? controlledSides.includes(winner)
         ? "¡Victoria!"
         : "Derrota"
-      : `Gana el bando ${winner}`;
+      : `Gana el ${nombreBando(winner)}`; // A-14 (ola 6)
   return (
     <div className="fin-fondo">
       <div
@@ -52,7 +53,7 @@ export function EndScreen({
         <h2>{title}</h2>
         <p data-testid="ganador">
           {winner
-            ? `Ganador: bando ${winner}${vsAi && solo && !controlledSides.includes(winner) ? " (IA)" : ""}`
+            ? `Ganador: ${nombreBando(winner)}${vsAi && solo && !controlledSides.includes(winner) ? " (IA)" : ""}`
             : "Sin ganador"}{" "}
           · por {reason === "abandono" ? "abandono" : "aniquilación"} · UT {time}
         </p>

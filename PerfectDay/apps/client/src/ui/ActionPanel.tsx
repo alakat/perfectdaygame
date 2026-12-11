@@ -5,17 +5,24 @@
  * Un arma sin objetivo al alcance se puede elegir igualmente para ver su alcance en el tablero.
  * DEC-077 (U3-01; ESP-011 §7): atajos 1 a 6 (acciones, en su orden), Intro (terminar) y Z (deshacer);
  * ninguno actúa escribiendo en un campo de texto.
+ * EXP-CARTUCHO (DEC-086, regla 5): `partes="acciones"` pinta solo el menú contextual (quién juega y la lista de
+ * acciones: icono, nombre y coste en UT, apagadas con su motivo) y registra los atajos; `partes="conmutadores"`
+ * pinta solo los conmutadores (zona de peligro, jugada de la IA, IA juega por mí) para la barra superior.
  */
 import { useEffect, useRef } from "react";
 import type { Catalog } from "@perfectday/content";
-import type { Intent, MatchState } from "@perfectday/rules-core";
+import type { Intent, MatchState, PreviewSources } from "@perfectday/rules-core";
 import { chargeHint } from "../game/chargeHint";
 import type { CostAction } from "../game/costBar";
 import { activeUnit, type Selection } from "../game/selection";
 import { accionesDe, type AccionVista } from "./combate/acciones";
+import { nombreBando } from "../game/textosCombate"; // A-14 (ola 6)
 import { atajoLibre, controlConIntro } from "./combate/atajos";
 import { Ayuda } from "./base/Ayuda";
 import { Icono } from "./base/Icono";
+import { ICONO_DANO } from "../game/prevision"; // D-8
+import { estadosDeUnidad } from "../game/estados"; // P-17
+import { EstadosUnidad } from "./combate/EstadosUnidad"; // P-17
 
 interface Props {
   readonly state: MatchState;
@@ -46,6 +53,12 @@ interface Props {
    * casilla) y entonces Intro no termina la activación.
    */
   readonly onIntro?: () => boolean;
+  /** D-8: unidad señalada: cada arma o hechizo enseña su daño contra ella (sin ella, el de referencia). */
+  readonly objetivoId?: string | null;
+  /** D-8: orígenes de La Senda para la previsión (DEC-095). */
+  readonly fuentes?: PreviewSources | undefined;
+  /** EXP-CARTUCHO: qué parte pintar (por defecto, todo como antes). */
+  readonly partes?: "todo" | "acciones" | "conmutadores";
 }
 
 /** Atajos numéricos: las seis primeras acciones de la barra, en su orden. */
@@ -78,7 +91,7 @@ export function ActionPanel(p: Props) {
     onFocus: () => p.onPreview?.(c),
     onBlur: () => p.onPreview?.(null),
   });
-  const vistas = u ? accionesDe(p.state, p.catalog, u) : [];
+  const vistas = u ? accionesDe(p.state, p.catalog, u, p.objetivoId ?? null, p.fuentes) : [];
   const general = !u ? "Sin activación en curso" : !p.myTurn ? "No es tu turno" : null;
 
   const seleccionDe = (v: AccionVista): Selection | null =>
@@ -130,11 +143,13 @@ export function ActionPanel(p: Props) {
       p.onUndo();
     }
   };
+  const partes = p.partes ?? "todo";
   useEffect(() => {
+    if (partes === "conmutadores") return; // los atajos los registra la parte de las acciones
     const onKey = (ev: KeyboardEvent) => atajos.current(ev);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [partes]);
 
   const boton = (v: AccionVista, i: number) => {
     const sel = seleccionDe(v);
@@ -164,11 +179,13 @@ export function ActionPanel(p: Props) {
           onClick={onClick}
           {...hover(costOf(v))}
           title={
-            v.kind === "cargar"
+            // A-13 (ola 6): Esperar, Terminar y «¡A por ellos!» explican su diferencia y lo que se juega.
+            v.ayuda ??
+            (v.kind === "cargar"
               ? chargeHint(p.catalog, a?.chargeTries ?? 0)
               : prepared
                 ? "Ataque preparado: se resuelve más tarde en la pila"
-                : undefined
+                : undefined)
           }
         >
           {i < TECLAS && (
@@ -183,8 +200,31 @@ export function ActionPanel(p: Props) {
             {v.ut} UT
           </span>
           <span className="accion-detalle">
-            {prepared && <Icono id="ui.tiempo.carga" size={12} />}
-            {v.detalle}
+            {/* D-8: el arma se describe por su daño (icono de físico o mágico), no por su «fuerza». */}
+            {v.dano && (
+              <span
+                className={`accion-dano accion-dano--${v.dano.tipo}`}
+                data-testid={`accion-dano-${v.id}`}
+                data-tipo={v.dano.tipo}
+                data-contra={v.dano.contraId}
+                data-referencia={v.dano.referencia ? "true" : "false"}
+                title={v.dano.frase}
+              >
+                <Icono id={ICONO_DANO[v.dano.tipo]} size={14} />
+                <strong>{v.dano.texto}</strong>
+                <span className="accion-dano-contra">
+                  {v.dano.tipo === "cura" ? "a" : "vs"} {v.dano.contra}
+                </span>
+                <span className="pd-sr">. {v.dano.frase}. </span>
+              </span>
+            )}
+            {/* Con el daño a la vista, «inmediato» sobra: solo se dice la preparación o el coste en PM. */}
+            {!(v.dano && v.detalle === "inmediato") && (
+              <span className="accion-cuando" data-testid={`accion-cuando-${v.id}`}>
+                {prepared && <Icono id="ui.tiempo.carga" size={12} />}
+                {v.detalle}
+              </span>
+            )}
           </span>
         </button>
         {motivo && (
@@ -200,86 +240,110 @@ export function ActionPanel(p: Props) {
     );
   };
 
+  const cabeceraUnidad = u ? (
+    <p
+      className={`unidad-activa bando-${u.side}`}
+      data-testid="unidad-activa"
+      data-unidad={u.id}
+      data-pos={`${u.pos[0]},${u.pos[1]}`}
+    >
+      {/* P-08: sin el código de la partida (el id queda en data-unidad). */}
+      <strong>{u.name}</strong>
+      {/* P-17: los estados de la activa, siempre a la vista en lo alto del menú, junto al nombre (con su popup). */}
+      <EstadosUnidad
+        unitId={u.id}
+        estados={estadosDeUnidad(p.state, p.catalog, u.id)}
+        max={4}
+        size={16}
+        lado="derecha"
+        className="unidad-activa-estados"
+      />{" "}
+      {/* A-14 (ola 6): el bando por su color y sin coordenadas. */}· {nombreBando(u.side)} · PV{" "}
+      {u.maxPv - u.damage}/{u.maxPv} · PM {u.pm}
+      {a && a.turnTime > 0 && <> · {a.turnTime} UT acumuladas</>}
+    </p>
+  ) : (
+    <p data-testid="unidad-activa">Sin activación en curso</p>
+  );
+  const conmutadores = (
+    <div className="conmutadores">
+      {p.onThreat && (
+        <Ayuda id="ui.combate.peligro">
+          <button
+            type="button"
+            className="conmutador"
+            data-testid="zona-peligro"
+            aria-pressed={p.threatOn === true}
+            aria-keyshortcuts="P"
+            title="Casillas que el enemigo puede atacar (tecla P)"
+            data-casillas={p.threatCells ?? 0}
+            onClick={p.onThreat}
+          >
+            <Icono id="ui.combate.peligro" size={16} /> Zona de peligro (P)
+          </button>
+        </Ayuda>
+      )}
+      <button type="button" data-testid="ia-paso" disabled={disabled} onClick={p.onAiStep}>
+        Jugada de la IA
+      </button>
+      <label className="conmutador-ia">
+        <input
+          type="checkbox"
+          data-testid="ia-por-mi"
+          checked={p.autoplay}
+          onChange={(e) => p.onAutoplay(e.target.checked)}
+        />{" "}
+        IA juega por mí
+      </label>
+    </div>
+  );
+  const acciones = (
+    <div className="acciones">
+      {vistas.slice(0, 1).map((v) => boton(v, 0))}
+      {p.draft && (
+        <div className="accion">
+          <button
+            type="button"
+            data-testid="deshacer"
+            className="deshacer"
+            disabled={p.busy}
+            aria-keyshortcuts="Z"
+            title="Devuelve la unidad a donde estaba: el movimiento aún no se ha enviado"
+            onClick={p.onUndo}
+          >
+            <Icono id="ui.accion.flecha" size={22} />
+            <span className="accion-tecla" aria-hidden="true">
+              Z
+            </span>
+            <span className="accion-nombre">Deshacer</span>
+            <span className="accion-detalle">el movimiento</span>
+          </button>
+        </div>
+      )}
+      {vistas.slice(1).map((v, k) => boton(v, k + 1))}
+    </div>
+  );
+  if (partes === "conmutadores")
+    return (
+      <section className="barra-conmutadores" data-testid="panel-conmutadores">
+        {conmutadores}
+      </section>
+    );
+
   return (
     <section
-      className="panel barra-acciones"
+      className={`panel barra-acciones${partes === "acciones" ? " barra-acciones--menu" : ""}`}
       data-testid="panel-acciones"
       data-intenciones-enviadas={p.sent}
       data-intenciones-confirmadas={p.confirmed ?? p.sent}
       data-borrador={p.draft ? "true" : "false"}
+      aria-label="Acciones de la unidad activa"
     >
       <div className="barra-acciones-cabecera">
-        {u ? (
-          <p
-            className={`unidad-activa bando-${u.side}`}
-            data-testid="unidad-activa"
-            data-unidad={u.id}
-            data-pos={`${u.pos[0]},${u.pos[1]}`}
-          >
-            <strong>
-              {u.name} {u.id}
-            </strong>{" "}
-            · bando {u.side} · PV {u.maxPv - u.damage}/{u.maxPv} · PM {u.pm} · ({u.pos[0]},
-            {u.pos[1]}){a && a.turnTime > 0 && <> · {a.turnTime} UT acumuladas</>}
-          </p>
-        ) : (
-          <p data-testid="unidad-activa">Sin activación en curso</p>
-        )}
-        <div className="conmutadores">
-          {p.onThreat && (
-            <Ayuda id="ui.combate.peligro">
-              <button
-                type="button"
-                className="conmutador"
-                data-testid="zona-peligro"
-                aria-pressed={p.threatOn === true}
-                aria-keyshortcuts="P"
-                title="Casillas que el enemigo puede atacar (tecla P)"
-                data-casillas={p.threatCells ?? 0}
-                onClick={p.onThreat}
-              >
-                <Icono id="ui.combate.peligro" size={16} /> Zona de peligro (P)
-              </button>
-            </Ayuda>
-          )}
-          <button type="button" data-testid="ia-paso" disabled={disabled} onClick={p.onAiStep}>
-            Jugada de la IA
-          </button>
-          <label className="conmutador-ia">
-            <input
-              type="checkbox"
-              data-testid="ia-por-mi"
-              checked={p.autoplay}
-              onChange={(e) => p.onAutoplay(e.target.checked)}
-            />{" "}
-            IA juega por mí
-          </label>
-        </div>
+        {cabeceraUnidad}
+        {partes === "todo" && conmutadores}
       </div>
-      <div className="acciones">
-        {vistas.slice(0, 1).map((v) => boton(v, 0))}
-        {p.draft && (
-          <div className="accion">
-            <button
-              type="button"
-              data-testid="deshacer"
-              className="deshacer"
-              disabled={p.busy}
-              aria-keyshortcuts="Z"
-              title="Devuelve la unidad a donde estaba: el movimiento aún no se ha enviado"
-              onClick={p.onUndo}
-            >
-              <Icono id="ui.accion.flecha" size={22} />
-              <span className="accion-tecla" aria-hidden="true">
-                Z
-              </span>
-              <span className="accion-nombre">Deshacer</span>
-              <span className="accion-detalle">el movimiento</span>
-            </button>
-          </div>
-        )}
-        {vistas.slice(1).map((v, k) => boton(v, k + 1))}
-      </div>
+      {acciones}
     </section>
   );
 }

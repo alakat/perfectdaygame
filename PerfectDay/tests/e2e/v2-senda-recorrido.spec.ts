@@ -23,6 +23,8 @@ import {
   sendaCtx,
 } from "./senda-fixtures";
 import { arrivals, type RunState } from "../../packages/senda/src/index";
+import { verArticulo } from "./cartucho-b";
+import { empezarCon } from "./nueva-senda";
 
 const CARGA = { timeout: 30_000 };
 
@@ -58,7 +60,7 @@ async function recorrido(
     permanente ? "permanente" : "clasico",
   );
   await evidencia(page, "inicio");
-  await page.getByTestId("senda-compania-guardia").click();
+  await empezarCon(page, "guardia");
 
   // 2. Mapa: la senda empieza en el modo elegido; se selecciona la primera parada elegible.
   await expect(page.getByTestId("senda-mapa")).toBeVisible();
@@ -138,15 +140,13 @@ async function recorrido(
   await continuar(page);
   await expect(page.getByTestId("senda-mercado")).toBeVisible();
   await selloEs(page, permanente);
+  // EXP-CARTUCHO (DEC-088): «Comprar» cobra y entrega al momento, sin cesta.
   if (art) {
+    await verArticulo(page, art.id);
     await page.getByTestId(`senda-comprar-${art.id}`).click();
-    await expect(page.getByTestId("senda-cesta")).toHaveAttribute("data-cantidad", "1");
+    await expect(page.getByTestId("senda-mercado-comprado")).toBeVisible();
   }
   await evidencia(page, "mercado");
-  if (art) {
-    await page.getByTestId("senda-cesta-pagar").click();
-    await expect(page.getByTestId("senda-cesta-pagada")).toBeVisible();
-  }
   await page.getByTestId("senda-mercado-salir").click();
   await expect(page.getByTestId("senda-mapa")).toBeVisible();
 

@@ -14,6 +14,7 @@ import {
   sendaCtx,
   sinHuecosDeAccion,
 } from "./senda-fixtures";
+import { abrirCompania } from "./cartucho-b";
 
 test.describe("La Senda v2: enseñanzas de rival", () => {
   test("TC-788 la élite deja un trofeo con quién lo llevaba; aprenderlo lo pone en la ficha y el mercado marca la oferta de rival", async ({
@@ -71,6 +72,7 @@ test.describe("La Senda v2: enseñanzas de rival", () => {
     // La ficha la nombra como enseñanza de rival, con sus números en la batalla.
     await reemplazar(page, { ...tras, fase: "mapa", pendiente: null });
     await continuar(page);
+    await abrirCompania(page); // EXP-CARTUCHO: la compañía, en su ventana
     await page.getByTestId(`senda-tarjeta-${key}`).click();
     const n = (aprendiz?.ensenanzas.length ?? 1) - 1;
     const enFicha = page.getByTestId(`senda-ficha-ensenanza-${n}`);

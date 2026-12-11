@@ -4,12 +4,22 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Attr, Attrs } from "@perfectday/content";
-import type { BattleSetup, RunEvent, RunState, SendaCtx, TipoDescanso } from "@perfectday/senda";
+import {
+  effectiveConfig,
+  utPerStretch,
+  type BattleSetup,
+  type RunState,
+  type SendaCtx,
+  type TipoDescanso,
+} from "@perfectday/senda";
 import { battleReport } from "../../game/battleReport";
 import { browserStorage, utcDay, type StorageLike } from "../../game/dailyChallenge";
 import { sendaContext } from "../../game/senda/context";
 import { loadCronica } from "../../game/senda/cronica";
-import { fichaVigente, type FichaAbierta } from "../../game/senda/ficha";
+import { cambiarFicha, fichaVigente, type FichaAbierta } from "../../game/senda/ficha";
+import { runDeCabecera } from "../../game/senda/tras"; // DEC-120
+import type { EstadoVisible } from "../../game/estados"; // P-17
+import { generarParte, parteDeDia, type Parte as DatosParte } from "../../game/senda/parte";
 import { prepararBatalla } from "../../game/senda/session";
 import {
   avisoDescarteVisto,
@@ -30,19 +40,23 @@ import {
 } from "./Batalla";
 import { Cabecera } from "./Cabecera";
 import { FichaUnidad } from "./Compania";
-import { Ascenso, AvisoDia, Botin, FinSenda } from "./Fases";
+import { Ascenso, Botin, FinSenda } from "./Fases";
 import { ElegirCompania, InicioSenda, type Arranque } from "./Inicio";
 import { Descansar, Mapa } from "./Mapa";
 import { Campamento, Encrucijada, MalEncuentro, Mercado } from "./Paradas";
+import { Parte } from "./Parte";
 import { InventarioReliquias } from "./Reliquias";
+import { ContextoAyuda } from "../base/Ayuda";
 import { Icono } from "../base/Icono";
 
 interface Props {
   readonly options: MatchOptions;
+  /** EXP-CARTUCHO carril C: entra directamente en la senda guardada («Continuar senda» de la portada). */
+  readonly continuar?: boolean;
   readonly onExit: () => void;
 }
 
-export function SendaScreen({ options, onExit }: Props) {
+export function SendaScreen({ options, continuar = false, onExit }: Props) {
   const res = useMemo(() => sendaContext(), []);
   if (!res.ok) {
     return (
@@ -62,7 +76,7 @@ export function SendaScreen({ options, onExit }: Props) {
       </main>
     );
   }
-  return <Senda ctx={res.ctx} options={options} onExit={onExit} />;
+  return <Senda ctx={res.ctx} options={options} continuar={continuar} onExit={onExit} />;
 }
 
 type Vista =
@@ -73,10 +87,12 @@ type Vista =
 function Senda({
   ctx,
   options,
+  continuar,
   onExit,
 }: {
   ctx: SendaCtx;
   options: MatchOptions;
+  continuar: boolean;
   onExit: () => void;
 }) {
   const storage = useMemo<StorageLike | null>(() => browserStorage(), []);
@@ -96,6 +112,15 @@ function Senda({
     [storage],
   );
   const hoy = useMemo(() => utcDay(new Date()), []);
+  // EXP-CARTUCHO carril C: «Continuar senda» desde la portada retoma la guardada una sola vez.
+  const [porContinuar, setPorContinuar] = useState(continuar);
+  if (porContinuar) {
+    setPorContinuar(false);
+    if (guardado.kind === "valido" && guardado.run.fase !== "fin") {
+      sesion.retomar(guardado.run);
+      setVista({ kind: "juego" });
+    }
+  }
 
   if (vista.kind === "compania") {
     return (
@@ -171,6 +196,8 @@ interface BatallaEnCurso {
   readonly setup: BattleSetup;
   /** Datos de «Tras la batalla» en cuanto la senda la resuelve. */
   readonly tras: DatosTras | null;
+  /** DEC-120: la pantalla ya enseña el final (el tablero terminó de animar el último golpe). */
+  readonly finMostrado: boolean;
 }
 
 interface JuegoProps {
@@ -188,7 +215,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   // guardada en esa fase, que retoma su registro: ESP-009 §4.5). Se mantiene montada hasta «Continuar».
   const [batalla, setBatalla] = useState<BatallaEnCurso | null>(() => {
     const setup = prepararBatalla(ctx, run);
-    return setup ? { runAntes: run, setup, tras: null } : null;
+    return setup ? { runAntes: run, setup, tras: null, finMostrado: false } : null;
   });
   const [tras, setTras] = useState<DatosTras | null>(null);
   // Asalto recién ganado (para el aviso de la pantalla de relevo); null si no hay.
@@ -204,10 +231,31 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
     setFicha(null);
     setAvisoFicha(vigente.aviso);
   }
-  const abrirFicha = useCallback((key: string) => setFicha({ kind: "propia", key }), []);
+  // P-17: desde la batalla, la ficha recibe también los estados alterados que la unidad tiene en ese momento.
+  // DEC-120: y los de toda la compañía, para que las flechas de la ficha no los pierdan.
+  const abrirFicha = useCallback(
+    (
+      key: string,
+      estados?: readonly EstadoVisible[],
+      estadosCompania?: Readonly<Record<string, readonly EstadoVisible[]>>,
+    ) =>
+      setFicha({
+        kind: "propia",
+        key,
+        ...(estados ? { estados } : {}),
+        ...(estadosCompania ? { estadosCompania } : {}),
+      }),
+    [],
+  );
   const abrirFichaRival = useCallback(
-    (unitId: string, rank: number, attrs?: Attrs) =>
-      setFicha(attrs ? { kind: "rival", unitId, rank, attrs } : { kind: "rival", unitId, rank }),
+    (unitId: string, rank: number, attrs?: Attrs, estados?: readonly EstadoVisible[]) =>
+      setFicha({
+        kind: "rival",
+        unitId,
+        rank,
+        ...(attrs ? { attrs } : {}),
+        ...(estados ? { estados } : {}),
+      }),
     [],
   );
   // Reloj de llegada que se previsualiza en la cabecera (marcha o descanso); se borra al cambiar de fase.
@@ -217,11 +265,19 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
     setFaseVista(run.fase);
     setLlegada(undefined);
   }
-  // Eventos del último cierre de día (al cruzar un alba), para el aviso del día perfecto.
-  const [avisoDia, setAvisoDia] = useState<readonly RunEvent[]>([]);
-  const notarDia = useCallback((eventos: readonly RunEvent[]) => {
-    if (eventos.some((e) => e.tipo === "diaCerrado")) setAvisoDia(eventos);
-  }, []);
+  // A-03: parte de la última acción (antes → después, por recurso y por unidad); `n` reinicia su temporizador.
+  const [parte, setParte] = useState<{ readonly n: number; readonly datos: DatosParte } | null>(
+    null,
+  );
+  const mostrarParte = useCallback(
+    (datos: DatosParte | null) => setParte((v) => (datos ? { n: (v?.n ?? 0) + 1, datos } : null)),
+    [],
+  );
+  // A-10: los textos de ayuda citan las cifras de la configuración efectiva de esta senda.
+  const ctxAyuda = useMemo(
+    () => ({ config: effectiveConfig(ctx, run.ascension), utPorTramo: utPerStretch(ctx, run) }),
+    [ctx, run],
+  );
 
   const resolverBatalla = sesion.resolverBatalla;
   const resolver = useCallback(
@@ -230,7 +286,6 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
       if (!p?.ok) return null;
       // El registro de la batalla se borra al pulsar «Continuar», no aquí: en desarrollo React monta la batalla dos
       // veces y la segunda debe poder retomar el mismo registro ya terminado (ESP-009 §4.5).
-      notarDia(p.eventos);
       return {
         eventos: p.eventos,
         informe: battleReport(fin.events, fin.state),
@@ -238,7 +293,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         runAntes,
       };
     },
-    [resolverBatalla, notarDia],
+    [resolverBatalla],
   );
 
   // Estable mientras dure la batalla (depende solo de su preparación): si cambiara, la conexión se volvería a
@@ -256,11 +311,12 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
 
   const actuar = (action: Parameters<SendaSesion["actuar"]>[0]) => {
     const p = sesion.actuar(action);
-    if (p?.ok) notarDia(p.eventos);
+    // A-03: toda acción aceptada deja su parte (o lo quita si no cambió nada que contar).
+    if (p?.ok) mostrarParte(generarParte(ctx, run, p.run, p.eventos, action));
     if (p?.ok) setRelevo(null);
     if (p?.ok && action.type === "desplegar") {
       const setup = prepararBatalla(ctx, p.run);
-      if (setup) setBatalla({ runAntes: p.run, setup, tras: null });
+      if (setup) setBatalla({ runAntes: p.run, setup, tras: null, finMostrado: false });
     }
     return p;
   };
@@ -272,6 +328,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
       setBatalla(null);
       setTras(null);
       setDescansando(false);
+      mostrarParte(null);
     }
     setAbandonando(false);
   };
@@ -286,6 +343,9 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
         setup={batalla.setup}
         options={options}
         onTerminada={onTerminada}
+        onFinMostrado={() =>
+          setBatalla((b) => (b && !b.finMostrado ? { ...b, finMostrado: true } : b))
+        }
         onFicha={abrirFicha}
         onFichaRival={abrirFichaRival}
         onContinuar={(fin) => {
@@ -296,7 +356,13 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
           if (datos && !datos.eventos.some((e) => e.tipo === "batallaResuelta")) {
             setTras(null);
             setRelevo(batalla.setup.asalto);
-          } else setTras(datos);
+          } else {
+            setTras(datos);
+            // A-03/P-03: si la batalla ganada cruzó un alba, el cambio de día se avisa al salir de ella; lo demás
+            // (PV, provisiones, plazo, vigilia) lo enseña «Tras la batalla» (A-04).
+            const ganada = datos?.eventos.some((e) => e.tipo === "batallaResuelta" && e.ganada);
+            mostrarParte(datos && ganada ? parteDeDia(ctx, run, datos.eventos) : null);
+          }
         }}
       />
     );
@@ -459,84 +525,85 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
   }
 
   return (
-    <div
-      className={`senda${options.animSpeed === 0 ? " senda--sin-animacion" : ""}`}
-      data-testid="senda-juego"
-      data-fase={run.fase}
-    >
-      <Cabecera
-        ctx={ctx}
-        run={run}
-        sinGuardado={sesion.sinGuardado}
-        onAbandonar={run.fase === "fin" ? null : () => setAbandonando(true)}
-        onFicha={abrirFicha}
-        llegada={llegada}
-        onInventario={() => setInventario(true)}
-      />
-      {avisoDia.length > 0 && (
-        <AvisoDia ctx={ctx} eventos={avisoDia} onCerrar={() => setAvisoDia([])} />
-      )}
-      {avisoFicha && (
-        <p className="senda-aviso" role="status" data-testid="senda-ficha-muerta">
-          {avisoFicha}{" "}
-          <button type="button" onClick={() => setAvisoFicha(null)} aria-label="Cerrar aviso">
-            <Icono id="ui.accion.cerrar" size={14} />
-          </button>
-        </p>
-      )}
-      {inventario && (
-        <InventarioReliquias
+    <ContextoAyuda.Provider value={ctxAyuda}>
+      <div
+        className={`senda${options.animSpeed === 0 ? " senda--sin-animacion" : ""}`}
+        data-testid="senda-juego"
+        data-fase={run.fase}
+      >
+        <Cabecera
           ctx={ctx}
-          run={run}
-          vistas={loadCronica(storage).cronica.reliquiasVistas}
-          onCerrar={() => setInventario(false)}
+          run={runDeCabecera(run, batalla)} // DEC-120: espera a que se vea el final de la batalla
+          sinGuardado={sesion.sinGuardado}
+          onAbandonar={run.fase === "fin" ? null : () => setAbandonando(true)}
+          onFicha={abrirFicha}
+          llegada={llegada}
+          onInventario={() => setInventario(true)}
         />
-      )}
-      {vigente.ficha && (
-        <FichaUnidad
-          ctx={ctx}
-          run={run}
-          ficha={vigente.ficha}
-          onCerrar={() => setFicha(null)}
-          onCambiar={abrirFicha}
-        />
-      )}
-      {relevo !== null && run.fase === "despliegue" && (
-        <p className="senda-aviso" role="status" data-testid="senda-asalto-ganado">
-          Asalto {relevo} ganado. Elige quién entra en el siguiente: las caídas no pueden volver.
-        </p>
-      )}
-      {sesion.error && (
-        <p className="aviso-error" role="alert" data-testid="senda-error">
-          {sesion.error}{" "}
-          <button type="button" onClick={sesion.cerrarError} aria-label="Cerrar aviso">
-            <Icono id="ui.accion.cerrar" size={14} />
-          </button>
-        </p>
-      )}
-      {abandonando && (
-        <div
-          className="senda-dialogo"
-          role="dialog"
-          aria-label="Abandonar la senda"
-          data-testid="senda-abandonar-dialogo"
-        >
-          <p>¿Abandonar la senda? Se termina aquí y se puntúa lo conseguido hasta ahora.</p>
-          <div className="botones">
-            <button type="button" data-testid="senda-abandonar-confirmar" onClick={abandonar}>
-              Abandonar
+        {parte && <Parte key={parte.n} parte={parte.datos} onCerrar={() => setParte(null)} />}
+        {avisoFicha && (
+          <p className="senda-aviso" role="status" data-testid="senda-ficha-muerta">
+            {avisoFicha}{" "}
+            <button type="button" onClick={() => setAvisoFicha(null)} aria-label="Cerrar aviso">
+              <Icono id="ui.accion.cerrar" size={14} />
             </button>
-            <button
-              type="button"
-              data-testid="senda-abandonar-cancelar"
-              onClick={() => setAbandonando(false)}
-            >
-              Seguir
+          </p>
+        )}
+        {inventario && (
+          <InventarioReliquias
+            ctx={ctx}
+            run={run}
+            vistas={loadCronica(storage).cronica.reliquiasVistas}
+            onCerrar={() => setInventario(false)}
+          />
+        )}
+        {vigente.ficha && (
+          <FichaUnidad
+            ctx={ctx}
+            run={run}
+            ficha={vigente.ficha}
+            onCerrar={() => setFicha(null)}
+            onCambiar={(key) => setFicha((f) => (f ? cambiarFicha(f, key) : f))} // DEC-120
+          />
+        )}
+        {relevo !== null && run.fase === "despliegue" && (
+          <p className="senda-aviso" role="status" data-testid="senda-asalto-ganado">
+            Asalto {relevo} ganado: la parada sigue. Elige quién entra en el siguiente; abajo, qué
+            se arrastra.
+          </p>
+        )}
+        {sesion.error && (
+          <p className="aviso-error" role="alert" data-testid="senda-error">
+            {sesion.error}{" "}
+            <button type="button" onClick={sesion.cerrarError} aria-label="Cerrar aviso">
+              <Icono id="ui.accion.cerrar" size={14} />
             </button>
+          </p>
+        )}
+        {abandonando && (
+          <div
+            className="senda-dialogo"
+            role="dialog"
+            aria-label="Abandonar la senda"
+            data-testid="senda-abandonar-dialogo"
+          >
+            <p>¿Abandonar la senda? Se termina aquí y se puntúa lo conseguido hasta ahora.</p>
+            <div className="botones">
+              <button type="button" data-testid="senda-abandonar-confirmar" onClick={abandonar}>
+                Abandonar
+              </button>
+              <button
+                type="button"
+                data-testid="senda-abandonar-cancelar"
+                onClick={() => setAbandonando(false)}
+              >
+                Seguir
+              </button>
+            </div>
           </div>
-        </div>
-      )}
-      {cuerpo}
-    </div>
+        )}
+        {cuerpo}
+      </div>
+    </ContextoAyuda.Provider>
   );
 }

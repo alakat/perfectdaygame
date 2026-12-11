@@ -1,0 +1,633 @@
+/*
+ * EXP-CARTUCHO — tema «Cartucho isométrico» (DEC-086). Estilo por defecto de la rama experimental: se carga el
+ * último en main.tsx. Tokens `--c-*`, reescritura de los tokens antiguos, fuente pixelada empaquetada (Pixelify
+ * Sans, definida en tokens.css desde public/fonts, OFL; nunca de internet), fondo oscuro discreto y las piezas de
+ * la base (ventana, botón, pestaña, barra de tramos, sello, flotante, sprite). Ver ui/cartucho/index.ts.
+ */
+
+:root {
+  --c-noche: #080a16;
+  --c-noche-2: #0e1226;
+  --c-panel: #1b1626;
+  --c-panel-2: #241d31;
+  --c-marino: #1d2a63;
+  --c-marino-claro: #3b55b0;
+  --c-marino-oscuro: #0b1030;
+  --c-oro: #e3b04b;
+  --c-oro-claro: #ffe08a;
+  --c-oro-oscuro: #8a5a1c;
+  --c-texto: #f3ead2;
+  --c-texto-2: #b9ae95;
+  --c-aliado: #4f8ff0;
+  --c-rival: #e0513f;
+  --c-pv: #58d35b;
+  --c-pm: #46c7f0;
+  --c-mejora: #7be37a;
+  --c-empeora: #ff7a66;
+  /* P-16 (DEC-101, propuesta): títulos, botones y cifras usan la fuente de la interfaz (token único
+     `--pd-fuente-ui` de tokens.css, hoy la estándar); párrafos, siempre la legible. */
+  --c-fuente: var(--pd-fuente-ui);
+  --c-fuente-texto: var(--pd-fuente-estandar);
+  --c-foco: 3px solid var(--c-oro-claro);
+
+  /* Los tokens `--pd-*` de La Senda v2 (DEC-075) ya son la paleta del cartucho y se conservan; se reescriben
+     solo los del MVP (`--fondo`, `--panel`…). */
+  --fondo: var(--c-noche);
+  --panel: var(--c-panel);
+  --borde: var(--c-marino-claro);
+  --texto: var(--c-texto);
+  --tenue: var(--c-texto-2);
+}
+
+/* ---- Fondo oscuro discreto: degradado apagado y un punteado de píxeles muy tenue ---- */
+.c-fondo,
+body {
+  background-color: var(--c-noche);
+  background-image:
+    radial-gradient(ellipse at 50% 35%, rgb(40 52 110 / 28%), transparent 62%),
+    radial-gradient(circle, rgb(255 255 255 / 5%) 1px, transparent 1.5px);
+  background-size:
+    100% 100%,
+    24px 24px;
+  background-attachment: fixed;
+}
+
+body {
+  color: var(--c-texto);
+  font-family: var(--c-fuente-texto);
+  font-size: 15px;
+  -webkit-font-smoothing: var(--pd-suavizado);
+  /* P-16: cifras tabulares (PV, UT, daño, %): no bailan al cambiar y se alinean en columnas. */
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+h4,
+button,
+summary,
+label,
+legend,
+th {
+  font-family: var(--c-fuente);
+  letter-spacing: 0.02em;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--c-oro-claro);
+  text-shadow: 2px 2px 0 var(--c-marino-oscuro);
+}
+
+.c-pixel,
+.c-pixel canvas,
+.c-pixel-img,
+canvas {
+  image-rendering: pixelated;
+}
+
+/* EXP-ARTE (DEC-089): los assets de pixel art nunca se suavizan. */
+.c-pixel-img {
+  display: block;
+  max-width: none;
+  user-select: none;
+}
+
+/* ---- Ventana: marco azul marino con esquinas doradas (solo CSS) ---- */
+.c-ventana,
+.panel,
+.pd-popup,
+.senda-tarjeta {
+  position: relative;
+  border: 3px solid var(--c-marino);
+  border-radius: 0;
+  background: var(--c-panel);
+  box-shadow:
+    inset 0 0 0 2px var(--c-marino-oscuro),
+    inset 0 0 0 3px rgb(255 255 255 / 6%),
+    0 0 0 2px var(--c-marino-oscuro),
+    4px 4px 0 2px rgb(0 0 0 / 45%);
+  color: var(--c-texto);
+}
+
+.c-ventana::before,
+.panel::before,
+.pd-popup::before,
+.senda-tarjeta::before {
+  content: "";
+  position: absolute;
+  /* Sobre el borde (no fuera de la caja: nada se desborda). */
+  inset: -3px;
+  pointer-events: none;
+  z-index: 1;
+  /* Cuatro esquinas doradas de 10 px con su remache claro (fondos múltiples, sin imágenes). */
+  background:
+    linear-gradient(var(--c-oro-claro), var(--c-oro-claro)) 3px 3px / 3px 3px no-repeat,
+    linear-gradient(var(--c-oro-claro), var(--c-oro-claro)) calc(100% - 3px) 3px / 3px 3px no-repeat,
+    linear-gradient(var(--c-oro-claro), var(--c-oro-claro)) 3px calc(100% - 3px) / 3px 3px no-repeat,
+    linear-gradient(var(--c-oro-claro), var(--c-oro-claro)) calc(100% - 3px) calc(100% - 3px) / 3px
+      3px no-repeat,
+    linear-gradient(var(--c-oro), var(--c-oro)) 0 0 / 11px 11px no-repeat,
+    linear-gradient(var(--c-oro), var(--c-oro)) 100% 0 / 11px 11px no-repeat,
+    linear-gradient(var(--c-oro), var(--c-oro)) 0 100% / 11px 11px no-repeat,
+    linear-gradient(var(--c-oro), var(--c-oro)) 100% 100% / 11px 11px no-repeat;
+}
+
+.c-ventana--oscura {
+  background: rgb(20 16 30 / 88%);
+}
+
+.c-ventana--rival {
+  border-color: #6b1f22;
+}
+
+.c-ventana--aviso {
+  border-color: var(--c-oro-oscuro);
+}
+
+.c-ventana-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -3px -3px 6px;
+  padding: 4px 10px;
+  background: linear-gradient(var(--c-marino), var(--c-marino-oscuro));
+  border-bottom: 2px solid var(--c-marino-oscuro);
+}
+
+.c-ventana-titulo {
+  margin: 0;
+  font-family: var(--c-fuente);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--c-oro-claro);
+}
+
+.c-ventana-cuerpo {
+  padding: 6px 10px 8px;
+}
+
+/* ---- Escenario y ventanas flotantes ---- */
+.c-escenario {
+  position: relative;
+  overflow: hidden;
+}
+
+.c-flotante {
+  position: absolute;
+  z-index: 5;
+}
+
+.c-flotante--sup-izq {
+  top: 10px;
+  left: 10px;
+}
+
+.c-flotante--sup-der {
+  top: 10px;
+  right: 10px;
+}
+
+.c-flotante--inf-izq {
+  bottom: 10px;
+  left: 10px;
+}
+
+.c-flotante--inf-der {
+  bottom: 10px;
+  right: 10px;
+}
+
+.c-flotante--sup {
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.c-flotante--inf {
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* ---- Botón (también el estilo por defecto de todo <button>) ---- */
+button,
+.c-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid var(--c-marino-oscuro);
+  border-radius: 0;
+  background: linear-gradient(var(--c-marino-claro) 0 2px, var(--c-marino) 2px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 10%),
+    inset 0 -3px 0 rgb(0 0 0 / 30%);
+  color: var(--c-texto);
+  font-family: var(--c-fuente);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled),
+.c-boton:hover:not(:disabled) {
+  border-color: var(--c-oro);
+  color: var(--c-oro-claro);
+}
+
+button:disabled,
+.c-boton:disabled {
+  filter: grayscale(0.7);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+.c-boton:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: var(--c-foco);
+  outline-offset: 2px;
+}
+
+button[aria-pressed="true"],
+.c-boton[aria-pressed="true"] {
+  border-color: var(--c-oro-claro);
+  background: linear-gradient(var(--c-oro-claro) 0 2px, var(--c-oro-oscuro) 2px);
+  color: #fff8e0;
+}
+
+.c-boton--principal {
+  border-color: var(--c-oro-oscuro);
+  background: linear-gradient(var(--c-oro-claro) 0 2px, var(--c-oro) 2px);
+  color: #2a1606;
+}
+
+.c-boton--peligro {
+  background: linear-gradient(#f07a6a 0 2px, #8e2a24 2px);
+}
+
+.c-boton--plano {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.c-boton-coste {
+  margin-left: auto;
+  padding-left: 10px;
+  color: var(--c-oro-claro);
+}
+
+/* ---- Pestañas ---- */
+.c-pestanas {
+  display: flex;
+  gap: 2px;
+}
+
+.c-pestana {
+  padding: 4px 12px;
+  border-bottom-width: 0;
+  background: var(--c-marino-oscuro);
+  color: var(--c-texto-2);
+}
+
+.c-pestana[aria-selected="true"] {
+  background: var(--c-marino);
+  color: var(--c-oro-claro);
+  box-shadow: inset 0 3px 0 var(--c-oro);
+}
+
+/* ---- Barra de tramos: segmentos con marco; gastados apagados, el actual con borde claro ---- */
+.c-tramos {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid var(--c-marino-oscuro);
+  background: #0b0d1c;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+  vertical-align: middle;
+}
+
+.c-tramo {
+  display: block;
+  width: 12px;
+  height: 12px;
+  background: currentcolor;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 28%);
+}
+
+.c-tramo--gastado {
+  background: #343447;
+  box-shadow: none;
+}
+
+.c-tramo--actual {
+  outline: 2px solid #fff8e0;
+  outline-offset: -2px;
+}
+
+.c-tramo--llegada {
+  outline: 2px dashed var(--c-oro-claro);
+  outline-offset: -2px;
+}
+
+/* ---- Sello de muerte permanente ---- */
+.c-sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 6px;
+  border: 2px solid #3a0c10;
+  background: linear-gradient(#b8323a 0 2px, #7a1820 2px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 200 160 / 25%),
+    0 0 0 2px var(--c-oro-oscuro);
+  color: #fff1d6;
+  font-family: var(--c-fuente);
+  line-height: 1.05;
+}
+
+.c-sello--clasico {
+  background: linear-gradient(#5f6077 0 2px, #383a52 2px);
+  border-color: #1b1c2b;
+}
+
+.c-sello--compacto {
+  padding: 2px 4px;
+}
+
+/* ---- Pastilla de dato (icono + cifra) ---- */
+.c-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 2px solid var(--c-marino-oscuro);
+  background: var(--c-marino);
+  font-family: var(--c-fuente);
+  color: var(--c-texto);
+}
+
+/* ---- Sprite de unidad pixelado ---- */
+.c-sprite {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: none;
+  vertical-align: middle;
+}
+
+.c-sprite canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.c-sprite--espejo canvas {
+  transform: scaleX(-1);
+}
+
+/* EXP-ARTE (DEC-089, DEC-090): la PNG aprobada, de pie sobre el borde inferior de la caja (los altos sobresalen
+   por arriba en modo proporcional) y el aro de veteranía bajo los pies. */
+.c-sprite--png {
+  overflow: visible;
+}
+
+.c-sprite-img,
+.c-sprite-aro {
+  position: absolute;
+  left: 50%;
+  max-width: none;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+}
+
+.c-sprite-aro {
+  bottom: 0;
+}
+
+.c-sprite--espejo .c-sprite-img {
+  transform: translateX(-50%) scaleX(-1);
+}
+
+.c-sprite--apagado {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.6;
+}
+
+.c-sprite-peana {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 4%;
+  height: 14%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-aliado) 60%, transparent);
+  box-shadow: 0 0 0 2px var(--c-marino-oscuro);
+}
+
+.c-sprite--rival .c-sprite-peana {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: color-mix(in srgb, var(--c-rival) 65%, transparent);
+  box-shadow: none;
+}
+
+/* ---- Componentes base de La Senda v2 con la piel del cartucho ---- */
+.pd-retrato {
+  border: 2px solid var(--c-aliado);
+  border-radius: 0;
+  background: radial-gradient(circle at 50% 70%, #2a2f55, #141327 70%);
+  box-shadow: inset 0 0 0 2px var(--c-marino-oscuro);
+  overflow: visible;
+  align-items: flex-end;
+}
+
+.pd-retrato--rival {
+  border-color: var(--c-rival);
+  background: radial-gradient(circle at 50% 70%, #4a2228, #1c1016 70%);
+}
+
+.pd-retrato .pd-retrato-sprite {
+  position: relative;
+}
+
+.pd-popup-fondo {
+  background: rgb(4 5 12 / 78%);
+}
+
+.pd-popup {
+  font-family: var(--c-fuente-texto);
+}
+
+.pd-popup-cabecera {
+  background: linear-gradient(var(--c-marino), var(--c-marino-oscuro));
+  border-bottom: 2px solid var(--c-marino-oscuro);
+}
+
+.pd-popup-titulo {
+  color: var(--c-oro-claro);
+  text-shadow: 2px 2px 0 var(--c-marino-oscuro);
+}
+
+.pd-ayuda {
+  border: 2px solid var(--c-marino-claro);
+  border-radius: 0;
+  background: var(--c-panel-2);
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 50%);
+}
+
+.pd-boton-icono {
+  border-radius: 0;
+}
+
+/* Sello del modo de La Senda con la pieza del cartucho. */
+.senda-sello-modo {
+  border: 2px solid #3a0c10;
+  border-radius: 0;
+  background: linear-gradient(#b8323a 0 2px, #7a1820 2px);
+  box-shadow: 0 0 0 2px var(--c-oro-oscuro);
+  color: #fff1d6;
+  font-family: var(--c-fuente);
+}
+
+.senda-sello-modo--clasico {
+  background: linear-gradient(#5f6077 0 2px, #383a52 2px);
+  border-color: #1b1c2b;
+}
+
+/* Reloj de tramos de La Senda como barra de tramos del cartucho (regla 4). */
+.senda-reloj-tramos-lista {
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid var(--c-marino-oscuro);
+  background: #0b0d1c;
+}
+
+.senda-reloj-tramo {
+  border-radius: 0;
+}
+
+/* Ficha de unidad (mockup 06-ficha): el sprite grande de cuerpo entero en su marco. */
+.ficha-sprite {
+  display: flex;
+  justify-content: center;
+  width: max-content;
+  margin: 4px auto 8px;
+  padding: 6px 18px 0;
+  background: radial-gradient(circle at 50% 75%, #33407c, #141327 72%);
+}
+
+.senda-ficha-identidad > .pd-retrato {
+  align-self: center;
+  margin: 4px auto 8px;
+  box-shadow:
+    0 0 0 3px var(--c-oro),
+    inset 0 0 0 2px var(--c-marino-oscuro);
+}
+
+/* Cabecera de la senda compacta (DEC-084) con la piel del cartucho: una barra azul marino con filete dorado,
+   datos en pastillas y la barra de tramos. */
+.senda-cabecera,
+.senda-cabecera--compacta {
+  border: none;
+  border-radius: 0;
+  border-bottom: 3px solid var(--c-oro-oscuro);
+  background: linear-gradient(var(--c-marino) 0 2px, #141a3d 2px);
+  box-shadow:
+    inset 0 -2px 0 var(--c-oro),
+    0 3px 0 rgb(0 0 0 / 45%);
+  font-family: var(--c-fuente);
+}
+
+.senda-cabecera--compacta .senda-cabecera-reloj strong {
+  color: var(--c-oro-claro);
+  font-size: 15px;
+}
+
+.senda-cabecera--compacta .senda-cabecera-datos li,
+.senda-cabecera--compacta .senda-compania-resumen li {
+  padding: 0 6px;
+  border: 1px solid var(--c-marino-oscuro);
+  border-radius: 0;
+  background: rgb(11 16 48 / 70%);
+}
+
+.senda-batalla-cabecera > * {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-boton,
+  button {
+    transition: none;
+  }
+}
+
+/* ---- EXP-ARTE (DEC-089): iconos de pixel art ----
+   Son a color y algo oscuros: un contorno claro de 1 px los separa del azul marino sin cambiar su dibujo. */
+.pd-icono-png {
+  display: block;
+  max-width: none;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 1px rgb(255 240 205 / 45%));
+  user-select: none;
+}
+
+button:disabled .pd-icono-png,
+[aria-disabled="true"] .pd-icono-png {
+  filter: grayscale(0.7) brightness(0.8);
+}
+
+/* ---- EXP-ARTE (DEC-089): escena de fondo que cubre su contenedor ---- */
+.c-escena-fondo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #080a16;
+}
+
+.c-escena-fondo--fijo {
+  position: fixed;
+  z-index: -1;
+}
+
+.c-escena-fondo-lienzo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: 50% 50%;
+}
+
+.c-escena-fondo-img {
+  position: absolute;
+  inset: 0;
+}
+
+.c-escena-fondo-velo {
+  position: absolute;
+  inset: 0;
+  background: #070912;
+}
+
+/* La pieza se apoya por los pies en (x, y). */
+.c-en-escena {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform: translate(-50%, -100%);
+}
+
+/* P-16 (DEC-101, propuesta): el logotipo en texto «PerfectDay» conserva la fuente pixelada. */
+.logotipo {
+  font-family: var(--pd-fuente-logo);
+}

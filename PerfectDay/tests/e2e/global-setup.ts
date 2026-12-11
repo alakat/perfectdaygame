@@ -2,6 +2,7 @@
 // así que la primera entrada a una sala tras arrancar tarda varios segundos y hacía fallar en frío al primer test
 // con plazos cortos (TC-150). Se visita una vez la sala (con el servidor falso del cliente) antes de empezar.
 import { chromium, type FullConfig } from "@playwright/test";
+import { abrirEnLinea } from "./portada";
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
   const baseURL = config.projects[0]?.use.baseURL ?? "http://localhost:5173";
@@ -9,6 +10,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   try {
     const page = await browser.newPage();
     await page.goto(`${baseURL}/?falso=1&retardo=60000&anim=0`);
+    await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
     await page.getByTestId("login-fake-nombre").fill("Calentamiento");
     await page.getByTestId("login-fake").click();
     const confirmar = page.getByTestId("alias-confirmar");

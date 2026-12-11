@@ -631,9 +631,19 @@ export function applyEffects(
         case "descansoSinCura":
           sinCura = true;
           break;
-        case "azar":
-          apply(rand() < e.prob ? e.si : e.no, String(idx));
+        case "azar": {
+          // A-03: el resultado del sorteo queda en un evento para que la interfaz diga qué salió.
+          const salio = rand() < e.prob;
+          ev.push({
+            tipo: "azarResuelto",
+            opcionId: o.opcionId,
+            ruta: String(idx),
+            prob: e.prob,
+            salio,
+          });
+          apply(salio ? e.si : e.no, String(idx));
           break;
+        }
         case "ensenanza": {
           // Dentro de un `azar` el tipo y el id se sortean al aplicar; sin hueco de acción no hace nada.
           const t = resolveTeaching(ctx, r, e, rand);

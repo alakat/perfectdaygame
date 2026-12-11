@@ -4,6 +4,8 @@
  * DEC-084: va bajo el tablero, ocupa todo el ancho y distingue cada línea por categoría (icono en una
  * pastilla de su color y filete), por bando (nombres en el color del bando: propio azul, rival rojo) y por
  * tipografía (nombres y PV en negrita, detalle en letra menor). El texto no cambia: solo se segmenta.
+ * P-08: los nombres ya no llevan el código de la partida; pasar el ratón (o enfocar) un nombre señala esa unidad en
+ * el tablero (`onHover`, el mismo resalte que la línea de tiempo) y su id queda en `data-unidad`.
  */
 import { useEffect, useRef } from "react";
 import type { Side } from "@perfectday/content";
@@ -16,10 +18,13 @@ export function iconoLinea(l: LogLine): string {
   if (l.tone === "fin") return "ui.senda.jefe";
   const t = l.text;
   if (/«¡A por ellos!»/.test(t)) return "ui.combate.cargar";
-  if (/ se mueve a /.test(t)) return "ui.combate.mov";
+  // A-14 (ola 6): el movimiento ya no lleva coordenadas («se mueve · 8 UT»); se reconoce por su tipo o su texto.
+  if (l.kind === "UnitMoved" || / se mueve( a | ·)/.test(t)) return "ui.combate.mov";
   if (/ prepara |ataque preparado/.test(t)) return "ui.tiempo.carga";
   if (/ lanza | falla .*PM/.test(t)) return "ui.combate.hechizo";
-  if (/ sufre | se libra de /.test(t)) return "ui.recurso.afliccion";
+  // A-08: aplicar, sufrir el efecto periódico y perder un estado llevan el icono de estado.
+  if (/ sufre | gana .* UT\)$| se libra de | se queda sin | PV por /.test(t))
+    return "ui.recurso.afliccion";
   if (/termina su activación/.test(t)) return "ui.combate.terminar";
   if (/^Se activa /.test(t)) return "ui.tiempo.ut";
   if (l.tone === "combate") return /cura|recupera/.test(t) ? "ui.senda.curar" : "ui.combate.espada";
@@ -70,6 +75,8 @@ interface Segmento {
   /** null: texto normal; «actor»/«objetivo»: nombre de unidad; «pv»: cantidad de PV. */
   readonly tipo: "actor" | "objetivo" | "pv" | null;
   readonly lado?: Side;
+  /** P-08: id de la unidad en la partida (para señalarla en el tablero). */
+  readonly unidad?: string;
 }
 
 /**
@@ -78,18 +85,26 @@ interface Segmento {
  */
 export function segmentosLinea(l: LogLine): readonly Segmento[] {
   const marcas: { ini: number; fin: number; seg: Segmento }[] = [];
-  const marcar = (label: string, tipo: "actor" | "objetivo", lado: Side, desde = 0) => {
+  const marcar = (
+    label: string,
+    tipo: "actor" | "objetivo",
+    lado: Side,
+    unidad: string | undefined,
+    desde = 0,
+  ) => {
     const i = l.text.indexOf(label, desde);
     if (i < 0 || marcas.some((m) => i < m.fin && i + label.length > m.ini)) return;
-    marcas.push({ ini: i, fin: i + label.length, seg: { texto: label, tipo, lado } });
+    const seg: Segmento = { texto: label, tipo, lado, ...(unidad ? { unidad } : {}) };
+    marcas.push({ ini: i, fin: i + label.length, seg });
   };
-  if (l.actor) marcar(l.actor.label, "actor", l.actor.side);
+  if (l.actor) marcar(l.actor.label, "actor", l.actor.side, l.actor.id);
   if (l.target)
     marcar(
       l.target.label,
       "objetivo",
       l.target.side,
-      l.actor ? l.text.indexOf(l.actor.label) + 1 : 0,
+      l.target.id,
+      l.actor ? l.text.indexOf(l.actor.label) + l.actor.label.length : 0,
     );
   for (const m of l.text.matchAll(/\d+ PV/g)) {
     const ini = m.index;
@@ -112,10 +127,13 @@ export function segmentosLinea(l: LogLine): readonly Segmento[] {
 export function CombatLog({
   lines,
   ladoPropio = "A",
+  onHover,
 }: {
   readonly lines: readonly LogLine[];
   /** Bando del jugador local: sus nombres van en azul y los del otro en rojo (DEC-084). */
   readonly ladoPropio?: Side;
+  /** P-08: unidad cuyo nombre está bajo el puntero (null al salir), para señalarla en el tablero. */
+  readonly onHover?: (unitId: string | null) => void;
 }) {
   const box = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -142,6 +160,7 @@ export function CombatLog({
               data-icono={icono}
               data-categoria={cat}
               data-bando={bando(l.actor?.side)}
+              data-destino={l.destino} // A-14 (ola 6): el destino, como dato y no en el texto
             >
               <span className="registro-icono" aria-hidden="true">
                 <Icono id={icono} size={14} />
@@ -160,6 +179,11 @@ export function CombatLog({
                       className={`registro-unidad registro-unidad--${bando(s.lado)}`}
                       data-testid="registro-unidad"
                       data-bando={bando(s.lado)}
+                      data-unidad={s.unidad}
+                      onMouseEnter={
+                        s.unidad && onHover ? () => onHover(s.unidad ?? null) : undefined
+                      }
+                      onMouseLeave={s.unidad && onHover ? () => onHover(null) : undefined}
                     >
                       {s.texto}
                     </strong>

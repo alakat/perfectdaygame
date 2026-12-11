@@ -2,6 +2,8 @@
 // Modo práctica local (LocalConnection) salvo TC-436 (servidor real, partida contra la IA del servidor).
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { iaPorMi, jugadaIa, enAjustes } from "./ajustes";
+import { abrirEnLinea } from "./portada";
 
 type Cell = readonly [number, number];
 const CARGA = { timeout: 30_000 };
@@ -34,6 +36,39 @@ async function puntoDe(page: Page, c: Cell): Promise<{ x: number; y: number }> {
     if (!t) throw new Error("tablero no montado");
     return t.cellToClient(x, y);
   }, c);
+}
+
+/**
+ * P-14 (ola 3.1): la cola de turnos es más ancha y deja menos escenario; de varias casillas se elige la última que
+ * cae en el lienzo del tablero, sin ventana ni botón encima (si no, el clic iría a otra parte).
+ */
+/** Las casillas de `cs` que caen sobre el lienzo del tablero (sin ventana encima). */
+async function sobreElLienzo(page: Page, cs: readonly Cell[]): Promise<Cell[]> {
+  const out: Cell[] = [];
+  for (const c of cs) {
+    const p = await puntoDe(page, c);
+    if (
+      await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === "CANVAS", [
+        p.x,
+        p.y,
+      ] as const)
+    )
+      out.push(c);
+  }
+  return out;
+}
+
+async function ultimaVisible(page: Page, cs: readonly Cell[]): Promise<Cell> {
+  for (const c of [...cs].reverse()) {
+    const p = await puntoDe(page, c);
+    // El clic llega al tablero si lo primero bajo el punto es su lienzo (no una ventana ni un botón encima).
+    const libre = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.tagName === "CANVAS",
+      [p.x, p.y] as const,
+    );
+    if (libre) return c;
+  }
+  return cs.at(-1) as Cell;
 }
 
 async function clicCelda(page: Page, c: Cell): Promise<void> {
@@ -71,9 +106,12 @@ test.describe("DEC-053 movimiento en borrador", () => {
     page,
     evidencia,
   }) => {
-    test.setTimeout(300_000);
+    // Ola 5: hasta 30 turnos con animación (borrador + deshacer en cada destino); con la máquina cargada pasaba de 5 min.
+    test.setTimeout(600_000);
     await page.goto("/?modo=practica&semilla=7&ia=40&anim=0.2");
-    await expect(page.getByTestId("pref-borrador")).toHaveAttribute("aria-pressed", "true", CARGA);
+    await enAjustes(page, (m) =>
+      expect(m.getByTestId("pref-borrador")).toHaveAttribute("aria-pressed", "true", CARGA),
+    );
     await evidencia(page, "inicio-borrador-activado");
     // Prueba destinos con borrador + deshacer hasta uno desde el que un arma tenga objetivo.
     for (let turno = 0; turno < 30; turno++) {
@@ -85,16 +123,23 @@ test.describe("DEC-053 movimiento en borrador", () => {
       await botonesArma(page).first().click();
       const alcanceOrigen = await celdas(page, "alcance");
       await botonesArma(page).first().click();
-      for (const destino of mover.slice(-6)) {
+      // Ola 3.1: solo destinos que se ven (la cola de turnos deja menos escenario). Ola 5 (TC-432): se comprueba
+      // justo antes de pulsar cada uno: la cámara sigue a la unidad en borrador (foco en el destino) y al deshacer no
+      // vuelve, así que una casilla que se veía al principio puede haber quedado bajo el menú de acciones.
+      for (const destino of mover.slice(-8)) {
+        if ((await sobreElLienzo(page, [destino])).length === 0) continue;
         await page.getByTestId("accion-mover").click();
         await clicCelda(page, destino);
         await expect(panel(page)).toHaveAttribute("data-borrador", "true");
         await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
         expect(await pos(page)).toBe(`${destino[0]},${destino[1]}`);
         expect(await contador(page, "confirmadas")).toBe(confirmadas); // nada enviado
-        await expect(page.getByTestId("registro-combate")).toContainText(
-          `se mueve a (${destino[0]},${destino[1]})`,
-        );
+        // Ola 6 (A-14): sin coordenadas en el texto; el destino va en data-destino.
+        await expect(
+          page.locator(
+            `[data-testid="registro-linea"][data-destino="${destino[0]},${destino[1]}"]`,
+          ),
+        ).not.toHaveCount(0);
         const arma = await armaConObjetivo(page);
         if (arma) {
           await evidencia(page, "borrador-en-el-destino-con-objetivo");
@@ -171,8 +216,10 @@ test.describe("DEC-053 movimiento en borrador", () => {
   }) => {
     test.setTimeout(120_000);
     await page.goto("/?modo=practica&semilla=7&ia=40&anim=0");
-    await page.getByTestId("pref-borrador").click();
-    await expect(page.getByTestId("pref-borrador")).toHaveAttribute("aria-pressed", "false");
+    await enAjustes(page, async (m) => {
+      await m.getByTestId("pref-borrador").click();
+      await expect(m.getByTestId("pref-borrador")).toHaveAttribute("aria-pressed", "false");
+    });
     const mover = await unidadQueMueve(page);
     const confirmadas = await contador(page, "confirmadas");
     const destino = mover.at(-1) as Cell;
@@ -183,7 +230,9 @@ test.describe("DEC-053 movimiento en borrador", () => {
     await expect(page.getByTestId("accion-mover")).toBeDisabled();
     await evidencia(page, "movido-sin-borrador");
     await page.reload();
-    await expect(page.getByTestId("pref-borrador")).toHaveAttribute("aria-pressed", "false", CARGA);
+    await enAjustes(page, (m) =>
+      expect(m.getByTestId("pref-borrador")).toHaveAttribute("aria-pressed", "false", CARGA),
+    );
     await evidencia(page, "preferencia-recordada-tras-recargar");
   });
 
@@ -196,18 +245,18 @@ test.describe("DEC-053 movimiento en borrador", () => {
     for (let i = 0; i < 6; i++) {
       await esperarMiTurno(page);
       const antes = await contador(page, "confirmadas");
-      await page.getByTestId("ia-paso").click();
+      await jugadaIa(page);
       await expect.poll(() => contador(page, "confirmadas")).toBe(antes + 1);
       await expect(panel(page)).toHaveAttribute("data-borrador", "false");
     }
     await evidencia(page, "jugadas-de-la-ia-confirmadas");
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     const inicio = await contador(page, "confirmadas");
     await expect
       .poll(() => contador(page, "confirmadas"), { timeout: 60_000 })
       .toBeGreaterThan(inicio + 5);
     await expect(panel(page)).toHaveAttribute("data-borrador", "false");
-    await page.getByTestId("ia-por-mi").uncheck();
+    await iaPorMi(page, false);
     expect(await contador(page, "confirmadas")).toBe(await contador(page, "enviadas"));
     await evidencia(page, "ia-juega-por-mi-sin-borrador");
   });
@@ -216,6 +265,7 @@ test.describe("DEC-053 movimiento en borrador", () => {
 async function entrar(browser: Browser, alias: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto("/?anim=0&ia=50");
+  await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
   await page.getByTestId("login-fake-nombre").fill(alias);
   await page.getByTestId("login-fake").click();
   const confirmar = page.getByTestId("alias-confirmar");
@@ -252,10 +302,13 @@ test("TC-436 [alternativo, servidor real] en línea no hay borrador: el movimien
   await page.getByTestId("listo").click();
   await expect(page.getByTestId("partida")).toBeVisible(CARGA);
   await expect(page.getByTestId("partida")).toHaveAttribute("data-modo", "online");
-  await expect(page.getByTestId("pref-borrador")).toHaveCount(0);
+  await enAjustes(page, async (m) => {
+    await expect(m.getByTestId("sonido")).toBeVisible();
+    await expect(m.getByTestId("pref-borrador")).toHaveCount(0);
+  });
   const mover = await unidadQueMueve(page);
   const confirmadas = await contador(page, "confirmadas");
-  const destino = mover.at(-1) as Cell;
+  const destino = await ultimaVisible(page, mover);
   await clicCelda(page, destino);
   await expect.poll(() => contador(page, "confirmadas")).toBe(confirmadas + 1);
   await expect(panel(page)).toHaveAttribute("data-borrador", "false");
@@ -271,7 +324,7 @@ async function buscarObjetivo(page: Page): Promise<Cell> {
     await esperarMiTurno(page);
     if (await armaConObjetivo(page)) return (await celdas(page, "objetivo"))[0] as Cell;
     const antes = await contador(page, "enviadas");
-    await page.getByTestId("ia-paso").click();
+    await jugadaIa(page);
     await expect.poll(() => contador(page, "enviadas")).toBe(antes + 1);
   }
   throw new Error("ningún objetivo en 80 jugadas");

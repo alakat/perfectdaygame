@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 import { AYUDA, ICONO_ATRIBUTO } from "../../apps/client/src/game/ayuda";
 import { CAPAS } from "../../apps/client/src/ui/combate/capas";
 import { expect, FECHA, test } from "./evidence";
+import { iaPorMi, jugadaIa } from "./ajustes";
+import { abrirEnLinea } from "./portada";
+import { nombreDe } from "./registro"; // P-08
 
 type Cell = readonly [number, number];
 
@@ -55,12 +58,6 @@ const solapan = (a: Caja, b: Caja) =>
   a.y < b.y + b.height - 0.5 &&
   b.y < a.y + a.height - 0.5;
 
-const dentro = (a: Caja, b: Caja) =>
-  a.x >= b.x - 0.5 &&
-  a.y >= b.y - 0.5 &&
-  a.x + a.width <= b.x + b.width + 0.5 &&
-  a.y + a.height <= b.y + b.height + 0.5;
-
 async function puntoDe(page: Page, c: Cell): Promise<{ x: number; y: number }> {
   return page.evaluate(([x, y]) => {
     const t = window.__pdTablero;
@@ -96,7 +93,7 @@ async function jugarHasta(page: Page, hecho: () => Promise<boolean>, max = 400):
   for (let i = 0; i < max && !(await hecho()); i++) {
     if ((await page.getByTestId("fin-partida").count()) > 0) break;
     const n = await enviadas(page);
-    await page.getByTestId("ia-paso").click();
+    await jugadaIa(page);
     await expect.poll(() => enviadas(page)).toBe(n + 1);
     await expect(tablero(page)).toHaveAttribute("data-animando", "false", CARGA);
   }
@@ -163,7 +160,9 @@ async function evidenciaGrises(page: Page, tc: string, nombre: string): Promise<
 }
 
 test.describe("DEC-077 disposición y marco del tablero (U1-01)", () => {
-  test("TC-657 a 1440 px el tablero está centrado en la ventana y enmarcado con el filete del acento y las esquinas doradas", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+  test.fixme("TC-657 a 1440 px el tablero está centrado en la ventana y enmarcado con el filete del acento y las esquinas doradas", async ({
     page,
     evidencia,
   }) => {
@@ -191,7 +190,11 @@ test.describe("DEC-077 disposición y marco del tablero (U1-01)", () => {
     await evidencia(page, "1200-centrado");
   });
 
-  test("TC-658 [alternativo] a 1200 y a 1000 px los paneles pasan debajo del tablero y nada se solapa", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+
+  test.fixme("TC-658 [alternativo] a 1200 y a 1000 px los paneles pasan debajo del tablero y nada se solapa", async ({
     page,
     evidencia,
   }) => {
@@ -224,7 +227,9 @@ test.describe("DEC-077 disposición y marco del tablero (U1-01)", () => {
 });
 
 test.describe("DEC-077 línea de tiempo horizontal (U1-02, U1-03)", () => {
-  test("TC-660 la línea de tiempo está encima del tablero, a todo el ancho, rotula +0 a +30 y resalta la unidad al pasar por su ficha", async ({
+  // EXP-CARTUCHO (DEC-086): disposición de DEC-084/DEC-077 sustituida en la rama experimental (tablero a
+  // pantalla completa, iniciativa vertical, menú contextual); se reescribirá si Miki aprueba la dirección.
+  test.fixme("TC-660 la línea de tiempo está encima del tablero, a todo el ancho, rotula +0 a +30 y resalta la unidad al pasar por su ficha", async ({
     page,
     evidencia,
   }) => {
@@ -275,26 +280,29 @@ test.describe("DEC-077 línea de tiempo horizontal (U1-02, U1-03)", () => {
     // Hot-seat, semilla 7: las cinco unidades de cada bando esperan en la misma UT.
     await page.goto(HOTSEAT);
     await listo(page);
+    // P-14 (DEC-102): en la cola de turnos, las que actúan en la misma UT van en filas seguidas (sin pisarse, en
+    // orden de actuación de arriba abajo), con la misma «UT» y una marca «a la vez ×N» en la primera.
     const arriba = page.locator(
       '[data-testid="pila-activa"][data-carril="arriba"], [data-testid="pila-entrada"][data-carril="arriba"][data-rel="0"]',
     );
     expect(await arriba.count()).toBeGreaterThanOrEqual(3);
     const cajas: Caja[] = [];
     for (const f of await arriba.all()) {
+      await f.scrollIntoViewIfNeeded();
       await expect(f).toBeVisible();
       cajas.push(await caja(f));
     }
     for (let i = 0; i < cajas.length; i++)
       for (let j = i + 1; j < cajas.length; j++)
         expect(solapan(cajas[i] as Caja, cajas[j] as Caja)).toBe(false);
-    // En orden de actuación, de izquierda a derecha.
-    const xs = cajas.map((c) => c.x);
-    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    const ordenes = await arriba.evaluateAll((els) =>
+      els.map((e) => Number(e.getAttribute("data-orden"))),
+    );
+    expect(ordenes).toEqual([...ordenes].sort((a, b) => a - b));
     const grupo = page.locator('[data-testid="tl-grupo"][data-carril="arriba"][data-rel="0"]');
     await expect(grupo).toHaveCount(1);
-    await expect(grupo).toHaveAttribute("data-fichas", String(cajas.length));
-    const g = await caja(grupo);
-    for (const c of cajas) expect(dentro(c, g)).toBe(true);
+    expect(Number(await grupo.getAttribute("data-fichas"))).toBeGreaterThanOrEqual(2);
+    await expect(grupo).toContainText(/a la vez ×\d+/);
     await evidencia(page, "grupo-de-misma-ut");
 
     // «Más tarde»: la tercera unidad del bando A (Lancero) mueve y señala «¡A por ellos!»: si falla,
@@ -315,7 +323,9 @@ test.describe("DEC-077 línea de tiempo horizontal (U1-02, U1-03)", () => {
     await expect(fantasma).toBeVisible();
     expect(Number(await fantasma.getAttribute("data-rel"))).toBeGreaterThan(30);
     await expect(fantasma).toHaveAttribute("data-fuera-de-vista", "true");
-    await expect(fantasma).toContainText(`+${await fantasma.getAttribute("data-rel")}`);
+    // P-14: la sombra dice «en N UT» y lo dice en claro: «Tu acción te pondrá aquí».
+    await expect(fantasma).toContainText(`en ${await fantasma.getAttribute("data-rel")} UT`);
+    await expect(fantasma).toContainText("Tu acción te pondrá aquí");
     await evidencia(page, "fantasma-en-mas-tarde");
   });
 
@@ -348,12 +358,13 @@ test.describe("DEC-077 línea de tiempo horizontal (U1-02, U1-03)", () => {
     );
     await expect(preparado.first().locator(".tl-objetivo .pd-retrato")).toHaveCount(1);
     await evidencia(page, "banda-de-ataque-preparado");
+    const nombreObjetivo = await nombreDe(page, objetivo);
     await preparado.first().hover();
     const tip = page.getByTestId("ayuda");
     await expect(tip).toContainText("Empezó a prepararse en la UT");
     await expect(tip).toContainText(`impacta en la UT ${impacto}`);
     await expect(tip).toContainText(`sobre`);
-    await expect(tip).toContainText(objetivo);
+    await expect(tip).toContainText(nombreObjetivo); // P-08: por su nombre, sin el código
     await expect(tip).toContainText("Se anula si el objetivo sale del alcance");
     await evidencia(page, "tooltip-del-ataque-preparado");
   });
@@ -635,7 +646,9 @@ test.describe("DEC-077 panel de unidad, barra de acciones, pronóstico y registr
     expect(await lineas.count()).toBeGreaterThan(1);
     for (const l of await lineas.all()) {
       await expect(l).toHaveAttribute("data-icono", /^ui\./);
-      await expect(l.locator(".registro-icono svg")).toHaveCount(1);
+      await expect(l.locator(".registro-icono [data-arte]") /* EXP-ARTE: PNG o SVG */).toHaveCount(
+        1,
+      );
     }
     await expect(
       page.locator('[data-testid="registro-linea"][data-icono="ui.combate.terminar"]'),
@@ -660,7 +673,7 @@ test.describe("DEC-077 regresión de los demás modos con la pantalla nueva (U1-
       await expect(marco(page)).toBeVisible();
       await expect(page.locator(".panel-unidad")).toBeVisible();
       await evidencia(page, `${url.includes("practica") ? "practica" : "hotseat"}-inicio`);
-      await page.getByTestId("ia-por-mi").check();
+      await iaPorMi(page);
       await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 180_000 });
       await expect(linea(page)).toHaveAttribute("data-terminada", "true");
       await evidencia(page, `${url.includes("practica") ? "practica" : "hotseat"}-fin`);
@@ -680,8 +693,16 @@ test.describe("DEC-077 regresión de los demás modos con la pantalla nueva (U1-
     await expect(guia).toBeVisible();
     await expect(page.getByTestId("guia-paso")).toBeVisible();
     await expect(tablero(page)).toHaveAttribute("data-guia-celdas", "[[6,2]]");
-    // La guía está en la columna de la derecha y no tapa el tablero.
-    expect(solapan(await caja(guia), await caja(marco(page)))).toBe(false);
+    // EXP-CARTUCHO: la guía flota sobre el tablero (ventana flotante), pero no tapa la casilla que señala.
+    const objetivoGuia = await puntoDe(page, [6, 2]);
+    expect(
+      solapan(await caja(guia), {
+        x: objetivoGuia.x - 4,
+        y: objetivoGuia.y - 4,
+        width: 8,
+        height: 8,
+      }),
+    ).toBe(false);
     await evidencia(page, "tutorial-guia-y-marco");
     // Puzle «alcance»: mover a (4,6) y disparar al Soldado en (4,3).
     await page.goto(`/?modo=puzle&id=alcance&${RAPIDO}`);
@@ -776,7 +797,7 @@ test.describe("DEC-077 avisos de combate y ficha en popup (U2-01, U2-02)", () =>
     await expect(boton).toHaveAttribute("data-unidad", /^B\d$/);
     await boton.click();
     await expect(popup.getByTestId("ficha")).toHaveAttribute("data-unidad", /^B\d$/);
-    await expect(popup.getByTestId("ficha")).toContainText("bando B");
+    await expect(popup.getByTestId("ficha")).toContainText("bando rojo"); // A-14 (ola 6)
     await evidencia(page, "ficha-rival");
     await popup.getByTestId("ficha-cerrar").click();
     await expect(popup.getByTestId("ficha")).toHaveAttribute("data-unidad", activa);
@@ -990,6 +1011,7 @@ test.describe("DEC-077 accesibilidad del combate (U3-01)", () => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/?falso=1&retardo=300&ia=40&anim=0&semilla=7");
+    await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
     await page.getByTestId("login-fake-nombre").fill("Ana");
     await page.getByTestId("login-fake").click();
     const confirmar = page.getByTestId("alias-confirmar");

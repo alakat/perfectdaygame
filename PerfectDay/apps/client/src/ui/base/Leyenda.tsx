@@ -3,9 +3,10 @@
  * inventario de ESP-011 §4 y la fila de sprites por clase en sus dos bandos. Los textos son los de la
  * tabla única de ayuda (`game/ayuda.ts`): los mismos que enseñan los tooltips.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { ART_CLASSES } from "../../art/library";
-import { AYUDA, GRUPOS_LEYENDA, IDS_AYUDA } from "../../game/ayuda";
+import { AYUDA, ayudaDe, GRUPOS_LEYENDA, IDS_AYUDA } from "../../game/ayuda";
+import { ContextoAyuda } from "./Ayuda";
 import { loadContent } from "../../game/setup";
 import { Icono } from "./Icono";
 import { Popup } from "./Popup";
@@ -60,6 +61,7 @@ export function Leyenda({
   readonly abierta: boolean;
   readonly onCerrar: () => void;
 }) {
+  const ctxAyuda = useContext(ContextoAyuda); // A-10: cifras de la configuración efectiva
   if (!abierta) return null;
   const clases = loadContent().catalog.classes;
   return (
@@ -70,8 +72,8 @@ export function Leyenda({
             <h3>{titulo}</h3>
             <ul>
               {IDS_AYUDA.filter((id) => AYUDA[id]?.grupo === grupo).map((id) => {
-                const e = AYUDA[id];
-                if (!e) return null;
+                if (!AYUDA[id]) return null;
+                const e = ayudaDe(id, ctxAyuda);
                 return (
                   <li key={id} data-testid={`leyenda-${id}`}>
                     <Icono id={id} size={28} />

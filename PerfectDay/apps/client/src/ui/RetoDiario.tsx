@@ -10,13 +10,30 @@ import {
   applyResult,
   browserStorage,
   currentStreak,
+  desglosePuntuacion,
   loadRecord,
+  reglasPuntuacion,
   resultFromState,
   saveRecord,
   shareText,
   utcDay,
 } from "../game/dailyChallenge";
 import { challengeFor, loadContent } from "../game/setup";
+import "./ola4-reto-puzles.css";
+
+/** Ola 4, A-21 (DEC-114 propuesta): cómo se puntúa, a la vista y con las cifras de PUNTOS. */
+function ComoSePuntua() {
+  return (
+    <div className="reto-reglas" data-testid="reto-reglas">
+      <h3>Cómo se puntúa</h3>
+      <ul>
+        {reglasPuntuacion().map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 function armyText(army: Army): string {
   const { catalog } = loadContent();
@@ -66,6 +83,7 @@ export function RetoPortada({ dia, onStart }: { dia: string | null; onStart: () 
         {estado === "superado" && `Superado · mejor marca ${today?.score ?? 0} puntos.`}
         {estado === "fallado" && `Sin superar · mejor marca ${today?.score ?? 0} puntos.`}
       </p>
+      <ComoSePuntua />
       <p data-testid="reto-racha" data-racha={racha}>
         Racha: {dias(racha)}
         {record.bestStreak > racha ? ` (mejor racha: ${dias(record.bestStreak)})` : ""}
@@ -175,6 +193,23 @@ export function RetoResultado({
         <span data-testid="reto-mejor">{best}</span> · racha:{" "}
         <span data-testid="reto-racha-fin">{dias(streak)}</span>
       </p>
+      {/* Ola 4, A-21: de dónde salen los puntos de este intento (las líneas suman el total). */}
+      <table className="reto-desglose" data-testid="reto-desglose">
+        <tbody>
+          {desglosePuntuacion(result).map((l) => (
+            <tr key={l.texto}>
+              <th scope="row">{l.texto}</th>
+              <td>{l.puntos > 0 ? `+${l.puntos}` : l.puntos}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td>{result.score}</td>
+          </tr>
+        </tfoot>
+      </table>
       <p className="reto-compartir">
         <input
           type="text"

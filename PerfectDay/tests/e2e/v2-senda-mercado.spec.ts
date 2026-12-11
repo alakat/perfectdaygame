@@ -18,6 +18,7 @@ import {
   nueva,
   sendaCtx,
 } from "./senda-fixtures";
+import { verArticulo } from "./cartucho-b";
 
 /** Mercado con provisiones para comprarlo todo (las provisiones del tanteo son la suma de los precios). */
 function mercadoRico(): RunState {
@@ -29,7 +30,8 @@ function mercadoRico(): RunState {
 }
 
 test.describe("La Senda v2: mercado, campamento y descanso", () => {
-  test("TC-731 la cesta: meter y sacar artículos, provisiones − total = resto, y pagar en orden", async ({
+  // EXP-CARTUCHO (DEC-088): sin cesta. «Comprar» cobra y entrega al momento con la acción del núcleo; no hay deshacer.
+  test("TC-731 sin cesta: cada «Comprar» cobra y entrega al momento, con precio y provisiones que quedarían", async ({
     page,
     evidencia,
   }) => {
@@ -38,45 +40,33 @@ test.describe("La Senda v2: mercado, campamento y descanso", () => {
     if (p?.fase !== "mercado") throw new Error("sin mercado");
     await inyectar(page, run);
     await continuar(page);
-    // Puestos por categoría; con muerte permanente, los reclutas van los primeros. Sin panel de descanso.
-    await expect(
-      page.locator('[data-testid^="senda-puesto-"]:not([data-testid*="vacio"])').first(),
-    ).toHaveAttribute("data-testid", "senda-puesto-reclutas");
+    // Puestos por categoría en pestañas; con muerte permanente, los reclutas van los primeros. Sin descanso ni cesta.
+    await expect(page.getByRole("tab").first()).toContainText("Reclutas");
+    await expect(page.getByRole("tab", { selected: true })).toContainText("Reclutas");
     await expect(
       page.getByTestId("senda-mercado").locator('[data-testid^="senda-descanso"]'),
     ).toHaveCount(0);
-    await expect(page.getByTestId("senda-cesta-vacia")).toBeVisible();
-    await expect(page.getByTestId("senda-cesta-pagar")).toHaveCount(0);
-    await evidencia(page, "mercado-con-la-cesta-vacia");
+    await expect(page.getByTestId("senda-cesta")).toHaveCount(0);
+    await evidencia(page, "mercado-sin-cesta");
 
     const reliquia = p.articulos.find((a) => a.tipo === "reliquia" && a.disponible);
     const recluta = p.articulos.find((a) => a.tipo === "recluta" && a.disponible);
     if (!reliquia || !recluta) throw new Error("sin reliquia o recluta a la venta");
     await expect(
-      page.getByTestId(`senda-articulo-${recluta.id}`).locator("svg").first(),
+      // EXP-ARTE (DEC-089): el sprite del recluta es la PNG aprobada (o el lienzo procedural de respaldo).
+      page.getByTestId(`senda-articulo-${recluta.id}`).locator(".c-sprite [data-arte]").first(),
     ).toBeVisible();
-    await page.getByTestId(`senda-comprar-${reliquia.id}`).click();
+    await expect(page.getByTestId(`senda-articulo-quedarian-${recluta.id}`)).toHaveAttribute(
+      "data-quedarian",
+      String(run.provisiones - recluta.coste.provisiones),
+    );
     await page.getByTestId(`senda-comprar-${recluta.id}`).click();
-    const cesta = page.getByTestId("senda-cesta");
-    const total = reliquia.coste.provisiones + recluta.coste.provisiones;
-    await expect(cesta).toHaveAttribute("data-cantidad", "2");
-    await expect(cesta).toHaveAttribute("data-total", String(total));
-    await expect(page.getByTestId("senda-cesta-cuenta")).toContainText(
-      `${run.provisiones} − ${total} = ${run.provisiones - total}`,
-    );
-    await expect(page.getByTestId(`senda-articulo-${reliquia.id}`)).toHaveAttribute(
-      "data-en-cesta",
-      "true",
-    );
-    await evidencia(page, "dos-en-la-cesta");
-    // Sacar y volver a meter: la cuenta sigue a la cesta, y nada se ha comprado aún.
-    await page.getByTestId(`senda-cesta-sacar-${reliquia.id}`).click();
-    await expect(cesta).toHaveAttribute("data-total", String(recluta.coste.provisiones));
+    await expect(page.getByTestId("senda-mercado-comprado")).toBeVisible();
+    await expect
+      .poll(async () => (await leerGuardado(page)).provisiones)
+      .toBe(run.provisiones - recluta.coste.provisiones);
+    await verArticulo(page, reliquia.id);
     await page.getByTestId(`senda-comprar-${reliquia.id}`).click();
-    expect((await leerGuardado(page)).provisiones).toBe(run.provisiones);
-    // Pagar: las dos compras, en orden, con el núcleo.
-    await page.getByTestId("senda-cesta-pagar").click();
-    await expect(page.getByTestId("senda-cesta-pagada")).toContainText("2 artículos");
     await expect(page.getByTestId(`senda-articulo-${reliquia.id}`)).toHaveAttribute(
       "data-vendido",
       "true",
@@ -92,8 +82,10 @@ test.describe("La Senda v2: mercado, campamento y descanso", () => {
     const g = await leerGuardado(page);
     expect(g.provisiones).toBe(esperado.provisiones);
     expect(g.compania.length).toBe(esperado.compania.length);
-    await expect(page.getByTestId("senda-cesta-vacia")).toBeVisible();
-    await evidencia(page, "cesta-pagada");
+    await expect(page.getByTestId("senda-mercado-provisiones")).toHaveText(
+      String(esperado.provisiones),
+    );
+    await evidencia(page, "dos-compras-hechas");
   });
 
   test("TC-732 campamento: descansos con sus marcas, entrenar, plaza y recluta", async ({
@@ -164,7 +156,7 @@ test.describe("La Senda v2: mercado, campamento y descanso", () => {
     await evidencia(page, "tras-acampar");
   });
 
-  test("TC-734 [alternativo] cesta que no alcanza; puesto vacío; descanso que hace vencer el plazo", async ({
+  test("TC-734 [alternativo] compra que ya no alcanza; puesto vacío; descanso que hace vencer el plazo", async ({
     page,
     evidencia,
   }) => {
@@ -196,20 +188,18 @@ test.describe("La Senda v2: mercado, campamento y descanso", () => {
     await inyectar(page, sinEnsenanzas);
     await continuar(page);
     await expect(page.getByTestId("senda-puesto-vacio-ensenanzas")).toHaveText("Hoy no hay");
+    // EXP-CARTUCHO (DEC-088): sin cesta. Comprar el primero lo cobra al momento; el segundo ya no alcanza y su
+    // botón se apaga con el motivo y lo que falta.
+    await verArticulo(page, a.id);
     await page.getByTestId(`senda-comprar-${a.id}`).click();
-    await page.getByTestId(`senda-comprar-${b.id}`).click();
-    await expect(page.getByTestId("senda-cesta")).toHaveAttribute("data-resto", "-1");
-    await expect(page.getByTestId("senda-cesta-no-alcanza")).toContainText("faltan 1 provisiones");
-    await evidencia(page, "cesta-que-no-alcanza");
-    await page.getByTestId("senda-cesta-pagar").click();
-    // Se compra el primero; el segundo falla, la compra se detiene y lo dice; el segundo sigue en la cesta.
-    await expect(page.getByTestId("senda-cesta-fallo")).toContainText("Se ha comprado 1 artículo");
     await expect(page.getByTestId(`senda-articulo-${a.id}`)).toHaveAttribute(
       "data-vendido",
       "true",
     );
-    await expect(page.getByTestId(`senda-cesta-${b.id}`)).toBeVisible();
     expect((await leerGuardado(page)).provisiones).toBe(b.coste.provisiones - 1);
+    await verArticulo(page, b.id);
+    await expect(page.getByTestId(`senda-comprar-${b.id}`)).toBeDisabled();
+    await expect(page.getByTestId(`senda-articulo-motivo-${b.id}`)).toContainText("Faltan 1");
     await evidencia(page, "compra-detenida");
 
     // Descanso que hace vencer el plazo: aviso en rojo con los refuerzos y confirmación.

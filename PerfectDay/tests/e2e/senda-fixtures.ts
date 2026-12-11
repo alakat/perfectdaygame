@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import {
   loadCatalog,
+  withRuleset,
   loadTiledMap,
   parseSendaConfig,
   type Attr,
@@ -51,13 +52,18 @@ let cache: SendaCtx | null = null;
 /** Contexto con el catálogo, los mapas empaquetados y senda.json, leídos de packages/content/data. */
 export function sendaCtx(): SendaCtx {
   if (cache) return cache;
-  const cat = loadCatalog(JSON.parse(readFileSync(join(DATA, "catalog.json"), "utf8")));
-  if (!cat.ok) throw new Error(JSON.stringify(cat.errors));
+  const base = loadCatalog(JSON.parse(readFileSync(join(DATA, "catalog.json"), "utf8")));
+  if (!base.ok) throw new Error(JSON.stringify(base.errors));
+  // DEC-096: el mismo conjunto de reglas que carga el cliente (`reglas.json › activo`).
+  const cat = { catalog: withRuleset(base.catalog) };
   const maps = readdirSync(join(DATA, "maps"))
     .filter((f) => f.endsWith(".tmj"))
     .sort()
     .map((f) => loadTiledMap(JSON.parse(readFileSync(join(DATA, "maps", f), "utf8")), cat.catalog));
-  const cfg = parseSendaConfig(JSON.parse(readFileSync(join(DATA, "senda.json"), "utf8")));
+  const cfg = parseSendaConfig(
+    JSON.parse(readFileSync(join(DATA, "senda.json"), "utf8")),
+    cat.catalog.rules.reglas,
+  );
   if (!cfg.ok) throw new Error(cfg.errors.join("; "));
   cache = { catalog: cat.catalog, maps, config: cfg.config };
   return cache;
@@ -855,12 +861,15 @@ export function ensenablesDe(unitId: string): readonly string[] {
 export function rivalDebil(
   run: RunState,
   elegir: (unitId: string) => boolean = () => true,
+  /** Ola 7: unidad que sustituye a la elegida (por defecto, la propia elegida). */
+  sustituta?: string,
 ): RunState | null {
   const p = run.pendiente;
   if (p?.fase !== "despliegue") return null;
   const asalto = p.rival.asaltos[0];
   const u = p.rival.asaltos.flatMap((a) => a.units).find((x) => elegir(x.unitId));
   if (!asalto || !u) return null;
+  const unitId = sustituta ?? u.unitId;
   return {
     ...run,
     pendiente: {
@@ -868,7 +877,7 @@ export function rivalDebil(
       rival: {
         ...p.rival,
         refuerzosPlazo: 0,
-        asaltos: [{ ...asalto, units: [{ unitId: u.unitId, rank: 1, sentencia: false }] }],
+        asaltos: [{ ...asalto, units: [{ unitId, rank: 1, sentencia: false }] }],
       },
       asaltos: 1,
       ajustesRival: [p.ajustesRival[0] ?? []],
@@ -897,10 +906,16 @@ export function enBotinConTrofeo(
   const ctx = sendaCtx();
   const deTipo = (id: string) =>
     tipos.includes(ctx.config.rivales.ensenables.find((e) => e.id === id)?.tipo ?? "");
+  // Ola 7 (DEC-125): con el presupuesto de la senda larga, las élites del primer acto casi nunca llevan una unidad con
+  // enseñanza de arma o hechizo; si el rival sorteado no la lleva, se pone la primera del catálogo de rivales que sí.
+  const portadora = Object.keys(rivalCatalog(ctx).units)
+    .sort()
+    .find((id) => ensenablesDe(id).some(deTipo));
   for (let seed = SEMILLA; seed < SEMILLA + 300; seed++) {
-    const despliegue = rivalDebil(marchar(preparar(conPrimeraParada("elite", nueva(seed)))), (id) =>
-      ensenablesDe(id).some(deTipo),
-    );
+    const marchada = marchar(preparar(conPrimeraParada("elite", nueva(seed))));
+    const despliegue =
+      rivalDebil(marchada, (id) => ensenablesDe(id).some(deTipo)) ??
+      (portadora ? rivalDebil(marchada, () => true, portadora) : null);
     if (!despliegue) continue;
     const r = jugarYResolver(despliegue);
     const trofeo =

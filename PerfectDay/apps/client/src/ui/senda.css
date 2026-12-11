@@ -145,7 +145,7 @@
 .senda-nodo-texto,
 .senda-nodo-icono {
   fill: var(--pd-texto);
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   text-anchor: middle;
 }
 
@@ -254,7 +254,7 @@
 
 .senda-nodo-llegada {
   fill: var(--pd-texto);
-  font-size: 10px;
+  font-size: 12px; /* P-16: mínimo legible */
   font-weight: 600;
   text-anchor: middle;
 }
@@ -357,7 +357,7 @@
 
 .senda-casilla text {
   fill: var(--pd-texto);
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   font-weight: 700;
   text-anchor: middle;
   pointer-events: none;
@@ -703,7 +703,7 @@
 
 .senda-estas-aqui-texto {
   fill: var(--pd-acento);
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   font-weight: 700;
   text-anchor: middle;
 }
@@ -789,7 +789,7 @@ button.senda-retrato-boton:focus-visible {
   padding: 0 4px;
   background: var(--pd-rival);
   color: var(--pd-fondo);
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   font-weight: 700;
 }
 
@@ -1555,7 +1555,11 @@ button.senda-retrato-boton:focus-visible {
   width: 34px;
   height: 5px;
   border-radius: 3px;
-  background: linear-gradient(to right, #55d16a 0 var(--pv, 100%), #07080c var(--pv, 100%) 100%);
+  background: linear-gradient(
+    to right,
+    var(--pv-color, #55d16a) 0 var(--pv, 100%),
+    #07080c var(--pv, 100%) 100%
+  );
   box-shadow: 0 0 0 1px #07080c;
 }
 

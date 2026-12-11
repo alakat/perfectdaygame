@@ -4,6 +4,7 @@
  * con el servidor autoritativo (T2.2, DEC-003) la implementan sin cambiar la vista.
  */
 import type { Catalog, Side } from "@perfectday/content";
+import type { Evaluator } from "@perfectday/ai";
 import type { DomainEvent, Intent, MatchState } from "@perfectday/rules-core";
 
 /** Resultado de enviar una intención: aceptada o rechazada con motivo (código del núcleo o del transporte). */
@@ -60,6 +61,16 @@ export interface GameConnection {
    * informe de batalla (DEC-044); sin él se recurre a history().
    */
   eventLog?(): readonly DomainEvent[];
+  /**
+   * A-01 (DEC-099, propuesta): la vista avisa de que está animando (true) o de que ha terminado (false); la conexión
+   * local hace esperar a la IA. Opcional: el servidor no espera al cliente.
+   */
+  setVistaOcupada?(ocupada: boolean): void;
+  /**
+   * D-5 (DEC-098, propuesta): evaluadores de la IA que juega ese bando, para enseñar su intención; null o ausente si
+   * lo juega una persona o no se conoce (partida en línea).
+   */
+  iaDe?(side: Side): readonly Evaluator[] | null;
   /** Libera recursos (temporizadores de la IA, socket…). */
   close(): void;
 }

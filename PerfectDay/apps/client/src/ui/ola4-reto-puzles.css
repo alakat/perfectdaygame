@@ -1,0 +1,51 @@
+/* Ola 4, A-21 y A-23: cómo puntúa el reto diario (a la vista) y por qué se falló un puzle. */
+.reto-reglas {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 2px solid var(--c-oro-oscuro, #8a5a1c);
+  background: rgb(13 17 36 / 70%);
+}
+
+.reto-reglas h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.reto-reglas ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.reto-desglose {
+  margin: 6px 0;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.reto-desglose th {
+  padding: 1px 12px 1px 0;
+  font-family: var(--c-fuente-texto, inherit);
+  font-weight: normal;
+  text-align: left;
+}
+
+.reto-desglose td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.reto-desglose tfoot th,
+.reto-desglose tfoot td {
+  border-top: 1px solid currentcolor;
+  font-weight: bold;
+}
+
+.puzle-motivo {
+  padding: 6px 10px;
+  border-left: 4px solid var(--c-empeora, #ff7a66);
+  background: rgb(255 122 102 / 10%);
+  font-size: 15px;
+  line-height: 1.4;
+}

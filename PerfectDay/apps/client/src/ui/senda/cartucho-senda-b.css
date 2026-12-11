@@ -1,0 +1,1423 @@
+/*
+ * EXP-CARTUCHO, carril B (DEC-086, DEC-087, DEC-088): mapa de la senda (cm-*), plazas y despliegue (cdp-*),
+ * mercado sin cesta (cmk-*) y descanso con la hoguera (cd-*). Se apoya en la base de ui/cartucho (tokens --c-*,
+ * .c-ventana, .c-boton, .c-escenario, .c-tramos).
+ */
+
+/* ════════ Mapa de la senda (mockup cartucho-v3/03-mapa-a) ════════ */
+.senda-mapa.cm-mapa {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.cm-escenario {
+  min-height: calc(100vh - 150px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 8px 64px;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgb(32 40 84 / 55%), transparent 70%),
+    linear-gradient(#070915, #0b0e1f 60%, #05060d);
+}
+
+.cm-mundo {
+  position: relative;
+}
+
+/*
+ * DEC-123 (ola 7): el mapa se desplaza dentro del escenario (la página nunca). Con un acto corto el mundo cabe y se
+ * centra con márgenes automáticos; con uno largo (12 etapas) se dibuja a escala legible y se recorre en horizontal.
+ */
+.cm-desplaza {
+  display: flex;
+  align-self: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cm-desplaza > .cm-mundo {
+  flex: 0 0 auto;
+  margin: auto;
+}
+
+.cm-desplaza--largo {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-color: var(--c-oro-oscuro) rgb(10 12 28 / 80%);
+  scrollbar-width: thin;
+}
+
+/* EXP-ARTE (DEC-089): la escena de la región desborda el grafo; el escenario la recorta. */
+.cm-escenario:has(.cm-escena) {
+  position: relative;
+  overflow: hidden;
+  background: #080a16;
+}
+
+.cm-escena,
+.cm-peana {
+  image-rendering: pixelated;
+}
+
+.cm-escena {
+  filter: brightness(0.85) saturate(0.9);
+}
+
+.cm-nodo--visitada .cm-peana {
+  filter: brightness(0.6) saturate(0.6);
+}
+
+.cm-mundo .senda-mapa-svg.cm-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  min-width: 0;
+  overflow: visible;
+  border: none;
+  background: none;
+}
+
+.cm-monte {
+  fill: #121731;
+  opacity: 0.85;
+}
+
+.cm-camino-borde {
+  fill: none;
+  stroke: #1a1410;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.cm-camino-trazo,
+.cm-svg .senda-camino {
+  fill: none;
+  stroke: #b49b72;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: none;
+}
+
+.cm-camino--recorrido .cm-camino-trazo {
+  stroke: #5a5249;
+}
+
+.cm-camino--abierto .cm-camino-trazo {
+  stroke: var(--c-oro);
+  filter: drop-shadow(0 0 4px rgb(255 200 90 / 70%));
+}
+
+.cm-marca {
+  fill: #3a3128;
+  stroke: #1a1410;
+  stroke-width: 2;
+}
+
+.cm-camino--abierto .cm-marca {
+  fill: var(--c-oro-claro);
+  stroke: var(--c-oro-oscuro);
+}
+
+.cm-nodo {
+  cursor: pointer;
+  outline: none;
+}
+
+.cm-nodo--entrada {
+  cursor: default;
+}
+
+.cm-svg .senda-nodo circle {
+  stroke: none;
+}
+
+.cm-icono {
+  display: block;
+  color: #efe3c4;
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 60%));
+}
+
+.cm-nodo--visitada .cm-icono {
+  color: #8d8780;
+  filter: brightness(0.7);
+}
+
+.cm-nodo--elegible .cm-icono,
+.cm-nodo--actual .cm-icono {
+  color: var(--c-oro-claro);
+}
+
+.cm-nodo--futura .cm-pedestal {
+  opacity: 0.8;
+}
+
+.cm-nodo--elegible .cm-icono {
+  filter: drop-shadow(0 0 6px rgb(255 214 110 / 90%)) drop-shadow(0 3px 0 rgb(0 0 0 / 60%));
+}
+
+.cm-svg .cm-latido,
+.cm-svg .senda-nodo-latido {
+  fill: rgb(255 200 90 / 18%);
+  stroke: var(--c-oro);
+  stroke-width: 3;
+  animation: senda-latido 1.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Mismo nombre que el latido de La Senda v2 (TC-782): esta versión lo sustituye. */
+@keyframes senda-latido {
+  50% {
+    opacity: 0.35;
+    transform: scale(1.12);
+  }
+}
+
+.senda--sin-animacion .cm-latido,
+.senda--sin-animacion .cm-svg .senda-nodo-latido {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-svg .cm-latido,
+  .cm-svg .senda-nodo-latido,
+  .cd-llama {
+    animation: none;
+  }
+}
+
+.cm-nodo:focus-visible .cm-pedestal,
+.cm-nodo--elegida .cm-pedestal {
+  filter: drop-shadow(0 0 0 var(--c-oro-claro)) drop-shadow(0 0 5px var(--c-oro-claro));
+}
+
+.cm-placa rect {
+  fill: #1c140c;
+  stroke: var(--c-oro);
+  stroke-width: 2.5;
+}
+
+.cm-placa .senda-nodo-texto,
+.cm-svg .senda-nodo-texto {
+  fill: var(--c-texto);
+  font-family: var(--c-fuente);
+  font-size: 15px;
+  text-anchor: middle;
+}
+
+.cm-placa--visitada rect,
+.cm-placa--futura rect {
+  stroke: #5b5560;
+}
+
+.cm-placa--visitada .senda-nodo-texto,
+.cm-placa--futura .senda-nodo-texto {
+  fill: #9b958c;
+}
+
+.cm-placa--elegible rect,
+.cm-placa--aqui rect {
+  fill: #3d2a0c;
+  stroke: var(--c-oro-claro);
+}
+
+.cm-placa--aqui .senda-nodo-texto {
+  fill: var(--c-oro-claro);
+}
+
+.cm-svg .cm-llegada,
+.cm-svg .senda-nodo-llegada {
+  fill: var(--c-oro-claro);
+  font-family: var(--c-fuente);
+  font-size: 13px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #000;
+  stroke-width: 3;
+}
+
+.cm-ancla {
+  position: absolute;
+  z-index: 6;
+  width: 0;
+  height: 0;
+}
+
+.c-ventana.cm-detalle {
+  pointer-events: none;
+  position: absolute;
+  width: 340px;
+  max-height: 60vh;
+  overflow: auto;
+  font-size: 14px;
+}
+
+.cm-ancla--der .cm-detalle {
+  left: 64px;
+  transform: translateY(-45%);
+}
+
+.cm-ancla--izq .cm-detalle {
+  left: auto;
+  right: 64px;
+  transform: translateY(-45%);
+}
+
+.cm-detalle h4 {
+  margin: 2px 0 4px;
+  color: var(--c-oro-claro);
+  font-family: var(--c-fuente);
+  font-size: 17px;
+}
+
+.cm-detalle .senda-asaltos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cm-detalle .senda-asalto-titulo {
+  font-size: 12px;
+  color: var(--c-texto-2);
+}
+
+.cm-detalle .senda-retratos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cm-detalle .senda-retrato-pie {
+  display: none;
+}
+
+.cm-detalle .senda-retrato-boton {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.cm-cifras,
+.cm-llegada-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-family: var(--c-fuente);
+}
+
+.cm-llegada-linea {
+  padding-top: 6px;
+  border-top: 2px solid var(--c-marino);
+}
+
+.cm-barra .c-tramo {
+  width: 10px;
+  height: 10px;
+}
+
+.cm-marchar {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  margin: 6px 0 4px;
+  padding: 6px 10px;
+  font-size: 22px;
+}
+
+.cm-mas summary,
+.cd-mas summary {
+  cursor: pointer;
+  color: var(--c-texto-2);
+  font-size: 13px;
+}
+
+.cm-ajustes {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cm-ajustes li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cm-cerrar {
+  padding: 0 4px;
+}
+
+.cm-acto {
+  max-width: 340px;
+}
+
+.cm-acto h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.cm-acto p {
+  margin: 0;
+}
+
+.cm-pista {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  margin: 0;
+  padding: 4px 12px;
+  transform: translateX(-50%);
+  border: 2px solid var(--c-marino);
+  background: rgb(10 12 28 / 80%);
+}
+
+.cm-botonera {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cm-botonera .c-boton {
+  padding: 6px 12px;
+  font-size: 16px;
+}
+
+.cm-nota {
+  padding: 2px 8px;
+  background: rgb(10 12 28 / 80%);
+}
+
+.c-flotante.cm-compania {
+  bottom: 64px;
+  max-width: min(760px, calc(100% - 24px));
+  max-height: 60%;
+  overflow: auto;
+}
+
+.cm-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cm-tarjeta {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.cm-tarjeta .senda-tira-datos {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--c-fuente-texto);
+  font-size: 13px;
+}
+
+/* ════════ Descanso y campamento (mockup cartucho-v2/10-descanso-a) ════════ */
+.cd-pantalla {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 10px 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+@media (width < 1000px) {
+  .cd-pantalla {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cd-escena {
+  position: relative;
+  aspect-ratio: 640 / 470;
+  background:
+    radial-gradient(ellipse at 50% 55%, rgb(255 170 70 / 10%), transparent 55%),
+    linear-gradient(#0a1030, #070915 70%);
+  border: 3px solid var(--c-marino);
+  box-shadow: 0 0 0 2px var(--c-marino-oscuro);
+}
+
+.cd-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cd-luna {
+  fill: #e8eefc;
+  filter: drop-shadow(0 0 10px rgb(220 230 255 / 70%));
+}
+
+.cd-estrella {
+  fill: #cfd8ff;
+  opacity: 0.6;
+}
+
+.cd-llama {
+  fill: #ff9a2e;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: cd-llama 0.5s steps(2) infinite alternate;
+}
+
+.cd-llama--2 {
+  fill: #ffe27a;
+  animation-duration: 0.35s;
+}
+
+@keyframes cd-llama {
+  to {
+    transform: scaleY(1.15) scaleX(0.92);
+  }
+}
+
+.senda--sin-animacion .cd-llama {
+  animation: none;
+}
+
+.cd-unidad {
+  position: absolute;
+  transform: translate(-50%, -88%);
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 50%));
+}
+
+.cd-columna {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cd-titulo {
+  margin: 0;
+}
+
+.cd-intro {
+  margin: 0;
+  font-size: 13px;
+}
+
+.cd-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.senda-tarjeta.cd-opcion {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+}
+
+.cd-opcion:hover,
+.cd-opcion:focus-within {
+  border-color: var(--c-oro);
+  box-shadow:
+    inset 0 0 0 2px var(--c-marino-oscuro),
+    0 0 0 2px var(--c-oro-oscuro),
+    0 0 12px rgb(255 200 90 / 35%);
+}
+
+.senda-descanso--vence.cd-opcion {
+  border-color: #6b1f22;
+}
+
+.cd-icono {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 3px solid var(--c-oro-oscuro);
+  background: radial-gradient(circle, #3b2c1a, #1c140c);
+  box-shadow: inset 0 0 0 2px #000;
+}
+
+.cd-cuerpo h3 {
+  margin: 0;
+  font-size: 22px;
+  color: var(--c-texto);
+}
+
+.cd-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 4px;
+  font-family: var(--c-fuente);
+}
+
+.cd-marcas,
+.cd-pantalla .senda-marcas {
+  display: flex;
+  gap: 2px;
+}
+
+.cd-pantalla .senda-marca,
+.cd-marca-vacia {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--c-oro);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 28%);
+}
+
+.cd-marca-vacia {
+  width: 2px;
+  background: #4a4a60;
+  box-shadow: none;
+  margin: 0 4px;
+}
+
+.cd-vence {
+  margin: 4px 0 0;
+  color: var(--c-empeora);
+  font-family: var(--c-fuente);
+}
+
+.cd-mas ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 13px;
+}
+
+.cd-elegir {
+  padding: 6px 12px;
+}
+
+.cd-acabarias {
+  margin: 4px 0;
+  text-align: center;
+  font-family: var(--c-fuente);
+  color: var(--c-texto);
+}
+
+.cd-acabarias::before,
+.cd-acabarias::after {
+  content: " —— ";
+  color: var(--c-texto-2);
+}
+
+.cd-secundarias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cd-secundaria {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cd-secundaria .c-boton {
+  padding: 6px 12px;
+  font-size: 16px;
+}
+
+.cd-volver {
+  align-self: flex-start;
+}
+
+/* ════════ Mercado sin cesta (mockup cartucho-v3/09-mercado, DEC-088) ════════ */
+.senda-mercado.cmk-mercado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.cmk-titulo {
+  margin: 0;
+  padding: 4px 0;
+  text-align: center;
+  border-top: 3px solid var(--c-oro-oscuro);
+  border-bottom: 3px solid var(--c-oro-oscuro);
+  background: linear-gradient(#2a1b12, #1a120c);
+}
+
+.cmk-arriba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (width < 900px) {
+  .cmk-arriba {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cmk-escena {
+  position: relative;
+  aspect-ratio: 560 / 230;
+  max-height: 300px;
+}
+
+.cmk-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cmk-unidad {
+  position: absolute;
+  transform: translate(-50%, -90%);
+}
+
+.cmk-bocadillo {
+  position: absolute;
+  top: 4%;
+  left: 60%;
+  margin: 0;
+  padding: 6px 12px;
+  border: 3px solid #1a1a1a;
+  background: #f6efdc;
+  color: #1a1a1a;
+  font-family: var(--c-fuente);
+  font-size: 15px;
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 50%);
+}
+
+.cmk-bolsa .c-ventana-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cmk-provisiones {
+  margin: 0;
+  font-family: var(--c-fuente);
+  font-size: 40px;
+  color: var(--c-oro-claro);
+  text-shadow: 2px 2px 0 var(--c-marino-oscuro);
+}
+
+.cmk-hecha {
+  margin: 0;
+  padding: 4px 8px;
+  border: 2px solid #2f6b2a;
+  background: #13301a;
+  color: var(--c-mejora);
+}
+
+.cmk-pestanas {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cmk-pestanas .c-pestana {
+  padding: 6px 16px;
+  font-size: 18px;
+  border: 3px solid var(--c-marino-oscuro);
+}
+
+.cmk-pestanas .c-pestana[aria-selected="true"] {
+  border-color: var(--c-oro);
+  background: linear-gradient(#5a3a12, #2c1c0a);
+}
+
+.cmk-articulos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.c-ventana.cmk-articulo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px 10px;
+  text-align: center;
+}
+
+.cmk-articulo--apagado {
+  filter: grayscale(0.8);
+  opacity: 0.75;
+}
+
+.cmk-articulo--vendido {
+  opacity: 0.55;
+}
+
+.cmk-imagen {
+  display: grid;
+  place-items: center;
+  min-height: 72px;
+}
+
+.cmk-nombre {
+  margin: 0;
+  padding: 2px 10px;
+  border: 2px solid var(--c-oro);
+  background: #1c140c;
+  font-size: 17px;
+  color: var(--c-texto);
+}
+
+.cmk-efecto {
+  font-size: 13px;
+}
+
+.cmk-efecto p {
+  margin: 0;
+}
+
+.cmk-destino {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-family: var(--c-fuente);
+  font-size: 14px;
+}
+
+.cmk-destino-sprites {
+  display: inline-flex;
+}
+
+.cmk-destino-sprites .c-sprite + .c-sprite {
+  margin-left: -10px;
+}
+
+.cmk-pie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 2px solid var(--c-marino);
+}
+
+.cmk-pie .c-boton {
+  padding: 4px 14px;
+  font-size: 17px;
+}
+
+.cmk-quedarian {
+  font-size: 12px;
+}
+
+/* ════════ Plazas y despliegue (mockup cartucho-v3/04-despliegue) ════════ */
+.senda-despliegue.cdp-despliegue {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.cdp-titulo {
+  margin: 0;
+  padding: 4px 12px;
+  text-align: center;
+  font-size: 26px;
+  border-top: 3px solid var(--c-oro-oscuro);
+  border-bottom: 3px solid var(--c-oro-oscuro);
+  background: linear-gradient(var(--c-marino), var(--c-marino-oscuro));
+}
+
+.cdp-titulo-rival {
+  font-size: 16px;
+  color: var(--c-texto-2);
+}
+
+.cdp-escenario {
+  height: max(600px, calc(100vh - 170px));
+  background:
+    radial-gradient(ellipse at 50% 45%, rgb(36 46 96 / 45%), transparent 65%),
+    linear-gradient(#070915, #0b0e1f 60%, #04050b);
+}
+
+.cdp-tablero {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.cdp-mundo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.cdp-mundo .cdp-svg {
+  display: block;
+  max-width: none;
+  min-width: 0;
+  overflow: visible;
+}
+
+.cdp-casilla polygon {
+  fill: transparent;
+  stroke: rgb(0 0 0 / 14%);
+  stroke-width: 1;
+}
+
+.cdp-casilla--zona polygon {
+  fill: rgb(70 199 240 / 32%);
+  stroke: #7fe3ff;
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+
+.cdp-casilla--zona:hover polygon,
+.cdp-casilla--zona:focus-visible polygon {
+  fill: rgb(255 224 138 / 45%);
+  stroke: var(--c-oro-claro);
+  stroke-width: 2.5;
+  outline: none;
+}
+
+.cdp-casilla--zona:focus {
+  outline: none;
+}
+
+.cdp-casilla--rival polygon {
+  fill: rgb(224 81 63 / 34%);
+  stroke: #ff8f7f;
+  stroke-width: 1.5;
+}
+
+.cdp-pieza {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  transform: translate(-50%, -70%);
+  overflow: visible;
+}
+
+.cdp-pieza:hover:not(:disabled) {
+  border: none;
+}
+
+.cdp-pieza--compania {
+  cursor: pointer;
+}
+
+.cdp-pieza--auto .c-sprite {
+  opacity: 0.92;
+}
+
+.cdp-pieza--senalada::before {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 72px;
+  height: 36px;
+  transform: translateX(-50%);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: rgb(255 214 110 / 55%);
+  box-shadow: 0 0 0 3px var(--c-oro);
+}
+
+.cdp-pieza[aria-pressed="true"] {
+  background: none;
+  filter: drop-shadow(0 0 6px var(--c-oro-claro));
+}
+
+.cdp-marca {
+  z-index: 2;
+  padding: 0 5px;
+  border: 2px solid var(--c-marino-oscuro);
+  font-family: var(--c-fuente);
+  font-size: 13px;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.cdp-marca--compania {
+  background: #2b59c8;
+}
+
+.cdp-marca--rival {
+  background: #b8323a;
+}
+
+.cdp-vida {
+  display: block;
+  width: 44px;
+  height: 6px;
+  border: 2px solid #111;
+  background: #3a1a1a;
+}
+
+.cdp-vida i {
+  display: block;
+  height: 100%;
+  background: var(--c-pv);
+}
+
+.cdp-menu-ancla {
+  position: absolute;
+  z-index: 8;
+}
+
+.c-ventana.cdp-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  min-width: 170px;
+}
+
+.cdp-menu .c-boton {
+  justify-content: flex-start;
+  padding: 4px 10px;
+  font-size: 16px;
+}
+
+.cdp-menu-nota {
+  max-width: 170px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.cdp-zoom {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transform: translateY(-50%);
+}
+
+.cdp-zoom button {
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+}
+
+.cdp-plazas {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  z-index: 5;
+  max-width: 50%;
+}
+
+.cdp-estandartes {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cdp-estandarte {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 70px;
+  padding-bottom: 10px;
+  border: 3px solid var(--c-oro);
+  border-top-width: 5px;
+  background: linear-gradient(#24418f, #142259);
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 50% 100%, 0 82%);
+  font-family: var(--c-fuente);
+  color: #fff;
+}
+
+.cdp-estandarte--vacia {
+  background: linear-gradient(#1c2a55, #0f1633);
+}
+
+.cdp-estandarte--siguiente {
+  background: linear-gradient(#8e2a24, #5a1414);
+}
+
+.cdp-estandarte--bloqueada {
+  border-color: #6b6b7a;
+  background: linear-gradient(#3a3a48, #22222e);
+  color: #c9c9d6;
+}
+
+.cdp-candado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+}
+
+.cdp-contador {
+  display: inline-block;
+  margin: 6px 0 0;
+  padding: 2px 8px;
+  font-family: var(--c-fuente);
+  background: rgb(10 12 28 / 80%);
+}
+
+.c-flotante.cdp-rival {
+  max-width: 330px;
+  max-height: 58%;
+  overflow: auto;
+  font-size: 13px;
+}
+
+.cdp-rival .c-ventana-titulo {
+  font-size: 18px;
+}
+
+.cdp-rival-cifras {
+  margin: 0 0 4px;
+  font-family: var(--c-fuente);
+  font-size: 14px;
+}
+
+.cdp-mas summary {
+  cursor: pointer;
+  color: var(--c-texto-2);
+}
+
+.cdp-mas .senda-asaltos {
+  padding: 0;
+  list-style: none;
+}
+
+.cdp-mas .senda-retratos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.cdp-mas .senda-rival-lista {
+  padding-left: 0;
+  list-style: none;
+}
+
+.c-flotante.cdp-senalada {
+  bottom: 128px;
+  max-width: 360px;
+  font-size: 13px;
+}
+
+.cdp-senalada-linea {
+  margin: 2px 0;
+}
+
+.cdp-rechazada,
+.cdp-fuera {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  z-index: 6;
+  margin: 0;
+  padding: 4px 10px;
+  transform: translateX(-50%);
+  background: rgb(10 12 28 / 88%);
+}
+
+.cdp-fuera {
+  top: 10px;
+  font-size: 13px;
+}
+
+.c-ventana.cdp-compania {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 400px);
+  padding: 6px 10px;
+}
+
+.cdp-compania-titulo {
+  flex: none;
+  padding: 2px 10px;
+  border: 2px solid var(--c-oro);
+  background: #1c140c;
+  font-family: var(--c-fuente);
+  font-size: 18px;
+}
+
+.cdp-compania .cdp-reserva {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.cdp-miembro-boton {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 70px;
+  padding: 2px;
+  border: 3px solid #3a2a18;
+  background: radial-gradient(circle at 50% 70%, #2b2340, #15101f);
+}
+
+.cdp-miembro--batalla .cdp-miembro-boton {
+  border-color: var(--c-aliado);
+  background: radial-gradient(circle at 50% 70%, #23407c, #121a3a);
+}
+
+.cdp-miembro--senalada .cdp-miembro-boton {
+  outline: 3px solid var(--c-oro-claro);
+}
+
+.cdp-miembro-boton .cdp-marca {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+}
+
+.cdp-miembro-nombre {
+  max-width: 64px;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cdp-herida {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  font-size: 12px; /* P-16: mínimo legible */
+}
+
+.cdp-herramientas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cdp-herramientas .c-boton {
+  padding: 2px 8px;
+  font-size: 14px;
+}
+
+.cdp-empezar {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 380px;
+}
+
+.cdp-en-juego {
+  margin: 0;
+  padding: 2px 8px;
+  background: rgb(10 12 28 / 85%);
+  font-size: 13px;
+}
+
+.c-boton.cdp-empezar-boton {
+  padding: 10px 22px;
+  font-size: 28px;
+  border-width: 3px;
+}
+
+.cdp-compania .cdp-miembro {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.cdp-compania .cdp-miembro--bloqueada {
+  opacity: 0.75;
+}
+
+/* La ventana de la parada deja pasar el clic al mapa salvo en sus controles (como las flotantes del combate). */
+.cm-detalle button,
+.cm-detalle summary,
+.cm-detalle details[open] {
+  pointer-events: auto;
+}
+
+/* Piezas del despliegue: solo la zona de los pies recibe el clic; el sprite sobresale sin tapar a las vecinas. */
+.cdp-pieza .c-sprite,
+.cdp-pieza .cdp-marca,
+.cdp-pieza .cdp-vida {
+  pointer-events: none;
+}
+
+.cdp-pieza--rival {
+  pointer-events: none;
+}
+
+.cdp-pieza > .c-sprite {
+  flex: none;
+  margin-top: -100px;
+}
+
+.cdp-pieza > .cdp-vida {
+  flex: none;
+}
+
+.cdp-pieza > .cdp-marca {
+  position: absolute;
+  bottom: 96px;
+}
+
+.cdp-miembro {
+  position: relative;
+}
+
+.cdp-ficha {
+  position: absolute;
+  right: 2px;
+  bottom: 16px;
+  padding: 1px;
+}
+
+.cd-extra {
+  margin: 0 0 2px;
+  padding-left: 16px;
+  font-size: 12px;
+  color: var(--c-texto-2);
+}
+
+/* Las ventanas y avisos sobre el tablero y el mapa dejan pasar el clic salvo en sus controles. */
+.cdp-escenario > :not(.cdp-tablero),
+.cm-escenario > :not(.cm-mundo, .cm-desplaza, .cm-compania) {
+  pointer-events: none;
+}
+
+.cdp-escenario button,
+.cdp-escenario summary,
+.cdp-escenario details[open],
+.cm-escenario button,
+.cm-escenario summary {
+  pointer-events: auto;
+}
+
+.c-ventana.cdp-menu {
+  pointer-events: none;
+}
+
+.c-ventana.cdp-menu button {
+  pointer-events: auto;
+}
+
+.cdp-menu-ancla {
+  pointer-events: none;
+}
+
+/* EXP-ARTE (DEC-089): hoguera, tiendas y compañía sentada con los assets aprobados, sobre el cielo del campamento. */
+.cd-cielo {
+  z-index: 0;
+}
+
+.cd-escena > .cd-svg {
+  z-index: 0;
+}
+
+.cd-objeto {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 45%));
+}
+
+.cd-objeto--hoguera {
+  filter: drop-shadow(0 0 14px rgb(255 170 60 / 55%));
+}
+
+.cd-espejo {
+  transform: scaleX(-1);
+}
+
+.cd-unidad--sentada {
+  transform: translate(-50%, -92%);
+}
+
+/* EXP-ARTE (DEC-089): puesto y mercader con los assets aprobados; el mercader en el hueco derecho del toldo. */
+.cmk-puesto-arte {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 45%));
+}
+
+.cmk-mercader {
+  position: absolute;
+  right: 6%;
+  bottom: 4px;
+}
+
+.cmk-unidad {
+  z-index: 2;
+}

@@ -291,6 +291,7 @@ describe("HU-007 ataques preparados", () => {
     const r = adv(s);
     expect(first(r.events, "PreparedAttackCancelled")).toMatchObject({
       reason: "FUERA_DE_ALCANCE",
+      actionId: first(prepared().events, "PreparedAttackQueued").actionId, // P-11: nombra el arma
     });
     expect(only(r.events, "AttackResolved")).toHaveLength(0);
     expect(r.state.units.B1?.damage).toBe(0);
@@ -316,5 +317,8 @@ describe("HU-007 ataques preparados", () => {
     };
     const r = adv(s);
     expect(first(r.events, "PreparedAttackCancelled").reason).toBe("OBJETIVO_MUERTO");
+    // P-11: un preparado que no golpea SIEMPRE lo dice (evento de anulación con motivo y arma), nunca en silencio.
+    expect(first(r.events, "PreparedAttackCancelled").actionId).toBeTruthy();
+    expect(only(r.events, "AttackResolved")).toHaveLength(0);
   });
 });

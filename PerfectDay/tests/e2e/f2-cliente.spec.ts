@@ -4,6 +4,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, FECHA, tcDe, test } from "./evidence";
+import { iaPorMi, jugadaIa } from "./ajustes";
+import { elegirEnPortada } from "./portada";
+import { lineaDe } from "./registro"; // P-08
 
 type Cell = readonly [number, number];
 
@@ -120,9 +123,13 @@ test.describe("HU-033 tablero con resaltados", () => {
     expect(await enviadas(page)).toBe(antes + 1);
     await expect(page.getByTestId("unidad-activa")).toHaveAttribute("data-unidad", id ?? "");
     expect(await posActiva(page)).toEqual(destino);
-    await expect(page.getByTestId("registro-combate")).toContainText(
-      `${id} se mueve a (${destino[0]},${destino[1]})`,
-    );
+    // P-08: el registro nombra por nombre; la unidad se localiza por data-unidad.
+    // Ola 6 (A-14): el texto ya no lleva coordenadas; el destino va en data-destino.
+    await expect(
+      lineaDe(page, id, "se mueve").and(
+        page.locator(`[data-destino="${destino[0]},${destino[1]}"]`),
+      ),
+    ).not.toHaveCount(0);
     await evidencia(page, "unidad-movida");
 
     // Ataque: seleccionar el arma resalta su alcance y los objetivos; clic en el enemigo → intención.
@@ -147,7 +154,10 @@ test.describe("HU-033 tablero con resaltados", () => {
     page,
     evidencia,
   }) => {
-    test.setTimeout(120_000);
+    // A-01 (DEC-099, ola 3): la IA espera a que el tablero termine cada acción, así que cada turno rival dura lo que
+    // sus animaciones (anim=0.3) y llegar a tener objetivo lleva más de dos minutos. Ola 3.1: con la base ya iba
+    // justo (3,7 min de 5); se da margen.
+    test.setTimeout(480_000);
     await page.goto("/?modo=practica&semilla=7&ia=50&anim=0.3&rechazar=Attack");
     await esperarMiTurno(page);
     const pos = await posActiva(page);
@@ -184,7 +194,9 @@ test.describe("HU-033 tablero con resaltados", () => {
     const aviso = page.getByTestId("aviso-rechazo");
     await expect(aviso).toBeVisible();
     await expect(aviso).toHaveAttribute("data-motivo", "RECHAZO_DE_PRUEBA");
-    await expect(aviso).toContainText("Intención rechazada");
+    // Ola 6 (A-14): el motivo en palabras, sin el código.
+    await expect(aviso).toContainText("Rechazo configurado en el servidor de prueba");
+    await expect(aviso).not.toContainText("RECHAZO_DE_PRUEBA");
     await expect(page.getByTestId("unidad-activa")).toHaveText(unidad ?? "");
     await expect(page.getByTestId("reloj")).toHaveText(reloj ?? "");
     await expect(page.getByTestId("pila")).toHaveText(pila ?? "");
@@ -231,7 +243,7 @@ test.describe("HU-032 pila de activación visible", () => {
     const preparado = page.locator('[data-testid="pila-entrada"][data-tipo="ataque-preparado"]');
     for (let i = 0; i < 400 && (await preparado.count()) === 0; i++) {
       if ((await page.getByTestId("fin-partida").count()) > 0) break;
-      await page.getByTestId("ia-paso").click();
+      await jugadaIa(page);
     }
     await expect(preparado.first()).toBeVisible();
     await expect(preparado.first()).toContainText("Hacha");
@@ -258,13 +270,16 @@ test.describe("HU-032 pila de activación visible", () => {
       const activa = await page.getByTestId("pila-activa").getAttribute("data-unidad");
       if (activa) pendientesAntes.push(activa);
       const n = await enviadas(page);
-      await page.getByTestId("ia-paso").click();
+      await jugadaIa(page);
       await expect.poll(() => enviadas(page)).toBe(n + 1);
     }
     await expect(muertes.first()).toBeVisible();
-    const texto = (await muertes.first().textContent()) ?? "";
-    const muerta = /([AB]\d+) muere/.exec(texto)?.[1] ?? "";
-    expect(muerta).not.toBe("");
+    // P-08: el id de la caída va en data-unidad (el texto solo lleva su nombre).
+    await expect(muertes.first()).toContainText(" muere");
+    const muerta =
+      (await muertes.first().getByTestId("registro-unidad").first().getAttribute("data-unidad")) ??
+      "";
+    expect(muerta).toMatch(/^[AB]\d+$/);
     await guardarCaptura(page, info.title, "01b-antes-de-la-muerte", info.annotations, antes);
     // Antes del golpe letal la unidad tenía sucesos en la pila; después, ninguno (mismo refresco).
     expect(pendientesAntes).toContain(muerta);
@@ -289,17 +304,17 @@ test.describe("T2.3 partida de práctica", () => {
     await expect(page.getByTestId("estado-servidor")).toHaveAttribute("data-estado", "ok");
     await evidencia(page, "portada");
     await page.goto("/?semilla=11&anim=0&ia=0");
-    await page.getByTestId("iniciar-practica").click();
+    await elegirEnPortada(page, "iniciar-practica"); // DEC-094: en su submenú
     await esperarMiTurno(page);
     await evidencia(page, "partida-iniciada");
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     const fin = page.getByTestId("fin-partida");
     await expect(fin).toBeVisible({ timeout: 150_000 });
     const ganador = await fin.getAttribute("data-ganador");
     expect(["A", "B"]).toContain(ganador);
     await expect(fin).toContainText(ganador === "A" ? "¡Victoria!" : "Derrota");
     await expect(page.getByTestId("registro-combate")).toContainText(
-      `Fin de la partida: gana el bando ${ganador}`,
+      `Fin de la partida: gana el bando ${ganador === "A" ? "azul" : "rojo"}`, // A-14 (ola 6)
     );
     await evidencia(page, "fin-de-partida");
     await page.getByTestId("nueva-partida").click();
@@ -316,9 +331,9 @@ test.describe("T2.3 partida de práctica", () => {
       if (m.type() === "error" && m.text().includes("Maximum update depth")) avisos.push(m.text());
     });
     await page.goto("/?semilla=11&anim=0&ia=0");
-    await page.getByTestId("iniciar-practica").click();
+    await elegirEnPortada(page, "iniciar-practica"); // DEC-094: en su submenú
     await esperarMiTurno(page);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     await expect(page.getByTestId("fin-partida")).toBeVisible({ timeout: 120_000 });
     await evidencia(page, "fin-sin-avisos");
     expect(avisos).toEqual([]);
@@ -332,26 +347,19 @@ test.describe("T2.3 partida de práctica", () => {
     await page.goto("/?modo=practica&semilla=7&ia=50&anim=0");
     await esperarMiTurno(page);
     await evidencia(page, "inicio");
-    const registro = page.getByTestId("registro-combate");
-
     let id = await page.getByTestId("unidad-activa").getAttribute("data-unidad");
     await page.getByTestId("accion-cargar").click();
-    await expect(registro).toContainText(`${id} grita «¡A por ellos!» (intento 1`);
+    await expect(lineaDe(page, id, "grita «¡A por ellos!» (intento 1")).not.toHaveCount(0);
     await evidencia(page, "a-por-ellos");
 
     await esperarMiTurno(page);
     id = await page.getByTestId("unidad-activa").getAttribute("data-unidad");
     await page.getByTestId("accion-terminar").click();
-    await expect(registro).toContainText(new RegExp(`${id} termina su activación`));
+    await expect(lineaDe(page, id, "termina su activación")).not.toHaveCount(0);
     await esperarMiTurno(page);
     id = await page.getByTestId("unidad-activa").getAttribute("data-unidad");
     await page.getByTestId("accion-esperar").click();
-    await expect(
-      registro
-        .locator("li")
-        .filter({ hasText: `${id} termina su activación` })
-        .last(),
-    ).toBeVisible();
+    await expect(lineaDe(page, id, "termina su activación").last()).toBeVisible();
     await evidencia(page, "terminar-y-esperar");
   });
 });

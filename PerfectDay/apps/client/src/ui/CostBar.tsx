@@ -47,7 +47,11 @@ export function CostBar({ view }: { readonly view: CostBarView | null }) {
           />
         )}
       </div>
-      <p className="barra-ut-texto">
+      <p
+        className="barra-ut-texto"
+        // DEC-121: en pantallas bajas la frase va en una línea; entera, en el tooltip.
+        title={`Gastado ${view.spent} UT${view.preview !== null && view.label ? ` · ${view.label} +${view.preview} UT → ${total} UT${view.endsActivation ? " (cierra la activación)" : ""}` : ""} · máx. ${view.max} UT`}
+      >
         <span data-testid="barra-ut-gastado">Gastado {view.spent} UT</span>
         {view.preview !== null && view.label && (
           <>

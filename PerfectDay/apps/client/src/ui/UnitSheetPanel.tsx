@@ -3,10 +3,14 @@
  * en el editor de unidades va incrustada (ESP-004 §5). `pinned`: la unidad no es la activa y la ficha
  * ofrece volver a ella.
  */
+import { nombreBando } from "../game/textosCombate"; // A-14 (ola 6)
 import type { Catalog } from "@perfectday/content";
 import type { MatchState } from "@perfectday/rules-core";
 import { fmtNum, unitSheet } from "../game/unitSheet";
 import { explicarApoyoId } from "../game/apoyos"; // DEC-084
+import { SpriteUnidad } from "./cartucho/SpriteUnidad"; // EXP-CARTUCHO (DEC-087)
+import { iconoEstado } from "../game/estados"; // P-09
+import { Icono } from "./base/Icono"; // P-09
 
 interface Props {
   readonly state: MatchState;
@@ -47,7 +51,7 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
       >
         {header}
         <p className="ficha-muerta" data-testid="ficha-muerta">
-          {s.kind === "muerta" ? `${s.name} ${s.id}` : unitId} ha muerto: sin datos en juego.
+          {s.kind === "muerta" ? s.name : unitId} ha muerto: sin datos en juego.
         </p>
       </section>
     );
@@ -57,11 +61,21 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
   return (
     <section className="panel ficha" data-testid="ficha" data-unidad={s.id} data-estado="viva">
       {header}
+      {/* EXP-CARTUCHO (DEC-087, mockup 06-ficha): el sprite de cuerpo entero, no un retrato. */}
+      <div className="ficha-sprite c-ventana">
+        <SpriteUnidad
+          unit={catalog.units[state.units[s.id]?.unitId ?? ""] ?? { classId: "" }}
+          unitId={state.units[s.id]?.unitId}
+          size={136}
+          resolucion={40}
+          bando={s.side === "A" ? "compania" : "rival"}
+          rango={s.rank} // DEC-090
+          etiqueta={s.name} // P-08: sin el código de la partida
+        />
+      </div>
       <p className={`ficha-nombre bando-${s.side}`}>
-        <strong>
-          {s.name} {s.id}
-        </strong>{" "}
-        · bando {s.side} · rango {s.rank} · ({s.pos[0]},{s.pos[1]})
+        {/* A-14 (ola 6): el bando por su color y sin coordenadas. */}
+        <strong>{s.name}</strong> · {nombreBando(s.side)} · rango {s.rank}
       </p>
       <p>
         <span data-testid="ficha-pv">
@@ -69,6 +83,26 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
         </span>{" "}
         · <span data-testid="ficha-dano">daño {s.damage}</span> · PM {s.pm}
       </p>
+      {/* P-17: los estados, justo bajo la vida (antes quedaban al final del popup, fuera de la vista). */}
+      <h3>Estados</h3>
+      {s.states.length === 0 ? (
+        <p>Ninguno</p>
+      ) : (
+        <ul data-testid="ficha-estados">
+          {s.states.map((st, i) => (
+            <li
+              key={i}
+              data-testid="ficha-estado"
+              data-estado={st.stateId}
+              data-restante={st.remainingUt}
+            >
+              <Icono id={iconoEstado(st.stateId)} size={18} /> {/* P-09 */}
+              {st.name}: quedan {st.remainingUt} UT (hasta UT {st.endsAt})
+              {st.effect && ` · ${st.effect}`}
+            </li>
+          ))}
+        </ul>
+      )}
       <table className="ficha-atributos" data-testid="ficha-atributos">
         <thead>
           <tr>
@@ -93,19 +127,6 @@ export function UnitSheetPanel({ state, catalog, unitId, pinned, onClear }: Prop
           ))}
         </tbody>
       </table>
-      <h3>Estados</h3>
-      {s.states.length === 0 ? (
-        <p>Ninguno</p>
-      ) : (
-        <ul data-testid="ficha-estados">
-          {s.states.map((st, i) => (
-            <li key={i} data-testid="ficha-estado" data-restante={st.remainingUt}>
-              {st.name}: quedan {st.remainingUt} UT (hasta UT {st.endsAt})
-              {st.effect && ` · ${st.effect}`}
-            </li>
-          ))}
-        </ul>
-      )}
       {s.supportsReceived.length > 0 && (
         <>
           <h3>Apoyos recibidos</h3>

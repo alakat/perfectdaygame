@@ -112,6 +112,8 @@ export function expectedStrike(
   scale: number,
   distance = 0,
   n = 40,
+  /** Escala de PV del objetivo (DEC-096); por defecto, la misma que la de daño (reglas originales). */
+  pvScale: number = scale,
 ): ExpectedStrike {
   let sum = 0;
   let min = Infinity;
@@ -140,7 +142,7 @@ export function expectedStrike(
   }
   const total = n * n;
   const expected = sum / total;
-  const targetPv = defender.VIT * scale;
+  const targetPv = Math.round(defender.VIT * pvScale);
   return {
     expected,
     min,

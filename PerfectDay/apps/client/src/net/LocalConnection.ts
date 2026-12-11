@@ -4,7 +4,7 @@
  * (decide + apply + advance) y hace jugar a la IA de packages/ai en los bandos que no son humanos.
  */
 import type { Catalog, GameMap, Side } from "@perfectday/content";
-import { chooseIntent, type Evaluator } from "@perfectday/ai";
+import { chooseIntent, DEFAULT_EVALUATORS, type Evaluator } from "@perfectday/ai";
 import { advance, applyAll, initMatch, replay, step } from "@perfectday/rules-core";
 import type { ArmyInput, DomainEvent, Intent, MatchState } from "@perfectday/rules-core";
 import type {
@@ -63,6 +63,12 @@ export const INTENCION_PROHIBIDA = "INTENCION_PROHIBIDA";
 
 export const RECHAZO_DE_PRUEBA = "RECHAZO_DE_PRUEBA";
 
+/**
+ * A-01 (DEC-099, propuesta): tope de la espera de la IA a la vista. Si el tablero no avisa de que ha terminado de
+ * animar (pestaña en segundo plano, error de animación), la IA juega igualmente pasado este tiempo.
+ */
+export const TOPE_ESPERA_VISTA_MS = 8_000;
+
 export class LocalConnection implements GameConnection {
   readonly catalog: Catalog;
   readonly controlledSides: readonly Side[];
@@ -78,6 +84,9 @@ export class LocalConnection implements GameConnection {
   private readonly forbid: ((intent: Intent) => string | null) | undefined;
   private cancelAi: (() => void) | null = null;
   private closed = false;
+  /** A-01 (DEC-099): la vista está animando; la IA no actúa hasta que termine. */
+  private vistaOcupada = false;
+  private iaEnEspera = false;
 
   constructor(opts: LocalConnectionOptions) {
     this.catalog = opts.catalog;
@@ -121,6 +130,23 @@ export class LocalConnection implements GameConnection {
 
   send(intent: Intent): Promise<IntentResult> {
     return Promise.resolve(this.handle(intent));
+  }
+
+  /**
+   * A-01 (DEC-099, propuesta): la vista avisa de que está animando (true) o de que ha terminado (false). Mientras
+   * anima, la IA espera; al terminar, juega tras su pausa habitual. No cambia qué decide la IA, solo cuándo.
+   */
+  setVistaOcupada(ocupada: boolean): void {
+    this.vistaOcupada = ocupada;
+    if (!ocupada && this.iaEnEspera) {
+      this.iaEnEspera = false;
+      this.scheduleAi();
+    }
+  }
+
+  /** D-5 (DEC-098): evaluadores de la IA que juega ese bando (su perfil); null si lo juega una persona. */
+  iaDe(side: Side): readonly Evaluator[] | null {
+    return this.controllers[side] === "ia" ? (this.aiEvaluators ?? DEFAULT_EVALUATORS) : null;
   }
 
   close(): void {
@@ -172,6 +198,16 @@ export class LocalConnection implements GameConnection {
     if (this.closed || this.state.status !== "playing" || !this.state.active) return;
     const active = this.state.units[this.state.active.unitId];
     if (!active || this.controllers[active.side] !== "ia") return;
+    if (this.vistaOcupada) {
+      // A-01: espera a que el tablero termine de animar; con un tope por si nunca avisa.
+      this.iaEnEspera = true;
+      this.cancelAi = this.scheduler(() => {
+        this.cancelAi = null;
+        this.iaEnEspera = false;
+        this.playAi();
+      }, TOPE_ESPERA_VISTA_MS);
+      return;
+    }
     this.cancelAi = this.scheduler(() => {
       this.cancelAi = null;
       this.playAi();

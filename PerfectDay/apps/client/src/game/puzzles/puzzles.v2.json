@@ -1,0 +1,219 @@
+[
+  {
+    "id": "alcance",
+    "title": "A tiro de arco",
+    "statement": "El Soldado enemigo está malherido, pero lejos. Tu Arquero no necesita llegar hasta él: el arco alcanza a 2 o 3 casillas. Busca la casilla desde la que tiene tiro y dispara en la misma activación.",
+    "lesson": "El alcance: mover y atacar a distancia en una sola activación.",
+    "mapId": "map.original_10x10",
+    "seed": 2,
+    "player": [
+      {
+        "unitId": "unit.archer",
+        "rank": 1,
+        "pos": [4, 8]
+      }
+    ],
+    "enemy": [
+      {
+        "unitId": "unit.soldier",
+        "rank": 1,
+        "pos": [4, 3],
+        "pv": 18
+      }
+    ],
+    "objective": {
+      "kind": "eliminar-todas"
+    },
+    "limit": 1,
+    "solved": {
+      "solution": [
+        {
+          "type": "Move",
+          "unitId": "A1",
+          "to": [4, 6]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A1",
+          "actionId": "weapon.bow",
+          "target": [4, 3]
+        }
+      ],
+      "solutions": 1,
+      "nodes": 24
+    }
+  },
+  {
+    "id": "distancia",
+    "title": "Mantén la distancia",
+    "statement": "Tu Arquero tiene dos activaciones contra un Soldado tocado (24 PV) que viene a por él. Con la daga sola no llegas: abre con el arco desde fuera del cuerpo a cuerpo antes de que se te eche encima.",
+    "lesson": "El alcance como arma principal: sin disparar desde lejos no hay forma de tumbarlo a tiempo.",
+    "mapId": "map.original_10x10",
+    "seed": 16,
+    "player": [
+      {
+        "unitId": "unit.archer",
+        "rank": 1,
+        "pos": [4, 8]
+      }
+    ],
+    "enemy": [
+      {
+        "unitId": "unit.soldier",
+        "rank": 1,
+        "pos": [4, 3],
+        "pv": 24
+      }
+    ],
+    "objective": {
+      "kind": "eliminar-todas"
+    },
+    "limit": 2,
+    "solved": {
+      "solution": [
+        {
+          "type": "Move",
+          "unitId": "A1",
+          "to": [4, 6]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A1",
+          "actionId": "weapon.bow",
+          "target": [4, 3]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A1",
+          "actionId": "weapon.knife",
+          "target": [4, 5]
+        }
+      ],
+      "solutions": 8,
+      "nodes": 891
+    }
+  },
+  {
+    "id": "contraataque",
+    "title": "Fuera de su espada",
+    "statement": "Tu Lancero está tocado (54 PV) y la espada del Soldado contraataca a quien le golpea desde al lado. Acaba con él golpeando desde fuera de su alcance: la lanza llega a 2 casillas en línea recta y el arco a 2 o 3. En este puzle no se puede cargar.",
+    "lesson": "El contraataque: golpear desde fuera del alcance del arma del rival para que no pueda responder.",
+    "mapId": "map.original_10x10",
+    "seed": 5,
+    "player": [
+      {
+        "unitId": "unit.lancer",
+        "rank": 1,
+        "pos": [4, 4],
+        "pv": 54
+      },
+      {
+        "unitId": "unit.archer",
+        "rank": 1,
+        "pos": [1, 4]
+      }
+    ],
+    "enemy": [
+      {
+        "unitId": "unit.soldier",
+        "rank": 1,
+        "pos": [4, 1],
+        "pv": 48
+      }
+    ],
+    "objective": {
+      "kind": "eliminar-todas"
+    },
+    "limit": 2,
+    "prohibidas": ["Charge"],
+    "solved": {
+      "solution": [
+        {
+          "type": "Move",
+          "unitId": "A1",
+          "to": [4, 3]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A1",
+          "actionId": "weapon.spear",
+          "target": [4, 1]
+        },
+        {
+          "type": "Move",
+          "unitId": "A2",
+          "to": [3, 4]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A2",
+          "actionId": "weapon.bow",
+          "target": [4, 2]
+        }
+      ],
+      "solutions": 11,
+      "nodes": 337
+    }
+  },
+  {
+    "id": "concentrar",
+    "title": "Dos arcos, un blanco",
+    "statement": "Al Goliath enemigo le quedan 35 PV: ningún flechazo lo tumba solo. Tienes una activación de cada Arquero, y los dos tienen que disparar al mismo blanco. En este puzle no se puede cargar.",
+    "lesson": "Concentrar el daño: dos unidades sobre el mismo objetivo en lugar de repartirlo.",
+    "mapId": "map.original_10x10",
+    "seed": 15,
+    "player": [
+      {
+        "unitId": "unit.archer",
+        "rank": 1,
+        "pos": [2, 3]
+      },
+      {
+        "unitId": "unit.archer",
+        "rank": 1,
+        "pos": [7, 3]
+      }
+    ],
+    "enemy": [
+      {
+        "unitId": "unit.goliath",
+        "rank": 1,
+        "pos": [4, 0],
+        "pv": 35
+      }
+    ],
+    "objective": {
+      "kind": "eliminar-todas"
+    },
+    "limit": 2,
+    "prohibidas": ["Charge"],
+    "solved": {
+      "solution": [
+        {
+          "type": "Move",
+          "unitId": "A1",
+          "to": [4, 3]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A1",
+          "actionId": "weapon.bow",
+          "target": [4, 0]
+        },
+        {
+          "type": "Move",
+          "unitId": "A2",
+          "to": [6, 3]
+        },
+        {
+          "type": "Attack",
+          "unitId": "A2",
+          "actionId": "weapon.bow",
+          "target": [4, 2]
+        }
+      ],
+      "solutions": 43,
+      "nodes": 2125
+    }
+  }
+]

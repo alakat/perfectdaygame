@@ -6,6 +6,7 @@
  */
 import {
   checkUnitBalance,
+  maxPvFor,
   stableHash,
   type Attr,
   type Attrs,
@@ -23,6 +24,7 @@ import {
   addProvisiones,
   advanceClock,
   ascensionChoices,
+  ascensionRank,
   byKey,
   clampAll,
   eligibleStops,
@@ -36,6 +38,8 @@ import { buildStops } from "./map";
 import { availability, buy, buySlot, marketActions, refreshMarket, slotOption } from "./market";
 import { typicalRival, type RivalTipo } from "./rival";
 import { pick, rngFor, subSeed } from "./rng";
+import { RULES_TAG_V1, runRulesTag } from "./score"; // DEC-096
+import { countHeal } from "./curaciones"; // DEC-124
 import {
   arrivalAt,
   autoCells,
@@ -255,7 +259,7 @@ export function createRun(
       nombre,
       rank: ref.rank,
       attrs,
-      pv: Math.round(attrs.VIT * ctx.catalog.rules.damageScale),
+      pv: maxPvFor(ctx.catalog.rules, attrs.VIT), // DEC-096
       experiencia: 0,
       cicatrices: [],
       aflicciones: [],
@@ -279,6 +283,8 @@ export function createRun(
     plazas: eff.compania.plazasIniciales,
     ensenanzasVistas: [],
     configHash: stableHash(ctx.config),
+    // DEC-096: conjunto de reglas con el que se juega esta senda; con las originales no se guarda nada.
+    ...(runRulesTag(ctx) === RULES_TAG_V1 ? {} : { reglas: runRulesTag(ctx) }),
     seed,
     companyId: company.id,
     ascension,
@@ -292,6 +298,7 @@ export function createRun(
     descansoUsado: false,
     marchaSiguiente: 1,
     malosEncuentrosActo: 0,
+    curacionesActo: 0, // DEC-124
     diaEnCurso: { dia: 1, batallas: 0, bajas: 0 },
     diasCerrados: 0,
     diasPerfectos: 0,
@@ -578,6 +585,7 @@ function rest(ctx: SendaCtx, run: RunState, descanso: TipoDescanso): RunResult {
   const ev: RunEvent[] = [];
   let r: RunState = { ...run, descansoUsado: true };
   if (o.pagado) r = addProvisiones(r, -o.coste.provisiones, "descanso", ev);
+  if (o.cura > 0) r = countHeal(ctx, r, "descanso"); // DEC-124
   const c = enCursoOf(o, run.reloj);
   if (o.riesgo > 0) {
     const mal = tryBadEncounter(ctx, r, "acampada", o.riesgo, null, descanso, c, ev);
@@ -622,6 +630,7 @@ function camp(ctx: SendaCtx, run: RunState, accion: string, unidad: string | und
   let r = run;
   if (d.pagado) r = addProvisiones(r, -d.coste.provisiones, "descanso", ev);
   r = completeRest(ctx, r, d.descanso, enCursoOf(d, run.reloj), "campamento", false, ev);
+  r = countHeal(ctx, r, "campamento"); // DEC-124
   return done(r, d.descanso);
 }
 
@@ -667,6 +676,7 @@ function chooseLoot(
   const ev: RunEvent[] = [];
   const opts = { lugar: p.paradaId, opcionId: o.id, causa: "botin" as const, unidad };
   let r = applyEffects(ctx, run, o.efectos, opts, ev).run;
+  r = countHeal(ctx, r, `botin.${o.id}`); // DEC-124
   ev.push({ tipo: "botinElegido", paradaId: p.paradaId, opcionId: o.id });
   r = toAscensionOrMap(ctx, r, ev);
   return finish(r, ev);
@@ -896,4 +906,72 @@ export function previewAscension(
     pvMaxDespues: unitMaxPv(ctx, r.run, unidad),
     rivalTipo: typicalRival(ctx),
   };
+}
+
+/** P-04: experiencia que tendría una unidad tras una acción, sobre el umbral de su rango siguiente, y si asciende. */
+export interface PrevisionExperiencia {
+  readonly unidad: string;
+  readonly antes: number;
+  readonly ganada: number;
+  readonly despues: number;
+  /** Rango de la unidad antes de la acción. */
+  readonly rango: number;
+  /** Experiencia que pide el rango siguiente; null si no hay rango siguiente. */
+  readonly umbral: number | null;
+  /** Experiencia que faltaría para el umbral tras la acción (0 si lo alcanza); null sin rango siguiente. */
+  readonly faltan: number | null;
+  /** La acción hace ascender a la unidad (ya ascendida o con el ascenso pendiente de asignar). */
+  readonly asciende: boolean;
+  /** Rango al que asciende; null si no asciende. */
+  readonly rangoNuevo: number | null;
+}
+
+/**
+ * P-04 (DEC-079, DEC-066): experiencia final de cada unidad que ganaría experiencia con `action` (entrenar en el
+ * campamento, una opción de encuentro o de botín…), sin aplicarla: la acción se resuelve sobre una copia y se leen
+ * sus eventos `experienciaGanada`. La interfaz solo lo pinta: «acumulada + ganada → total/umbral» y si asciende.
+ */
+export function previewExperience(
+  ctx: SendaCtx,
+  run: RunState,
+  action: RunAction,
+):
+  | { readonly ok: true; readonly unidades: readonly PrevisionExperiencia[] }
+  | { readonly ok: false; readonly code: string } {
+  const r = applyAction(ctx, run, action);
+  if (!r.ok) return { ok: false, code: r.code };
+  const config = effectiveConfig(ctx, run.ascension);
+  const ganadas = new Map<string, number>();
+  for (const e of r.eventos) {
+    if (e.tipo === "experienciaGanada")
+      ganadas.set(e.unidad, (ganadas.get(e.unidad) ?? 0) + e.cantidad);
+  }
+  const unidades: PrevisionExperiencia[] = [];
+  for (const [key, ganada] of ganadas) {
+    const a = unitOf(run, key);
+    const d = unitOf(r.run, key);
+    if (!a || !d) continue;
+    const umbral = config.experiencia.umbrales[String(a.rank + 1)] ?? null;
+    const p = r.run.pendiente;
+    // Asciende si la acción ya la subió de rango, si su ascenso es el pendiente o si espera turno tras otro ascenso.
+    const rangoNuevo =
+      d.rank > a.rank
+        ? d.rank
+        : p?.fase === "ascenso" && p.unidad === key
+          ? p.rangoNuevo
+          : ascensionRank(ctx, r.run, d);
+    unidades.push({
+      unidad: key,
+      antes: a.experiencia,
+      ganada,
+      despues: d.experiencia,
+      rango: a.rank,
+      umbral,
+      faltan: umbral === null ? null : Math.max(0, umbral - d.experiencia),
+      asciende: rangoNuevo !== null,
+      rangoNuevo,
+    });
+  }
+  unidades.sort((x, y) => Number(x.unidad.slice(1)) - Number(y.unidad.slice(1)));
+  return { ok: true, unidades };
 }

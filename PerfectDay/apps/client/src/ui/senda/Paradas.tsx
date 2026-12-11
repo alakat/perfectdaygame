@@ -3,7 +3,7 @@
  * enseña su coste y sus efectos antes de elegirla, y las que no están disponibles explican por qué. Las opciones,
  * los precios y las unidades válidas salen del núcleo (`pendiente` y `legalActions`). DEC-060, DEC-061.
  */
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   effectiveConfig,
   legalActions,
@@ -25,8 +25,11 @@ import {
 import { formatTramos, motivoTexto } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
 import { Popup } from "../base/Popup";
-import { TarjetaDescanso } from "./Mapa";
-import { Retrato } from "../base/Retrato";
+import { PantallaDescanso, TarjetaDescanso } from "./Mapa";
+import { ExperienciaFinal } from "./Fases";
+import { BotonCartucho, Pestanas, SpriteUnidad, Ventana } from "../cartucho";
+import { Bloque, DefsIso, Meseta, pts, ruido, tono } from "./isoSvg";
+import { Objeto, useArte } from "../cartucho/Arte";
 import { FichaReliquia, PopupReliquia } from "./Reliquias";
 import type { Paso } from "../../game/senda/session";
 import { DetalleEnsenanza, ElegirAprendiz } from "./Ensenanzas";
@@ -102,19 +105,25 @@ interface Eleccion {
 const nombreUnidad = (run: RunState, key: string): string =>
   run.compania.find((u) => u.key === key)?.nombre ?? key;
 
-/** Botones para elegir la unidad (y el objetivo) de una opción que la pide. */
+/**
+ * Botones para elegir la unidad (y el objetivo) de una opción que la pide. P-04: con `accion`, cada botón enseña la
+ * experiencia final de esa mini si la decisión da experiencia («acumulada + ganada → total/umbral» y si asciende).
+ */
 function Elecciones({
   ctx,
   run,
   prefijo,
   elecciones,
   onElegir,
+  accion,
 }: {
   ctx: SendaCtx;
   run: RunState;
   prefijo: string;
   elecciones: readonly Eleccion[];
   onElegir: (e: Eleccion) => void;
+  /** La acción que se aplicaría al elegir esa unidad (para la previsión del núcleo). */
+  accion?: (e: Eleccion) => RunAction | null;
 }) {
   return (
     <div className="botones" data-testid={`${prefijo}-elegir`}>
@@ -132,7 +141,21 @@ function Elecciones({
             data-testid={`${prefijo}-${sufijo}`}
             onClick={() => onElegir(e)}
           >
-            {[e.unidad ? nombreUnidad(run, e.unidad) : null, objetivo].filter(Boolean).join(": ")}
+            <span className="sexp-nombre">
+              {[e.unidad ? nombreUnidad(run, e.unidad) : null, objetivo].filter(Boolean).join(": ")}
+            </span>
+            {(() => {
+              const a = e.unidad ? accion?.(e) : null;
+              return a && e.unidad ? (
+                <ExperienciaFinal
+                  ctx={ctx}
+                  run={run}
+                  action={a}
+                  unidad={e.unidad}
+                  testid={`${prefijo}-exp-final-${e.unidad}`}
+                />
+              ) : null;
+            })()}
           </button>
         );
       })}
@@ -267,6 +290,9 @@ export function Opciones({ ctx, run, opciones, prefijo, onElegir, azar }: Opcion
                 prefijo={`${prefijo}-${o.id}-unidad`}
                 elecciones={eleccionesDe(o.id)}
                 onElegir={(e) => onElegir(o.id, e.unidad)}
+                accion={(e) =>
+                  e.unidad ? { type: "elegirOpcion", opcionId: o.id, unidad: e.unidad } : null
+                }
               />
             )}
           </li>
@@ -324,6 +350,7 @@ interface CampamentoProps {
 export function Campamento({ ctx, run, onAccion, onComprar, onPrevisualizar }: CampamentoProps) {
   const [pidiendo, setPidiendo] = useState(false);
   const [plaza, setPlaza] = useState(false);
+  const [senalado, setSenalado] = useState<number | undefined>(undefined);
   const p = run.pendiente;
   if (p?.fase !== "campamento") return null;
   const quita = effectiveConfig(ctx, run.ascension).descansos.campamento.quitaAflicciones;
@@ -333,166 +360,188 @@ export function Campamento({ ctx, run, onAccion, onComprar, onPrevisualizar }: C
       ? [{ unidad: a.unidad }]
       : [],
   );
+  const escala = Math.max(...p.descansos.map((o) => o.coste.tramos));
+  // EXP-CARTUCHO (DEC-086; mockup cartucho-v2/10-descanso-a): la hoguera con la compañía, los descansos en columna
+  // con su barra de tramos y la plaza y el recluta como acciones secundarias.
   return (
-    <main className="senda-campamento" data-testid="senda-campamento" data-parada={p.paradaId}>
-      <h2>
-        <Icono id="ui.senda.campamento" size={24} /> Campamento
-      </h2>
-      <p>
-        Aquí se elige una sola cosa: un descanso seguro y más barato, entrenar o seguir de largo.
-        Descansar aquí no gasta el descanso del mapa antes de la marcha siguiente. Antes puedes
-        comprar una plaza de despliegue
-        {p.recluta ? " o sumar un recluta a la compañía" : ""}.
-      </p>
-      <ul className="senda-lista">
-        {p.descansos.map((o) => (
-          <TarjetaDescanso
-            key={o.descanso}
-            ctx={ctx}
-            run={run}
-            o={o}
-            prefijo="senda-campamento"
-            onElegir={(d) => onAccion(d)}
-            onPrevisualizar={onPrevisualizar}
-            extra={
-              <>
-                <li>Sin riesgo de mal encuentro</li>
-                {!o.comoAlto && o.descanso !== "alto" && quita > 0 && (
-                  <li data-testid={`senda-campamento-quita-${o.descanso}`}>
-                    Quita{" "}
-                    {quita === 1
-                      ? "la aflicción más antigua"
-                      : `las ${quita} aflicciones más antiguas`}{" "}
-                    a cada unidad
-                  </li>
-                )}
-              </>
-            }
-          />
-        ))}
-        <li
-          className="senda-tarjeta"
-          data-testid="senda-campamento-ficha-entrenar"
-          data-coste={e.coste.provisiones}
-          data-tramos={e.coste.tramos}
-        >
-          <h3>
-            <Icono id="ui.recurso.exp" size={18} /> {e.texto}
-          </h3>
-          <ul>
-            <li>Coste: {describirCoste(e)}</li>
-            {e.efectos.map((x, i) => (
-              <li key={i}>{describirEfecto(ctx, x)}</li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            data-testid="senda-campamento-entrenar"
-            disabled={!e.disponible}
-            onClick={() => setPidiendo(true)}
-          >
-            Elegir unidad…
-          </button>
-          {!e.disponible && (
-            <p className="senda-nota" data-testid="senda-campamento-motivo-entrenar">
-              {motivoTexto(e.motivo)}
-            </p>
-          )}
-          {pidiendo && (
-            <Elecciones
+    <PantallaDescanso
+      ctx={ctx}
+      run={run}
+      testid="senda-campamento"
+      clase="senda-campamento"
+      datos={{ "data-parada": p.paradaId }}
+      titulo={
+        <>
+          <Icono id="ui.senda.campamento" size={24} /> Campamento
+        </>
+      }
+      intro={
+        <>
+          Aquí se elige una sola cosa: un descanso seguro y más barato, entrenar o seguir de largo.
+          Descansar aquí no gasta el descanso del mapa antes de la marcha siguiente. Antes puedes
+          comprar una plaza de despliegue
+          {p.recluta ? " o sumar un recluta a la compañía" : ""}.
+        </>
+      }
+      senalado={senalado}
+      opciones={
+        <>
+          {p.descansos.map((o) => (
+            <TarjetaDescanso
+              key={o.descanso}
               ctx={ctx}
               run={run}
-              prefijo="senda-campamento-entrenar-unidad"
-              elecciones={elecciones}
-              onElegir={(x) => onAccion("entrenar", x.unidad)}
+              o={o}
+              prefijo="senda-campamento"
+              escala={escala}
+              onElegir={(d) => onAccion(d)}
+              onPrevisualizar={(r) => {
+                setSenalado(r);
+                onPrevisualizar?.(r);
+              }}
+              extra={
+                <>
+                  <li>Sin riesgo de mal encuentro</li>
+                  {!o.comoAlto && o.descanso !== "alto" && quita > 0 && (
+                    <li data-testid={`senda-campamento-quita-${o.descanso}`}>
+                      Quita{" "}
+                      {quita === 1
+                        ? "la aflicción más antigua"
+                        : `las ${quita} aflicciones más antiguas`}{" "}
+                      a cada unidad
+                    </li>
+                  )}
+                </>
+              }
             />
-          )}
-        </li>
-        <li
-          className="senda-tarjeta"
-          data-testid="senda-campamento-ficha-plaza"
-          data-precio={p.plaza?.coste.provisiones ?? ""}
-          data-disponible={p.plaza?.disponible ? "true" : "false"}
-        >
-          <h3>
-            <Icono id="ui.recurso.plaza" size={18} /> Plaza de despliegue
-          </h3>
-          {p.plaza ? (
-            <>
-              <p>
-                {p.plaza.texto} · Precio: {p.plaza.coste.provisiones} provisiones
+          ))}
+          <li
+            className="senda-tarjeta cd-opcion"
+            data-testid="senda-campamento-ficha-entrenar"
+            data-coste={e.coste.provisiones}
+            data-tramos={e.coste.tramos}
+          >
+            <span className="cd-icono" aria-hidden="true">
+              <Icono id="ui.recurso.exp" size={44} />
+            </span>
+            <div className="cd-cuerpo">
+              <h3>{e.texto}</h3>
+              <p className="cd-resumen">
+                {describirCoste(e)}
+                {e.efectos.map((x, i) => (
+                  <span key={i}> · {describirEfecto(ctx, x)}</span>
+                ))}
               </p>
-              <button
-                type="button"
-                data-testid="senda-campamento-plaza"
-                disabled={!p.plaza.disponible}
-                onClick={() => setPlaza(true)}
-              >
-                Comprar plaza
-              </button>
-              {!p.plaza.disponible && (
-                <p className="senda-nota" data-testid="senda-campamento-motivo-plaza">
-                  {motivoCompra(run, p.plaza.motivo, p.plaza.coste.provisiones)}
+              {!e.disponible && (
+                <p className="senda-nota" data-testid="senda-campamento-motivo-entrenar">
+                  {motivoTexto(e.motivo)}
                 </p>
               )}
-            </>
-          ) : (
-            <p className="senda-nota" data-testid="plazas-maximo">
-              Máximo de plazas
-            </p>
-          )}
-          <ConfirmarPlaza
-            ctx={ctx}
-            run={run}
-            abierta={plaza}
-            onCerrar={() => setPlaza(false)}
-            onComprar={() => onComprar({ type: "comprarPlaza" })}
-          />
-        </li>
-        {p.recluta && (
-          <li
-            className="senda-tarjeta"
-            data-testid="senda-campamento-ficha-recluta"
-            data-precio={p.recluta.coste.provisiones}
-            data-vendido={p.recluta.vendido ? "true" : "false"}
-          >
-            <h3>
-              <Icono id="ui.senda.recluta" size={18} /> Recluta: {p.recluta.texto}
-            </h3>
-            <ImagenArticulo ctx={ctx} a={p.recluta} />
-            <p>{detalleArticulo(ctx, p.recluta)}</p>
-            <p>Precio: {p.recluta.coste.provisiones} provisiones</p>
-            {p.recluta.vendido ? (
-              <p className="senda-nota">Ya se ha unido a la compañía.</p>
-            ) : (
-              <button
-                type="button"
-                data-testid="senda-campamento-recluta"
-                disabled={!p.recluta.disponible}
-                onClick={() =>
-                  p.recluta && onComprar({ type: "comprar", articuloId: p.recluta.id })
-                }
-              >
-                Reclutar
-              </button>
-            )}
-            {!p.recluta.disponible && !p.recluta.vendido && (
-              <p className="senda-nota" data-testid="senda-campamento-motivo-recluta">
-                {motivoCompra(run, p.recluta.motivo, p.recluta.coste.provisiones)}
-              </p>
-            )}
+              {pidiendo && (
+                <Elecciones
+                  ctx={ctx}
+                  run={run}
+                  prefijo="senda-campamento-entrenar-unidad"
+                  elecciones={elecciones}
+                  onElegir={(x) => onAccion("entrenar", x.unidad)}
+                  accion={(x) =>
+                    x.unidad ? { type: "campamento", accion: "entrenar", unidad: x.unidad } : null
+                  }
+                />
+              )}
+            </div>
+            <button
+              type="button"
+              className="cd-elegir c-boton--principal"
+              data-testid="senda-campamento-entrenar"
+              disabled={!e.disponible}
+              onClick={() => setPidiendo(true)}
+            >
+              Elegir unidad…
+            </button>
           </li>
-        )}
-      </ul>
-      <button
-        type="button"
-        className="senda-principal"
-        data-testid="senda-campamento-seguir"
-        onClick={() => onAccion("seguir")}
-      >
-        Seguir de largo (no gasta tramos ni provisiones)
-      </button>
-    </main>
+        </>
+      }
+      secundarias={
+        <>
+          <span
+            className="cd-secundaria"
+            data-testid="senda-campamento-ficha-plaza"
+            data-precio={p.plaza?.coste.provisiones ?? ""}
+            data-disponible={p.plaza?.disponible ? "true" : "false"}
+          >
+            {p.plaza ? (
+              <>
+                <BotonCartucho
+                  icono="ui.recurso.plaza"
+                  data-testid="senda-campamento-plaza"
+                  disabled={!p.plaza.disponible}
+                  coste={p.plaza.coste.provisiones}
+                  title={p.plaza.texto}
+                  onClick={() => setPlaza(true)}
+                >
+                  Comprar plaza
+                </BotonCartucho>
+                {!p.plaza.disponible && (
+                  <span className="senda-nota" data-testid="senda-campamento-motivo-plaza">
+                    {motivoCompra(run, p.plaza.motivo, p.plaza.coste.provisiones)}
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="senda-nota" data-testid="plazas-maximo">
+                Máximo de plazas
+              </span>
+            )}
+            <ConfirmarPlaza
+              ctx={ctx}
+              run={run}
+              abierta={plaza}
+              onCerrar={() => setPlaza(false)}
+              onComprar={() => onComprar({ type: "comprarPlaza" })}
+            />
+          </span>
+          {p.recluta && (
+            <span
+              className="cd-secundaria"
+              data-testid="senda-campamento-ficha-recluta"
+              data-precio={p.recluta.coste.provisiones}
+              data-vendido={p.recluta.vendido ? "true" : "false"}
+              title={detalleArticulo(ctx, p.recluta)}
+            >
+              {p.recluta.vendido ? (
+                <span className="senda-nota">Ya se ha unido a la compañía.</span>
+              ) : (
+                <BotonCartucho
+                  data-testid="senda-campamento-recluta"
+                  disabled={!p.recluta.disponible}
+                  coste={p.recluta.coste.provisiones}
+                  onClick={() =>
+                    p.recluta && onComprar({ type: "comprar", articuloId: p.recluta.id })
+                  }
+                >
+                  <ImagenArticulo ctx={ctx} a={p.recluta} size={32} /> Recluta: {p.recluta.texto}
+                </BotonCartucho>
+              )}
+              {!p.recluta.disponible && !p.recluta.vendido && (
+                <span className="senda-nota" data-testid="senda-campamento-motivo-recluta">
+                  {motivoCompra(run, p.recluta.motivo, p.recluta.coste.provisiones)}
+                </span>
+              )}
+            </span>
+          )}
+        </>
+      }
+      pie={
+        <BotonCartucho
+          className="senda-principal cd-volver"
+          data-testid="senda-campamento-seguir"
+          onClick={() => onAccion("seguir")}
+        >
+          Seguir de largo (no gasta tramos ni provisiones)
+        </BotonCartucho>
+      }
+    />
   );
 }
 
@@ -509,7 +558,7 @@ const ARTICULO_TIPO: Readonly<Record<ArticuloMercado["tipo"], string>> = {
   plaza: "Plaza de despliegue",
 };
 
-function detalleArticulo(ctx: SendaCtx, a: ArticuloMercado): ReactNode {
+function detalleArticulo(ctx: SendaCtx, a: ArticuloMercado): string {
   if (a.tipo === "recluta" && a.unidad) {
     const u = ctx.catalog.units[a.unidad.unitId];
     const clase = u ? ctx.catalog.classes[u.classId]?.name : undefined;
@@ -582,12 +631,12 @@ const ICONO_ARTICULO: Readonly<Record<ArticuloMercado["tipo"], string>> = {
   plaza: "ui.recurso.plaza",
 };
 
-/** Una línea de la cesta: el artículo y, si la pide, su unidad u objetivo. */
-interface EnCesta extends Eleccion {
+/** Una compra: el artículo y, si la pide, su unidad u objetivo. */
+interface Compra extends Eleccion {
   readonly articuloId: string;
 }
 
-const accionDe = (c: EnCesta): Extract<RunAction, { type: "comprar" | "comprarPlaza" }> =>
+const accionDe = (c: Compra): Extract<RunAction, { type: "comprar" | "comprarPlaza" }> =>
   c.articuloId === "plaza"
     ? { type: "comprarPlaza" }
     : {
@@ -597,20 +646,35 @@ const accionDe = (c: EnCesta): Extract<RunAction, { type: "comprar" | "comprarPl
         ...(c.objetivo !== undefined ? { objetivo: c.objetivo } : {}),
       };
 
-/** Imagen de un artículo: el retrato del recluta, la ficha de la reliquia o el icono de su tipo. */
-function ImagenArticulo({ ctx, a }: { ctx: SendaCtx; a: ArticuloMercado }) {
+/** Imagen de un artículo: el sprite del recluta, la ficha de la reliquia o el icono de su tipo. */
+function ImagenArticulo({
+  ctx,
+  a,
+  size = 48,
+}: {
+  ctx: SendaCtx;
+  a: ArticuloMercado;
+  size?: number;
+}) {
   if (a.tipo === "recluta" && a.unidad) {
     const u = ctx.catalog.units[a.unidad.unitId];
     if (u)
       return (
-        <Retrato unit={u} unitId={a.unidad.unitId} bando="compania" size={48} etiqueta={u.name} />
+        <SpriteUnidad
+          unit={u}
+          unitId={a.unidad.unitId}
+          size={Math.round(size * 1.3)}
+          bando="compania"
+          rango={a.unidad.rank} // DEC-090
+          etiqueta={u.name}
+        />
       );
   }
   if (a.tipo === "reliquia" && a.reliquiaId) {
     const def = reliquiaDef(ctx.config, a.reliquiaId);
-    if (def) return <FichaReliquia def={def} estado="descubierta" size={40} />;
+    if (def) return <FichaReliquia def={def} estado="descubierta" size={size} />;
   }
-  return <Icono id={ICONO_ARTICULO[a.tipo]} size={40} />;
+  return <Icono id={ICONO_ARTICULO[a.tipo]} size={size} />;
 }
 
 /** A quién afecta un artículo, antes de elegir destinatario. */
@@ -621,18 +685,128 @@ function aQuien(a: ArticuloMercado): string {
   return "La unidad que elijas";
 }
 
+/** Frase del mercader según el puesto (escena del mercado). */
+const PUESTO_FRASE: Readonly<Record<Puesto, string>> = {
+  reclutas: "Brazos para la senda.",
+  reliquias: "Reliquias para el camino.",
+  ensenanzas: "Lo que se aprende no se pierde.",
+  intendencia: "Una plaza más en la línea.",
+  cuidados: "Vendas, ungüentos y rezos.",
+};
+
 /**
- * Mercado (ESP-011 §5.8; BRIEF-C, C2-08 y regla cerrada 18): puestos por categoría con imagen, destinatario y precio,
- * y una cesta. Pulsar un artículo lo mete o lo saca de la cesta (si pide unidad u objetivo, se elige al meterlo); la
- * cesta enseña provisiones − total = resto y avisa si no alcanza. Al pagar se aplican las compras en orden con el
- * núcleo; si una falla, se detiene y lo dice. El mercado no tiene descanso. DEC-069, DEC-079.
+ * EXP-CARTUCHO (mockup cartucho-v3/09-mercado): el puesto del mercader sobre un bloque de piedra flotante con
+ * cortado, y la compañía (sus sprites) delante. Decorativo.
+ * EXP-ARTE (DEC-089): con los assets aprobados, el puesto es `objeto-puesto-mercado` con el mercader
+ * (`sprite-mercader`, personaje neutral, sin color de bando) de pie en el hueco de la derecha bajo el toldo.
+ */
+const ESCALA_MERCADO = 0.75;
+function EscenaMercado({ ctx, run, frase }: { ctx: SendaCtx; run: RunState; frase: string }) {
+  const W = 560;
+  const H = 230;
+  const hw = 26;
+  const hh = 13;
+  const centro = { x: W / 2, y: 120 };
+  const celdas: { c: { x: number; y: number }; k: number; color: number }[] = [];
+  for (let i = -4; i <= 4; i++)
+    for (let j = -3; j <= 3; j++) {
+      if (Math.abs(i) + Math.abs(j) > 6) continue;
+      const k = (i + 10) * 31 + j + 10;
+      celdas.push({
+        c: { x: centro.x + (i - j) * hw, y: centro.y + (i + j) * hh },
+        k,
+        color: tono(0x6d665e, -0.05 - 0.15 * ruido(i, j, 2)),
+      });
+    }
+  const t = { x: centro.x + 10, y: centro.y - 30 };
+  const quienes = run.compania.slice(0, 3);
+  const conArte = useArte("objeto-puesto-mercado"); // DEC-089
+  return (
+    <div className="cmk-escena c-escenario" aria-hidden="true">
+      <svg viewBox={`0 0 ${W} ${H}`} className="cmk-svg">
+        <DefsIso id="cmk" />
+        <Meseta
+          celdas={celdas}
+          hw={hw}
+          hh={hh}
+          caida={90}
+          id="cmk"
+          color={0x6d665e}
+          hierba={0x4f6b36}
+        />
+        {/* Puesto: mostrador, postes y toldo a rayas (respaldo procedural) */}
+        <g display={conArte ? "none" : undefined}>
+          <Bloque c={{ x: t.x, y: t.y + 24 }} hw={64} hh={20} alto={22} color={0x6a2f7a} />
+          <rect x={t.x - 70} y={t.y - 50} width={5} height={70} fill="#5a3b1e" />
+          <rect x={t.x + 64} y={t.y - 50} width={5} height={70} fill="#5a3b1e" />
+          {Array.from({ length: 8 }, (_, i) => (
+            <polygon
+              key={i}
+              points={pts([
+                { x: t.x - 78 + i * 19, y: t.y - 52 },
+                { x: t.x - 59 + i * 19, y: t.y - 52 },
+                { x: t.x - 55 + i * 19, y: t.y - 34 },
+                { x: t.x - 74 + i * 19, y: t.y - 34 },
+              ])}
+              fill={i % 2 === 0 ? "#8e3fa3" : "#e8d9b0"}
+            />
+          ))}
+          <rect x={t.x - 10} y={t.y - 30} width={20} height={18} fill="#c8a27a" />
+          <rect x={t.x - 12} y={t.y - 36} width={24} height={8} fill="#5b2f6e" />
+          <circle cx={t.x - 30} cy={t.y - 2} r={5} fill="#ffcf5a" className="cmk-vela" />
+          <circle cx={t.x + 34} cy={t.y - 2} r={5} fill="#ffcf5a" className="cmk-vela" />
+        </g>
+      </svg>
+      {conArte && (
+        <span
+          className="cmk-puesto-arte"
+          style={{ left: `${(t.x / W) * 100}%`, top: `${((t.y + 40) / H) * 100}%` }}
+        >
+          <Objeto id="objeto-puesto-mercado" escala={ESCALA_MERCADO} />
+          <Objeto id="sprite-mercader" escala={ESCALA_MERCADO} className="cmk-mercader" />
+        </span>
+      )}
+      {quienes.map((u, i) => {
+        const def = ctx.catalog.units[u.unitId];
+        if (!def) return null;
+        const x = [centro.x - 130, centro.x - 40, centro.x + 110][i] ?? centro.x;
+        const y = [centro.y + 30, centro.y + 58, centro.y + 40][i] ?? centro.y;
+        return (
+          <span
+            key={u.key}
+            className="cmk-unidad"
+            style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` }}
+          >
+            <SpriteUnidad
+              unit={def}
+              unitId={u.unitId}
+              size={conArte ? 72 : 58}
+              proporcional={conArte}
+              espejo={i === 2}
+            />
+          </span>
+        );
+      })}
+      <p className="cmk-bocadillo">{frase}</p>
+    </div>
+  );
+}
+
+/**
+ * Mercado (ESP-011 §5.8; DEC-088): puestos por categoría en pestañas y, en cada uno, sus artículos con imagen,
+ * efecto, a quién afecta y precio. Sin cesta: «Comprar» cobra y entrega al momento con la acción del núcleo
+ * (`comprar` o `comprarPlaza`, las mismas que pagaba la cesta, una a una) y no se deshace. Antes de comprar se ve el
+ * precio y las provisiones que quedarían; si no alcanza, el botón está apagado con el motivo. Si pide unidad u
+ * objetivo, se elige y se compra. El mercado no tiene descanso. DEC-069, DEC-079.
  */
 export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoProps) {
   const [pidiendo, setPidiendo] = useState<string | null>(null);
-  const [cesta, setCesta] = useState<readonly EnCesta[]>([]);
   const [fallo, setFallo] = useState<string | null>(null);
-  const [pagadas, setPagadas] = useState<number | null>(null);
+  const [hecha, setHecha] = useState<{ readonly texto: string; readonly precio: number } | null>(
+    null,
+  );
   const [detalle, setDetalle] = useState<string | null>(null);
+  const [puestoVisto, setPuestoVisto] = useState<Puesto | null>(null);
   const p = run.pendiente;
   if (p?.fase !== "mercado") return null;
   const config = effectiveConfig(ctx, run.ascension);
@@ -650,22 +824,7 @@ export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoPr
     );
   const conEleccion = (a: ArticuloMercado) =>
     a.pideUnidad || a.tipo === "quitarMaldicion" || a.tipo === "quitarAfliccion";
-  const precio = (id: string) => p.articulos.find((a) => a.id === id)?.coste.provisiones ?? 0;
-  const enCesta = (id: string) => cesta.find((c) => c.articuloId === id);
-  const meter = (c: EnCesta) => {
-    setCesta((xs) => [...xs.filter((x) => x.articuloId !== c.articuloId), c]);
-    setPidiendo(null);
-    setFallo(null);
-    setPagadas(null);
-  };
-  const sacar = (id: string) => {
-    setCesta((xs) => xs.filter((x) => x.articuloId !== id));
-    setFallo(null);
-    setPagadas(null);
-  };
-  const total = cesta.reduce((n, c) => n + precio(c.articuloId), 0);
-  const resto = run.provisiones - total;
-  const nombreDe = (c: EnCesta): string => {
+  const nombreDe = (c: Compra): string => {
     const a = p.articulos.find((x) => x.id === c.articuloId);
     const destino = [
       c.unidad ? nombreUnidad(run, c.unidad) : null,
@@ -679,256 +838,256 @@ export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoPr
       .join(": ");
     return `${a?.texto ?? c.articuloId}${destino ? ` (${destino})` : ""}`;
   };
-  const pagar = () => {
-    let hechas = 0;
-    for (const c of cesta) {
-      const r = onComprar(accionDe(c));
-      if (!r?.ok) {
-        setFallo(
-          `No se pudo comprar ${nombreDe(c)}: ${r ? motivoTexto(r.code) || r.message : "sin senda"} Se ${hechas === 1 ? "ha comprado 1 artículo" : `han comprado ${hechas} artículos`} y la compra se ha detenido.`,
-        );
-        setCesta(cesta.slice(hechas));
-        setPagadas(hechas);
-        return;
-      }
-      hechas++;
+  const comprar = (c: Compra) => {
+    const precio = p.articulos.find((x) => x.id === c.articuloId)?.coste.provisiones ?? 0;
+    setPidiendo(null);
+    const r = onComprar(accionDe(c));
+    if (!r?.ok) {
+      setHecha(null);
+      setFallo(
+        `No se pudo comprar ${nombreDe(c)}: ${r ? motivoTexto(r.code) || r.message : "sin senda"}`,
+      );
+      return;
     }
-    setCesta([]);
     setFallo(null);
-    setPagadas(hechas);
+    setHecha({ texto: nombreDe(c), precio });
   };
   const orden: readonly Puesto[] = run.muertePermanente
     ? ["reclutas", "reliquias", "ensenanzas", "intendencia", "cuidados"]
     : ["reliquias", "ensenanzas", "intendencia", "cuidados", "reclutas"];
+  const deUnPuesto = (puesto: Puesto) => p.articulos.filter((a) => PUESTO_DE[a.tipo] === puesto);
+  const activo: Puesto =
+    puestoVisto ?? orden.find((x) => deUnPuesto(x).length > 0) ?? orden[0] ?? "reliquias";
+  const sprites = (keys: readonly string[]) =>
+    keys.slice(0, 4).map((k) => {
+      const u = run.compania.find((x) => x.key === k);
+      const def = u ? ctx.catalog.units[u.unitId] : undefined;
+      return u && def ? <SpriteUnidad key={k} unit={def} unitId={u.unitId} size={30} /> : null;
+    });
   return (
-    <main className="senda-mercado" data-testid="senda-mercado" data-parada={p.paradaId}>
-      <h2>
+    <main
+      className="senda-mercado cmk-mercado"
+      data-testid="senda-mercado"
+      data-parada={p.paradaId}
+    >
+      <h2 className="cmk-titulo">
         <Icono id="ui.senda.mercado" size={24} /> Mercado
       </h2>
-      <p>Con tus {run.provisiones} provisiones no alcanza para todo: llena la cesta y paga.</p>
-      <div className="senda-mercado-cuerpo">
-        <div className="senda-puestos">
-          {orden.map((puesto) => {
-            const articulos = p.articulos.filter((a) => PUESTO_DE[a.tipo] === puesto);
-            return (
-              <section
-                key={puesto}
-                className="senda-puesto"
-                data-testid={`senda-puesto-${puesto}`}
-                data-cantidad={articulos.length}
-              >
-                <h3>
-                  <Icono id={PUESTO_ICONO[puesto]} size={20} /> {PUESTO_TEXTO[puesto]}
-                </h3>
-                {articulos.length === 0 ? (
-                  <p className="senda-nota" data-testid={`senda-puesto-vacio-${puesto}`}>
-                    Hoy no hay
-                  </p>
-                ) : (
-                  <ul className="senda-lista">
-                    {articulos.map((a) => {
-                      const c = enCesta(a.id);
-                      return (
-                        <li
-                          key={a.id}
-                          className={`senda-tarjeta senda-articulo${c ? " senda-articulo--en-cesta" : ""}${!a.disponible && !a.vendido ? " senda-apagada" : ""}`}
-                          data-testid={`senda-articulo-${a.id}`}
-                          data-tipo={a.tipo}
-                          data-precio={a.coste.provisiones}
-                          data-vendido={a.vendido ? "true" : "false"}
-                          data-disponible={a.disponible ? "true" : "false"}
-                          data-en-cesta={c ? "true" : "false"}
-                        >
-                          <span className="senda-articulo-imagen">
-                            <ImagenArticulo ctx={ctx} a={a} />
-                          </span>
-                          <div>
-                            <h4>
-                              {a.tipo === "recluta" ||
-                              a.tipo === "reliquia" ||
-                              a.tipo === "ensenanza"
-                                ? `${ARTICULO_TIPO[a.tipo]}: ${a.texto}`
-                                : a.texto}
-                            </h4>
-                            {a.tipo === "ensenanza" && a.ensenanza ? (
-                              <DetalleEnsenanza
-                                ctx={ctx}
-                                config={config}
-                                tipo={a.ensenanza.tipo}
-                                id={a.ensenanza.id}
-                                testid={`senda-articulo-ensenanza-${a.id}`}
-                              />
-                            ) : (
-                              <p>{detalleArticulo(ctx, a)}</p>
-                            )}
-                            <p
-                              className="senda-nota"
-                              data-testid={`senda-articulo-destino-${a.id}`}
-                            >
-                              {c && (c.unidad || c.objetivo) ? `Para: ${nombreDe(c)}` : aQuien(a)}
-                            </p>
-                            <p>
-                              <Icono id="ui.recurso.prov" size={16} /> {a.coste.provisiones}{" "}
-                              provisiones
-                            </p>
-                            {a.tipo === "reliquia" && a.reliquiaId && (
-                              <button
-                                type="button"
-                                className="senda-enlace"
-                                data-testid={`senda-articulo-detalle-${a.id}`}
-                                onClick={() => setDetalle(a.reliquiaId ?? null)}
-                              >
-                                Ver detalle
-                              </button>
-                            )}
-                            {a.vendido ? (
-                              <p
-                                className="senda-nota"
-                                data-testid={`senda-articulo-vendido-${a.id}`}
-                              >
-                                Vendido.
-                              </p>
-                            ) : c ? (
-                              <button
-                                type="button"
-                                data-testid={`senda-comprar-${a.id}`}
-                                aria-pressed="true"
-                                onClick={() => sacar(a.id)}
-                              >
-                                Sacar de la cesta
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                data-testid={`senda-comprar-${a.id}`}
-                                aria-pressed="false"
-                                disabled={!a.disponible}
-                                onClick={() =>
-                                  conEleccion(a) ? setPidiendo(a.id) : meter({ articuloId: a.id })
-                                }
-                              >
-                                {conEleccion(a) ? "A la cesta para…" : "A la cesta"}
-                              </button>
-                            )}
-                            {!a.disponible && !a.vendido && (
-                              <p
-                                className="senda-nota"
-                                data-testid={`senda-articulo-motivo-${a.id}`}
-                                data-motivo={a.motivo ?? ""}
-                              >
-                                {motivoCompra(run, a.motivo, a.coste.provisiones)}
-                              </p>
-                            )}
-                            {a.tipo === "plaza" && (
-                              <p className="senda-nota">
-                                Más plazas o más fuerza: piénsalo con la comparación «¿Potenciar o
-                                añadir?» de la pantalla de despliegue.
-                              </p>
-                            )}
-                            {pidiendo === a.id &&
-                              !c &&
-                              a.disponible &&
-                              a.tipo === "ensenanza" &&
-                              a.ensenanza && (
-                                <ElegirAprendiz
-                                  ctx={ctx}
-                                  run={run}
-                                  config={config}
-                                  tipo={a.ensenanza.tipo}
-                                  validas={eleccionesDe(a.id).flatMap((e) =>
-                                    e.unidad ? [e.unidad] : [],
-                                  )}
-                                  testid={`senda-comprar-${a.id}`}
-                                  onElegir={(key) => meter({ articuloId: a.id, unidad: key })}
-                                />
-                              )}
-                            {pidiendo === a.id && !c && a.disponible && a.tipo !== "ensenanza" && (
-                              <Elecciones
-                                ctx={ctx}
-                                run={run}
-                                prefijo={`senda-comprar-${a.id}`}
-                                elecciones={eleccionesDe(a.id)}
-                                onElegir={(e) => meter({ articuloId: a.id, ...e })}
-                              />
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
-        </div>
-        <aside
-          className="senda-tarjeta senda-cesta"
-          data-testid="senda-cesta"
-          data-cantidad={cesta.length}
-          data-total={total}
-          data-resto={resto}
+      <div className="cmk-arriba">
+        <EscenaMercado ctx={ctx} run={run} frase={PUESTO_FRASE[activo]} />
+        <Ventana
+          como="aside"
+          className="cmk-bolsa"
+          data-testid="senda-mercado-bolsa"
+          data-provisiones={run.provisiones}
+          titulo={
+            <>
+              <Icono id="ui.recurso.prov" size={18} /> Provisiones
+            </>
+          }
         >
-          <h3>
-            <Icono id="ui.senda.cofre" size={20} /> Cesta
-          </h3>
-          {cesta.length === 0 ? (
-            <p className="senda-nota" data-testid="senda-cesta-vacia">
-              La cesta está vacía: pulsa un artículo para meterlo.
-            </p>
-          ) : (
-            <ul className="senda-lista">
-              {cesta.map((c) => (
-                <li key={c.articuloId} data-testid={`senda-cesta-${c.articuloId}`}>
-                  {nombreDe(c)} · {precio(c.articuloId)}{" "}
-                  <button
-                    type="button"
-                    className="senda-enlace"
-                    data-testid={`senda-cesta-sacar-${c.articuloId}`}
-                    aria-label={`Sacar ${nombreDe(c)} de la cesta`}
-                    onClick={() => sacar(c.articuloId)}
-                  >
-                    <Icono id="ui.accion.menos" size={14} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p data-testid="senda-cesta-cuenta">
-            <Icono id="ui.recurso.prov" size={16} /> {run.provisiones} − {total} ={" "}
-            <strong className={resto < 0 ? "senda-empeora" : undefined}>{resto}</strong>
+          <p className="cmk-provisiones" data-testid="senda-mercado-provisiones">
+            {run.provisiones}
           </p>
-          {resto < 0 && (
+          <p className="senda-nota">
+            Cada compra se paga y se entrega al momento. No se puede deshacer.
+          </p>
+          {hecha && (
             <p
-              className="senda-aviso senda-empeora"
-              role="alert"
-              data-testid="senda-cesta-no-alcanza"
+              role="status"
+              className="cmk-hecha"
+              data-testid="senda-mercado-comprado"
+              data-precio={hecha.precio}
             >
-              No alcanza: faltan {-resto} provisiones. Al pagar se compra en orden hasta donde
-              llegue.
+              Comprado: {hecha.texto} (−{hecha.precio}).
             </p>
-          )}
-          {cesta.length > 0 && (
-            <button
-              type="button"
-              className="senda-principal"
-              data-testid="senda-cesta-pagar"
-              onClick={pagar}
-            >
-              Pagar {total} provisiones
-            </button>
           )}
           {fallo && (
-            <p className="aviso-error" role="alert" data-testid="senda-cesta-fallo">
+            <p className="aviso-error" role="alert" data-testid="senda-mercado-fallo">
               {fallo}
             </p>
           )}
-          {!fallo && pagadas !== null && pagadas > 0 && (
-            <p role="status" data-testid="senda-cesta-pagada">
-              Compra hecha: {pagadas === 1 ? "1 artículo" : `${pagadas} artículos`}.
-            </p>
-          )}
-        </aside>
+          <BotonCartucho
+            variante="principal"
+            className="senda-principal"
+            data-testid="senda-mercado-salir"
+            onClick={onSalir}
+          >
+            Salir del mercado
+          </BotonCartucho>
+        </Ventana>
       </div>
+      <Pestanas
+        className="cmk-pestanas"
+        etiqueta="Puestos del mercado"
+        activa={activo}
+        onCambiar={(id) => {
+          setPuestoVisto(id as Puesto);
+          setPidiendo(null);
+        }}
+        pestanas={orden.map((x) => ({
+          id: x,
+          icono: PUESTO_ICONO[x],
+          texto: `${PUESTO_TEXTO[x]} (${deUnPuesto(x).length})`,
+        }))}
+      />
+      {orden.map((puesto) => {
+        const articulos = deUnPuesto(puesto);
+        return (
+          <section
+            key={puesto}
+            className="senda-puesto cmk-puesto"
+            role="tabpanel"
+            aria-label={PUESTO_TEXTO[puesto]}
+            hidden={puesto !== activo}
+            data-testid={`senda-puesto-${puesto}`}
+            data-cantidad={articulos.length}
+          >
+            {articulos.length === 0 ? (
+              <p className="senda-nota" data-testid={`senda-puesto-vacio-${puesto}`}>
+                Hoy no hay
+              </p>
+            ) : (
+              <ul className="cmk-articulos">
+                {articulos.map((a) => {
+                  const precio = a.coste.provisiones;
+                  const quedarian = run.provisiones - precio;
+                  // DEC-088: apagado con el motivo si el núcleo no lo ofrece o si ya no alcanzan las provisiones.
+                  const puede = a.disponible && quedarian >= 0;
+                  const motivo = a.disponible ? "PROVISIONES_INSUFICIENTES" : a.motivo;
+                  const validas = eleccionesDe(a.id).flatMap((e) => (e.unidad ? [e.unidad] : []));
+                  const destinatarios =
+                    a.tipo === "reliquia" || a.tipo === "plaza"
+                      ? run.compania.map((u) => u.key)
+                      : validas;
+                  return (
+                    <li
+                      key={a.id}
+                      className={`c-ventana senda-articulo cmk-articulo${!puede && !a.vendido ? " senda-apagada cmk-articulo--apagado" : ""}${a.vendido ? " cmk-articulo--vendido" : ""}`}
+                      data-testid={`senda-articulo-${a.id}`}
+                      data-tipo={a.tipo}
+                      data-precio={precio}
+                      data-vendido={a.vendido ? "true" : "false"}
+                      data-disponible={a.disponible ? "true" : "false"}
+                    >
+                      <span className="senda-articulo-imagen cmk-imagen">
+                        <ImagenArticulo ctx={ctx} a={a} size={56} />
+                      </span>
+                      <h3 className="cmk-nombre">
+                        {a.tipo === "recluta" || a.tipo === "reliquia" || a.tipo === "ensenanza"
+                          ? `${ARTICULO_TIPO[a.tipo]}: ${a.texto}`
+                          : a.texto}
+                      </h3>
+                      <div className="cmk-efecto">
+                        {a.tipo === "ensenanza" && a.ensenanza ? (
+                          <DetalleEnsenanza
+                            ctx={ctx}
+                            config={config}
+                            tipo={a.ensenanza.tipo}
+                            id={a.ensenanza.id}
+                            testid={`senda-articulo-ensenanza-${a.id}`}
+                          />
+                        ) : (
+                          <p>{detalleArticulo(ctx, a)}</p>
+                        )}
+                      </div>
+                      <p className="cmk-destino" data-testid={`senda-articulo-destino-${a.id}`}>
+                        <span className="cmk-destino-sprites">{sprites(destinatarios)}</span>
+                        {aQuien(a)}
+                      </p>
+                      {a.tipo === "reliquia" && a.reliquiaId && (
+                        <button
+                          type="button"
+                          className="senda-enlace c-boton--plano"
+                          data-testid={`senda-articulo-detalle-${a.id}`}
+                          onClick={() => setDetalle(a.reliquiaId ?? null)}
+                        >
+                          Ver detalle
+                        </button>
+                      )}
+                      {a.tipo === "plaza" && (
+                        <p className="senda-nota">
+                          Más plazas o más fuerza: piénsalo con la comparación «¿Potenciar o
+                          añadir?» de la pantalla de despliegue.
+                        </p>
+                      )}
+                      <div className="cmk-pie">
+                        {a.vendido ? (
+                          <p
+                            className="senda-nota cmk-vendido"
+                            data-testid={`senda-articulo-vendido-${a.id}`}
+                          >
+                            Vendido.
+                          </p>
+                        ) : (
+                          <>
+                            <BotonCartucho
+                              variante={puede ? "principal" : "normal"}
+                              data-testid={`senda-comprar-${a.id}`}
+                              disabled={!puede}
+                              aria-expanded={conEleccion(a) ? pidiendo === a.id : undefined}
+                              coste={
+                                <>
+                                  <Icono id="ui.recurso.prov" size={14} /> {precio}
+                                </>
+                              }
+                              onClick={() =>
+                                conEleccion(a)
+                                  ? setPidiendo((x) => (x === a.id ? null : a.id))
+                                  : comprar({ articuloId: a.id })
+                              }
+                            >
+                              {conEleccion(a) ? "Comprar para…" : "Comprar"}
+                            </BotonCartucho>
+                            {puede && (
+                              <span
+                                className="senda-nota cmk-quedarian"
+                                data-testid={`senda-articulo-quedarian-${a.id}`}
+                                data-quedarian={quedarian}
+                              >
+                                Quedarían {quedarian}
+                              </span>
+                            )}
+                          </>
+                        )}
+                        {!puede && !a.vendido && (
+                          <p
+                            className="senda-nota"
+                            data-testid={`senda-articulo-motivo-${a.id}`}
+                            data-motivo={motivo ?? ""}
+                          >
+                            {motivoCompra(run, motivo, precio)}
+                          </p>
+                        )}
+                      </div>
+                      {pidiendo === a.id && puede && a.tipo === "ensenanza" && a.ensenanza && (
+                        <ElegirAprendiz
+                          ctx={ctx}
+                          run={run}
+                          config={config}
+                          tipo={a.ensenanza.tipo}
+                          validas={validas}
+                          testid={`senda-comprar-${a.id}`}
+                          onElegir={(key) => comprar({ articuloId: a.id, unidad: key })}
+                        />
+                      )}
+                      {pidiendo === a.id && puede && a.tipo !== "ensenanza" && (
+                        <Elecciones
+                          ctx={ctx}
+                          run={run}
+                          prefijo={`senda-comprar-${a.id}`}
+                          elecciones={eleccionesDe(a.id)}
+                          onElegir={(e) => comprar({ articuloId: a.id, ...e })}
+                        />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        );
+      })}
       {detalle && (
         <PopupReliquia
           ctx={ctx}
@@ -938,14 +1097,6 @@ export function Mercado({ ctx, run, onComprar, onSalir, vistas = [] }: MercadoPr
           onCerrar={() => setDetalle(null)}
         />
       )}
-      <button
-        type="button"
-        className="senda-principal"
-        data-testid="senda-mercado-salir"
-        onClick={onSalir}
-      >
-        Salir del mercado
-      </button>
     </main>
   );
 }

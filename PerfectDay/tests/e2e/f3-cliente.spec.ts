@@ -3,6 +3,7 @@
 // servidor real (dos navegadores, proveedor OAuth falso) se hacen al integrar con el carril S.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { abrirEnLinea } from "./portada";
 
 type Cell = readonly [number, number];
 
@@ -13,10 +14,13 @@ declare global {
 }
 
 /** Servidor falso: rival Bruno con reacciones cada 300 ms, IA rápida y semilla fija. */
-const FALSO = "/?falso=1&retardo=300&ia=40&anim=0&semilla=7";
+// EXP-CARTUCHO: la rama pinta isométrico por defecto; estos casos prueban el flujo en línea (no la vista) y el
+// despliegue a mano pulsa casillas que en isométrica quedan detrás de una figura ya colocada: vista cenital.
+const FALSO = "/?falso=1&retardo=300&ia=40&anim=0&semilla=7&vista=cenital";
 
 async function entrar(page: Page, url = FALSO, alias = "Ana"): Promise<void> {
   await page.goto(url);
+  await abrirEnLinea(page); // DEC-094: la cuenta vive en la ventana «En línea»
   await page.getByTestId("login-fake-nombre").fill(alias);
   await page.getByTestId("login-fake").click();
   // El alias se pide la primera vez en este navegador.
@@ -80,11 +84,12 @@ test.describe("F3 cliente con servidor falso", () => {
     evidencia,
   }) => {
     await page.goto("/?falso=1&proveedores=ninguno");
+    await expect(page.getByTestId("portada-escaramuza")).toBeVisible();
+    await abrirEnLinea(page); // DEC-094
     await expect(page.getByTestId("login")).toBeVisible();
     await expect(page.getByTestId("login-sin-proveedores")).toContainText(".env");
     await expect(page.getByTestId("login-google")).toHaveCount(0);
     await expect(page.getByTestId("login-discord")).toHaveCount(0);
-    await expect(page.getByTestId("iniciar-practica")).toBeVisible();
     await evidencia(page, "portada-sin-proveedores");
   });
 
@@ -93,12 +98,15 @@ test.describe("F3 cliente con servidor falso", () => {
     evidencia,
   }) => {
     await page.goto(FALSO);
+    // Práctica y hot-seat siguen disponibles sin cuenta (DEC-094: en el submenú Escaramuza).
+    await page.getByTestId("portada-escaramuza").click();
+    await expect(page.getByTestId("iniciar-practica")).toBeVisible();
+    await expect(page.getByTestId("iniciar-hotseat")).toBeVisible();
+    await page.getByTestId("portada-volver").click();
+    await abrirEnLinea(page); // DEC-094
     await expect(page.getByTestId("login")).toBeVisible();
     await expect(page.getByTestId("login-google")).toHaveText("Entrar con Google");
     await expect(page.getByTestId("login-discord")).toHaveText("Entrar con Discord");
-    // Práctica y hot-seat siguen disponibles sin cuenta.
-    await expect(page.getByTestId("iniciar-practica")).toBeVisible();
-    await expect(page.getByTestId("iniciar-hotseat")).toBeVisible();
     await evidencia(page, "portada-login");
     await page.getByTestId("login-fake-nombre").fill("ana");
     await page.getByTestId("login-fake").click();

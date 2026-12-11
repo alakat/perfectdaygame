@@ -6,8 +6,11 @@ import {
   loadCatalog,
   loadTiledMap,
   parseSendaConfig,
+  rulesetById,
+  withRuleset,
   type Catalog,
   type GameMap,
+  type Ruleset,
   type SendaConfig,
 } from "@perfectday/content";
 import type { SendaCtx } from "../src";
@@ -64,6 +67,26 @@ export function sendaCtx(): SendaCtx {
   }
   return cached;
 }
+
+/**
+ * Contexto real para un conjunto de reglas concreto de reglas.json (DEC-096): catálogo derivado con `withRuleset` y
+ * senda.json resuelto para ese conjunto. `ajuste` permite retocar el conjunto (apagar una pieza).
+ */
+export function sendaCtxFor(
+  conjunto: string,
+  ajuste: (r: Ruleset) => Ruleset = (r) => r,
+  rawConfig: unknown = JSON.parse(readFileSync(join(DATA, "senda.json"), "utf8")),
+): SendaCtx {
+  const reglas = ajuste(rulesetById(conjunto));
+  const catalog = withRuleset(migratedCatalog(), reglas);
+  const r = parseSendaConfig(rawConfig, catalog.rules.reglas);
+  if (!r.ok) throw new Error(JSON.stringify(r.errors));
+  return { catalog, maps: sendaMaps(catalog), config: r.config };
+}
+
+/** senda.json en bruto (copia nueva en cada llamada). */
+export const rawSenda = (): Record<string, unknown> =>
+  JSON.parse(readFileSync(join(DATA, "senda.json"), "utf8")) as Record<string, unknown>;
 
 /** Copia profunda mutable de un valor JSON (configuraciones y estados de prueba a medida). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- los tests mutan copias libremente

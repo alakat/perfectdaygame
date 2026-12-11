@@ -241,6 +241,11 @@ def _e2e():
     return code, out, cmd, tests
 
 
+def sin_tc(titulo):
+    """Título de un test sin su prefijo «TC-NNN » (los casos pasan de TC-999: tres o cuatro cifras)."""
+    return re.sub(r"^TC-\d+ ", "", titulo)
+
+
 def e2e_case(tc):
     code, out, cmd, tests = _once("e2e", _e2e)
     d = os.path.join(EVID, tc); os.makedirs(d, exist_ok=True)
@@ -256,11 +261,14 @@ def e2e_case(tc):
         if t["estado"] != "passed":
             fallos[t["titulo"]] = fallos.get(t["titulo"], 0) + 1
     mine = list(ultimo.values())
-    ok = all(t["estado"] == "passed" for t in mine)
+    # Omitidos a propósito (test.skip: caso sustituido por una decisión posterior): NO EJECUTADO, no FAIL.
+    if all(t["estado"] == "skipped" for t in mine):
+        return None, "; ".join(f"{sin_tc(t['titulo'])}: skipped (omitido a propósito)" for t in mine)
+    ok = all(t["estado"] in ("passed", "skipped") for t in mine)
     fotos = sum(len(t["evidencias"]) for t in mine)
     def estado(t):
         return "passed (inestable: pasó al reintentar)" if t["estado"] == "passed" and fallos.get(t["titulo"]) else t["estado"]
-    return ok, "; ".join(f"{t['titulo'][7:]}: {estado(t)}" for t in mine) + f" · {fotos} capturas"
+    return ok, "; ".join(f"{sin_tc(t['titulo'])}: {estado(t)}" for t in mine) + f" · {fotos} capturas"
 
 
 def tc022():
@@ -311,7 +319,7 @@ def unit_tc_results():
     by_tc = {}
     for f in json.load(open(path))["testResults"]:
         for a in f["assertionResults"]:
-            m = re.match(r"(TC-\d{3})\b", a["title"])
+            m = re.match(r"(TC-\d{3,4})\b", a["title"])
             if m and m.group(1) not in fixed and m.group(1) not in e2e_tcs:
                 by_tc.setdefault(m.group(1), []).append((os.path.relpath(f["name"], ROOT), a))
     out = []
@@ -366,6 +374,20 @@ def md_lite(text):
     return "<ul>" + "".join(out) + "</ul>"
 
 
+def _dataset(ds):
+    """Fichero del data set `ds`: por nombre (DS-NNN-*.md) o por el id de su frontmatter; None si no es un data set."""
+    hit = glob.glob(os.path.join(TESTS, "data", str(ds) + "-*.md"))
+    if hit:
+        return hit[0]
+    for f in glob.glob(os.path.join(TESTS, "data", "*.md")):
+        try:
+            if fm(f).get("id") == ds:
+                return f
+        except Exception:
+            continue
+    return None
+
+
 def report(results, pending=()):
     os.makedirs(RES, exist_ok=True)
     rows, sections = [], []
@@ -375,8 +397,11 @@ def report(results, pending=()):
         deps = (meta.get("relations") or {}).get("depends_on", [])
         ds_html = ""
         for ds in deps:
-            p = glob.glob(os.path.join(TESTS, "data", ds + "-*.md"))[0]
-            ds_html += f"<div class='ds'><h4>Data set {ds} — {html.escape(fm(p)['title'])}</h4>{md_lite(md_body(p))}</div>"
+            p = _dataset(ds)
+            if p:
+                ds_html += f"<div class='ds'><h4>Data set {ds} — {html.escape(fm(p)['title'])}</h4>{md_lite(md_body(p))}</div>"
+            else:  # dependencia que no es un data set (fixture de E2E, otro caso): se cita sin más
+                ds_html += f"<p><b>Depende de:</b> <code>{html.escape(str(ds))}</code></p>"
         ev_dir = os.path.join(EVID, tc)
         imgs = ""
         for png in sorted(glob.glob(os.path.join(ev_dir, "*.png"))):

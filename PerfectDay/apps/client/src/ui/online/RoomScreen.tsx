@@ -94,32 +94,36 @@ export function RoomScreen({ prep, catalogs, onExit }: Props) {
   const [game, setGame] = useState<GameConnection | null>(() => prep.getGame());
   const [connected, setConnected] = useState(true);
 
-  useEffect(
-    () =>
-      prep.subscribe((u) => {
-        switch (u.kind) {
-          case "prep":
-            setState(u.state);
-            setRejection(null);
-            break;
-          case "chat":
-            setChat([...prep.getChat()]);
-            setChatRejection(null);
-            break;
-          case "rejected":
-            if (u.rejection.type === "chat") setChatRejection(u.rejection);
-            else setRejection(u.rejection);
-            break;
-          case "game":
-            setGame(prep.getGame());
-            break;
-          case "connection":
-            setConnected(u.connected);
-            break;
-        }
-      }),
-    [prep],
-  );
+  useEffect(() => {
+    const off = prep.subscribe((u) => {
+      switch (u.kind) {
+        case "prep":
+          setState(u.state);
+          setRejection(null);
+          break;
+        case "chat":
+          setChat([...prep.getChat()]);
+          setChatRejection(null);
+          break;
+        case "rejected":
+          if (u.rejection.type === "chat") setChatRejection(u.rejection);
+          else setRejection(u.rejection);
+          break;
+        case "game":
+          setGame(prep.getGame());
+          break;
+        case "connection":
+          setConnected(u.connected);
+          break;
+      }
+    });
+    // Lo que llegó entre el primer render y la suscripción (p. ej. el saludo del rival) no se pierde: se relee
+    // al suscribirse (TC-158; con la máquina cargada el mensaje caía en ese hueco).
+    setState(prep.getState());
+    setChat([...prep.getChat()]);
+    setGame(prep.getGame());
+    return off;
+  }, [prep]);
 
   // Cancelación o tiempo agotado: ambos vuelven al lobby con el aviso (REQ-032).
   useEffect(() => {

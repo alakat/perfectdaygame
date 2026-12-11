@@ -1,7 +1,10 @@
 // F3 carril C (T3.4): mejoras de la pantalla de partida con LocalConnection (sin servidor):
 // barra de coste en UT (HU-034), ficha de unidad (HU-035) y registro de combate no bloqueante (HU-037).
+import { rulesetById } from "../../packages/content/src/index";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./evidence";
+import { cerrarAjustes, iaPorMi } from "./ajustes";
+import { lineaDe } from "./registro"; // P-08
 
 type Cell = readonly [number, number];
 
@@ -79,9 +82,9 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
         expect(previsto).toBeGreaterThan(0);
         await evidencia(page, "previsualizar-ataque");
         await clicCelda(page, objetivos[0] as Cell);
-        await expect(page.getByTestId("registro-combate")).toContainText(
-          `${id} termina su activación · próxima en UT ${inicio + gastado + previsto}`,
-        );
+        await expect(
+          lineaDe(page, id, `termina su activación · próxima en UT ${inicio + gastado + previsto}`),
+        ).not.toHaveCount(0);
         await evidencia(page, "coste-aplicado");
         return;
       }
@@ -128,7 +131,8 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     expect(await num(atq, "data-efectivo")).toBe((await num(atq, "data-base")) + 2);
     const def = page.getByTestId("ficha-DEF");
     expect(await num(def, "data-efectivo")).toBe((await num(def, "data-base")) + 2);
-    await expect(page.getByTestId("ficha-apoyos")).toContainText("Tormenta de espadas de A1");
+    // P-08: quien apoya se nombra por su nombre (el soldado A1), sin el código de la partida.
+    await expect(page.getByTestId("ficha-apoyos")).toContainText("Tormenta de espadas de Soldado");
     await expect(page.getByTestId("ficha-pv")).toHaveText(/^PV \d+\/\d+$/);
     await evidencia(page, "ficha-aliado-con-apoyos");
     // Una unidad rival.
@@ -136,7 +140,7 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     await clicCelda(page, [9, 9]);
     await page.getByTestId("accion-ficha-completa").click();
     await expect(ficha(page)).toHaveAttribute("data-unidad", /^B\d$/);
-    await expect(ficha(page)).toContainText("bando B");
+    await expect(ficha(page)).toContainText("bando rojo"); // A-14 (ola 6)
     await evidencia(page, "ficha-rival");
     await page.getByTestId("ficha-cerrar").click();
     await expect(ficha(page)).toHaveAttribute("data-unidad", activa);
@@ -156,13 +160,16 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     expect(id).toBe("A2");
     await expect(ficha(page)).toHaveAttribute("data-estado", "viva");
     await evidencia(page, "ficha-antes");
+    // La ficha (popup) sigue abierta: el menú «Ajustes» y «IA juega por mí» se pulsan sin coordenadas.
+    await page.getByTestId("ajustes-abrir").dispatchEvent("click");
     await page.getByTestId("ia-por-mi").dispatchEvent("click");
+    await cerrarAjustes(page);
     await expect(
       page.getByTestId("ficha-muerta").or(page.getByTestId("fin-partida")).first(),
     ).toBeVisible({
       timeout: 140_000,
     });
-    await expect(page.getByTestId("registro-combate")).toContainText(`${id} muere`);
+    await expect(lineaDe(page, id, " muere")).not.toHaveCount(0);
     await expect(ficha(page)).toHaveAttribute("data-estado", "muerta");
     await expect(page.getByTestId("ficha-atributos")).toHaveCount(0);
     await evidencia(page, "ficha-muerta");
@@ -175,7 +182,7 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     test.setTimeout(120_000);
     await page.goto("/?modo=practica&semilla=7&ia=30&anim=0");
     await esperarMiTurno(page);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     const detalle = page.getByTestId("registro-detalle").filter({ hasText: "impacto ×" });
     await expect(detalle.first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("notificacion").first()).toBeVisible();
@@ -183,7 +190,13 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     await evidencia(page, "registro-y-notificacion");
     const texto = (await page.getByTestId("registro-combate").textContent()) ?? "";
     expect(texto).toMatch(/de daño.*quedan \d+ PV/);
-    expect(texto).toMatch(/tiradas \d+ y \d+ de 100 · impacto ×/);
+    // DEC-096: con el daño sin tiradas (D-1 y D-2 del conjunto de reglas activo) el detalle empieza en el impacto.
+    const piezas = rulesetById().piezas;
+    if (piezas.d1 && piezas.d2) {
+      expect(texto).toMatch(/impacto ×/);
+      expect(texto).not.toMatch(/tiradas \d+ y \d+ de 100/);
+      expect(texto).not.toMatch(/roce/);
+    } else expect(texto).toMatch(/tiradas \d+ y \d+ de 100 · impacto ×/);
     expect(texto).not.toMatch(/\d,\d+ PV|\d\.\d+ PV/);
   });
 
@@ -194,7 +207,7 @@ test.describe("F3 partida: barra de coste, ficha y registro", () => {
     test.setTimeout(150_000);
     await page.goto("/?modo=practica&semilla=7&ia=0&anim=0.3");
     await esperarMiTurno(page);
-    await page.getByTestId("ia-por-mi").check();
+    await iaPorMi(page);
     const combates = page.locator('[data-testid="registro-linea"][data-tono="combate"]');
     await expect.poll(() => combates.count(), { timeout: 120_000 }).toBeGreaterThanOrEqual(6);
     // Ningún modal mientras se juega: solo el diálogo de fin cuando la partida termina.

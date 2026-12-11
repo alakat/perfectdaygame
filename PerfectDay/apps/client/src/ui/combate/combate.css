@@ -186,301 +186,7 @@
   border-top: none;
 }
 
-/* ---- Línea de tiempo ---------------------------------------------------------------------- */
-.tl {
-  position: relative;
-  contain: inline-size;
-  width: 100%;
-  box-sizing: border-box;
-  background: var(--pd-panel);
-  border: 2px solid var(--pd-borde);
-  border-radius: 8px;
-  font-family: var(--pd-fuente-texto);
-}
-
-.tl-area {
-  position: absolute;
-  top: 4px;
-}
-
-.tl-carril {
-  position: absolute;
-  left: 0;
-  right: 0;
-}
-
-.tl-carril--arriba {
-  top: 0;
-  background: linear-gradient(to top, rgb(91 155 240 / 12%), transparent);
-}
-
-.tl-carril--abajo {
-  background: linear-gradient(to bottom, rgb(238 122 110 / 12%), transparent);
-}
-
-.tl-eje {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 2px solid var(--pd-texto-2);
-  border-bottom: 2px solid var(--pd-texto-2);
-  background: var(--pd-fondo);
-}
-
-.tl-marca {
-  position: absolute;
-  top: 0;
-  width: 1px;
-  height: 3px;
-  background: var(--pd-texto-2);
-}
-
-.tl-marca--cifra {
-  height: 4px;
-  width: 2px;
-  background: var(--pd-texto);
-}
-
-.tl-cifra {
-  position: absolute;
-  top: 1px;
-  left: 3px;
-  font-size: 10px;
-  line-height: 10px;
-  font-weight: 700;
-  color: var(--pd-texto);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.tl-lineas {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.tl-tallo,
-.tl-guia {
-  fill: none;
-  stroke: var(--pd-texto-2);
-  stroke-width: 1.5;
-}
-
-.tl-guia {
-  stroke-width: 1;
-  stroke-dasharray: 2 2;
-}
-
-/* Corchete hueco: marco sin relleno alrededor de las fichas de una misma UT. */
-.tl-grupo {
-  position: absolute;
-  box-sizing: border-box;
-  border: 2px solid var(--pd-texto-2);
-  border-radius: 6px;
-  background: transparent;
-  pointer-events: none;
-}
-
-.tl-pos {
-  position: absolute;
-  z-index: 2;
-}
-
-.tl-pos--fantasma {
-  z-index: 3;
-}
-
-.tl-ficha {
-  position: relative;
-  display: inline-flex;
-  width: 26px;
-  height: 26px;
-  align-items: center;
-  justify-content: center;
-  cursor: default;
-}
-
-.tl-ficha--mini {
-  width: auto;
-  height: 22px;
-  gap: 3px;
-}
-
-.tl-ficha:hover .pd-retrato,
-.pd-ayuda-ancla:focus-visible .tl-ficha .pd-retrato {
-  outline: 2px solid var(--pd-acento);
-  outline-offset: 1px;
-}
-
-.tl-ficha--activa .pd-retrato {
-  box-shadow: 0 0 0 2px var(--pd-acento);
-}
-
-.tl-ficha--ataque-preparado .pd-retrato {
-  box-shadow: 0 0 0 2px var(--pd-atacar);
-}
-
-.tl-orden {
-  position: absolute;
-  top: -5px;
-  left: -6px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 2px;
-  box-sizing: border-box;
-  border-radius: 7px;
-  background: var(--pd-fondo);
-  border: 1px solid var(--pd-texto-2);
-  color: var(--pd-texto);
-  font-size: 10px;
-  line-height: 12px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.tl-ficha--activa .tl-orden {
-  background: var(--pd-acento);
-  color: var(--pd-fondo);
-  border-color: var(--pd-acento);
-}
-
-.tl-ficha--mini .tl-orden {
-  display: none;
-}
-
-.tl-objetivo {
-  position: absolute;
-  right: -6px;
-  bottom: -6px;
-  line-height: 0;
-}
-
-.tl-insignia {
-  position: absolute;
-  right: -5px;
-  top: -5px;
-  color: var(--pd-pacto);
-}
-
-.tl-tarde-rel {
-  font-size: 12px;
-  color: var(--pd-texto-2);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Fantasma de la línea de tiempo predictiva (DEC-048): borde discontinuo. */
-.tl-fantasma {
-  border-radius: 8px;
-  outline: 2px dashed var(--pd-texto);
-  outline-offset: 1px;
-  opacity: 0.85;
-}
-
-/* Texto de la ficha: oculto a la vista (los datos de la pila del núcleo). */
-.tl-texto {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Banda de un ataque preparado: rayada naranja pegada al eje, del inicio al impacto. */
-.tl-banda {
-  position: absolute;
-  z-index: 1;
-  height: 6px;
-  box-sizing: border-box;
-  background: repeating-linear-gradient(
-    45deg,
-    var(--pd-atacar) 0 4px,
-    rgb(255 154 61 / 25%) 4px 8px
-  );
-  border: 1px solid #07080c;
-}
-
-.tl-banda--antes {
-  border-left: 3px double var(--pd-atacar);
-}
-
-.tl-banda--fantasma {
-  background: transparent;
-  border: 2px dashed var(--pd-atacar);
-}
-
-.tl-banda-inicio,
-.tl-banda-impacto {
-  position: absolute;
-  top: 50%;
-  line-height: 0;
-  transform: translate(-50%, -50%);
-}
-
-.tl-banda-inicio {
-  left: 0;
-  color: var(--pd-atacar);
-}
-
-.tl-banda-impacto {
-  left: 100%;
-  color: var(--pd-objetivo);
-}
-
-.tl-mas-tarde {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  box-sizing: border-box;
-  padding: 2px 4px;
-  border-left: 2px dashed var(--pd-borde);
-}
-
-.tl-mas-tarde-titulo {
-  display: block;
-  height: 14px;
-  font-size: 11px;
-  line-height: 14px;
-  color: var(--pd-texto-2);
-}
-
-/* U3-01: lista ordenada única (eje y «más tarde»); cada entrada se coloca en absoluto. */
-.tl-lista {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  pointer-events: none;
-}
-
-.tl-lista > li {
-  pointer-events: auto;
-}
-
-.tl-tarde--fantasma {
-  position: absolute;
-  left: 4px;
-}
-
-.tl-aviso {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  margin: 0;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: var(--pd-panel-alto);
-  color: var(--pd-texto-2);
-}
-
-.tl-ayuda {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+/* ---- Línea de tiempo: P-14 la sustituye la cola de turnos (ui/combate/cola-turnos.css) ---- */
 
 /* ---- Panel de unidad ---------------------------------------------------------------------- */
 .panel-unidad .pu-cabecera {
@@ -564,7 +270,7 @@
 }
 
 .pu-dif {
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
 }
 
 .pu-dif--mejora {
@@ -690,7 +396,7 @@
   display: inline-flex;
   gap: 3px;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   color: var(--pd-texto-2);
 }
 
@@ -704,7 +410,7 @@
 }
 
 .accion-motivo {
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   color: var(--pd-empeora);
 }
 
@@ -869,22 +575,6 @@
   cursor: help;
 }
 
-.tl-aviso {
-  position: absolute;
-  left: -5px;
-  top: -5px;
-  display: inline-flex;
-  border-radius: 50%;
-  background: #07080c;
-  color: var(--pd-pacto);
-}
-
-/* En el carril de abajo la insignia va abajo, para no tapar las cifras del eje. */
-.tl-ficha[data-carril="abajo"] .tl-aviso {
-  top: auto;
-  bottom: -5px;
-}
-
 /* ---- Ficha completa en popup (U2-02): sin el alto fijo de la ficha de columna ---------------- */
 .pd-popup .panel.ficha {
   height: auto;
@@ -932,7 +622,7 @@
   position: absolute;
   top: 2px;
   right: 4px;
-  font-size: 10px;
+  font-size: 12px; /* P-16: mínimo legible */
   line-height: 12px;
   font-weight: 700;
   color: var(--pd-texto-2);
@@ -1018,7 +708,7 @@
 
 .combate-botonera .barra-ut h2 {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
 }
 
 .combate-botonera .barra-ut-texto,
@@ -1145,7 +835,7 @@
 .registro-linea .registro-detalle {
   display: block;
   color: var(--pd-texto-2);
-  font-size: 11px;
+  font-size: 12px; /* P-16: mínimo legible */
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }

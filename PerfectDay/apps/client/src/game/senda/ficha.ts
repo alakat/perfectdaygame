@@ -5,7 +5,7 @@
  * sobre la misma malla de tiradas con `strikeOutcome` del núcleo de reglas, como el «Acierto» del pronóstico de
  * combate. Los costes en UT salen de `initiativeCost`. Aquí no hay ninguna regla propia. DEC-079.
  */
-import type { Attrs, Catalog, Spell, Weapon } from "@perfectday/content";
+import { pvScaleOf, type Attrs, type Catalog, type Spell, type Weapon } from "@perfectday/content";
 import {
   initialActivationUt,
   initiativeCost,
@@ -14,6 +14,7 @@ import {
 } from "@perfectday/rules-core";
 import type { RivalTipo, RunState } from "@perfectday/senda";
 import { expectedStrike, type ExpectedStrike } from "../../editor/preview";
+import type { EstadoVisible } from "../estados"; // P-17
 
 /** Lado de la malla de tiradas (la misma que usa `expectedStrike` por defecto). */
 const MALLA = 40;
@@ -61,7 +62,7 @@ export function numerosArma(
 ): NumerosArma {
   const escala = cat.rules.damageScale;
   return {
-    danio: expectedStrike(w, attrs, rival.attrs, escala),
+    danio: expectedStrike(w, attrs, rival.attrs, escala, 0, MALLA, pvScaleOf(cat.rules)), // DEC-096
     acierto: aciertoContra(w, attrs, rival.attrs, escala),
     ut: initiativeCost(cat.rules.costs.combat, attrs.INI),
     preparacion: w.preparationUt,
@@ -84,21 +85,82 @@ export function serAcertada(
   const escala = cat.rules.damageScale;
   return {
     arma,
-    danio: expectedStrike(arma, rival.attrs, attrs, escala),
+    danio: expectedStrike(arma, rival.attrs, attrs, escala, 0, MALLA, pvScaleOf(cat.rules)), // DEC-096
     acierto: aciertoContra(arma, rival.attrs, attrs, escala),
   };
 }
 
+const pct = (x: number) => `${Math.round(x * 100)} %`;
+const pv = (x: number) => String(Math.round(x));
+
+/**
+ * P-05: nota «Aguante ante un rival tipo» de la ficha. Solo compone el texto con números ya dados: el acierto y el daño
+ * medio de `serAcertada` y los golpes para derribarla de `expectedStrike` (`hitsToKill`, división de los PV máximos
+ * entre el daño medio). Las cifras están en PV enteros (escala ×100, DEC-018), igual que la vida de la unidad. Con
+ * las reglas de impacto (DEC-006) un golpe de arma siempre quita algo (el impacto multiplica el daño, con suelo), de
+ * modo que el acierto de un arma es el 100 %, como en el pronóstico de combate. DEC-079.
+ */
+/** Ola 3.1: «acierto N %» solo si hay tirada (menos del 100 %); con las reglas v2, null. */
+export function textoAcierto(acierto: number): string | null {
+  return acierto >= 0.995 ? null : `acierto ${pct(acierto)}`;
+}
+
+export function textoAguante(
+  rival: Pick<RivalTipo, "unit" | "rank">,
+  acertada: {
+    readonly arma: Pick<Weapon, "name">;
+    readonly danio: Pick<ExpectedStrike, "expected" | "hitsToKill">;
+    readonly acierto: number;
+  },
+  pvMax: number,
+  enemigo: boolean,
+): string {
+  const quien = `Un ${rival.unit.name}${enemigo ? " enemigo" : ""} de rango ${rival.rank} con ${acertada.arma.name}`;
+  // Ola 3.1: sin tirada (reglas v2) siempre acierta: no se dice «el 100 % de las veces».
+  const acierto =
+    textoAcierto(acertada.acierto) === null
+      ? ""
+      : ` acertaría a esta unidad el ${pct(acertada.acierto)} de las veces y`;
+  const danio = pv(acertada.danio.expected);
+  const golpes = acertada.danio.hitsToKill;
+  if (golpes === null || acertada.danio.expected <= 0) return `${quien} no le haría daño.`;
+  if (golpes <= 1)
+    return `${quien}${acierto} le quitaría de media ${danio} PV por golpe, más que sus ${pvMax} PV: la derribaría de un solo golpe.`;
+  return `${quien}${acierto} le quitaría de media ${danio} de sus ${pvMax} PV por golpe (unos ${golpes} golpes para derribarla).`;
+}
+
 /** Ficha abierta: de una unidad de la compañía o de una unidad rival (arquetipo y rango). */
-export type FichaAbierta =
-  | { readonly kind: "propia"; readonly key: string }
+export type FichaAbierta = (
+  | {
+      readonly kind: "propia";
+      readonly key: string;
+      /**
+       * DEC-120: abierta desde la batalla, los estados de CADA unidad de la compañía en ese momento (por clave), para
+       * que las flechas de anterior y siguiente no los pierdan.
+       */
+      readonly estadosCompania?: Readonly<Record<string, readonly EstadoVisible[]>>;
+    }
   | {
       readonly kind: "rival";
       readonly unitId: string;
       readonly rank: number;
       /** Atributos con los que combate, si se conocen (en combate); si no, los de su arquetipo. */
       readonly attrs?: Attrs;
-    };
+    }
+) & {
+  /** P-17: estados alterados que tiene en la batalla en curso (solo si la ficha se abre desde el combate). */
+  readonly estados?: readonly EstadoVisible[];
+};
+
+/**
+ * DEC-120: la ficha de otra unidad de la compañía (flechas de anterior y siguiente). Si se abrió desde la batalla,
+ * conserva los estados de la batalla: los de la nueva unidad y el mapa de toda la compañía.
+ */
+export function cambiarFicha(ficha: FichaAbierta, key: string): FichaAbierta {
+  const mapa = ficha.kind === "propia" ? ficha.estadosCompania : undefined;
+  if (!mapa) return { kind: "propia", key };
+  return { kind: "propia", key, estados: mapa[key] ?? [], estadosCompania: mapa };
+}
 
 /**
  * ¿Sigue existiendo la unidad de la ficha? Si era de la compañía y ya no está (murió), la ficha se cierra y se avisa
@@ -127,9 +189,6 @@ export interface CambioAscenso {
   readonly accion: boolean;
   readonly cambia: boolean;
 }
-
-const pct = (x: number) => `${Math.round(x * 100)} %`;
-const pv = (x: number) => String(Math.round(x));
 
 /**
  * Todo lo que depende de los atributos de una unidad, antes y después de un punto de ascenso (los atributos y los PV

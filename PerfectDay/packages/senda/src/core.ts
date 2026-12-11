@@ -44,11 +44,19 @@ export function advanceClock(
   return opts.sinCierre ? next : closeDays(ctx, next, ev);
 }
 
+/** ¿Es perfecto un día con estas batallas y bajas? (ESP-009 §3.4; regla única, la usa también la previsión). */
+export function isPerfectDay(
+  dp: { readonly batallas: number; readonly maxBajas: number },
+  d: { readonly batallas: number; readonly bajas: number },
+): boolean {
+  return d.batallas >= dp.batallas && d.bajas <= dp.maxBajas;
+}
+
 /** Cierra el día en curso (ESP-009 §3.4): evento diaCerrado y, si fue perfecto, sus provisiones (si `dar`). */
 export function closeDay(ctx: SendaCtx, run: RunState, ev: RunEvent[], dar: boolean): RunState {
   const dp = effectiveConfig(ctx, run.ascension).reloj.diaPerfecto;
   const d = run.diaEnCurso;
-  const perfecto = d.batallas >= dp.batallas && d.bajas <= dp.maxBajas;
+  const perfecto = isPerfectDay(dp, d);
   ev.push({ tipo: "diaCerrado", dia: d.dia, batallas: d.batallas, bajas: d.bajas, perfecto });
   let r: RunState = {
     ...run,
@@ -233,24 +241,48 @@ export function initialPv(
   return pv;
 }
 
+/**
+ * La unidad empieza malherida una batalla con ese reloj y modificador: sus PV de entrada (`initialPv`) quedan por
+ * debajo de `caidas.umbralMalherida` de sus PV máximos. Si cae, se lleva una cicatriz (o muere con las llenas).
+ */
+export function isBadlyWounded(
+  ctx: SendaCtx,
+  run: RunState,
+  u: RunUnit,
+  reloj: number,
+  modificador: string | null,
+): boolean {
+  const config = effectiveConfig(ctx, run.ascension);
+  return (
+    initialPv(ctx, run, u, reloj, modificador) <
+    config.caidas.umbralMalherida * unitMaxPv(ctx, run, u.key)
+  );
+}
+
 // ── Ascensos ────────────────────────────────────────────────────────────────────────────────────
+
+/** P-04: rango al que asciende ya la unidad (experiencia en el umbral, rango en el catálogo y hueco de héroe) o null. */
+export function ascensionRank(ctx: SendaCtx, run: RunState, u: RunUnit): number | null {
+  const config = effectiveConfig(ctx, run.ascension);
+  const next = u.rank + 1;
+  const umbral = config.experiencia.umbrales[String(next)];
+  if (umbral === undefined || u.experiencia < umbral) return null;
+  if (!ctx.catalog.ranks.some((x) => x.rank === next)) return null;
+  if (next >= config.compania.rangoHeroe && u.rank < config.compania.rangoHeroe) {
+    const heroes = run.compania.filter((x) => x.rank >= config.compania.rangoHeroe).length;
+    if (heroes >= config.compania.maxHeroes) return null;
+  }
+  return next;
+}
 
 /** Siguiente ascenso pendiente por orden de key y de rango, o null. */
 export function nextAscension(
   ctx: SendaCtx,
   run: RunState,
 ): { readonly key: string; readonly rangoNuevo: number } | null {
-  const config = effectiveConfig(ctx, run.ascension);
-  const heroes = run.compania.filter((u) => u.rank >= config.compania.rangoHeroe).length;
   for (const u of [...run.compania].sort(byKey)) {
-    const next = u.rank + 1;
-    const umbral = config.experiencia.umbrales[String(next)];
-    if (umbral === undefined || u.experiencia < umbral) continue;
-    if (!ctx.catalog.ranks.some((x) => x.rank === next)) continue;
-    if (next >= config.compania.rangoHeroe && u.rank < config.compania.rangoHeroe) {
-      if (heroes >= config.compania.maxHeroes) continue;
-    }
-    return { key: u.key, rangoNuevo: next };
+    const rangoNuevo = ascensionRank(ctx, run, u);
+    if (rangoNuevo !== null) return { key: u.key, rangoNuevo };
   }
   return null;
 }

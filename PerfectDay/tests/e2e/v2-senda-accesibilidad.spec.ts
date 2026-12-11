@@ -18,6 +18,7 @@ import {
   sendaCtx,
   victoriaSegura,
 } from "./senda-fixtures";
+import { abrirCompania, verArticulo } from "./cartucho-b";
 
 /** Pulsa Tabulador hasta que el foco llega al elemento con ese `data-testid`. */
 async function tabHasta(page: Page, testid: string, max = 250): Promise<void> {
@@ -70,9 +71,10 @@ async function botonesSinNombre(page: Page): Promise<string[]> {
 async function iconosVisiblesAlLector(page: Page): Promise<number> {
   return page.evaluate(
     () =>
-      [...document.querySelectorAll(".pd-icono svg")].filter(
-        (s) => s.getAttribute("aria-hidden") !== "true" && !s.getAttribute("aria-label"),
-      ).length,
+      [
+        ...document.querySelectorAll(".pd-icono svg, .pd-icono img") /* EXP-ARTE: PNG o SVG */,
+      ].filter((s) => s.getAttribute("aria-hidden") !== "true" && !s.getAttribute("aria-label"))
+        .length,
   );
 }
 
@@ -183,12 +185,11 @@ test.describe("La Senda v2: accesibilidad", () => {
     if (!art) throw new Error("sin artículo comprable");
     await reemplazar(page, mercado);
     await continuarConTeclado(page);
+    // EXP-CARTUCHO (DEC-088): sin cesta; el artículo se compra con Intro en su botón (en su pestaña).
+    await verArticulo(page, art.id);
     await tabHasta(page, `senda-comprar-${art.id}`);
     await page.keyboard.press("Enter");
-    await expect(page.getByTestId("senda-cesta")).toHaveAttribute("data-cantidad", "1");
-    await tabHasta(page, "senda-cesta-pagar");
-    await page.keyboard.press("Enter");
-    await expect(page.getByTestId("senda-cesta-pagada")).toBeVisible();
+    await expect(page.getByTestId("senda-mercado-comprado")).toBeVisible();
     await evidencia(page, "mercado-con-teclado");
     await tabHasta(page, "senda-mercado-salir");
     await page.keyboard.press("Enter");
@@ -239,8 +240,10 @@ test.describe("La Senda v2: accesibilidad", () => {
     await page.getByTestId("senda-continuar").click();
     await expect(page.getByTestId("senda-mercado")).toBeVisible();
     await etiquetasCorrectas(page);
-    await page.getByTestId(`senda-comprar-${caro.id}`).click();
-    await expect(page.getByTestId("senda-cesta-no-alcanza")).toHaveAttribute("role", "alert");
+    // EXP-CARTUCHO (DEC-088): sin cesta, lo que no alcanza ya está apagado con su motivo.
+    await verArticulo(page, caro.id);
+    await expect(page.getByTestId(`senda-comprar-${caro.id}`)).toBeDisabled();
+    await expect(page.getByTestId(`senda-articulo-motivo-${caro.id}`)).toContainText("Faltan");
     await evidencia(page, "mercado-alerta");
 
     // Error de la senda: un guardado inválido se avisa en una región de alerta en el inicio.
@@ -286,6 +289,7 @@ test.describe("La Senda v2: accesibilidad", () => {
     await page.goto(`/?modo=senda&${RAPIDO}`);
     await page.getByTestId("senda-continuar").click();
     // Ficha de una unidad desde la tira de la compañía (popup de abajo).
+    await abrirCompania(page); // EXP-CARTUCHO: la compañía, en su ventana
     await page.getByTestId("senda-tarjeta-u1").click();
     const ficha = page.getByTestId("senda-ficha");
     await expect(ficha).toBeVisible();
@@ -314,6 +318,7 @@ test.describe("La Senda v2: accesibilidad", () => {
     // Escape otra vez cierra la ficha y el foco vuelve a la tarjeta que la abrió.
     await page.keyboard.press("Escape");
     await expect(ficha).toHaveCount(0);
+    await abrirCompania(page); // EXP-CARTUCHO: la compañía, en su ventana
     await expect(page.getByTestId("senda-tarjeta-u1")).toBeFocused();
     await evidencia(page, "sin-popups");
   });

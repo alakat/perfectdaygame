@@ -5,6 +5,7 @@
  * (DEC-066), asaltos de una plantilla (DEC-068), plazas (DEC-069) y muerte permanente (DEC-080).
  */
 import type { Catalog, DespliegueRival, GameMap, Side } from "@perfectday/content";
+import { maxPvFor } from "@perfectday/content";
 import { chooseIntent, profileById, type Evaluator } from "@perfectday/ai";
 import { autoDeploy, deployableCells } from "@perfectday/protocol";
 import {
@@ -21,7 +22,7 @@ import {
   type UnitState,
 } from "@perfectday/rules-core";
 import { companyAttrs, rivalAttrs, unitMaxPv } from "./attrs";
-import { battleStretches, effectiveConfig, relicEffects, relicFactor } from "./clock";
+import { battleStretches, effectiveConfig, relicEffects } from "./clock";
 import {
   addExperiencia,
   addProvisiones,
@@ -38,7 +39,9 @@ import {
 } from "./core";
 import { curses, loseRelic, removeAffliction, rivalTeachings } from "./effects";
 import { assaultDef } from "./rival";
+import { dayOf, reinforcedPv, rivalLifeFactor } from "./refuerzo"; // DEC-097
 import { deployPending, lootOffer } from "./stops";
+import { battleReward, scarsFull } from "./prevision"; // Ola 6, A-05 y A-16
 import { battleUnitId, runCatalog, sentenceVariantId, validateOnce, withSentence } from "./catalog";
 import { subSeed } from "./rng";
 import {
@@ -161,7 +164,8 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
   // El catálogo de rivales sin derivar se valida una vez por contexto (también en createRun).
   const v = validateOnce(catalog);
   if (!v.ok) throw new Error(`battleSetup: catálogo derivado no válido: ${v.errors.join("; ")}`);
-  const scale = catalog.rules.damageScale;
+  // DEC-097: factor de vida de los rivales por el día en que empieza la batalla.
+  const refuerzoVida = rivalLifeFactor(config, dayOf(config, p.reloj), p.tipo);
   const pvIniciales: Record<string, number> = {};
   const pmIniciales: Record<string, number> = {};
   const unidades: Record<string, string> = {};
@@ -200,7 +204,9 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
       p.modificador,
       asaltoDef?.ajustes ?? [],
     ).attrs;
-    let pv = Math.round(attrs.VIT * scale);
+    // DEC-097: el refuerzo diario sube los PV máximos de la unidad rival; lo demás parte de ahí.
+    const maxPv = reinforcedPv(maxPvFor(catalog.rules, attrs.VIT), refuerzoVida);
+    let pv = maxPv;
     for (const e of mod?.efectos ?? []) {
       if (e.kind === "pvInicial" && e.bando !== "compania")
         pv = Math.max(1, Math.round(pv * e.factor));
@@ -216,6 +222,7 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
       rank: x.rank,
       pos: posB[i] as readonly [number, number],
       attrs,
+      ...(refuerzoVida === 1 ? {} : { maxPv }),
     };
   });
   const armies: ArmyInput[] = [
@@ -425,6 +432,22 @@ export function participants(
 }
 
 /**
+ * Ola 6, A-15: unidades de la compañía (keys, ordenadas) que ya cuentan como participantes en la parada de la fase
+ * «batalla»: las de los asaltos anteriores más las de esta partida según `participants`. Es lo que cobra experiencia
+ * al ganar; la interfaz lo marca durante la batalla.
+ */
+export function battleParticipants(
+  run: RunState,
+  setup: BattleSetup,
+  events: readonly DomainEvent[],
+): readonly string[] {
+  const previas = run.pendiente?.fase === "batalla" ? run.pendiente.participantes : [];
+  return [...new Set([...previas, ...participants(setup, events)])].sort(
+    (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
+  );
+}
+
+/**
  * Posiciones y bajas del bando A reconstruidas con los eventos (N3-02; ESP-012 §4.4, regla 4): solo `UnitDeployed`,
  * `UnitMoved` y `UnitDied`, sin aplicar el resto. `cubren(id)` da los ids de partida de las aliadas vivas cuyo apoyo
  * defensivo cubre la casilla de `id` en ese momento, con `aurasAt` de rules-core (solo lectura); la atacada no se
@@ -500,9 +523,7 @@ export function resolveBattle(
   const ut = Math.round(state.time) + p.utPrevias;
   const mvpId = mostValuable(events, state, "A");
   const mvpKey = mvpId ? (setup.unidades[mvpId] ?? null) : null;
-  const participantes = [...new Set([...p.participantes, ...participants(setup, events)])].sort(
-    (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
-  );
+  const participantes = battleParticipants(run, setup, events); // A-15 (ola 6): la misma que ve la interfaz
   // Asalto ganado que no es el último: relevo, sin botín, cura ni experiencia (ESP-012 §4.4, reglas 3 y 8).
   if (ganada && p.asalto < p.asaltos) return nextAssault(ctx, run, setup, outcome, participantes);
   // DEC-065: una sola conversión de UT a tramos por parada, al ganar (la derrota no avanza el reloj).
@@ -627,7 +648,7 @@ export function resolveBattle(
     }));
     if (malherida) {
       const actual = unitOf(r, key) ?? u;
-      if (actual.cicatrices.length >= config.caidas.maxCicatrices) {
+      if (scarsFull(ctx, r, actual.cicatrices.length)) {
         ev.push({ tipo: "unidadCaida", unidad: key, pv: 0, malherida });
         ev.push({
           tipo: "unidadMuerta",
@@ -670,22 +691,12 @@ export function resolveBattle(
     if (p.tipo === "jefe") r = addExperiencia(ctx, r, key, config.experiencia.jefe, "jefe", ev);
   }
 
-  // 7. Provisiones: tipo de parada + rapidez + reliquias.
-  const e = config.economia;
-  const rapidez = Math.min(
-    e.rapidezMax,
-    Math.floor(Math.max(0, e.rapidezUtReferencia - ut) / e.rapidezPaso),
-  );
-  const extra = relics.reduce(
-    (s, x) => s + (x.kind === "provisionesPorBatalla" ? x.cantidad : 0),
-    0,
-  );
-  const factor = relicFactor(ctx, r, "provisionesBatallaFactor");
-  const ganancia = Math.round((e[p.tipo] + rapidez + extra) * factor);
-  // Botín nocturno (ESP-010 §2.5, DEC-071): una batalla ganada de noche da un `botinNoche` más, hacia arriba.
-  const nocturna =
-    p.luz === "noche" ? Math.ceil(ganancia * (1 + config.luz.botinNoche) - 1e-9) : ganancia;
-  r = addProvisiones(r, nocturna, "batalla", ev);
+  // 7. Provisiones: tipo de parada + rapidez + reliquias y, de noche, el botín nocturno (ESP-010 §2.5, DEC-071).
+  // Ola 6, A-05: la fórmula es `battleReward`, la misma que da la previsión antes y durante la batalla.
+  const premio = battleReward(ctx, r, p.tipo, p.luz, ut);
+  // A-04: desglose de la recompensa (tipo de parada, rapidez, reliquias y botín nocturno) para «Tras la batalla».
+  ev.push({ tipo: "recompensaBatalla", paradaId: p.paradaId, tipoParada: p.tipo, ...premio });
+  r = addProvisiones(r, premio.total, "batalla", ev);
 
   // 8. Curas tras la batalla.
   const curas = relics.flatMap((x) => (x.kind === "curaTrasBatalla" ? [x.fraccion] : []));
@@ -732,6 +743,7 @@ export function resolveBattle(
     ...r,
     fase: "botin",
     malosEncuentrosActo: p.tipo === "jefe" ? 0 : r.malosEncuentrosActo,
+    curacionesActo: p.tipo === "jefe" ? 0 : (r.curacionesActo ?? 0), // DEC-124: el límite es por acto
     pendiente: { fase: "botin", paradaId: p.paradaId, origen: p.tipo, opciones: [], participantes },
   };
   const opciones = lootOffer(ctx, enBotin, p.paradaId, p.tipo, candidatas);

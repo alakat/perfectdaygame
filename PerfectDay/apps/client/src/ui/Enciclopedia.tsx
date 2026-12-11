@@ -21,6 +21,9 @@ import {
   type EncSection,
 } from "../game/encyclopedia";
 import { loadContent } from "../game/setup";
+import { sendaContext } from "../game/senda/context";
+import { buscarReglas, reglasSenda } from "../game/senda/reglasSenda";
+import { ReglasSendaVista } from "./senda/EnciclopediaSenda";
 import { ShapeGridView } from "./editor/ShapeGridView";
 import { useCatalog } from "./useCatalog";
 
@@ -142,17 +145,24 @@ export function Enciclopedia({ catalogs, onExit }: Props) {
   const { catalog, error } = useCatalog(provider);
   const enc = useMemo(() => buildEncyclopedia(catalog), [catalog]);
   const [query, setQuery] = useState("");
-  const [section, setSection] = useState<EncSection>("unidades");
+  // Ola 4, A-22: pestaña «La Senda» con sus reglas, generadas de senda.json (sin ascensión).
+  const [section, setSection] = useState<EncSection | "senda">("unidades");
+  const reglas = useMemo(() => {
+    const r = sendaContext();
+    return r.ok ? reglasSenda(r.ctx.config) : [];
+  }, []);
   const [focus, setFocus] = useState<string | null>(null);
 
   const found = useMemo(() => searchEntries(enc, query), [enc, query]);
   const counts = sectionCounts(found);
+  const enSenda = buscarReglas(reglas, query).length;
   // Buscando, si la pestaña elegida no tiene resultados se enseña la primera que sí los tenga.
-  const shown =
-    counts[section] > 0 || !query.trim()
+  const cuenta = (s: EncSection | "senda") => (s === "senda" ? enSenda : counts[s]);
+  const shown: EncSection | "senda" =
+    cuenta(section) > 0 || !query.trim()
       ? section
-      : (ENC_SECTIONS.find((s) => counts[s] > 0) ?? section);
-  const list = entriesOf(found, shown);
+      : (ENC_SECTIONS.find((s) => counts[s] > 0) ?? (enSenda > 0 ? "senda" : section));
+  const list = shown === "senda" ? [] : entriesOf(found, shown);
   const origen = provider.online && !error ? "vigente" : "embebido";
 
   const go = (l: EncLink) => {
@@ -212,8 +222,28 @@ export function Enciclopedia({ catalogs, onExit }: Props) {
             {SECTION_LABEL[s]} ({counts[s]})
           </button>
         ))}
+        {reglas.length > 0 && (
+          <button
+            type="button"
+            role="tab"
+            className={shown === "senda" ? "activo" : undefined}
+            aria-selected={shown === "senda"}
+            data-testid="enc-pestana-senda"
+            data-resultados={enSenda}
+            onClick={() => {
+              setSection("senda");
+              setFocus(null);
+            }}
+          >
+            La Senda ({enSenda})
+          </button>
+        )}
       </div>
-      {found.length === 0 ? (
+      {shown === "senda" ? (
+        <section className="enc-lista enc-senda" data-testid="enc-lista" data-seccion="senda">
+          <ReglasSendaVista reglas={reglas} busqueda={query} />
+        </section>
+      ) : found.length === 0 ? (
         <p className="aviso" role="status" data-testid="enciclopedia-sin-resultados">
           Ninguna entrada se llama así. Prueba con otra palabra o borra la búsqueda.
         </p>

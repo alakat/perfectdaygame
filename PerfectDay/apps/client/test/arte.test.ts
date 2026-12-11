@@ -356,8 +356,9 @@ describe("TC-614 tabla única de ayuda y componentes base", () => {
     expect(AYUDA["ui.attr.fue"]?.texto).toBe(
       "Daño de tus armas: cada punto suma daño a cada golpe que acierta.",
     );
+    // A-10: la tabla no lleva cifras de reglas; las pone `ayudaDe(id, ctx)` con la configuración (TC-966).
     expect(AYUDA["ui.tiempo.tramo"]?.texto).toBe(
-      "Unidad del reloj de la senda: 10 por franja, 40 por día. Marchar, descansar y combatir los gastan.",
+      "Unidad del reloj de la senda. Marchar, descansar y combatir los gastan.",
     );
     expect(AYUDA["ui.senda.asalto"]).toMatchObject({
       nombre: "Asalto",
