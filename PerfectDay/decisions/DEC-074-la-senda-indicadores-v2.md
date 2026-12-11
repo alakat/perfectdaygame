@@ -45,7 +45,7 @@ Trazabilidad:  Especificación: ESP-010 §8; ESP-012 §9
                apps/sim/src/senda.ts
 Sustituye a:   DEC-064
 Relacionadas:  [[DEC-082]], [[DEC-083]]
-Estado:        vigente (cierre de R3, 2026-11-21; desviaciones aceptadas por Miki)
+Estado:        vigente (cierre de R3, 2026-11-21; desviaciones aceptadas por Miki); sustituida en parte por DEC-096 (2026-12-08), solo con el conjunto de reglas v2; sigue vigente para v1
 ```
 
 ## Objetivos de calibración (ESP-010 §8.1)

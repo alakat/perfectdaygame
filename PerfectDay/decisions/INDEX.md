@@ -11,7 +11,7 @@ relations:
 # Registro de decisiones de PerfectDay
 
 Raíz del árbol de decisiones. Formato y reglas: decisión + razón + trazabilidad; una decisión que cambia se sustituye (no se borra).
-Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009); DEC-055 reescrita y DEC-059..061 propuestas el 2026-11-19 tras sus indicaciones (varios días y noches, luz, descansos de pago, penalizaciones y conversión de UT configurable); todas aprobadas por Miki el 2026-11-19. DEC-065..081 (sin DEC-070, rechazada) nacieron el 2026-11-20 con La Senda v2 (ESP-010, ESP-011 y ESP-012) tras la primera partida de Miki, que las aprobó ese día; DEC-065 sustituye a DEC-055; DEC-074 pasó a vigente el 2026-11-21 al cerrar la ronda 3 (desviaciones aceptadas por Miki) y sustituye a DEC-064; DEC-081 fija cómo se integra v2 (rama de ronda y ronda 1 secuencial). DEC-082 (2026-11-21, decisión de Miki tras el cierre de R1) rebaja los objetivos de calibración del modo de muerte permanente; DEC-083 (2026-11-21, tras el cierre de R2) arregla la estructura (supervivencia de la compañía y plantillas con relleno por presupuesto) en lugar de relajar objetivos. DEC-084 (2026-11-21, ajustes de Miki tras jugar La Senda v2) cambia la disposición de la pantalla de combate común (línea de tiempo y registro a todo el ancho, botonera arriba, tablero más grande, apoyos visibles) y compacta la cabecera de la senda; DEC-085 (el mismo día) permite ajustar en senda.json atributos de unidades del catálogo base solo en La Senda y baja la FUE del asesino. DEC-086 y DEC-087 (2026-12-01, decisiones de Miki) fijan la dirección de arte «Cartucho isométrico» y que el sprite de cuerpo entero identifica a cada unidad, sin retratos por ahora; DEC-088 (el mismo día) quita la cesta del mercado: cada compra se aplica al momento. DEC-089 y DEC-090 (2026-12-02, encargo de Miki) fijan cómo se producen los assets gráficos con ChatGPT (inventario puntuado, pipeline de solicitud, validación y corrección, bando azul derivado del rojo) y el aro de veteranía que marca el rango bajo cada mini; DEC-089 sustituirá a DEC-039 cuando los assets se integren. DEC-091 (2026-12-02, tras aprobar Miki los 86 assets) fija cómo se integran en el cliente, con el arte procedural de respaldo; vigente en la rama experimental hasta que Miki la valide jugando.
+Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobadas por Miki el 2026-11-15 (DEC-012 con «¡A por ellos!» en el MVP; DEC-020 y DEC-021 nuevas); DEC-022..024 tomadas en F0; DEC-025..028 en F1 (DEC-026 y DEC-027 revisadas y aprobadas por Miki el 2026-11-16); DEC-029 tras el spike de F2; DEC-030..032 al cerrar F2; DEC-033..035 en F3 (DEC-034 aprobada por Miki el 2026-11-17). DEC-036..038 propuestas por el carril S de F4 el 2026-11-17, pendientes de revisión de Miki al cerrar H4. DEC-039 y DEC-040 propuestas por el carril C de F4, también pendientes. DEC-041 propuesta el 2026-11-18 a raíz de la prueba de F4 de Miki (historial de publicaciones en el lobby), pendiente. DEC-042..053 nacieron el 2026-11-18 en la rama experimental `perfectday/fable-creatividad` (Olas 1 y 2 del roadmap ESP-007) y pasaron a vigentes ese mismo día al integrarla Miki en la rama principal (DEC-049 sustituida por DEC-053). DEC-054..058 propuestas el 2026-11-18 con el diseño de La Senda (ESP-008 y ESP-009); DEC-055 reescrita y DEC-059..061 propuestas el 2026-11-19 tras sus indicaciones (varios días y noches, luz, descansos de pago, penalizaciones y conversión de UT configurable); todas aprobadas por Miki el 2026-11-19. DEC-065..081 (sin DEC-070, rechazada) nacieron el 2026-11-20 con La Senda v2 (ESP-010, ESP-011 y ESP-012) tras la primera partida de Miki, que las aprobó ese día; DEC-065 sustituye a DEC-055; DEC-074 pasó a vigente el 2026-11-21 al cerrar la ronda 3 (desviaciones aceptadas por Miki) y sustituye a DEC-064; DEC-081 fija cómo se integra v2 (rama de ronda y ronda 1 secuencial). DEC-082 (2026-11-21, decisión de Miki tras el cierre de R1) rebaja los objetivos de calibración del modo de muerte permanente; DEC-083 (2026-11-21, tras el cierre de R2) arregla la estructura (supervivencia de la compañía y plantillas con relleno por presupuesto) en lugar de relajar objetivos. DEC-084 (2026-11-21, ajustes de Miki tras jugar La Senda v2) cambia la disposición de la pantalla de combate común (línea de tiempo y registro a todo el ancho, botonera arriba, tablero más grande, apoyos visibles) y compacta la cabecera de la senda; DEC-085 (el mismo día) permite ajustar en senda.json atributos de unidades del catálogo base solo en La Senda y baja la FUE del asesino. DEC-086 y DEC-087 (2026-12-01, decisiones de Miki) fijan la dirección de arte «Cartucho isométrico» y que el sprite de cuerpo entero identifica a cada unidad, sin retratos por ahora; DEC-088 (el mismo día) quita la cesta del mercado: cada compra se aplica al momento. DEC-089 y DEC-090 (2026-12-02, encargo de Miki) fijan cómo se producen los assets gráficos con ChatGPT (inventario puntuado, pipeline de solicitud, validación y corrección, bando azul derivado del rojo) y el aro de veteranía que marca el rango bajo cada mini; DEC-089 sustituirá a DEC-039 cuando los assets se integren. DEC-091 (2026-12-02, tras aprobar Miki los 86 assets) fija cómo se integran en el cliente, con el arte procedural de respaldo; vigente en la rama experimental hasta que Miki la valide jugando. DEC-092 (2026-12-03, petición de Miki) fija el menú de acciones a la izquierda y lleva los conmutadores al menú «Ajustes» de la partida. DEC-093 (el mismo día, fallo de Miki) hace visible la experiencia ganada en la pantalla de victoria. DEC-094 (2026-12-08, elección de Miki) fija la pantalla de título «mesa de guerra» con el menú resumido de seis entradas. DEC-095..097 (2026-12-08, plan de mejoras aprobado por Miki) llevan la previsión de golpes al núcleo, cambian el núcleo del daño a v2 como conjunto de reglas conmutable (v1 sigue disponible) y añaden el refuerzo diario de los rivales. DEC-098..100 (2026-12-09, ola 3 del plan) muestran la intención enemiga, sincronizan la pantalla con la animación con parte del turno rival y sacan la zona de peligro a la vista. DEC-101..104 (2026-12-09, ola 3.1) ponen la fuente estándar, convierten la línea de tiempo en cola de turnos, impiden que la ventana de la unidad se pierda y recortan las cifras imposibles; DEC-110..115 y DEC-117 (2026-12-09, ola 4) rediseñan la nueva senda, comparten la crónica como web y explican marcha, día perfecto, relevo, puntuación, reto, puzles y reglas de La Senda (DEC-116 sin usar). DEC-118 y DEC-119 (2026-12-10, decisión de Miki) triplican el tamaño de los actos de La Senda y crean la base de encuentros por tono. DEC-120..122 (2026-12-10, ola 5) pulen la presentación del combate, compactan la batalla de La Senda con la cámara en la zona útil y hacen que la intención enemiga cuente lo que resuelve la pila antes del turno del rival. DEC-123..127 (2026-12-10, ola 7) alargan los actos a 12 etapas, limitan las curaciones por acto (qué cuenta, pendiente de Miki), reajustan el balance (vitFactor pendiente de Miki), reescalan los objetivos de calibración (pendiente de Miki) y bajan la FUE del asesino. DEC-128 y DEC-129 (2026-12-10, ola 6) anuncian la recompensa, el riesgo y la participación de la batalla, y explican el combate sin jerga con un tutorial de ocho lecciones. DEC-130 (2026-12-10, corrección de Miki) sustituye a DEC-119: encrucijadas (30, decisión importante, vista propia) y encuentros (15, castigo nocturno, widget) son eventos distintos.
 
 ## Estrategia y alcance
 
@@ -127,6 +127,39 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-089 — Producción de los assets gráficos con ChatGPT: inventario puntuado y pipeline de solicitud, validación y corrección](DEC-089-produccion-de-assets-con-chatgpt.md) · nivel alta · vigente
 - [DEC-090 — El aro de veteranía bajo la mini marca el rango de la unidad](DEC-090-aro-de-veterania.md) · nivel media · vigente
 - [DEC-091 — Los assets aprobados sustituyen al arte procedural, que queda de respaldo](DEC-091-integracion-de-los-assets-en-el-cliente.md) · nivel alta · vigente
+- [DEC-092 — Menú de acciones fijo a la izquierda y conmutadores en el menú «Ajustes» de la partida](DEC-092-menu-de-acciones-fijo-y-menu-ajustes.md) · nivel media · vigente
+- [DEC-093 — La experiencia ganada se ve en la pantalla de victoria: «+N» sobre el sprite, rótulo y progreso al siguiente rango](DEC-093-experiencia-visible-tras-la-batalla.md) · nivel media · vigente
+- [DEC-094 — Pantalla de título «mesa de guerra» con menú resumido de seis entradas](DEC-094-pantalla-de-titulo-mesa-de-guerra.md) · nivel alta · vigente
+- [DEC-095 — La previsión de golpes la calcula el núcleo, para cualquier unidad y casilla](DEC-095-prevision-de-golpes-en-el-nucleo.md) · nivel alta · vigente
+- [DEC-096 — Núcleo del daño v2: sin azar, crítico condicional, vida de dos cifras y fórmula única, como conjunto de reglas conmutable](DEC-096-nucleo-del-dano-v2-conmutable.md) · nivel alta · vigente
+- [DEC-097 — Refuerzo diario de los rivales: +10 % de vida por día, regla aparte y configurable](DEC-097-refuerzo-diario-de-los-rivales.md) · nivel media · vigente
+- [DEC-098 — Intención enemiga visible contra la IA](DEC-098-intencion-enemiga-visible.md) · nivel media · vigente
+- [DEC-099 — Reproducción sincronizada, la IA espera al tablero y parte del turno rival](DEC-099-reproduccion-sincronizada-y-parte-rival.md) · nivel media · vigente
+- [DEC-100 — Zona de peligro a la vista, con quién, cuándo y cuánto](DEC-100-zona-de-peligro-a-la-vista.md) · nivel media · vigente
+- [DEC-101 — Fuente estándar con un único conmutador](DEC-101-fuente-estandar-con-un-unico-conmutador.md) · nivel media · vigente
+- [DEC-102 — La línea de tiempo pasa a cola de turnos](DEC-102-linea-de-tiempo-como-cola-de-turnos.md) · nivel media · vigente
+- [DEC-103 — La ventana de la unidad no se pierde](DEC-103-la-ventana-de-la-unidad-no-se-pierde.md) · nivel media · vigente
+- [DEC-104 — Cifras sin promesas imposibles](DEC-104-cifras-sin-promesas-imposibles.md) · nivel media · vigente
+- [DEC-110 — «Elige tu compañía» con el mockup D](DEC-110-elige-tu-compania-mockup-d.md) · nivel media · vigente
+- [DEC-111 — Crónica compartible en el fragmento del enlace](DEC-111-cronica-compartible-en-el-enlace.md) · nivel media · vigente
+- [DEC-112 — Previsión de la marcha y progreso del día perfecto desde el núcleo](DEC-112-prevision-de-la-marcha-y-dia-perfecto.md) · nivel media · vigente
+- [DEC-113 — Relevo explicado y puntuación a la vista](DEC-113-relevo-explicado-y-puntuacion-a-la-vista.md) · nivel media · vigente
+- [DEC-114 — El reto diario explica cómo se puntúa](DEC-114-reto-diario-explica-la-puntuacion.md) · nivel media · vigente
+- [DEC-115 — Motivo del fallo de un puzle](DEC-115-motivo-del-fallo-de-un-puzle.md) · nivel media · vigente
+- [DEC-117 — Reglas de La Senda generadas de la configuración](DEC-117-reglas-de-la-senda-generadas-de-la-configuracion.md) · nivel media · vigente
+- [DEC-118 — Actos de La Senda tres veces más largos, con menos curación y más encuentros](DEC-118-actos-tres-veces-mas-largos.md) · nivel alta · vigente
+- [DEC-119 — Base de encuentros con tono, arte y decisión explícita](DEC-119-base-de-encuentros-por-tono.md) · nivel alta · sustituida por DEC-130
+- [DEC-120 — Pulido de la presentación del combate (ola 5)](DEC-120-pulido-de-la-presentacion-del-combate.md) · nivel media · vigente
+- [DEC-121 — Combate de La Senda compacto y cámara en la zona útil](DEC-121-combate-compacto-y-camara-en-la-zona-util.md) · nivel media · vigente
+- [DEC-122 — La intención enemiga cuenta lo que resuelve la pila antes del turno del rival](DEC-122-la-intencion-cuenta-lo-que-resuelve-la-pila.md) · nivel media · vigente
+- [DEC-123 — Senda larga: 12 etapas por acto](DEC-123-senda-larga-doce-etapas-por-acto.md) · nivel alta · vigente
+- [DEC-124 — Límite de curaciones por acto](DEC-124-limite-de-curaciones-por-acto.md) · nivel alta · vigente
+- [DEC-125 — Balance de la senda larga](DEC-125-balance-de-la-senda-larga.md) · nivel media · vigente
+- [DEC-126 — Objetivos de calibración reescalados a la senda larga](DEC-126-objetivos-reescalados-a-la-senda-larga.md) · nivel media · vigente
+- [DEC-127 — P-18: asesino con un punto menos de FUE en La Senda](DEC-127-asesino-con-un-punto-menos-de-fuerza.md) · nivel media · vigente
+- [DEC-128 — La batalla de La Senda anuncia su recompensa, su riesgo y quién participa](DEC-128-la-batalla-anuncia-recompensa-riesgo-y-participacion.md) · nivel media · vigente
+- [DEC-129 — Combate explicado y sin jerga; tutorial de ocho lecciones](DEC-129-combate-explicado-sin-jerga-y-tutorial-de-ocho-lecciones.md) · nivel media · vigente
+- [DEC-130 — Encrucijadas y encuentros son eventos distintos](DEC-130-encrucijadas-y-encuentros-son-eventos-distintos.md) · nivel alta · vigente
 
 ## Mapas
 
@@ -417,4 +450,112 @@ graph LR
   DEC090[DEC-090] --- DEC089[DEC-089]
   DEC091[DEC-091] --- DEC086[DEC-086]
   DEC091[DEC-091] --- DEC087[DEC-087]
+  DEC092[DEC-092] --- DEC053[DEC-053]
+  DEC092[DEC-092] --- DEC077[DEC-077]
+  DEC092[DEC-092] --- DEC084[DEC-084]
+  DEC092[DEC-092] --- DEC091[DEC-091]
+  DEC093[DEC-093] --- DEC066[DEC-066]
+  DEC093[DEC-093] --- DEC079[DEC-079]
+  DEC093[DEC-093] --- DEC090[DEC-090]
+  DEC094[DEC-094] --- DEC087[DEC-087]
+  DEC094[DEC-094] --- DEC089[DEC-089]
+  DEC095[DEC-095] --- DEC079[DEC-079]
+  DEC095[DEC-095] --- DEC096[DEC-096]
+  DEC096[DEC-096] --- DEC048[DEC-048]
+  DEC096[DEC-096] --- DEC095[DEC-095]
+  DEC096[DEC-096] --- DEC097[DEC-097]
+  DEC097[DEC-097] --- DEC065[DEC-065]
+  DEC097[DEC-097] --- DEC072[DEC-072]
+  DEC097[DEC-097] --- DEC096[DEC-096]
+  DEC098[DEC-098] --- DEC045[DEC-045]
+  DEC098[DEC-098] --- DEC079[DEC-079]
+  DEC098[DEC-098] --- DEC095[DEC-095]
+  DEC098[DEC-098] --- DEC096[DEC-096]
+  DEC099[DEC-099] --- DEC053[DEC-053]
+  DEC099[DEC-099] --- DEC084[DEC-084]
+  DEC099[DEC-099] --- DEC098[DEC-098]
+  DEC100[DEC-100] --- DEC042[DEC-042]
+  DEC100[DEC-100] --- DEC095[DEC-095]
+  DEC101[DEC-101] --- DEC075[DEC-075]
+  DEC101[DEC-101] --- DEC094[DEC-094]
+  DEC102[DEC-102] --- DEC048[DEC-048]
+  DEC102[DEC-102] --- DEC053[DEC-053]
+  DEC102[DEC-102] --- DEC077[DEC-077]
+  DEC102[DEC-102] --- DEC084[DEC-084]
+  DEC102[DEC-102] --- DEC098[DEC-098]
+  DEC103[DEC-103] --- DEC084[DEC-084]
+  DEC104[DEC-104] --- DEC079[DEC-079]
+  DEC104[DEC-104] --- DEC095[DEC-095]
+  DEC104[DEC-104] --- DEC096[DEC-096]
+  DEC104[DEC-104] --- DEC098[DEC-098]
+  DEC110[DEC-110] --- DEC080[DEC-080]
+  DEC110[DEC-110] --- DEC087[DEC-087]
+  DEC110[DEC-110] --- DEC091[DEC-091]
+  DEC110[DEC-110] --- DEC094[DEC-094]
+  DEC111[DEC-111] --- DEC054[DEC-054]
+  DEC111[DEC-111] --- DEC079[DEC-079]
+  DEC112[DEC-112] --- DEC065[DEC-065]
+  DEC112[DEC-112] --- DEC079[DEC-079]
+  DEC112[DEC-112] --- DEC084[DEC-084]
+  DEC113[DEC-113] --- DEC066[DEC-066]
+  DEC113[DEC-113] --- DEC068[DEC-068]
+  DEC114[DEC-114] --- DEC043[DEC-043]
+  DEC114[DEC-114] --- DEC094[DEC-094]
+  DEC115[DEC-115] --- DEC050[DEC-050]
+  DEC115[DEC-115] --- DEC079[DEC-079]
+  DEC117[DEC-117] --- DEC051[DEC-051]
+  DEC117[DEC-117] --- DEC078[DEC-078]
+  DEC117[DEC-117] --- DEC079[DEC-079]
+  DEC118[DEC-118] --- DEC065[DEC-065]
+  DEC118[DEC-118] --- DEC066[DEC-066]
+  DEC118[DEC-118] --- DEC068[DEC-068]
+  DEC118[DEC-118] --- DEC072[DEC-072]
+  DEC118[DEC-118] --- DEC074[DEC-074]
+  DEC118[DEC-118] --- DEC083[DEC-083]
+  DEC119[DEC-119] --- DEC054[DEC-054]
+  DEC119[DEC-119] --- DEC089[DEC-089]
+  DEC119[DEC-119] --- DEC118[DEC-118]
+  DEC120[DEC-120] --- DEC079[DEC-079]
+  DEC120[DEC-120] --- DEC099[DEC-099]
+  DEC120[DEC-120] --- DEC100[DEC-100]
+  DEC120[DEC-120] --- DEC103[DEC-103]
+  DEC120[DEC-120] --- DEC104[DEC-104]
+  DEC121[DEC-121] --- DEC084[DEC-084]
+  DEC121[DEC-121] --- DEC087[DEC-087]
+  DEC121[DEC-121] --- DEC092[DEC-092]
+  DEC121[DEC-121] --- DEC103[DEC-103]
+  DEC122[DEC-122] --- DEC079[DEC-079]
+  DEC122[DEC-122] --- DEC098[DEC-098]
+  DEC123[DEC-123] --- DEC058[DEC-058]
+  DEC123[DEC-123] --- DEC118[DEC-118]
+  DEC123[DEC-123] --- DEC130[DEC-130]
+  DEC124[DEC-124] --- DEC060[DEC-060]
+  DEC124[DEC-124] --- DEC065[DEC-065]
+  DEC124[DEC-124] --- DEC118[DEC-118]
+  DEC125[DEC-125] --- DEC065[DEC-065]
+  DEC125[DEC-125] --- DEC066[DEC-066]
+  DEC125[DEC-125] --- DEC072[DEC-072]
+  DEC125[DEC-125] --- DEC083[DEC-083]
+  DEC125[DEC-125] --- DEC096[DEC-096]
+  DEC125[DEC-125] --- DEC097[DEC-097]
+  DEC126[DEC-126] --- DEC074[DEC-074]
+  DEC126[DEC-126] --- DEC082[DEC-082]
+  DEC126[DEC-126] --- DEC130[DEC-130]
+  DEC127[DEC-127] --- DEC085[DEC-085]
+  DEC127[DEC-127] --- DEC096[DEC-096]
+  DEC128[DEC-128] --- DEC066[DEC-066]
+  DEC128[DEC-128] --- DEC071[DEC-071]
+  DEC128[DEC-128] --- DEC079[DEC-079]
+  DEC128[DEC-128] --- DEC080[DEC-080]
+  DEC128[DEC-128] --- DEC121[DEC-121]
+  DEC129[DEC-129] --- DEC014[DEC-014]
+  DEC129[DEC-129] --- DEC052[DEC-052]
+  DEC129[DEC-129] --- DEC084[DEC-084]
+  DEC129[DEC-129] --- DEC098[DEC-098]
+  DEC129[DEC-129] --- DEC100[DEC-100]
+  DEC129[DEC-129] --- DEC102[DEC-102]
+  DEC130[DEC-130] --- DEC054[DEC-054]
+  DEC130[DEC-130] --- DEC061[DEC-061]
+  DEC130[DEC-130] --- DEC089[DEC-089]
+  DEC130[DEC-130] --- DEC118[DEC-118]
 ```

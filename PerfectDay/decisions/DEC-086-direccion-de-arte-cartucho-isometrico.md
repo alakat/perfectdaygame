@@ -54,5 +54,5 @@ Trazabilidad:  Especificación: ESP-011 (se actualizará al cerrar la iteración
                Código: apps/client (render del tablero y pantallas de La Senda), aún sin
                cambios en la rama principal
 Relacionadas:  [[DEC-020]], [[DEC-019]], [[DEC-039]], [[DEC-084]], [[DEC-087]]
-Estado:        vigente (dirección y pantallas aprobadas por Miki el 2026-12-01; prueba en curso)
+Estado:        vigente (dirección y pantallas aprobadas por Miki el 2026-12-01; prueba en curso); sustituida en parte por DEC-101 (fuente estándar) y DEC-102 (línea de tiempo como cola de turnos)
 ```

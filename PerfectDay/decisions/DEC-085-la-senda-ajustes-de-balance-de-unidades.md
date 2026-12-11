@@ -46,5 +46,5 @@ Trazabilidad:  Especificación: ESP-010 §4 (catálogo derivado); ESP-012 §4.3
                        packages/senda/src/catalog.ts (withUnitAdjustments),
                        packages/senda/src/run.ts (validación)
 Relacionadas:  [[DEC-083]], [[DEC-082]], [[DEC-074]], [[DEC-005]]
-Estado:        vigente (ajuste pedido por Miki el 2026-11-21; número calibrable)
+Estado:        vigente (ajuste pedido por Miki el 2026-11-21; número calibrable); sustituida en parte por DEC-096 (2026-12-08), solo con el conjunto de reglas v2; sigue vigente para v1
 ```

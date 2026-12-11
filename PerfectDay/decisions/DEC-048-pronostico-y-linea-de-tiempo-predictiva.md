@@ -79,5 +79,5 @@ Trazabilidad:  Especificación: okf/plan/ESP-007 (Ola 2, O2-2 y O2-3)
                Tests: TC-380..TC-386, TC-437, TC-438
 Relacionadas:  [[DEC-003]], [[DEC-006]], [[DEC-008]], [[DEC-009]], [[DEC-015]],
                [[DEC-030]], [[DEC-042]], [[DEC-049]], [[DEC-053]]
-Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18)
+Estado:        vigente (incorporada al integrar la rama experimental, 2026-11-18); sustituida en parte por DEC-095 (2026-12-08)
 ```

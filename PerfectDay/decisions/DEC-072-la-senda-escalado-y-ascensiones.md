@@ -28,5 +28,5 @@ Trazabilidad:  Especificación: ESP-010 §4.6; ESP-012 §4.4 (regla 18)
                Código: packages/content/data/senda.json,
                packages/content/src/senda.ts, packages/senda/src/rival.ts
 Relacionadas:  [[DEC-064]], [[DEC-068]]
-Estado:        vigente (aprobada por Miki el 2026-11-20)
+Estado:        vigente (aprobada por Miki el 2026-11-20); sustituida en parte por DEC-125 (curva de presupuesto por acto en la senda larga)
 ```

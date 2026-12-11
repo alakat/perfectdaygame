@@ -36,5 +36,5 @@ Trazabilidad:  Especificación: ESP-010 §2.3 y §2.4; ESP-011 §5.3; ESP-012 §
                apps/client/src/ui/senda/Cabecera.tsx
 Sustituye a:   DEC-055
 Relacionadas:  [[DEC-059]], [[DEC-071]]
-Estado:        vigente (aprobada por Miki el 2026-11-20)
+Estado:        vigente (aprobada por Miki el 2026-11-20); cifras de la senda larga en DEC-125: plazo en el tramo 330, día perfecto con 5 batallas
 ```

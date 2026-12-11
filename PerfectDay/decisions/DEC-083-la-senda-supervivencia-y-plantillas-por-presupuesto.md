@@ -48,5 +48,5 @@ Trazabilidad:  Especificación: ESP-010 §4.4 y §8.1; ESP-012 §6.3, §7.3 y §
                Código: packages/content (senda.ts, senda.json), packages/senda
                        (catálogo derivado, generador de rivales), bots/informe.ts
 Relacionadas:  [[DEC-082]], [[DEC-074]], [[DEC-067]], [[DEC-068]], [[DEC-064]]
-Estado:        vigente (decisión de Miki del 2026-11-21)
+Estado:        vigente (decisión de Miki del 2026-11-21); sustituida en parte por DEC-096 (2026-12-08), solo con el conjunto de reglas v2; sigue vigente para v1
 ```

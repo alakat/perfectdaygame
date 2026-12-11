@@ -33,5 +33,5 @@ Trazabilidad:  Especificación: ESP-010 §3; ESP-012 §4.4 (reglas 4 y 5)
                packages/content/src/senda.ts, packages/senda/src/battle.ts,
                packages/senda/src/stops.ts, packages/senda/src/market.ts
 Relacionadas:  [[DEC-064]]
-Estado:        vigente (aprobada por Miki el 2026-11-20)
+Estado:        vigente (aprobada por Miki el 2026-11-20); cifras de la senda larga en DEC-125: umbrales de rango 120/435/495/525
 ```

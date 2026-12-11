@@ -138,7 +138,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** field, celda.
 
 ### Terreno
-- **Definición:** tipo de casilla con propiedades de juego (coste de paso, bloqueo, línea de visión...). En el original: GRASS 1, TREE 1, ROCK 3 (`TypeField`).
+- **Definición:** tipo de casilla con propiedades de juego (coste de paso, bloqueo, línea de visión...). En el original: GRASS 1, TREE 1, ROCK 3 (`TypeField`). En PerfectDay el terreno solo cambia el movimiento: no tapa ni protege (DEC-014). Se explica en el bocadillo de la casilla y en la leyenda del tablero ([[DEC-129]]).
 - **Sinónimos detectados:** TypeField, Terrain.
 
 ### Zona de despliegue
@@ -160,9 +160,19 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** ayuda, helper.
 
 ### Escaramuza
-- **Definición:** partida rápida fuera de misión, con ejércitos creados por los jugadores y un mapa elegido o generado (`playSimpleSoloGame` en el original, sin uso).
+- **Definición:** partida rápida fuera de misión, con ejércitos creados por los jugadores y un mapa elegido o generado (`playSimpleSoloGame` en el original, sin uso). Desde el 2026-12-03 es también la entrada «ESCARAMUZA» del menú resumido de la pantalla de título (aprobado por Miki), que agrupa práctica contra la IA, hot-seat y puzles tácticos.
 - **Sinónimos detectados:** partida rápida.
-- **No confundir con:** misión.
+- **No confundir con:** misión ni La Senda.
+
+### Pantalla de título
+- **Definición:** primera pantalla del juego (componente `Portada`), con logotipo, escena y menú. Miki pidió el 2026-12-03 que pareciera la de un videojuego y no una web; su menú pasa a seis entradas: Continuar, Nueva senda, Reto diario, Escaramuza, En línea y Opciones. El 2026-12-08 eligió el diseño «mesa de guerra — más oscuro» (DEC-094): fondo `escena-titulo-mesa`, logotipo vivo sobre el estandarte y menú de placas a la izquierda; Escaramuza y Opciones abren submenús.
+- **Sinónimos detectados:** pantalla inicial (Miki), portada.
+- **No confundir con:** escena de portada (el fondo `escena-portada`, un asset).
+
+### Mockup
+- **Definición:** imagen de una pantalla completa tal como se vería en el juego, para elegir una dirección antes de implementarla. Los de la pantalla de título se generan con el mismo proceso que los assets (tipo `mockup` del inventario: descripción puntuada, generación con ChatGPT, validación y revisión de Miki).
+- **Sinónimos detectados:** maqueta.
+- **No confundir con:** asset (pieza que se usa tal cual en el juego).
 
 ### Línea de visión
 - **Definición:** regla que impide atacar a través de casillas que bloquean la visión. Desactivada en el original (`isBlock()` siempre falso) y también en la nueva versión ([[DEC-014]]).
@@ -679,7 +689,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** fase (F0..F4 del plan de trabajo, [[ESP-003]]).
 
 ### Zona de peligro
-- **Definición:** casillas que las unidades enemigas pueden atacar con armas o hechizos de daño; distingue «alcance ahora» (desde su posición actual) y «alcance tras mover» ([[DEC-042]]).
+- **Definición:** casillas que las unidades enemigas pueden atacar con armas o hechizos de daño; distingue «alcance ahora» (desde su posición actual) y «alcance tras mover» ([[DEC-042]]). Desde [[DEC-100]] se activa con el botón «Peligro (P)» de la pantalla de combate y, al señalar una casilla, dice quién amenaza, cuándo actúa y cuánto daño hace.
 - **Sinónimos detectados:** mapa de amenaza, rango enemigo.
 
 ### Respuesta al golpe
@@ -806,12 +816,12 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** tramo (la unidad del reloj de la senda en v2; una marcha gasta 2, 3 o 4 tramos). «Tramo» fue sinónimo de marcha hasta el 2026-11-20.
 
 ### Descanso
-- **Definición:** acción de pago que avanza el reloj de la senda y cura a la compañía: hacer un alto (3 tramos, 35 %) o acampar hasta el alba o hasta el ocaso (los tramos que falten, 75 % y fin de la vigilia); acampar menos de 10 tramos cuenta como un alto ([[DEC-065]]). Cuesta provisiones por unidad; en una parada de campamento, la mitad y sin riesgo ([[DEC-060]]). Se descansa en el mapa (al raso) y en el campamento, no en el mercado.
+- **Definición:** acción de pago que avanza el reloj de la senda y cura a la compañía: hacer un alto (2 tramos, 35 %) o acampar hasta el alba o hasta el ocaso (los tramos que falten, 75 % y fin de la vigilia); acampar menos de 8 tramos cuenta como un alto ([[DEC-065]]). Cuesta provisiones por unidad; en una parada de campamento, la mitad y sin riesgo ([[DEC-060]]). Se descansa en el mapa (al raso) y en el campamento, no en el mercado.
 - **Sinónimos detectados:** alto, acampar, acampada, hacer noche, al raso (descansar fuera de una parada de campamento).
 - **No confundir con:** campamento (el tipo de parada).
 
 ### Plazo
-- **Definición:** momento límite de la senda: un tramo concreto del reloj de la senda (valor de partida: el 130, final del alba del día 4; [[DEC-065]]). La cabecera lo enseña con una bandera y «quedan N tramos». Pasado el plazo la senda continúa, con recargo del plazo. En v1 era un minuto del reloj ([[DEC-055]]).
+- **Definición:** momento límite de la senda: un tramo concreto del reloj de la senda (con la senda larga, el 330, final del alba del día 9; antes el 130; [[DEC-065]], [[DEC-125]]). La cabecera lo enseña con una bandera y «quedan N tramos». Pasado el plazo la senda continúa, con recargo del plazo. En v1 era un minuto del reloj ([[DEC-055]]).
 - **Sinónimos detectados:** fecha límite, margen (los tramos que faltan para el plazo), bandera del plazo.
 
 ### Vigilia
@@ -832,7 +842,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** marca, secuela.
 
 ### Experiencia
-- **Definición:** puntos que acumula una unidad de la compañía en una senda; al alcanzar el umbral de su rango (40, 100, 170 y 260, valores de partida), la unidad asciende y el jugador elige sus atributos. Se llamó «galón» hasta la primera partida de Miki (2026-11-20). Por una batalla solo la gana la unidad que participa en ella: 10, más 5 la más valiosa, 5 en élite y 10 en jefe ([[DEC-066]]).
+- **Definición:** puntos que acumula una unidad de la compañía en una senda; al alcanzar el umbral de su rango (con la senda larga: 120, 435, 495 y 525; [[DEC-125]]), la unidad asciende y el jugador elige sus atributos. Se llamó «galón» hasta la primera partida de Miki (2026-11-20). Por una batalla solo la gana la unidad que participa en ella: 10, más 5 la más valiosa, 5 en élite y 10 en jefe ([[DEC-066]]).
 - **Fuera de una batalla:** solo se compra con provisiones (entrenar en el campamento o un encuentro de entrenamiento con coste); ningún encuentro la regala ([[ESP-012]] §4.4, regla 5).
 - **Sinónimos detectados:** galón, galones (nombre anterior), XP, ascenso (la subida de rango que provoca), subida de rango, subir de nivel.
 - **No confundir con:** rango (el nivel que se alcanza) ni ascensión (el nivel de dificultad de La Senda).
@@ -871,23 +881,28 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** cicatriz (permanente) ni estado alterado (dentro de una batalla).
 
 ### Mal encuentro
-- **Definición:** encuentro no elegido que sale al marchar de noche (20 %) o al acampar al raso (25 %) y que deja escoger entre dos males. Máximo 2 por acto ([[DEC-061]]).
+- **Definición:** término antiguo ([[DEC-061]]), sustituido por **encuentro** desde [[DEC-130]]. Sigue nombrando la sección `malosEncuentros` de `senda.json` hasta que el motor la renombre. No usar en textos nuevos.
 - **Sinónimos detectados:** evento malo, evento negativo.
-- **No confundir con:** encrucijada (parada que el jugador elige pisar).
+- **No confundir con:** encuentro de tono negativo (un encuentro también puede ser gris o positivo).
 
 ### Enseñanza
 - **Definición:** arma, hechizo o apoyo adicional que aprende una unidad concreta de la compañía; se materializa como una variante de la unidad en el catálogo derivado de la senda ([[DEC-057]]).
 - **Sinónimos detectados:** equipo, aprendizaje.
 
-### Encrucijada
-- **Definición:** parada sin combate con un encuentro: un texto breve y 2 o 3 opciones con efectos definidos en datos.
-- **Sinónimos detectados:** evento, suceso de la senda.
+### Evento de la senda
+- **Definición:** término paraguas para los dos tipos de suceso narrativo de La Senda ([[DEC-130]]): la **encrucijada** y el **encuentro**. Son cosas distintas en diseño, reparto por tono, arte e interfaz; «evento» a secas no dice cuál de los dos.
+- **Sinónimos detectados:** evento.
 - **No confundir con:** suceso (entrada de la pila de activación) ni evento de dominio.
 
+### Encrucijada
+- **Definición:** evento de la senda que ocupa una parada del mapa y en el que el jugador toma SIEMPRE una decisión importante entre 2 o 3 opciones ([[DEC-130]]). Se juega en una vista propia a pantalla completa, como el campamento, el mercado o el combate, con su lámina de arte. Base de 30 encrucijadas con reparto por tono 20 % negativas, 20 % positivas y 60 % grises. El término nombra tanto la parada como su contenido.
+- **Sinónimos detectados:** evento, evento de decisión, suceso de la senda.
+- **No confundir con:** encuentro (castigo nocturno en un widget emergente, con decisión pequeña o sin decisión), suceso (entrada de la pila de activación) ni evento de dominio.
+
 ### Encuentro
-- **Definición:** texto breve con 2 o 3 opciones de efectos definidos en datos. Es el contenido de una parada de encrucijada; un mal encuentro es un encuentro no elegido.
-- **Sinónimos detectados:** evento.
-- **No confundir con:** encrucijada (el tipo de parada), suceso (entrada de la pila de activación) ni evento de dominio.
+- **Definición:** evento de la senda que NO es una parada: salta como castigo por no esperar al día (marchar de noche o acampar al raso) ([[DEC-130]]). El jugador toma una decisión pequeña o ninguna. Se muestra en un widget emergente informativo, no en una vista propia. Base de 15 encuentros con reparto por tono 70 % negativos, 25 % grises y 5 % positivos. Antes de [[DEC-130]] se llamaba «mal encuentro» y «encuentro» nombraba el contenido de la encrucijada: ese uso queda anulado.
+- **Sinónimos detectados:** evento, mal encuentro, evento de la noche.
+- **No confundir con:** encrucijada (parada con decisión importante y vista propia), plantilla de encuentro (la receta del ejército rival), suceso ni evento de dominio.
 
 ### Élite y jefe
 - **Definición:** rivales con nombre de la senda: un perfil de IA con ejército temático. La élite es una parada opcional más cara que da una reliquia; el jefe cierra cada acto.
@@ -899,7 +914,8 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 
 ### Crónica
 - **Definición:** registro de lo ocurrido en una senda (y, entre sendas, mejores puntuaciones, epitafios y desbloqueos). Los desbloqueos dan variedad, nunca fuerza.
-- **Sinónimos detectados:** historial de la senda, epitafio, desbloqueo.
+- **Sinónimos detectados:** historial de la senda, epitafio, desbloqueo, crónica web, enlace de la crónica.
+- **Crónica web** ([[DEC-111]]): la crónica resumida parada a parada que «Compartir» lleva comprimida en el enlace `/cronica#v1.…`; se ve sin cuenta ni servidor.
 
 ### Ascensión
 - **Definición:** nivel de dificultad opcional y acumulativo de La Senda que se desbloquea al vencer el anterior.
@@ -958,7 +974,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** caída (la baja que vuelve, solo en el modo clásico) ni derrota definitiva (el fin de la senda).
 
 ### Plaza de despliegue
-- **Definición:** En La Senda v2 ([[ESP-010]] §5, [[DEC-069]]): derecho de la compañía a desplegar una unidad en cada batalla. Se empieza con 3 y las demás, hasta 6, se compran con provisiones en mercados y campamentos (80, 130 y 200, valor de partida). Es de la compañía, no de una unidad.
+- **Definición:** En La Senda v2 ([[ESP-010]] §5, [[DEC-069]]): derecho de la compañía a desplegar una unidad en cada batalla. Se empieza con 3 y las demás, hasta 6, se compran con provisiones en mercados y campamentos (100, 160 y 240, valor de partida). Es de la compañía, no de una unidad.
 - **Sinónimos detectados:** número de minis que se pueden desplegar, hueco de despliegue, plaza.
 - **No confundir con:** zona de despliegue (las casillas del campo de batalla donde se colocan las unidades) ni tamaño de la compañía (cuántas unidades se tienen).
 
@@ -1006,6 +1022,11 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** unidades (arquetipos de rival), armas, hechizos, apoyos y estados que solo usan los rivales de La Senda, definidos en `senda.json` y añadidos al catálogo derivado de cada batalla; el catálogo del juego y el núcleo de reglas no cambian ([[DEC-067]]).
 - **Sinónimos detectados:** armas de los rivales, variantes de los rivales.
 - **No confundir con:** catálogo de contenido (el del juego) ni catálogo derivado de enseñanzas ([[DEC-057]]), que comparte mecanismo.
+
+### Menú contextual del despliegue
+- **Definición:** menú que aparece junto a una unidad al colocarla en la zona de despliegue antes de la batalla (en la rama del Cartucho isométrico). Miki pidió el 2026-12-08 que salga abajo a la derecha de la unidad y se despliegue hacia abajo, para no tapar casillas (pendiente P-01).
+- **Sinónimos detectados:** menú contextual (en el despliegue).
+- **No confundir con:** barra de acciones (menú de acciones del combate, fijo a la izquierda desde [[DEC-092]]).
 
 ### Despliegue rival
 - **Definición:** forma en que se colocan las unidades rivales de un asalto, declarada en su plantilla de encuentro: en su zona (`zona`), por los flancos, en los dos bordes o adelantado. Siempre es determinista y, si sale de su zona, se anuncia antes de la batalla ([[DEC-068]]; [[ESP-012]] §4.4, regla 10).
@@ -1072,8 +1093,8 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** ficha (en la línea de tiempo), miniatura.
 
 ### Línea de tiempo de combate
-- **Definición:** franja horizontal encima del tablero (desde [[DEC-084]], a todo el ancho de la ventana y más baja; antes, con el ancho del tablero), que dibuja las activaciones pendientes como retratos en su UT relativa a «ahora» (+0, +5…), numerados por orden de actuación, en dos carriles (compañía y rival); los ataques preparados son bandas hasta su impacto y las unidades que coinciden en una UT van lado a lado dentro de un corchete ([[DEC-077]], [[ESP-011]] §5.1).
-- **Sinónimos detectados:** línea de tiempo horizontal, corchete «mismo momento», barra de unidad de tiempo (Miki).
+- **Definición:** desde [[DEC-102]] (ola 3.1) es la **cola de turnos**: lista vertical en orden de actuación, una fila por suceso (número, sprite, nombre, «en N UT», vida), la activa primera y dorada («AHORA»), aliado azul y rival rojo, intención del rival, ataques preparados con barra de carga, la fila «Tu acción te pondrá aquí» y lo posterior a +30 UT tras «más tarde»; plegable a una tira de sprites. Antes: franja horizontal encima del tablero (desde [[DEC-084]], a todo el ancho de la ventana y más baja; antes, con el ancho del tablero), que dibuja las activaciones pendientes como retratos en su UT relativa a «ahora» (+0, +5…), numerados por orden de actuación, en dos carriles (compañía y rival); los ataques preparados son bandas hasta su impacto y las unidades que coinciden en una UT van lado a lado dentro de un corchete ([[DEC-077]], [[ESP-011]] §5.1).
+- **Sinónimos detectados:** cola de turnos, iniciativa, línea de tiempo horizontal, corchete «mismo momento», barra de unidad de tiempo (Miki), fila de la cola.
 - **No confundir con:** pila de activación (la estructura del núcleo que dibuja) ni línea de tiempo predictiva (el fantasma de la siguiente activación, [[DEC-048]]).
 
 ### Marco del tablero
@@ -1095,9 +1116,14 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** supervivencia de la compañía ([[DEC-083]], que solo cambia la VIT de partida de la compañía).
 
 ### Barra de acciones
-- **Definición:** fila de botones de la pantalla de combate, uno por acción de la unidad activa (icono, nombre, coste en UT y motivo si no está disponible), con los conmutadores (zona de peligro, IA) y la barra de coste en UT. Desde [[DEC-084]] va encima del tablero ([[ESP-011]] §5.1).
-- **Sinónimos detectados:** botonera (Miki), panel de acciones.
-- **No confundir con:** barra de coste en UT (parte de ella) ni panel de unidad.
+- **Definición:** fila de botones de la pantalla de combate, uno por acción de la unidad activa (icono, nombre, coste en UT y motivo si no está disponible), con los conmutadores (zona de peligro, IA) y la barra de coste en UT. Desde [[DEC-084]] va encima del tablero ([[ESP-011]] §5.1). En la rama experimental del Cartucho isométrico es el menú de acciones: primero flotante junto a la unidad activa ([[DEC-086]]) y, desde [[DEC-092]], fijo en la columna izquierda encima de la ventana de la unidad; sus conmutadores pasan al menú «Ajustes» de la partida.
+- **Sinónimos detectados:** botonera (Miki), panel de acciones, menú contextual, cuadro flotante (Miki, por el menú flotante del Cartucho).
+- **No confundir con:** barra de coste en UT (parte de ella), panel de unidad ni menú «Ajustes» de la partida.
+
+### Menú «Ajustes» de la partida
+- **Definición:** ventana emergente de la pantalla de combate (botón «Ajustes» en lo alto de la columna de la iniciativa) que reúne los conmutadores: sonido, deshacer movimiento ([[DEC-053]]), zona de peligro, «Jugada de la IA», «IA juega por mí» y la leyenda de iconos. Los atajos P (zona de peligro) y H (leyenda) funcionan sin abrirlo ([[DEC-092]]).
+- **Sinónimos detectados:** menú de ajustes del juego (Miki), controles sobre la barra de unidad de tiempo (Miki, por su sitio anterior).
+- **No confundir con:** ajuste de unidad (`ajustesUnidad` de La Senda) ni la barra de acciones.
 
 ### Mapa de la senda
 - **Definición:** grafo de paradas del acto en curso, con un icono por tipo de parada y los caminos con sus tramos de marcha ([[ESP-011]] §5.5). Desde [[DEC-084]] ocupa todo el ancho y el detalle de la parada va debajo.
@@ -1156,3 +1182,115 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** el arte procedural (DEC-039) que el cliente pinta cuando un asset de pixel art falta o no carga; en el tablero sustituye pieza a pieza y en una escena compuesta, la escena entera (DEC-091).
 - **Sinónimos detectados:** respaldo procedural, fallback.
 - **No confundir con:** el **Sprite ancla**, que fija la escala de los assets.
+
+### Intención enemiga
+- **Definición:** lo que hará un rival de la IA en su próxima activación (objetivo, acción y daño), calculado con su misma decisión; se ve en la línea de tiempo y con una marca sobre la unidad amenazada ([[DEC-098]]). Cuenta lo que resuelve la pila antes de su turno, como el veneno; si el rival cae antes de actuar, su intención es «cae» y no lleva pastilla ([[DEC-122]]).
+- **Sinónimos detectados:** intención del rival, qué va a hacer el enemigo.
+- **No confundir con:** «Intención» como mensaje del cliente al servidor.
+
+### Parte del turno rival
+- **Definición:** resumen compacto, generado de los eventos, de lo que hicieron los rivales entre dos activaciones del jugador; sale en la columna derecha y se cierra con ×, Escape o al actuar ([[DEC-099]]).
+- **Sinónimos detectados:** resumen del turno de la IA.
+- **No confundir con:** parte de batalla (resumen al acabar la batalla en La Senda).
+
+### Reproducción sincronizada
+- **Definición:** la interfaz de combate avanza con lo que el tablero ya ha animado, de modo que barras, paneles y línea de tiempo cambian cuando se ve el golpe ([[DEC-099]]).
+- **Sinónimos detectados:** animación sincronizada.
+
+### Ayudas
+- **Definición:** interruptores de información al jugador en `reglas.json` (p. ej. `intencionRival`), separados de las reglas de juego ([[DEC-098]]).
+- **No confundir con:** conjunto de reglas (v1/v2).
+
+### Conmutador de fuente
+- **Definición:** el token `--pd-fuente-ui` de `tokens.css` que fija la fuente de toda la interfaz y del tablero; hoy Atkinson Hyperlegible con cifras tabulares; apuntarlo a `--pd-fuente-pixel` vuelve a la pixelada ([[DEC-101]]).
+- **Sinónimos detectados:** fuente estándar.
+
+### Sombra de la acción
+- **Definición:** fila discontinua «Tu acción te pondrá aquí» de la cola de turnos, que marca dónde quedará la unidad activa tras la acción señalada ([[DEC-102]]).
+- **No confundir con:** el fantasma de la línea de tiempo predictiva ([[DEC-048]]), su versión anterior.
+
+### Estados en esta batalla
+- **Definición:** sección de la ficha de La Senda, abierta desde el combate, con los estados alterados activos de la unidad y qué hacen ([[DEC-103]]).
+
+### Diorama de la compañía
+- **Definición:** escena isométrica de «Elige tu compañía» que muestra las minis de la compañía elegida, su oro y su descripción ([[DEC-110]]).
+
+### Previsión de la marcha
+- **Definición:** avisos junto a «Marchar» calculados por el núcleo (`previewMarch`): día que se cierra y si será perfecto, vigilia que empieza y quién llega mermado ([[DEC-112]]).
+
+### Progreso del día perfecto
+- **Definición:** indicador en la placa del acto del mapa de cuánto falta para cerrar el día como perfecto, con la misma regla que el cierre del día ([[DEC-112]]).
+
+### Desglose de la puntuación
+- **Definición:** reparto de los puntos de una senda o del reto diario por concepto, visible al terminar ([[DEC-113]], [[DEC-114]]).
+
+### Motivo del fallo
+- **Definición:** razón concreta, dada por el núcleo (`puzzleFailure`), por la que se ha fallado un puzle ([[DEC-115]]).
+
+### Reglas de La Senda
+- **Definición:** reglas generadas de la configuración de La Senda, visibles en la pestaña «La Senda» de la enciclopedia y en un popup único con buscador ([[DEC-117]]).
+
+### Tono del evento
+- **Definición:** clasificación de un evento de la senda según lo que da y lo que quita ([[DEC-130]]): **negativo** (solo quita), **positivo** (solo da) o **gris** (da y quita). En una encrucijada se mide opción a opción (gris: cada opción da y quita en la misma decisión); en un encuentro se mide en conjunto, porque puede no tener decisión. Reparto objetivo: encrucijadas 20 % negativas, 20 % positivas y 60 % grises; encuentros 70 % negativos, 25 % grises y 5 % positivos.
+- **Sinónimos detectados:** tono del encuentro, eventos malos, buenos y grises; eventos negativos, positivos y grises.
+
+### Zona útil
+- **Definición:** parte del escenario de combate que no tapan las ventanas fijas (chip de la batalla, menú de acciones, registro y columna derecha). La cámara encuadra y sigue la acción dentro de ella ([[DEC-121]]).
+- **Sinónimos detectados:** —
+- **No confundir con:** zona de peligro (casillas que los rivales pueden atacar).
+
+### Senda larga
+- **Definición:** La Senda con actos de 12 etapas más el jefe, unas 39 paradas en total ([[DEC-118]], [[DEC-123]]). Sustituye a los actos de 4 etapas.
+- **Sinónimos detectados:** actos tres veces más largos.
+- **No confundir con:** ascensión (dificultad, no longitud).
+
+### Curación que cuenta
+- **Definición:** curación sujeta al límite de curaciones por acto (como mucho 2): la parada de campamento y el botín «Vendas». Los descansos al raso, la cura del mercado, la del jefe y la de los encuentros no cuentan. Es configurable en senda.json (curaciones.cuentan) y está pendiente de confirmar por Miki ([[DEC-124]]).
+- **Sinónimos detectados:** curación (en «una curación por acto»).
+- **No confundir con:** descanso al raso (sigue curando, pero menos).
+
+### Límite de curaciones
+- **Definición:** máximo de curaciones que cuentan por acto. Lo garantiza el generador: todo camino pasa por exactamente un campamento, y «Vendas» solo se ofrece si todavía cabe contando los campamentos que quedan por delante (reserva de curaciones) ([[DEC-124]]).
+- **Sinónimos detectados:** —
+- **No confundir con:** cura del mercado.
+
+### Curva de presupuesto por acto
+- **Definición:** cómo crece el presupuesto de los rivales en la senda larga: una base, un salto por acto y un pequeño incremento por etapa, en lugar de +3,4 por parada ([[DEC-125]]).
+- **Sinónimos detectados:** escalado por acto.
+- **No confundir con:** refuerzo diario (crece con los días).
+
+### Objetivo reescalado
+- **Definición:** objetivo de un indicador de calibración ajustado a la longitud de la senda larga ([[DEC-126]]).
+- **Sinónimos detectados:** —
+- **No confundir con:** desviación aceptada (DEC-074).
+
+### ACTOS_DISTINTOS
+- **Definición:** aviso que se da al abrir una senda guardada cuyos actos tienen otra longitud que la configuración actual. La senda no se carga ni se borra ([[DEC-123]]).
+- **Sinónimos detectados:** —
+- **No confundir con:** senda corrupta.
+
+### Recompensa de la batalla
+- **Definición:** provisiones que da ganar una batalla de La Senda: base, bono de rapidez, reliquias y botín nocturno. El núcleo la calcula con la misma fórmula que la resolución real, y se anuncia en el despliegue y en el chip de la batalla ([[DEC-128]]).
+- **Sinónimos detectados:** recompensa prevista.
+- **No confundir con:** puntuación de la senda.
+
+### Bono de rapidez
+- **Definición:** parte de la recompensa de la batalla que se conserva si se gana antes de cierto número de UT ([[DEC-128]]).
+- **Sinónimos detectados:** bono por UT.
+- **No confundir con:** día perfecto.
+
+### Riesgo al caer
+- **Definición:** lo que le pasa a una unidad si cae en la batalla: en modo clásico, una cicatriz o la muerte si ya tiene las cicatrices llenas; con muerte permanente, la muerte. La unidad en riesgo de muerte lleva una calavera en el despliegue ([[DEC-128]]).
+- **Sinónimos detectados:** aviso de muerte.
+- **No confundir con:** intención enemiga.
+
+### Marca de participación
+- **Definición:** señal en la cola de turnos de la unidad que ya cumple la regla de participar en la batalla ([[DEC-128]]).
+- **Sinónimos detectados:** —
+- **No confundir con:** experiencia ganada.
+
+### Bando azul / bando rojo
+- **Definición:** nombre de los bandos en los textos de la interfaz: azul el jugador y rojo el rival ([[DEC-129]]).
+- **Sinónimos detectados:** bando A / bando B (no se usan en textos de la interfaz).
+- **No confundir con:** tela de bando (la pieza gráfica).
+
