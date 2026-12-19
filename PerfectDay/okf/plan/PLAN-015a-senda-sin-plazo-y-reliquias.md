@@ -59,7 +59,7 @@ terminar este.
 
 ## Fase 0 — Fichas cerradas
 
-### Tarea 1: Volcar la validación de Miki a las fichas
+### Task 1 — Tarea 1: Volcar la validación de Miki a las fichas
 
 **Ficheros:**
 - Modificar: `okf/plan/senda/eventos/encuentros.json`, `encuentros-2.json`, `encrucijadas-1.json`,
@@ -104,7 +104,7 @@ terminar este.
 - [ ] **Paso 6:** pedir permiso para el commit del diseño de eventos (ESP-014, ESP-015, DEC-131..141,
   fichas, web, arte).
 
-### Tarea 2 (en paralelo con la fase 1): Arte pendiente y web
+### Task 2 — Tarea 2 (en paralelo con la fase 1): Arte pendiente y web
 
 **Ficheros:** `okf/arte/assets/inventario/eventos.json`, `okf/plan/senda/eventos/web/`
 
@@ -121,7 +121,7 @@ terminar este.
 
 ## Fase 1 — Quitar el plazo y la vigilia (DEC-137)
 
-### Tarea 3: Datos y esquema sin plazo ni vigilia
+### Task 3 — Tarea 3: Datos y esquema sin plazo ni vigilia
 
 **Ficheros:**
 - Modificar: `packages/content/src/senda.ts` (tipo `SendaConfig.reloj` l. 74-81, zod l. 764-766,
@@ -152,7 +152,7 @@ terminar este.
 - [ ] **Paso 4:** ejecutar los mismos tests. Esperado: pasan. `pnpm typecheck` falla en `packages/senda`
   y en el cliente: lo arreglan las tareas 4 a 6.
 
-### Tarea 4: Motor sin plazo ni vigilia
+### Task 4 — Tarea 4: Motor sin plazo ni vigilia
 
 **Ficheros:**
 - Modificar: `packages/senda/src/clock.ts` (borrar `deadline`, `deadlineReinforcements`,
@@ -189,7 +189,7 @@ terminar este.
 - [ ] **Paso 4:** `pnpm vitest run packages/senda && pnpm --filter @perfectday/senda typecheck`.
   Esperado: todo en verde.
 
-### Tarea 5: Bots e informes sin plazo ni vigilia
+### Task 5 — Tarea 5: Bots e informes sin plazo ni vigilia
 
 **Ficheros:** `packages/senda/src/bots/politicas.ts` (l. 237-241, 627, 644, 894, 1077-1085),
 `bots/informe.ts` (las líneas de plazo y tramos en vigilia), `bots/index.ts`, `apps/sim/src/*`
@@ -202,7 +202,7 @@ terminar este.
   vida, no por vigilia) y del informe las columnas.
 - [ ] **Paso 4:** `pnpm vitest run packages/senda/test/bots-*`. Esperado: verde.
 
-### Tarea 6: Interfaz sin plazo ni vigilia
+### Task 6 — Tarea 6: Interfaz sin plazo ni vigilia
 
 **Ficheros:** `apps/client/src/ui/senda/Cabecera.tsx` (l. 35-36, 65-101, 149-215, 371-372),
 `Mapa.tsx` (l. 866-873, 1043-1180, 1422-1435, 1463), `AvisosMarcha.tsx:34-49`, `Compania.tsx:247-254,
@@ -235,7 +235,7 @@ reloj.
 - [ ] **Paso 5:** `pnpm typecheck && pnpm vitest run apps/client && pnpm e2e -g "senda"`. Esperado:
   verde. Los E2E antiguos que solo probaban plazo o vigilia se borran y su `.md` pasa a obsoleto.
 
-### Tarea 7: Documentación de la retirada
+### Task 7 — Tarea 7: Documentación de la retirada
 
 **Ficheros:** `GLOSARIO.md`, `decisions/DEC-065-*.md`, `DEC-125-*.md`, `DEC-112-*.md`, `INDEX.md`,
 `okf/plan/ESP-008`, `ESP-010`, `ESP-011`, `ESP-012`, `ESP-014`
@@ -259,7 +259,7 @@ dependen del motor de eventos o del mapa nuevo: `candil_de_sebo`, `cascabel_roto
 `sombra_pegajosa` y `llave_del_carcelero` (plan 015b), `catalejo_del_ultimo_vigia` y el cambio del
 Brasero (plan 015d), y las dos piezas legendarias (plan 015c, porque tocan el núcleo del daño).
 
-### Tarea 8: Tier y efectos de reliquia nuevos en el esquema
+### Task 8 — Tarea 8: Tier y efectos de reliquia nuevos en el esquema
 
 **Ficheros:**
 - Modificar: `packages/content/src/senda.ts` (tipo `ClaseReliquia` l. 27; `efectoReliquia` l. 651-673;
@@ -283,7 +283,7 @@ Brasero (plan 015d), y las dos piezas legendarias (plan 015c, porque tocan el n�
   unión de `relicFactor` (`clock.ts:105-114`).
 - [ ] **Paso 4:** ejecutarlo. Esperado: pasa.
 
-### Tarea 9: Sorteos y mercado por Tier
+### Task 9 — Tarea 9: Sorteos y mercado por Tier
 
 **Ficheros:** `packages/senda/src/market.ts` (oferta de reliquias, l. 190-210; precios l. 157 y 253),
 `effects.ts` (`gainRelic` y `resolveVisible`, sorteos `reliquia azar` y `pacto azar`)
@@ -304,7 +304,7 @@ Brasero (plan 015d), y las dos piezas legendarias (plan 015c, porque tocan el n�
   «azar» de `effects.ts`; multiplicar todos los precios del mercado por `relicFactor(…, "precioMercado")`.
 - [ ] **Paso 4:** ejecutarlos. Esperado: pasan.
 
-### Tarea 10: Efectos de reliquia nuevos en batalla y cicatrices
+### Task 10 — Tarea 10: Efectos de reliquia nuevos en batalla y cicatrices
 
 **Ficheros:** `packages/senda/src/battle.ts` (tras la cura de l. 702; inicio de batalla),
 `effects.ts` y `core.ts` (`addScar`)
@@ -323,7 +323,7 @@ Brasero (plan 015d), y las dos piezas legendarias (plan 015c, porque tocan el n�
 - [ ] **Paso 3:** implementar los tres efectos.
 - [ ] **Paso 4:** ejecutarlos. Esperado: pasan.
 
-### Tarea 11: Las 19 piezas en los datos, con iconos
+### Task 11 — Tarea 11: Las 19 piezas en los datos, con iconos
 
 **Ficheros:** `packages/content/data/senda.json` (reliquias), `okf/arte/assets/inventario/iconos.json`,
 `apps/client/src/art/` (registro de iconos)
