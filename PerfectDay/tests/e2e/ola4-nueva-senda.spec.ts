@@ -159,7 +159,7 @@ test.describe("Ola 4 · P-13 Nueva senda", () => {
     await page.getByTestId("senda-companias-volver").click();
     await expect(page.getByTestId("senda-inicio")).toBeVisible();
     expect(
-      await page.evaluate(() => window.localStorage.getItem("perfectday.senda.run.v2")),
+      await page.evaluate(() => window.localStorage.getItem("perfectday.senda.run.v3")), // DEC-137
     ).toBeNull();
     await page.getByTestId("senda-nueva").click();
     await page.getByTestId("modo-muerte-permanente").uncheck({ force: true });

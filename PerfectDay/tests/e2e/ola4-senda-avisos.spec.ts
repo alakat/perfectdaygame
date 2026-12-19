@@ -1,13 +1,7 @@
 // Ola 4: avisos de La Senda a la vista. TC-1123 (A-17, lo que trae la marcha), TC-1124 (A-18, día perfecto en la
 // cabecera), TC-1125 (A-19, relevo entre asaltos) y TC-1126 (A-20, puntuación desglosada en el fin).
 import type { Page } from "@playwright/test";
-import {
-  arrivals,
-  effectiveConfig,
-  previewMarch,
-  runScore,
-  type RunState,
-} from "../../packages/senda/src/index";
+import { arrivals, effectiveConfig, runScore, type RunState } from "../../packages/senda/src/index";
 import { PANTALLAS, expect, quieto, test } from "./ola4";
 import {
   continuar,
@@ -34,7 +28,7 @@ async function abrirParada(page: Page, run: RunState): Promise<string> {
 }
 
 test.describe("Ola 4 · avisos de La Senda", () => {
-  test("TC-1123 A-17 antes de marchar se ven el día que se cierra, la vigilia y quién llega con menos", async ({
+  test("TC-1123 A-17 antes de marchar se ven el día que se cierra y quién llega con menos", async ({
     page,
     evidencia,
   }) => {
@@ -45,7 +39,6 @@ test.describe("Ola 4 · avisos de La Senda", () => {
     const alba: RunState = {
       ...nueva(),
       reloj: tramosDia() - 1,
-      ultimaAcampada: tramosDia() - 1,
       diaEnCurso: { dia: 1, batallas: dp.batallas, bajas: 0 },
     };
     await inyectar(page, alba);
@@ -63,28 +56,21 @@ test.describe("Ola 4 · avisos de La Senda", () => {
     await quieto(page);
     await evidencia(page, "cierre-dia-perfecto");
 
-    // 2) De noche y sin acampar: La Guardia (diurna) llega con atributos de menos y empieza la vigilia.
+    // 2) De noche: La Guardia (diurna) llega con atributos de menos. DEC-137: sin aviso de vigilia.
     const inicioNoche =
       c.reloj.franjas.findIndex((f) => f.id === "noche") * c.reloj.tramosPorFranja;
-    const noche: RunState = {
-      ...nueva(),
-      reloj: inicioNoche,
-      ultimaAcampada: inicioNoche - c.reloj.vigilia.tramos + 1,
-    };
+    const noche: RunState = { ...nueva(), reloj: inicioNoche };
     const l = arrivals(sendaCtx(), noche)[0];
     if (!l) throw new Error("sin llegada");
-    const p = previewMarch(sendaCtx(), noche, l.tramos);
     await reemplazar(page, noche);
     await continuar(page);
     const id2 = await abrirParada(page, noche);
-    if (p.entraEnVigilia)
-      await expect(page.getByTestId(`senda-llegada-vigilia-${id2}`)).toContainText("vigilia");
+    await expect(page.getByTestId(`senda-llegada-vigilia-${id2}`)).toHaveCount(0);
     const negativos = Object.values(l.ajustes).some((xs) => xs.some((a) => a.delta < 0));
-    if (negativos)
-      await expect(page.getByTestId(`senda-llegada-penalizaciones-${id2}`)).toBeVisible();
-    expect(p.entraEnVigilia || negativos).toBe(true);
+    expect(negativos).toBe(true);
+    await expect(page.getByTestId(`senda-llegada-penalizaciones-${id2}`)).toBeVisible();
     await quieto(page);
-    await evidencia(page, "noche-vigilia-y-penalizaciones");
+    await evidencia(page, "noche-penalizaciones");
   });
 
   test("TC-1124 A-18 el mapa enseña el progreso del día perfecto y lo explica", async ({
@@ -185,9 +171,10 @@ test.describe("Ola 4 · avisos de La Senda", () => {
     await page.getByTestId("senda-abrir-reglas").click();
     const popup = page.getByTestId("enciclopedia-senda");
     await expect(popup).toBeVisible();
-    await page.getByTestId("enciclopedia-senda-buscar").fill("vigilia");
-    await expect(page.getByTestId("reglas-senda-vigilia")).toContainText(
-      String(config().reloj.vigilia.tramos),
+    // DEC-137: se busca «campamento» (antes, «vigilia»).
+    await page.getByTestId("enciclopedia-senda-buscar").fill("campamento");
+    await expect(page.getByTestId("reglas-senda-descansos")).toContainText(
+      `${Math.round(config().descansos.acampar.cura * 100)} %`,
     );
     await quieto(page);
     await evidencia(page, "reglas-desde-el-mapa-960");

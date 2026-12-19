@@ -1,12 +1,7 @@
 // La Senda v2, carril C (R2, C2-08): mercado con puestos y cesta, campamento y descanso con una marca por tramo
 // (ESP-011 §5.8; BRIEF-C, regla cerrada 18: el mercado no tiene descanso; HU-049 y HU-069; DEC-065, DEC-069,
-// DEC-079). Precios, tramos y plazos se leen del núcleo (`pendiente`, `restOptions`, `deadline`), no se escriben.
-import {
-  deadline,
-  deadlineReinforcements,
-  restOptions,
-  type RunState,
-} from "../../packages/senda/src/index";
+// DEC-079). Precios y tramos se leen del núcleo (`pendiente`, `restOptions`), no se escriben. DEC-137: sin plazo.
+import { restOptions, type RunState } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
   aplicar,
@@ -120,14 +115,13 @@ test.describe("La Senda v2: mercado, campamento y descanso", () => {
     await evidencia(page, "plaza-y-descanso");
   });
 
-  test("TC-733 descanso al raso: una marca por tramo, hasta qué momento y cuántos tramos de plazo quedarían", async ({
+  test("TC-733 descanso al raso: una marca por tramo y hasta qué momento", async ({
     page,
     evidencia,
   }) => {
     const ctx = sendaCtx();
     const run = nueva();
     const opciones = restOptions(ctx, run);
-    const plazo = deadline(ctx, run);
     await inyectar(page, run);
     await continuar(page);
     await page.getByTestId("senda-descansar").click();
@@ -137,15 +131,12 @@ test.describe("La Senda v2: mercado, campamento y descanso", () => {
       await expect(
         page.getByTestId(`senda-descanso-marcas-${o.descanso}`).locator(".senda-marca"),
       ).toHaveCount(o.coste.tramos);
-      await expect(page.getByTestId(`senda-descanso-plazo-${o.descanso}`)).toContainText(
-        `Quedarían ${plazo - o.hasta} tramos de plazo`,
-      );
+      await expect(page.getByTestId(`senda-descanso-plazo-${o.descanso}`)).toHaveCount(0); // DEC-137
       await ficha.hover();
       await expect(page.getByTestId("reloj-tramos")).toHaveAttribute(
         "data-llegada",
         String(o.hasta),
       );
-      await expect(ficha).toHaveAttribute("data-vence", "false");
     }
     await evidencia(page, "descansos-con-marcas");
     // Un descanso sin riesgo de mal encuentro: el reloj llega a su «hasta».
@@ -156,7 +147,7 @@ test.describe("La Senda v2: mercado, campamento y descanso", () => {
     await evidencia(page, "tras-acampar");
   });
 
-  test("TC-734 [alternativo] compra que ya no alcanza; puesto vacío; descanso que hace vencer el plazo", async ({
+  test("TC-734 [alternativo] compra que ya no alcanza; puesto vacío; descanso largo sin confirmación", async ({
     page,
     evidencia,
   }) => {
@@ -202,13 +193,11 @@ test.describe("La Senda v2: mercado, campamento y descanso", () => {
     await expect(page.getByTestId(`senda-articulo-motivo-${b.id}`)).toContainText("Faltan 1");
     await evidencia(page, "compra-detenida");
 
-    // Descanso que hace vencer el plazo: aviso en rojo con los refuerzos y confirmación.
-    const base = nueva(20261120);
-    const plazo = deadline(ctx, base);
-    const run = enMapaA(plazo - 1, base);
-    const vencen = restOptions(ctx, run).filter((x) => x.disponible && x.hasta > plazo);
-    const o = vencen.find((x) => x.riesgo === 0) ?? vencen[0];
-    if (!o) throw new Error("ningún descanso pasa del plazo");
+    // DEC-137: un descanso largo ya no avisa de que vence el plazo ni pide confirmación: se aplica al pulsarlo.
+    const run = enMapaA(40, nueva(20261120));
+    const largos = restOptions(ctx, run).filter((x) => x.disponible);
+    const o = largos.find((x) => x.riesgo === 0) ?? largos[0];
+    if (!o) throw new Error("sin descanso disponible");
     const otra = await page.context().browser()?.newContext();
     if (!otra) throw new Error("sin navegador");
     const pagina = await otra.newPage();
@@ -216,22 +205,13 @@ test.describe("La Senda v2: mercado, campamento y descanso", () => {
     await pagina.goto(`${new URL(page.url()).origin}/?modo=senda&anim=0&ia=0`);
     await pagina.getByTestId("senda-continuar").click();
     await pagina.getByTestId("senda-descansar").click();
-    const aviso = pagina.getByTestId(`senda-descanso-vence-${o.descanso}`);
-    await expect(aviso).toHaveAttribute(
-      "data-refuerzos",
-      String(deadlineReinforcements(ctx, run, o.hasta)),
+    await expect(pagina.getByTestId(`senda-descanso-vence-${o.descanso}`)).toHaveCount(0);
+    await expect(pagina.getByTestId(`senda-descanso-ficha-${o.descanso}`)).not.toContainText(
+      /plazo/i,
     );
-    await expect(pagina.getByTestId(`senda-descanso-plazo-${o.descanso}`)).toContainText(
-      "después del plazo",
-    );
-    await evidencia(pagina, "descanso-que-vence-el-plazo");
+    await evidencia(pagina, "descanso-sin-plazo");
     await pagina.getByTestId(`senda-descanso-${o.descanso}`).click();
-    await expect(pagina.getByTestId(`senda-descanso-confirmar-${o.descanso}`)).toBeVisible();
-    await evidencia(pagina, "confirmar-descanso");
-    await pagina.getByTestId(`senda-descanso-confirmar-no-${o.descanso}`).click();
-    expect((await leerGuardado(pagina)).reloj).toBe(run.reloj);
-    await pagina.getByTestId(`senda-descanso-${o.descanso}`).click();
-    await pagina.getByTestId(`senda-descanso-confirmar-si-${o.descanso}`).click();
+    await expect(pagina.getByTestId(`senda-descanso-confirmar-${o.descanso}`)).toHaveCount(0);
     // El descanso se aplica (o lo interrumpe un mal encuentro al raso, que lo deja en curso).
     await expect
       .poll(async () => {

@@ -18,8 +18,10 @@ test.describe("Ola 4 · A-22 Reglas de La Senda", () => {
       await expect(page.getByTestId("enciclopedia-pantalla")).toBeVisible(CARGA);
       await page.getByTestId("enc-pestana-senda").click();
       await expect(page.getByTestId("enc-lista")).toHaveAttribute("data-seccion", "senda");
-      await expect(page.getByTestId("reglas-senda-vigilia")).toContainText(
-        `${c.reloj.vigilia.tramos} tramos`,
+      // DEC-137: ya no hay entrada de vigilia; los descansos citan su cura.
+      await expect(page.getByTestId("reglas-senda-vigilia")).toHaveCount(0);
+      await expect(page.getByTestId("reglas-senda-descansos")).toContainText(
+        `${Math.round(c.descansos.acampar.cura * 100)} %`,
       );
       await expect(page.getByTestId("reglas-senda-reloj")).toContainText(
         `${c.reloj.tramosPorFranja * 4} tramos por día`,
@@ -46,16 +48,17 @@ test.describe("Ola 4 · A-22 Reglas de La Senda", () => {
     await page.getByTestId("pruebas-reglas-senda").click();
     const popup = page.getByTestId("enciclopedia-senda");
     await expect(popup).toBeVisible();
-    await expect(page.getByTestId("reglas-senda-vigilia")).toHaveAttribute(
+    // DEC-137: se abre en «descansos» (antes, en «vigilia»).
+    await expect(page.getByTestId("reglas-senda-descansos")).toHaveAttribute(
       "data-destacada",
       "true",
     );
-    await expect(page.getByTestId("reglas-senda-vigilia")).toBeInViewport();
+    await expect(page.getByTestId("reglas-senda-descansos")).toBeInViewport();
     await quieto(page);
-    await evidencia(page, "popup-vigilia");
+    await evidencia(page, "popup-descansos");
     await page.getByTestId("enciclopedia-senda-buscar").fill("relevo");
     await expect(page.getByTestId("reglas-senda-asaltos")).toBeVisible();
-    await expect(page.getByTestId("reglas-senda-vigilia")).toHaveCount(0);
+    await expect(page.getByTestId("reglas-senda-descansos")).toHaveCount(0);
     await quieto(page);
     await evidencia(page, "popup-busca-relevo");
     await page.keyboard.press("Escape");

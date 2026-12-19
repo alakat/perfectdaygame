@@ -1,4 +1,4 @@
-// La Senda v2, carril C (R1, C1-02): guardado con claves v2 y descarte de las sendas de la versión 1 (BRIEF-C,
+// La Senda v2, carril C (R1, C1-02): guardado con claves v2 (la senda, v3 desde DEC-137) y descarte de las sendas de la versión 1 (BRIEF-C,
 // reglas cerradas 6 y 7; ESP-012 §12, regla 15; DEC-080). Los números se leen del guardado y del núcleo.
 import { expect, test } from "./evidence";
 import {
@@ -14,7 +14,7 @@ import {
 } from "./senda-fixtures";
 
 test.describe("La Senda v2: guardado", () => {
-  test("TC-621 una senda v2 se guarda con la clave v2 y se continúa tras recargar", async ({
+  test("TC-621 una senda se guarda con la clave v3 y se continúa tras recargar", async ({
     page,
     evidencia,
   }) => {
@@ -35,7 +35,7 @@ test.describe("La Senda v2: guardado", () => {
     await page.getByTestId("senda-marchar").click();
     await expect(page.getByTestId("senda-juego")).not.toHaveAttribute("data-fase", "mapa");
     const tras = await leerGuardado(page);
-    expect(tras.version).toBe(2);
+    expect(tras.version).toBe(3); // DEC-137: RunState v3, clave `…run.v3`
     expect(tras.reloj).toBeGreaterThan(run.reloj);
     await evidencia(page, "tras-marchar");
 

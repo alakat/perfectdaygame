@@ -499,10 +499,6 @@
   color: var(--pd-acento);
 }
 
-.senda-plazo--vencido {
-  color: var(--pd-empeora);
-}
-
 .senda-cabecera-datos li,
 .senda-sello-modo,
 .senda-medidor {
@@ -1421,10 +1417,6 @@ button.senda-retrato-boton:focus-visible {
   background: var(--pd-acento);
 }
 
-.senda-descanso--vence {
-  border-color: var(--pd-empeora);
-}
-
 .senda-campamento-seccion h3 {
   display: flex;
   align-items: center;
@@ -1500,6 +1492,23 @@ button.senda-retrato-boton:focus-visible {
 .senda-cabecera--compacta .senda-cabecera-reloj {
   gap: 6px;
   white-space: nowrap;
+}
+
+/* DEC-137: sin plazo ni vela, la cabecera compacta cabe en una línea; «Acabarías en …» va superpuesto bajo el reloj
+   para que previsualizar una marcha o un descanso no la haga crecer ni mueva la pantalla. */
+.senda-cabecera--compacta .senda-reloj-tramos--compacto {
+  position: relative;
+}
+
+.senda-cabecera--compacta .senda-reloj-acabarias {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  padding: 1px 4px;
+  background: var(--pd-panel);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .senda-cabecera--compacta .senda-cabecera-datos,
@@ -1615,9 +1624,4 @@ button.senda-retrato-boton:focus-visible {
 /* DEC-084: las pantallas de La Senda aprovechan más ancho de ventana (el mapa y el tablero crecen). */
 .app:has(.senda) {
   max-width: 1600px;
-}
-
-/* DEC-084: «+N» refuerzos del plazo vencido (el signo no forma parte del texto). */
-.senda-plazo-refuerzos::before {
-  content: "+";
 }

@@ -2,12 +2,12 @@
 id: TC-935
 type: test
 title: "Cabecera: con el plazo vencido y la vigilia, sus explicaciones cuentan los refuerzos y el Agotamiento"
-status: vigente
+status: obsoleto
 tags: [test, camino-alternativo, nivel-e2e, exp-cartucho, senda, p-07]
 relations:
   traces_to: [ESP-011]
-  implemented_by: [tests/e2e/exp-cartucho-pendientes-senda.spec.ts, apps/client/src/ui/senda/Cabecera.tsx, apps/client/src/ui/senda/ExplicacionRecurso.tsx, apps/client/src/game/senda/recursos.ts]
-  related: [DEC-065, DEC-086]
+  implemented_by: []
+  related: [DEC-065, DEC-086, DEC-137]
 ---
 
 # TC-935 — Cabecera: con el plazo vencido y la vigilia, sus explicaciones cuentan los refuerzos y el Agotamiento
@@ -19,3 +19,5 @@ relations:
 - **Pasos:** Pasar el ratón por el plazo y por la vigilia.
 - **Resultado esperado:** El popup del plazo dice «Plazo vencido: los rivales traen N refuerzos» y la regla del recargo; el de la vigilia, el Agotamiento y que termina al acampar; los dos dentro de la ventana.
 - **Evidencia:** `tests/evidence/<fecha>/EXP-ARTE/TC-935/01-plazo-vencido.png`; `tests/evidence/<fecha>/EXP-ARTE/TC-935/02-vigilia.png`. Copia para revisión: `okf/arte/exp-arte/ps-TC-935-01-plazo-vencido.png`; `okf/arte/exp-arte/ps-TC-935-02-vigilia.png`.
+
+Retirado por DEC-137. La cabecera ya no tiene plazo ni vigilia y el test se borró; ver [[TC-1423]].

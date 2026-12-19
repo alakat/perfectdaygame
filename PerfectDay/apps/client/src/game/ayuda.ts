@@ -4,7 +4,7 @@
  * grupos de ESP-011 §4 son literales; los del grupo «accion» (controles de interfaz, sin fila en
  * ESP-011 §4) son propios del carril A.
  * A-10: los textos de la tabla no llevan cifras de reglas escritas a mano; las cifras (tramos por franja, UT por
- * tramo, vigilia, cicatrices…) las pone `ayudaDe(id, ctx)` con la configuración efectiva de la senda, igual que
+ * tramo, cicatrices…) las pone `ayudaDe(id, ctx)` con la configuración efectiva de la senda, igual que
  * `game/senda/recursos.ts` hace con los popups de la cabecera. Aquí no se calcula ninguna regla (DEC-079).
  */
 import type { Attr, Franja, SendaConfig, TipoParada } from "@perfectday/content";
@@ -121,18 +121,7 @@ const FILAS: readonly (readonly [GrupoAyuda, string, string, string])[] = [
     "Tramo",
     "Unidad del reloj de la senda. Marchar, descansar y combatir los gastan.",
   ],
-  [
-    "tiempo",
-    "plazo",
-    "Plazo",
-    "La bandera marca el tramo límite: después, los rivales traen refuerzos.",
-  ],
-  [
-    "tiempo",
-    "vigilia",
-    "Vela de la vigilia",
-    "Tramos sin acampar; si son demasiados, la compañía sufre Agotamiento.",
-  ],
+  // DEC-137: sin «Plazo» ni «Vela de la vigilia».
   ["tiempo", "descanso", "Descanso", "Gasta tramos y provisiones para curar a la compañía."],
   [
     "tiempo",
@@ -270,8 +259,6 @@ const CON_CIFRAS: Readonly<Record<string, (c: CtxAyuda) => string>> = {
     `${plural(config.reloj.tramosPorFranja, "tramo", "tramos")}; favorece a las nocturnas; marchar tiene riesgo y las armas largas pierden alcance.`,
   "ui.tiempo.tramo": ({ config }) =>
     `Unidad del reloj de la senda: ${config.reloj.tramosPorFranja} por franja, ${config.reloj.tramosPorFranja * config.reloj.franjas.length} por día. Marchar, descansar y combatir los gastan.`,
-  "ui.tiempo.vigilia": ({ config }) =>
-    `Tramos sin acampar; si pasan de ${config.reloj.vigilia.tramos}, la compañía sufre Agotamiento hasta que acampe.`,
   "ui.tiempo.ut": ({ config, utPorTramo }) =>
     `Lo que cuesta cada acción en batalla. Cada ${utPorTramo ?? config.reloj.utPorTramo} UT de batalla gastan un tramo (como mínimo, ${plural(config.reloj.tramosMinBatalla, "tramo", "tramos")} por batalla).`,
   "ui.senda.cofre": ({ config }) => `Recompensa a elegir entre ${config.botin.opciones} cartas.`,

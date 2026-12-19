@@ -4,6 +4,9 @@
  *
  * v2 (BRIEF-C, regla cerrada 6; ESP-012 §12, regla 15): claves `…run.v2` y `…batalla.v2`. Una senda guardada por
  * la versión 1 no se convierte ni se archiva: al abrir La Senda se borra sin leerla y se avisa una vez.
+ *
+ * DEC-137: `RunState.version` 3 (sin plazo ni vigilia) y clave `…run.v3`. Una senda guardada en `…run.v2` se descarta
+ * igual que las de la versión 1 (con su batalla en curso, si la había).
  */
 import type { DomainEvent } from "@perfectday/rules-core";
 import {
@@ -15,7 +18,9 @@ import {
 } from "@perfectday/senda";
 import type { StorageLike } from "../dailyChallenge";
 
-export const SENDA_RUN_KEY = "perfectday.senda.run.v2";
+export const SENDA_RUN_KEY = "perfectday.senda.run.v3"; // DEC-137
+/** Clave de la senda con plazo y vigilia (RunState v2): solo se borra. */
+export const SENDA_RUN_KEY_V2 = "perfectday.senda.run.v2";
 /** Claves de la versión 1: solo se borran. */
 export const SENDA_RUN_KEY_V1 = "perfectday.senda.run.v1";
 export const SENDA_BATALLA_KEY_V1 = "perfectday.senda.batalla.v1";
@@ -140,8 +145,8 @@ export function clearBattleLog(storage: StorageLike | null): void {
 const descartes = new WeakMap<object, true>();
 
 /**
- * Si hay una senda o una batalla guardadas por la versión 1, las borra sin interpretarlas (solo se comprueba que
- * la clave existe) y devuelve true; la crónica no se toca. Devuelve true también en una segunda llamada hasta que
+ * Si hay una senda o una batalla guardadas por la versión 1, o una senda con plazo y vigilia (`…run.v2`, DEC-137),
+ * las borra sin interpretarlas (solo se comprueba que la clave existe) y devuelve true; la crónica no se toca. Devuelve true también en una segunda llamada hasta que
  * se llame a `avisoDescarteVisto` (React monta dos veces en desarrollo), y false sin almacenamiento.
  */
 export function descartarSendaV1(storage: StorageLike | null): boolean {
@@ -155,6 +160,15 @@ export function descartarSendaV1(storage: StorageLike | null): boolean {
     }
     habia = true;
     borrar(storage, key);
+  }
+  try {
+    if (storage.getItem(SENDA_RUN_KEY_V2) !== null) {
+      habia = true;
+      borrar(storage, SENDA_RUN_KEY_V2);
+      borrar(storage, SENDA_BATALLA_KEY); // la batalla en curso era de esa senda
+    }
+  } catch {
+    // sin almacenamiento utilizable: nada que borrar
   }
   if (habia) descartes.set(storage, true);
   return descartes.has(storage);

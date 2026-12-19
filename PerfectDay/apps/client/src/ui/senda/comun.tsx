@@ -300,9 +300,6 @@ export function AvisosRival({
           {a === "sentencia" && sentencia.length > 0
             ? `: ${sentencia.map((s) => `${s.nombre} (asalto ${s.asalto})`).join(", ")}`
             : ""}
-          {a === "refuerzos" && rival.refuerzosPlazo > 0
-            ? `: ${rival.refuerzosPlazo} por el plazo vencido`
-            : ""}
         </li>
       ))}
     </ul>

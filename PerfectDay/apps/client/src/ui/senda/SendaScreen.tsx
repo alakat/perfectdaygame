@@ -359,7 +359,7 @@ function Juego({ ctx, storage, sesion, run, options, onOtra, onSalir }: JuegoPro
           } else {
             setTras(datos);
             // A-03/P-03: si la batalla ganada cruzó un alba, el cambio de día se avisa al salir de ella; lo demás
-            // (PV, provisiones, plazo, vigilia) lo enseña «Tras la batalla» (A-04).
+            // (PV, provisiones, aflicciones) lo enseña «Tras la batalla» (A-04).
             const ganada = datos?.eventos.some((e) => e.tipo === "batallaResuelta" && e.ganada);
             mostrarParte(datos && ganada ? parteDeDia(ctx, run, datos.eventos) : null);
           }

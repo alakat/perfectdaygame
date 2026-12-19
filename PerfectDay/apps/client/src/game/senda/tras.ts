@@ -1,9 +1,9 @@
 /**
  * A-04 y A-07: textos de «Tras la batalla» y de la derrota a partir de los eventos de la senda. A-04: caídas,
  * cicatrices, aflicciones que pasan, provisiones con su desglose (`recompensaBatalla`: tipo de parada, rapidez,
- * reliquias y botín nocturno), cura de jefe o de reliquia, maldición retirada y plazo, vigilia o alba cruzados
- * durante la batalla. A-07: por qué terminó la senda (`batallaResuelta.motivo`) y ante quién. Aquí no se calcula
- * ninguna regla: se da formato a lo que emite el núcleo (DEC-079). DEC-060, DEC-065, DEC-071, DEC-080.
+ * reliquias y botín nocturno), cura de jefe o de reliquia, maldición retirada y alba cruzada durante la batalla
+ * (DEC-137: sin plazo ni vigilia). A-07: por qué terminó la senda (`batallaResuelta.motivo`) y ante quién. Aquí no
+ * se calcula ninguna regla: se da formato a lo que emite el núcleo (DEC-079). DEC-060, DEC-065, DEC-071, DEC-080.
  */
 import {
   effectiveConfig,
@@ -171,24 +171,6 @@ export function lineasTrasBatalla(
             e.causa === "jefe"
               ? `Maldición retirada por vencer al jefe: ${reliquiaDef(config, e.reliquiaId)?.name ?? e.reliquiaId}.`
               : `La compañía pierde ${reliquiaDef(config, e.reliquiaId)?.name ?? e.reliquiaId}.`,
-        });
-        break;
-      case "plazoVencido":
-        lineas.push({
-          k: `z${i}`,
-          testid: "senda-tras-plazo",
-          icono: "ui.tiempo.plazo",
-          tono: "malo",
-          t: "Durante la batalla ha vencido el plazo: desde ahora los rivales traen refuerzos.",
-        });
-        break;
-      case "vigiliaIniciada":
-        lineas.push({
-          k: `v${i}`,
-          testid: "senda-tras-vigilia",
-          icono: "ui.tiempo.vigilia",
-          tono: "malo",
-          t: `Durante la batalla ha empezado la vigilia: toda la compañía sufre ${config.aflicciones.lista.find((a) => a.id === config.reloj.vigilia.afliccion)?.name ?? "Agotamiento"} hasta que acampe.`,
         });
         break;
       case "diaCerrado":

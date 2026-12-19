@@ -274,13 +274,15 @@ Capturas en `tests/evidence/<fecha>/OLA6/<TC>/` (con v1, `OLA6-v1/`) y copia en 
 
 ### PLAN-015a: La Senda sin plazo ni vigilia (DEC-137)
 
-Esquema, datos, motor y bots sin plazo, recargo ni vigilia: TC-1417..TC-1422 (unitarios e integración). TC-449 y TC-692 quedan obsoletos.
+Esquema, datos, motor y bots sin plazo, recargo ni vigilia: TC-1417..TC-1422 (unitarios e integración). Interfaz sin plazo ni vigilia: TC-1423 (E2E, cabecera) y TC-1424 (unitario, reglas, ayuda y enciclopedia); la senda se guarda en `perfectday.senda.run.v3` y una guardada en `…run.v2` se descarta con aviso. TC-449, TC-692, TC-935 y TC-954 quedan obsoletos.
 
 ```bash
 pnpm exec vitest run packages/content/src/senda.test.ts             # TC-1417
 pnpm exec vitest run packages/senda/test/afflictions.test.ts        # TC-1418
 pnpm exec vitest run packages/senda/test/sin-plazo.test.ts          # TC-1419, TC-1420, TC-1421
 pnpm exec vitest run packages/senda/test/bots-sin-plazo.test.ts     # TC-1422
+pnpm exec vitest run apps/client/test/senda-sin-plazo.test.ts      # TC-1424
+pnpm e2e -g "TC-1423"                                               # TC-1423 (captura de la cabecera)
 ```
 
 Evidencias en `tests/evidence/<fecha>/<TC>/`.

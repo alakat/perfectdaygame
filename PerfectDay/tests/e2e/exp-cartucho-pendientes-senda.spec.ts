@@ -30,11 +30,9 @@ import {
   continuar,
   deNoche,
   elegirParada,
-  enVigilia,
   inyectar,
   leerGuardado,
   nueva,
-  plazoVencido,
   sendaCtx,
 } from "./senda-fixtures";
 
@@ -169,12 +167,10 @@ test.describe("P-05 ficha: aguante ante un rival tipo", () => {
   });
 });
 
-/** Recursos de la cabecera presentes con la senda por defecto (ascensión 0, sin senda del día, sin vigilia). */
+/** Recursos de la cabecera presentes con la senda por defecto (ascensión 0, sin senda del día). DEC-137: sin plazo ni vigilia. */
 const BASICOS: readonly RecursoCabecera[] = [
   "reloj",
   "luz",
-  "plazo",
-  "sinAcampar",
   "provisiones",
   "plazas",
   "modo",
@@ -292,28 +288,7 @@ test.describe("P-07 cabecera: explicación de cada recurso", () => {
     await foto("02-ficha-desde-el-toque.png");
     await ctxNav.close();
   });
-
-  test("TC-935 [alternativo] con el plazo vencido y la vigilia, sus explicaciones cuentan los refuerzos y el Agotamiento", async ({
-    page,
-    evidencia,
-  }) => {
-    const run = enVigilia(plazoVencido());
-    const ex = explicacionesCabecera(effectiveConfig(sendaCtx(), run.ascension));
-    await inyectar(page, run);
-    await continuar(page);
-    await page.getByTestId("senda-explicacion-ancla-plazo").hover();
-    const pop = page.getByTestId("senda-explicacion");
-    await expect(pop).toContainText(/Plazo vencido: los rivales traen \d+ refuerzos?/);
-    await expect(pop).toContainText(ex.plazo.cambia);
-    expect(dentro(await caja(pop), PEQUENA)).toBe(true);
-    await evidencia(page, "plazo-vencido");
-    await page.getByTestId("senda-explicacion-ancla-vigilia").hover();
-    await expect(pop).toHaveAttribute("data-recurso", "vigilia");
-    await expect(pop).toContainText("Agotamiento");
-    await expect(pop).toContainText(ex.vigilia.cambia);
-    expect(dentro(await caja(pop), PEQUENA)).toBe(true);
-    await evidencia(page, "vigilia");
-  });
+  // DEC-137: TC-935 (plazo vencido y vigilia) retirado.
 });
 
 /** Senda de noche con la primera parada elegible como batalla: marchar tiene riesgo de mal encuentro. */

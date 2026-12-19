@@ -332,20 +332,7 @@ const RECETAS: Readonly<Record<string, readonly DrawOp[]>> = {
     rect(-0.26, -0.28, 0.52, 0.56),
     path("M0.38 -0.28 L0.9 -0.28 L0.9 0.28 L0.38 0.28 Z", VOL),
   ],
-  "ui.tiempo.plazo": [
-    rect(-0.68, -0.92, 0.13, 1.86),
-    path(
-      "M-0.55 -0.86 Q-0.05 -1 0.3 -0.8 Q0.6 -0.62 0.88 -0.8 L0.88 0.1 Q0.6 0.28 0.3 0.1 " +
-        "Q-0.05 -0.1 -0.55 0.04 Z",
-    ),
-  ],
-  "ui.tiempo.vigilia": [
-    path(
-      "M0 -0.95 Q0.3 -0.58 0.18 -0.38 Q0.1 -0.24 0 -0.24 Q-0.1 -0.24 -0.18 -0.38 Q-0.3 -0.58 0 -0.95 Z",
-    ),
-    rect(-0.26, -0.12, 0.52, 0.94),
-    rect(-0.55, 0.8, 1.1, 0.14),
-  ],
+  // DEC-137: sin «ui.tiempo.plazo» ni «ui.tiempo.vigilia» (sus PNG siguen en el atlas, sin uso).
   "ui.tiempo.descanso": [
     path(
       "M0 -0.95 C0.45 -0.5 0.62 -0.2 0.45 0.15 C0.35 0.42 -0.35 0.42 -0.45 0.15 " +

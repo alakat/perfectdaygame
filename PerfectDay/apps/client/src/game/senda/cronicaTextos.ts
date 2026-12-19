@@ -21,6 +21,7 @@ export const CONCEPTO_PUNTOS: Readonly<Record<string, string>> = {
   elite: "Élites vencidas",
   jefe: "Jefes vencidos",
   diaPerfecto: "Días perfectos",
+  // DEC-137: ya no se puntúa; se queda para las crónicas compartidas antes de quitar el plazo.
   tramoDeMargen: "Tramos de margen antes del plazo",
   plazaSinComprar: "Plazas sin comprar",
   unidadViva: "Unidades vivas",

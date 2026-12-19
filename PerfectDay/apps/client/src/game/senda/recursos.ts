@@ -1,9 +1,10 @@
 /**
  * P-07: explicación de cada dato de la cabecera de La Senda (qué es, para qué sirve y cómo se gana o se gasta), para
  * el popup que sale al pasar el ratón, al enfocarlo con el teclado o al tocarlo. Los textos siguen el glosario y las
- * decisiones de La Senda (DEC-060 provisiones, DEC-065 reloj por tramos, plazo y vigilia, DEC-059 y DEC-071 luz,
+ * decisiones de La Senda (DEC-060 provisiones, DEC-065 reloj por tramos, DEC-059 y DEC-071 luz,
  * DEC-069 plazas, DEC-080 muerte permanente, DEC-058 semilla). Las cifras salen de la configuración efectiva de la
- * senda (con su ascensión): aquí no se calcula ninguna regla, solo se citan datos. DEC-079.
+ * senda (con su ascensión): aquí no se calcula ninguna regla, solo se citan datos. DEC-079. DEC-137: sin plazo ni
+ * vigilia.
  */
 import type { SendaConfig } from "@perfectday/senda";
 import { formatTramos } from "./format";
@@ -11,9 +12,6 @@ import { formatTramos } from "./format";
 export type RecursoCabecera =
   | "reloj"
   | "luz"
-  | "plazo"
-  | "sinAcampar"
-  | "vigilia"
   | "ascension"
   | "sendaDelDia"
   | "provisiones"
@@ -37,9 +35,6 @@ export interface ExplicacionRecurso {
 export const RECURSOS_CABECERA: readonly RecursoCabecera[] = [
   "reloj",
   "luz",
-  "plazo",
-  "sinAcampar",
-  "vigilia",
   "ascension",
   "sendaDelDia",
   "provisiones",
@@ -64,14 +59,13 @@ export function explicacionesCabecera(
 ): Readonly<Record<RecursoCabecera, ExplicacionRecurso>> {
   const r = config.reloj;
   const porDia = r.tramosPorFranja * r.franjas.length;
-  const recargo = r.recargo;
   const plazasCompradas = config.compania.plazasMax - config.compania.plazasIniciales;
   return {
     reloj: {
       titulo: "Reloj de la senda",
       que: `El día de la senda y su franja (alba, día, ocaso y noche). Cada día tiene ${formatTramos(porDia)}, ${r.tramosPorFranja} por franja; la barra enseña los tramos de la franja en curso.`,
       sirve:
-        "Decide con qué luz luchas y cuánto te queda hasta el plazo. Al elegir una marcha o un descanso, la barra marca dónde acabarías.",
+        "Decide con qué luz luchas. Al elegir una marcha o un descanso, la barra marca dónde acabarías.",
       cambia: `Avanza al marchar (${rangoMarchas(r.marchas)} según el camino), al descansar y al luchar (1 tramo por cada ${r.utPorTramo} UT de batalla).`,
     },
     luz: {
@@ -81,26 +75,6 @@ export function explicacionesCabecera(
         "Una batalla se libra con la luz del tramo en que empieza y no cambia mientras dura. Las unidades diurnas, nocturnas o crepusculares ganan o pierden atributos según la luz, y de noche las armas largas pierden alcance.",
       cambia:
         "Cambia con el reloj de la senda: elige cuándo marchar o descansar para luchar con la luz que más te convenga.",
-    },
-    plazo: {
-      titulo: "Plazo",
-      que: "Los tramos que quedan hasta el plazo de la senda (la bandera).",
-      sirve:
-        "Llegar a tiempo evita que los rivales se refuercen. La senda sigue aunque venza el plazo.",
-      cambia: `Baja con cada tramo que pasa. Vencido el plazo, cada batalla trae 1 unidad rival de refuerzo por cada ${formatTramos(recargo.tramosPorUnidad)} de retraso, hasta ${plural(recargo.maxUnidades, "refuerzo", "refuerzos")}.`,
-    },
-    sinAcampar: {
-      titulo: "Sin acampar (vela de la vigilia)",
-      que: `Los tramos seguidos que lleva la compañía sin acampar, sobre ${formatTramos(r.vigilia.tramos)}.`,
-      sirve: `Si se pasa de ${formatTramos(r.vigilia.tramos)}, empieza la vigilia y toda la compañía sufre Agotamiento.`,
-      cambia:
-        "Sube con cada tramo que pasa sin acampar (marchas, batallas y altos). Acampar hasta el alba o hasta el ocaso la pone a cero.",
-    },
-    vigilia: {
-      titulo: "Vigilia",
-      que: `La compañía lleva más de ${formatTramos(r.vigilia.tramos)} sin acampar.`,
-      sirve: "Mientras dura, todas las unidades de la compañía sufren Agotamiento.",
-      cambia: "Termina en cuanto la compañía acampa (en el mapa o en un campamento).",
     },
     ascension: {
       titulo: "Ascensión",

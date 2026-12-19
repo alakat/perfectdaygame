@@ -552,10 +552,6 @@
     0 0 12px rgb(255 200 90 / 35%);
 }
 
-.senda-descanso--vence.cd-opcion {
-  border-color: #6b1f22;
-}
-
 .cd-icono {
   display: grid;
   place-items: center;
@@ -602,12 +598,6 @@
   background: #4a4a60;
   box-shadow: none;
   margin: 0 4px;
-}
-
-.cd-vence {
-  margin: 4px 0 0;
-  color: var(--c-empeora);
-  font-family: var(--c-fuente);
 }
 
 .cd-mas ul {

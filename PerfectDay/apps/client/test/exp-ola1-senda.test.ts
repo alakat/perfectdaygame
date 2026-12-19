@@ -94,7 +94,7 @@ describe("TC-966 A-03 parte generado de los eventos", () => {
   it("TC-966 al cruzar un alba sale el texto exacto de Miki, hay que leerlo y resume el día que se cierra", () => {
     const T = config.reloj.tramosPorFranja;
     const base = conPrimera(nueva(), "campamento");
-    const run: RunState = { ...base, reloj: 4 * T - 1, ultimaAcampada: 4 * T - 1 };
+    const run: RunState = { ...base, reloj: 4 * T - 1 };
     const l = arrivals(ctx, run)[0];
     if (!l) throw new Error("sin llegada");
     const r = applyAction(ctx, run, { type: "elegirParada", paradaId: l.paradaId });
@@ -115,32 +115,7 @@ describe("TC-966 A-03 parte generado de los eventos", () => {
     expect(linea(parte, "franja")?.texto).toContain("de noche a alba");
   });
 
-  it("TC-966 el plazo vencido y la vigilia iniciada son partes que hay que leer", () => {
-    const base = conPrimera(nueva(), "campamento");
-    const plazo = config.reloj.plazo;
-    const run: RunState = {
-      ...base,
-      reloj: plazo,
-      ultimaAcampada: plazo - config.reloj.vigilia.tramos,
-    };
-    const l = arrivals(ctx, run)[0];
-    if (!l) throw new Error("sin llegada");
-    const r = applyAction(ctx, run, { type: "elegirParada", paradaId: l.paradaId });
-    if (!r.ok) throw new Error(r.message);
-    if (r.run.fase === "malEncuentro") return;
-    const parte = generarParte(ctx, run, r.run, r.eventos, {
-      type: "elegirParada",
-      paradaId: l.paradaId,
-    });
-    expect(r.eventos.some((e) => e.tipo === "plazoVencido")).toBe(true);
-    expect(r.eventos.some((e) => e.tipo === "vigiliaIniciada")).toBe(true);
-    expect(linea(parte, "plazo")?.texto).toContain("Plazo vencido");
-    expect(linea(parte, "plazo")?.tono).toBe("malo");
-    expect(linea(parte, "vigilia-inicio")?.texto).toContain(
-      `más de ${config.reloj.vigilia.tramos} tramos sin acampar`,
-    );
-    expect(parte?.modo).toBe("leer");
-  });
+  // DEC-137: borrado «el plazo vencido y la vigilia iniciada son partes que hay que leer».
 
   it("TC-966 una opción con azar dice QUÉ salió y enseña la reliquia o la maldición que trae", () => {
     const vistos = new Set<boolean>();
@@ -300,15 +275,13 @@ describe("TC-966 A-04 consecuencias de la batalla y desglose de la recompensa", 
     expect(simple.map((p) => p.id)).toEqual(["base", "rapidez"]);
   });
 
-  it("TC-966 las líneas cuentan provisiones con desglose, cura de jefe, maldición retirada, plazo, vigilia y alba", () => {
+  it("TC-966 las líneas cuentan provisiones con desglose, cura de jefe, maldición retirada y alba", () => {
     const run = nueva();
     const u = run.compania[0];
     const maldicion = config.reliquias.lista.find((r) => r.clase === "maldicion");
     if (!u || !maldicion) throw new Error("faltan datos");
     const ev: RunEvent[] = [
       { tipo: "relojAvanzado", tramos: 3, reloj: 43, causa: "batalla" },
-      { tipo: "plazoVencido", reloj: 43 },
-      { tipo: "vigiliaIniciada", reloj: 43 },
       { tipo: "unidadCaida", unidad: u.key, pv: 50, malherida: true },
       { ...recompensa, tipoParada: "jefe" },
       { tipo: "provisionesCambiadas", cantidad: 42, provisiones: 112, causa: "batalla" },
@@ -326,8 +299,8 @@ describe("TC-966 A-04 consecuencias de la batalla y desglose de la recompensa", 
     expect(de(`senda-tras-reliquia-perdida-${maldicion.id}`)).toBe(
       `Maldición retirada por vencer al jefe: ${maldicion.name}.`,
     );
-    expect(de("senda-tras-plazo")).toContain("ha vencido el plazo");
-    expect(de("senda-tras-vigilia")).toContain("ha empezado la vigilia");
+    // DEC-137: ni plazo ni vigilia.
+    expect(lineas.some((l) => /plazo|vigilia/.test(l.testid))).toBe(false);
     expect(de("senda-tras-dia-cerrado-1")).toContain(TEXTO_NUEVO_DIA);
     expect(de(`senda-tras-caida-${u.key}`)).toContain("había entrado malherida");
   });
@@ -403,9 +376,6 @@ describe("TC-966 A-10 ayuda con las cifras de la configuración", () => {
     expect(ayudaDe("ui.tiempo.tramo", ctxAyuda).texto).toBe(
       `Unidad del reloj de la senda: ${r.tramosPorFranja} por franja, ${r.tramosPorFranja * 4} por día. Marchar, descansar y combatir los gastan.`,
     );
-    expect(ayudaDe("ui.tiempo.vigilia", ctxAyuda).texto).toContain(
-      `si pasan de ${r.vigilia.tramos},`,
-    );
     expect(ayudaDe("ui.recurso.cicatriz", ctxAyuda).texto).toContain(
       `Con ${config.caidas.maxCicatrices} cicatrices, si vuelve a caer malherida, muere.`,
     );
@@ -421,14 +391,12 @@ describe("TC-966 A-10 ayuda con las cifras de la configuración", () => {
         ...config.reloj,
         tramosPorFranja: 7,
         utPorTramo: 22,
-        vigilia: { ...config.reloj.vigilia, tramos: 33 },
       },
       caidas: { ...config.caidas, maxCicatrices: 4, umbralMalherida: 0.3 },
     };
     const c = { config: otra };
     expect(ayudaDe("ui.tiempo.ut", c).texto).toContain("Cada 22 UT de batalla gastan un tramo");
     expect(ayudaDe("ui.tiempo.tramo", c).texto).toContain("7 por franja, 28 por día");
-    expect(ayudaDe("ui.tiempo.vigilia", c).texto).toContain("si pasan de 33,");
     expect(ayudaDe("ui.recurso.cicatriz", c).texto).toContain("Con 4 cicatrices");
     expect(ayudaDe("ui.recurso.herida", c).texto).toContain("Menos del 30 % de sus PV");
     expect(ayudaDe("ui.tiempo.alba", c).texto).toContain("7 tramos");

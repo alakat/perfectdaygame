@@ -1,13 +1,12 @@
 /**
  * A-03: «Parte» de una acción de La Senda. A partir de los `RunEvent` que devuelve el núcleo y de la senda antes y
  * después de la acción, compone un resumen antes → después por recurso y por unidad: tramos y cambio de franja o de
- * día, plazo y vigilia, aflicciones, PV, reliquias, provisiones y Experiencia; y, si la opción tenía azar, qué salió
+ * día, aflicciones, PV, reliquias, provisiones y Experiencia; y, si la opción tenía azar, qué salió
  * (`azarResuelto`). Aquí no se calcula ninguna regla: solo se da formato a los eventos y a los dos estados (DEC-079).
  * `modo` decide cómo se enseña: «breve» (aviso que se cierra solo) o «leer» (se queda hasta pulsar «Entendido»),
  * que es el de todo lo negativo o irreversible. DEC-060, DEC-065, DEC-066, DEC-072, DEC-080.
  */
 import {
-  deadlineReinforcements,
   effectiveConfig,
   lightAt,
   reinforcementOfDay,
@@ -48,8 +47,6 @@ export type ClaseLinea =
   | "franja"
   | "dia"
   | "diaCerrado"
-  | "plazo"
-  | "vigilia"
   | "malEncuentro"
   | "provisiones"
   | "plaza"
@@ -214,7 +211,7 @@ function cerrar(titulo: string, lineas: LineaParte[], eventos: readonly RunEvent
 }
 
 /**
- * Parte del cambio de día tras una batalla: lo demás (PV, provisiones, plazo, vigilia…) ya lo enseña «Tras la
+ * Parte del cambio de día tras una batalla: lo demás (PV, provisiones, aflicciones…) ya lo enseña «Tras la
  * batalla» (A-04). Null si la batalla no cruzó un alba.
  */
 export function parteDeDia(
@@ -317,38 +314,9 @@ export function generarParte(
   }
   lineas.push(...lineasDeDia(config, eventos));
 
-  // 3. Plazo, vigilia y mal encuentro.
+  // 3. Mal encuentro (DEC-137: sin plazo ni vigilia).
   for (const e of eventos) {
-    if (e.tipo === "plazoVencido") {
-      const n = deadlineReinforcements(ctx, despues);
-      lineas.push({
-        id: "plazo",
-        clase: "plazo",
-        icono: "ui.tiempo.plazo",
-        texto: `Plazo vencido: desde ahora los rivales traen refuerzos (ahora, ${n} ${n === 1 ? "unidad" : "unidades"} más por batalla).`,
-        tono: "malo",
-        leer: true,
-      });
-    } else if (e.tipo === "vigiliaIniciada") {
-      const a = afliccion(config.reloj.vigilia.afliccion);
-      lineas.push({
-        id: "vigilia-inicio",
-        clase: "vigilia",
-        icono: "ui.tiempo.vigilia",
-        texto: `Empieza la vigilia: la compañía lleva más de ${formatTramos(config.reloj.vigilia.tramos)} sin acampar y todas sus unidades sufren ${a?.name ?? "Agotamiento"} hasta que acampe.`,
-        tono: "malo",
-        leer: true,
-      });
-    } else if (e.tipo === "vigiliaTerminada") {
-      lineas.push({
-        id: "vigilia-fin",
-        clase: "vigilia",
-        icono: "ui.tiempo.vigilia",
-        texto: "Termina la vigilia: la compañía ha acampado y deja de sufrir sus efectos.",
-        tono: "bueno",
-        leer: false,
-      });
-    } else if (e.tipo === "malEncuentro") {
+    if (e.tipo === "malEncuentro") {
       lineas.push({
         id: "mal-encuentro",
         clase: "malEncuentro",

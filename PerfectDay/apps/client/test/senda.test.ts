@@ -54,7 +54,15 @@ import {
   resolver,
   sendaConnectionOptions,
 } from "../src/game/senda/session";
-import { loadRun, saveRun, SENDA_RUN_KEY } from "../src/game/senda/storage";
+import {
+  avisoDescarteVisto,
+  descartarSendaV1,
+  loadRun,
+  saveRun,
+  SENDA_BATALLA_KEY,
+  SENDA_RUN_KEY,
+  SENDA_RUN_KEY_V2,
+} from "../src/game/senda/storage";
 import { LocalConnection } from "../src/net/LocalConnection";
 import * as fx from "../../../tests/e2e/senda-fixtures";
 import { fichaVigente } from "../src/game/senda/ficha";
@@ -106,7 +114,8 @@ function memoria(lanza = false): StorageLike & { data: Map<string, string> } {
       if (lanza) throw new DOMException("cuota", "QuotaExceededError");
       data.set(k, v);
     },
-  };
+    removeItem: (k: string) => void data.delete(k),
+  } as StorageLike & { data: Map<string, string> };
 }
 
 describe("TC-473 La Senda en el cliente: adaptador, sesión, guardado, unidad más valiosa y reloj", () => {
@@ -196,6 +205,23 @@ describe("TC-473 La Senda en el cliente: adaptador, sesión, guardado, unidad m�
       sinAlmacenamiento: sin.ok && { guardado: sin.guardado, reloj: sin.run.reloj },
       cuotaAgotada: conCuota.ok && { guardado: conCuota.guardado },
       rechazo: !rechazo.ok && rechazo.code,
+    });
+  });
+
+  it("TC-473 [alternativo] DEC-137: la senda se guarda en run.v3 y una guardada en run.v2 se descarta con su batalla", () => {
+    expect(SENDA_RUN_KEY).toBe("perfectday.senda.run.v3");
+    const store = memoria();
+    store.data.set(SENDA_RUN_KEY_V2, "{senda con plazo}");
+    store.data.set(SENDA_BATALLA_KEY, "{batalla de esa senda}");
+    expect(descartarSendaV1(store)).toBe(true);
+    expect(store.data.has(SENDA_RUN_KEY_V2)).toBe(false);
+    expect(store.data.has(SENDA_BATALLA_KEY)).toBe(false);
+    avisoDescarteVisto(store);
+    // Sin guardado antiguo no hay descarte ni aviso.
+    expect(descartarSendaV1(memoria())).toBe(false);
+    evidence("TC-473", "descarte-run-v2.json", {
+      clave: SENDA_RUN_KEY,
+      claves: [...store.data.keys()],
     });
   });
 
@@ -624,7 +650,7 @@ describe("TC-639 fixtures de los E2E de La Senda v2: cada guardado lo acepta par
     return r.run;
   };
 
-  it("TC-639 nueva, enModo, enTramo, conPlazas, conMuerta, plazo, vigilia, despliegues y botín se pueden cargar", () => {
+  it("TC-639 nueva, enModo, enTramo, conPlazas, conMuerta, despliegues y botín se pueden cargar", () => {
     const casos: Record<string, RunState> = {
       nueva: fx.nueva(),
       clasico: fx.enModo(true),
@@ -634,8 +660,7 @@ describe("TC-639 fixtures de los E2E de La Senda v2: cada guardado lo acepta par
       deNoche: fx.deNoche(),
       conPlazas: fx.conPlazas(fx.nueva(), ctx.config.compania.plazasMax),
       conMuerta: fx.conMuerta(fx.nueva()),
-      plazoVencido: fx.plazoVencido(),
-      enVigilia: fx.enVigilia(),
+      // DEC-137: sin plazoVencido ni enVigilia.
       victoriaSegura: fx.victoriaSegura(),
       derrotaSegura: fx.derrotaSegura(),
       enBotin: fx.enBotin(),
@@ -645,7 +670,7 @@ describe("TC-639 fixtures de los E2E de La Senda v2: cada guardado lo acepta par
     };
     for (const [nombre, run] of Object.entries(casos)) {
       expect(acepta(run), nombre).toEqual(run);
-      expect(run.version).toBe(2);
+      expect(run.version).toBe(3); // DEC-137
     }
     expect(casos.clasico?.muertePermanente).toBe(false);
     expect(casos.permanente?.muertePermanente).toBe(true);

@@ -261,45 +261,7 @@ test.describe("A-03 parte de la acción", () => {
     await expect(parte).toHaveCount(0);
   });
 
-  test("TC-954 [alternativo] una marcha que vence el plazo y empieza la vigilia lo avisa en un parte que hay que leer", async ({
-    page,
-    evidencia,
-  }) => {
-    const plazo = config.reloj.plazo;
-    const base0 = conPrimeraParada("campamento", sinMalosEncuentros(nueva()));
-    // Ola 7: con el plazo de la senda larga (día 9), los días anteriores se dan por cerrados para que la marcha no
-    // cierre ocho días de golpe y el parte solo hable del plazo y de la vigilia.
-    const dia = Math.floor(plazo / (4 * config.reloj.tramosPorFranja)) + 1;
-    const run: RunState = {
-      ...base0,
-      reloj: plazo,
-      ultimaAcampada: plazo - config.reloj.vigilia.tramos,
-      diaEnCurso: { dia, batallas: 0, bajas: 0 },
-      diasCerrados: dia - 1,
-    };
-    const l = arrivals(ctx, run)[0];
-    if (!l) throw new Error("sin llegada");
-    const r = resultado(run, { type: "elegirParada", paradaId: l.paradaId });
-    expect(r.eventos.some((e) => e.tipo === "plazoVencido")).toBe(true);
-    expect(r.eventos.some((e) => e.tipo === "vigiliaIniciada")).toBe(true);
-    await inyectar(page, run);
-    await continuar(page);
-    await marcharA(page, l.paradaId);
-    if (l.riesgo > 0) await page.getByTestId("senda-marcha-noche-confirmar").click();
-    const parte = page.getByTestId("senda-parte");
-    await expect(parte).toHaveAttribute("data-modo", "leer");
-    await expect(linea(page, "plazo")).toContainText(
-      "Plazo vencido: desde ahora los rivales traen refuerzos",
-    );
-    await expect(linea(page, "plazo")).toHaveAttribute("data-tono", "malo");
-    await expect(linea(page, "vigilia-inicio")).toContainText(
-      `más de ${config.reloj.vigilia.tramos} tramos sin acampar`,
-    );
-    await expect(page.getByTestId("senda-vigilia")).toBeVisible();
-    await expect(page.getByTestId("senda-plazo")).toHaveAttribute("data-vencido", "true");
-    await ancladoBajoLaCabecera(page);
-    await evidencia(page, "plazo-vencido-y-vigilia");
-  });
+  // DEC-137: TC-954 (marcha que vence el plazo y empieza la vigilia) retirado.
 
   test("TC-955 [alternativo] vadear el puente hiere a una unidad al azar: el parte dice a quién y sus PV antes → después", async ({
     page,
@@ -592,12 +554,7 @@ test.describe("A-10 ayuda con las cifras reales", () => {
     await page.getByTestId("leyenda-abrir").click();
     const leyenda = page.getByTestId("leyenda");
     await expect(leyenda).toBeVisible();
-    for (const id of [
-      "ui.tiempo.ut",
-      "ui.tiempo.tramo",
-      "ui.tiempo.vigilia",
-      "ui.recurso.cicatriz",
-    ]) {
+    for (const id of ["ui.tiempo.ut", "ui.tiempo.tramo", "ui.recurso.cicatriz"]) {
       await expect(page.getByTestId(`leyenda-${id}`)).toContainText(ayudaDe(id, c).texto);
     }
     await expect(page.getByTestId("leyenda-ui.tiempo.ut")).toContainText(

@@ -2,10 +2,9 @@
  * Ola 4, A-22 (DEC-117 propuesta): reglas de La Senda para la enciclopedia y para el popup de explicación único de la
  * senda. Todas las cifras salen de la configuración efectiva (`effectiveConfig`, con su ascensión): cambiar
  * `senda.json` o el conjunto de reglas cambia el texto. Aquí no se calcula ninguna regla nueva (DEC-079): se citan los
- * parámetros tal cual y, para el plazo, el reloj del núcleo (`clockParts`).
+ * parámetros tal cual. DEC-137: sin entradas de plazo ni de vigilia.
  */
 import type { Afinidad, AjusteLuz, Luz, SendaConfig } from "@perfectday/content";
-import { clockParts } from "@perfectday/senda";
 import { normalizeText } from "../encyclopedia";
 import { FRANJA_NOMBRE, LUZ_TEXTO } from "./format";
 
@@ -21,8 +20,6 @@ export interface ReglaSenda {
 export const IDS_REGLAS_SENDA = [
   "senda",
   "reloj",
-  "plazo",
-  "vigilia",
   "luz",
   "dia-perfecto",
   "provisiones",
@@ -74,9 +71,6 @@ function ajustesTexto(ajustes: readonly AjusteLuz[]): string {
 export function reglasSenda(config: SendaConfig, opts: OpcionesReglas = {}): readonly ReglaSenda[] {
   const r = config.reloj;
   const porDia = r.tramosPorFranja * r.franjas.length;
-  const plazo = clockParts(config, r.plazo);
-  const nombreRival = (id: string) => config.rivales.catalogo.units[id]?.name ?? id;
-  const afliccion = (id: string) => config.aflicciones.lista.find((a) => a.id === id)?.name ?? id;
   const marchaMin = Math.min(...r.marchas);
   const marchaMax = Math.max(...r.marchas);
   const conAsaltos = config.rivales.plantillas.filter((p) => p.asaltos.length > 1);
@@ -122,29 +116,6 @@ export function reglasSenda(config: SendaConfig, opts: OpcionesReglas = {}): rea
       ],
     },
     {
-      id: "plazo",
-      titulo: "El plazo",
-      icono: "ui.tiempo.plazo",
-      parrafos: [
-        `Hay que llegar al jefe final antes del día ${plazo.dia}, ${FRANJA_NOMBRE[plazo.franja].toLowerCase()} (tramo ${r.plazo} desde el primer alba). Los tramos que sobran puntúan.`,
-        `Pasado el plazo, los rivales reciben 1 ${nombreRival(r.recargo.unidad)} de rango 1 más por cada ${plural(
-          r.recargo.tramosPorUnidad,
-          "tramo",
-          "tramos",
-        )} de retraso, hasta ${r.recargo.maxUnidades}.`,
-      ],
-    },
-    {
-      id: "vigilia",
-      titulo: "Vigilia y agotamiento",
-      icono: "ui.tiempo.vigilia",
-      parrafos: [
-        `Si pasan más de ${plural(r.vigilia.tramos, "tramo", "tramos")} sin acampar, la compañía entra en vigilia y sufre ${afliccion(
-          r.vigilia.afliccion,
-        )} hasta que acampe.`,
-      ],
-    },
-    {
       id: "luz",
       titulo: "La luz y las afinidades",
       icono: "ui.tiempo.dia",
@@ -186,7 +157,7 @@ export function reglasSenda(config: SendaConfig, opts: OpcionesReglas = {}): rea
       icono: "ui.tiempo.descanso",
       parrafos: [
         `Alto en el camino: ${plural(d.alto.tramos, "tramo", "tramos")}, cura el ${pct(d.alto.cura)} de los PV y cuesta ${d.alto.costePorUnidad} por unidad.`,
-        `Acampar (hasta el alba o el ocaso): cura el ${pct(d.acampar.cura)} y cuesta ${d.acampar.costePorUnidad} por unidad; si dura menos de ${plural(d.acampar.minimoTramos, "tramo", "tramos")}, cuenta como un alto. Acampar quita la vigilia.`,
+        `Acampar (hasta el alba o el ocaso): cura el ${pct(d.acampar.cura)} y cuesta ${d.acampar.costePorUnidad} por unidad; si dura menos de ${plural(d.acampar.minimoTramos, "tramo", "tramos")}, cuenta como un alto.`,
         `En un campamento, descansar cuesta el ${pct(d.campamento.factorCoste)} y quita ${plural(
           d.campamento.quitaAflicciones,
           "aflicción",
@@ -332,7 +303,7 @@ export function reglasSenda(config: SendaConfig, opts: OpcionesReglas = {}): rea
       parrafos: [
         `Batalla ganada ${signo(pts.batalla)}, élite ${signo(pts.elite)}, jefe ${signo(pts.jefe)}, día perfecto ${signo(
           pts.diaPerfecto,
-        )}, tramo de margen antes del plazo ${signo(pts.tramoDeMargen)} (hasta ${pts.tramosDeMargenMax}), plaza sin comprar ${signo(
+        )}, plaza sin comprar ${signo(
           pts.plazaSinComprar,
         )} y unidad viva ${signo(pts.unidadViva)}.`,
         `Restan: cicatriz ${signo(pts.cicatriz)}, maldición ${signo(pts.maldicion)} y muerte ${signo(pts.muerte)}. Con muerte permanente, el total vale × ${coma(

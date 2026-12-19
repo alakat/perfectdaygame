@@ -18,7 +18,7 @@ export const ID_DESCONOCIDO = "ui.recurso.fiebre";
 export function PruebasUi() {
   const leyenda = useLeyenda();
   const [popup, setPopup] = useState(false);
-  // Ola 4, A-22: el popup de reglas de La Senda, abierto en la entrada «vigilia» (TC-1156).
+  // Ola 4, A-22: el popup de reglas de La Senda, abierto en la entrada «descansos» (TC-1156; DEC-137: ya no hay «vigilia»).
   const [reglas, setReglas] = useState(false);
   const senda = sendaContext();
   const units = loadContent().catalog.units;
@@ -90,11 +90,11 @@ export function PruebasUi() {
         <section aria-label="Reglas de La Senda">
           <h3>Reglas de La Senda</h3>
           <button type="button" data-testid="pruebas-reglas-senda" onClick={() => setReglas(true)}>
-            Abrir las reglas en «Vigilia»
+            Abrir las reglas en «Descansos»
           </button>
           <EnciclopediaSenda
             config={senda.ctx.config}
-            inicial="vigilia"
+            inicial="descansos"
             abierto={reglas}
             onCerrar={() => setReglas(false)}
           />

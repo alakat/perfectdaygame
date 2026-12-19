@@ -15,7 +15,6 @@ import {
   inyectar,
   inyectarCronica,
   nueva,
-  plazoVencido,
   reemplazar,
   sinDesplazamientoHorizontal,
   victoriaSegura,
@@ -159,22 +158,20 @@ test.describe("La Senda v2: ancho y estados", () => {
     }
   });
 
-  test("TC-785 [alternativo] estados vacíos y de error a 1 200 px: sin reliquias, plazo vencido, inventario sin descubrir, botín y cesta vacíos, despliegue sin unidades, guardado inválido y crónica vacía", async ({
+  test("TC-785 [alternativo] estados vacíos y de error a 1 200 px: sin reliquias, inventario sin descubrir, botín y cesta vacíos, despliegue sin unidades, guardado inválido y crónica vacía", async ({
     page,
     evidencia,
   }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1200, height: 900 });
-    // Cabecera sin reliquias y con el plazo vencido; inventario sin ninguna descubierta.
-    await inyectar(page, plazoVencido(nueva()), { cronica: cronicaConVistas([]) });
+    // Cabecera sin reliquias (DEC-137: ya sin plazo vencido); inventario sin ninguna descubierta.
+    await inyectar(page, nueva(), { cronica: cronicaConVistas([]) });
     await page.goto(`/?modo=senda&${RAPIDO}`);
     await page.getByTestId("senda-continuar").click();
     await expect(page.getByTestId("senda-reliquias-vacia")).toHaveText("Sin reliquias");
-    await expect(page.getByTestId("senda-plazo")).toHaveAttribute("data-vencido", "true");
-    await expect(page.getByTestId("senda-plazo")).toContainText("Plazo vencido");
     await cabeTodo(page);
     await cabeceraSinSolapes(page);
-    await evidencia(page, "cabecera-sin-reliquias-y-plazo-vencido");
+    await evidencia(page, "cabecera-sin-reliquias");
     await page.getByTestId("senda-abrir-inventario").click();
     await expect(page.getByTestId("senda-reliquia-detalle-vacio")).toContainText(
       "Aún no has descubierto ninguna",

@@ -9,8 +9,6 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import {
   arrivals,
   clockParts,
-  deadline,
-  deadlineReinforcements,
   effectiveConfig,
   utPerStretch,
   restOptions,
@@ -35,7 +33,6 @@ import {
   pct,
 } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
-import { Popup } from "../base/Popup";
 import { BarraTramos, BotonCartucho, Flotante, SpriteUnidad, Ventana } from "../cartucho";
 import { Ajustes, AsaltosRival, AvisosRival, ChipModificador, IconoLuz } from "./comun";
 import { ConfirmarMarchaNoche } from "./ConfirmarMarchaNoche"; // P-10
@@ -863,16 +860,6 @@ function DetalleParada({
             </span>
             <span className="pd-sr">({formatMomento(config, l.reloj)})</span>
           </p>
-          {l.refuerzosPlazo > 0 && (
-            <p
-              className="senda-aviso"
-              data-testid={`senda-llegada-recargo-${parada.id}`}
-              data-refuerzos={l.refuerzosPlazo}
-            >
-              <Icono id="ui.tiempo.plazo" size={16} /> Plazo vencido: el rival trae{" "}
-              {l.refuerzosPlazo} {l.refuerzosPlazo === 1 ? "refuerzo" : "refuerzos"}
-            </p>
-          )}
           {l.riesgo > 0 && (
             <p
               className="senda-aviso"
@@ -883,7 +870,7 @@ function DetalleParada({
               encuentro {pct(l.riesgo)}
             </p>
           )}
-          {/* Ola 4, A-17: días que se cierran, vigilia y penalizaciones de la llegada, antes de marchar. */}
+          {/* Ola 4, A-17: días que se cierran y penalizaciones de la llegada, antes de marchar. */}
           <AvisosMarcha ctx={ctx} run={run} llegada={l} />
           <BotonCartucho
             variante="principal"
@@ -1017,7 +1004,7 @@ function descansoEfecto(ctx: SendaCtx, run: RunState, d: TipoDescanso): string {
   return `Acampar hasta el siguiente ${d === "acamparAlba" ? "alba" : "ocaso"}`;
 }
 
-/** Icono de cada descanso (EXP-CARTUCHO: taza para el alto, tienda para acampar, hoguera para la vigilia). */
+/** Icono de cada descanso (EXP-CARTUCHO: taza para el alto, tienda para acampar). */
 const ICONO_DESCANSO: Readonly<Record<TipoDescanso, string>> = {
   alto: "ui.tiempo.descanso",
   acamparAlba: "ui.senda.campamento",
@@ -1040,9 +1027,9 @@ interface TarjetaDescansoProps {
 }
 
 /**
- * Un descanso con su coste, el tramo en que termina, lo que cura, la vigilia y el riesgo (ESP-008 §8.3; ESP-011 §5.8;
- * BRIEF-C, C2-08): una marca por tramo que consume y cuántos tramos de plazo quedarían. Si haría vencer el plazo, lo
- * avisa en rojo con los refuerzos (`deadlineReinforcements`) y pide confirmación. DEC-065, DEC-079.
+ * Un descanso con su coste, el tramo en que termina, lo que cura y el riesgo (ESP-008 §8.3; ESP-011 §5.8; BRIEF-C,
+ * C2-08): una marca por tramo que consume. DEC-065, DEC-079. DEC-137: sin plazo ni vigilia; elegirlo no pide
+ * confirmación.
  * EXP-CARTUCHO (mockup cartucho-v2/10-descanso-a): ventana con icono, «N tramos · cura · precio» y barra de tramos.
  */
 export function TarjetaDescanso({
@@ -1055,16 +1042,11 @@ export function TarjetaDescanso({
   onPrevisualizar,
   escala,
 }: TarjetaDescansoProps) {
-  const [confirmando, setConfirmando] = useState(false);
   const config = effectiveConfig(ctx, run.ascension);
-  const plazo = deadline(ctx, run);
-  const quedarian = plazo - o.hasta;
-  const vence = quedarian < 0 && plazo - run.reloj >= 0;
-  const refuerzos = vence ? deadlineReinforcements(ctx, run, o.hasta) : 0;
   const total = Math.max(escala ?? o.coste.tramos, o.coste.tramos);
   return (
     <li
-      className={`senda-tarjeta senda-descanso cd-opcion${vence ? " senda-descanso--vence" : ""}${o.disponible ? "" : " cd-opcion--apagada"}`}
+      className={`senda-tarjeta senda-descanso cd-opcion${o.disponible ? "" : " cd-opcion--apagada"}`}
       onMouseEnter={() => onPrevisualizar?.(o.hasta)}
       onMouseLeave={() => onPrevisualizar?.(undefined)}
       onFocus={() => onPrevisualizar?.(o.hasta)}
@@ -1076,8 +1058,6 @@ export function TarjetaDescanso({
       data-cura={o.cura}
       data-pagado={o.pagado ? "true" : "false"}
       data-riesgo={o.riesgo}
-      data-plazo={quedarian}
-      data-vence={vence ? "true" : "false"}
     >
       <span className="cd-icono" aria-hidden="true">
         <Icono id={ICONO_DESCANSO[o.descanso]} size={44} />
@@ -1103,17 +1083,6 @@ export function TarjetaDescanso({
           ))}
         </span>
         {extra && <ul className="cd-extra">{extra}</ul>}
-        {vence && (
-          <p
-            className="senda-aviso senda-empeora cd-vence"
-            role="alert"
-            data-testid={`${prefijo}-vence-${o.descanso}`}
-            data-refuerzos={refuerzos}
-          >
-            El plazo vencería: los rivales traerán {refuerzos}{" "}
-            {refuerzos === 1 ? "refuerzo" : "refuerzos"}.
-          </p>
-        )}
         <details className="cd-mas">
           <summary>{descansoEfecto(ctx, run, o.descanso)}</summary>
           <ul>
@@ -1134,68 +1103,27 @@ export function TarjetaDescanso({
             <li>Cura: {o.cura > 0 ? `${pct(o.cura)} de los PV de cada unidad` : "nada"}</li>
             {o.comoAlto && (
               <li data-testid={`${prefijo}-como-alto-${o.descanso}`}>
-                Dura poco: cuenta como un alto (no termina la vigilia)
+                Dura poco: cuenta como un alto
               </li>
-            )}
-            {o.terminaVigilia && (
-              <li data-testid={`${prefijo}-termina-vigilia-${o.descanso}`}>Termina la vigilia</li>
             )}
             {o.riesgo > 0 && (
               <li data-testid={`${prefijo}-riesgo-${o.descanso}`}>
                 Riesgo de mal encuentro al raso: {pct(o.riesgo)}
               </li>
             )}
-            <li data-testid={`${prefijo}-plazo-${o.descanso}`}>
-              <Icono id="ui.tiempo.plazo" size={16} />{" "}
-              {quedarian >= 0
-                ? `Quedarían ${formatTramos(quedarian)} de plazo`
-                : `Acabaría ${formatTramos(-quedarian)} después del plazo`}
-            </li>
           </ul>
         </details>
         {!o.disponible && <p className="senda-nota">{motivoTexto(o.motivo)}</p>}
       </div>
       <button
         type="button"
-        className={`cd-elegir${vence ? " c-boton--peligro" : " c-boton--principal"}`}
+        className="cd-elegir c-boton--principal"
         data-testid={`${prefijo}-${o.descanso}`}
         disabled={!o.disponible}
-        onClick={() => (vence ? setConfirmando(true) : onElegir(o.descanso))}
+        onClick={() => onElegir(o.descanso)}
       >
         {o.texto}
       </button>
-      <Popup
-        titulo="¿Descansar aunque venza el plazo?"
-        abierto={confirmando}
-        onCerrar={() => setConfirmando(false)}
-        testId={`${prefijo}-confirmar-${o.descanso}`}
-      >
-        <p className="senda-empeora">
-          Acabarías el {formatMomento(config, o.hasta).toLowerCase()}, {formatTramos(-quedarian)}{" "}
-          después del plazo: los rivales traerán {refuerzos}{" "}
-          {refuerzos === 1 ? "refuerzo" : "refuerzos"}.
-        </p>
-        <div className="botones">
-          <button
-            type="button"
-            className="senda-principal"
-            data-testid={`${prefijo}-confirmar-si-${o.descanso}`}
-            onClick={() => {
-              setConfirmando(false);
-              onElegir(o.descanso);
-            }}
-          >
-            Descansar igualmente
-          </button>
-          <button
-            type="button"
-            data-testid={`${prefijo}-confirmar-no-${o.descanso}`}
-            onClick={() => setConfirmando(false)}
-          >
-            No
-          </button>
-        </div>
-      </Popup>
     </li>
   );
 }
@@ -1390,7 +1318,7 @@ export function Hoguera({
 
 /**
  * EXP-CARTUCHO: disposición común del descanso (mapa y campamento): la hoguera a la izquierda y, a la derecha, las
- * opciones en columna, la línea «Acabarías el…» del descanso señalado, el plazo y las acciones secundarias.
+ * opciones en columna, la línea «Acabarías el…» del descanso señalado (o el momento actual) y las acciones secundarias.
  */
 export function PantallaDescanso({
   ctx,
@@ -1419,7 +1347,6 @@ export function PantallaDescanso({
   datos?: Record<string, string>;
 }) {
   const config = effectiveConfig(ctx, run.ascension);
-  const plazo = deadline(ctx, run) - run.reloj;
   return (
     <main className={`${clase} cd-pantalla`} data-testid={testid} {...datos}>
       <Hoguera ctx={ctx} run={run} noche={slotAt(config, run.reloj) === "noche"} />
@@ -1428,11 +1355,11 @@ export function PantallaDescanso({
         <p className="senda-nota cd-intro">{intro}</p>
         <ul className="senda-lista cd-opciones">{opciones}</ul>
         <p className="cd-acabarias" aria-live="polite" data-testid="senda-descanso-acabarias">
-          {senalado !== undefined
-            ? `Acabarías el ${formatMomento(config, senalado).toLowerCase()}`
-            : plazo >= 0
-              ? `Plazo: quedan ${formatTramos(plazo)}`
-              : `Plazo vencido hace ${formatTramos(-plazo)}`}
+          {
+            senalado !== undefined
+              ? `Acabarías el ${formatMomento(config, senalado).toLowerCase()}`
+              : `Ahora: ${formatMomento(config, run.reloj).toLowerCase()}` /* DEC-137: sin plazo */
+          }
         </p>
         {secundarias && <div className="cd-secundarias">{secundarias}</div>}
         {pie}
@@ -1460,7 +1387,7 @@ export function Descansar({ ctx, run, onElegir, onVolver, onPrevisualizar }: Des
       testid="senda-descansar-pantalla"
       clase="senda-descansar"
       titulo="Descansar"
-      intro="Un descanso antes de cada marcha. Acampar cura más y termina la vigilia; un alto no."
+      intro="Un descanso antes de cada marcha. Acampar cura más que un alto."
       senalado={senalado}
       opciones={opciones.map((o) => (
         <TarjetaDescanso

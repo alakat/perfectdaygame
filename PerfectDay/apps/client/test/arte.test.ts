@@ -67,8 +67,7 @@ const IDS_ESP011: readonly string[] = [
   "ui.tiempo.noche",
   "ui.tiempo.neutra",
   "ui.tiempo.tramo",
-  "ui.tiempo.plazo",
-  "ui.tiempo.vigilia",
+  // DEC-137: sin «ui.tiempo.plazo» ni «ui.tiempo.vigilia».
   "ui.tiempo.descanso",
   "ui.tiempo.ut",
   "ui.tiempo.carga",
@@ -237,7 +236,7 @@ describe("TC-612 iconos del inventario de ESP-011 §4", () => {
   it("TC-612 existe una entrada ui por cada id de ESP-011 §4 y de los controles, sin ids repetidos ni de más", () => {
     const lista = [...IDS_ESP011, ...IDS_ACCION];
     expect(new Set(lista).size).toBe(lista.length);
-    expect(IDS_ESP011).toHaveLength(59);
+    expect(IDS_ESP011).toHaveLength(57); // DEC-137: 59 − plazo − vigilia
     for (const id of lista) {
       const e = artById(id);
       expect(e, id).toBeDefined();

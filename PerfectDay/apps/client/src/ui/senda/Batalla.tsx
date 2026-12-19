@@ -614,17 +614,6 @@ export function Despliegue({ ctx, run, onDesplegar, onFicha, onFichaRival }: Des
               </ul>
             </div>
           )}
-          {p.rival.refuerzosPlazo > 0 && (
-            <p
-              className="senda-aviso"
-              role="alert"
-              data-testid="senda-aviso-recargo"
-              data-refuerzos={p.rival.refuerzosPlazo}
-            >
-              <Icono id="ui.tiempo.plazo" size={16} /> Has pasado el plazo: el rival trae{" "}
-              {p.rival.refuerzosPlazo} {p.rival.refuerzosPlazo === 1 ? "refuerzo" : "refuerzos"}.
-            </p>
-          )}
           {conAlcancePerdido && (
             <p className="senda-aviso" data-testid="senda-alcance-noche">
               <IconoLuz luz="noche" /> De noche se ve peor: las armas de largo alcance de los dos
@@ -1657,7 +1646,7 @@ export function TrasBatalla({ ctx, run, datos, botin, onContinuar }: TrasProps) 
             ? "Con tantas bajas ya no puede ser un día perfecto."
             : `Un día perfecto pide ${config.reloj.diaPerfecto.batallas} batallas ganadas con ${bajasTexto(config.reloj.diaPerfecto.maxBajas)} antes del alba.`}
         </p>
-        {/* A-04: caídas, cicatrices, aflicciones, provisiones con su desglose, curas y plazo o vigilia cruzados. */}
+        {/* A-04: caídas, cicatrices, aflicciones, provisiones con su desglose, curas y alba cruzada (DEC-137). */}
         {lineas.length > 0 && (
           <ul
             className="senda-lista-eventos cv-consecuencias"

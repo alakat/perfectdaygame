@@ -19,7 +19,6 @@ import {
   inyectar,
   marchar,
   nueva,
-  plazoVencido,
   propuesta,
   reemplazar,
   sendaCtx,
@@ -94,7 +93,7 @@ test.describe("La Senda v2: pantalla previa", () => {
     await evidencia(page, "ficha-del-rival");
   });
 
-  test("TC-719 avisos del rival: Sentencia con la unidad que la lleva y refuerzos por el plazo", async ({
+  test("TC-719 avisos del rival: Sentencia con la unidad que la lleva y despliegue fuera de zona", async ({
     page,
     evidencia,
   }) => {
@@ -120,21 +119,8 @@ test.describe("La Senda v2: pantalla previa", () => {
     }
     await evidencia(page, "aviso-de-sentencia");
 
-    // Plazo vencido: el rival trae refuerzos y lo avisa.
-    const tarde = marchar(plazoVencido(nueva()));
-    const q = tarde.pendiente;
-    if (q?.fase !== "despliegue") throw new Error(`fase ${tarde.fase}`);
-    expect(q.rival.avisos).toContain("refuerzos");
-    await reemplazar(page, tarde);
-    await continuar(page);
-    await expect(page.getByTestId("senda-previa-avisos-refuerzos")).toContainText(
-      String(q.rival.refuerzosPlazo),
-    );
-    await expect(page.getByTestId("senda-aviso-recargo")).toHaveAttribute(
-      "data-refuerzos",
-      String(q.rival.refuerzosPlazo),
-    );
-    await evidencia(page, "aviso-de-refuerzos");
+    // DEC-137: sin refuerzos por el plazo vencido ni su aviso.
+    await expect(page.getByTestId("senda-aviso-recargo")).toHaveCount(0);
 
     // Despliega fuera de su zona (N3-01): el mini tablero marca las casillas reales del rival con su número.
     const fuera = marchar(conRivalQue((r) => r.avisos.includes("fueraDeZona")));

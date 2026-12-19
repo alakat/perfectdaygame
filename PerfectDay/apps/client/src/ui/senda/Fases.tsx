@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ATTRS, type Attr } from "@perfectday/content";
 import { PM_PER_AM } from "@perfectday/rules-core";
 import {
-  deadline,
   effectiveConfig,
   legalActions,
   lightAt,
@@ -924,7 +923,6 @@ const CONCEPTO_TEXTO: Readonly<Record<string, string>> = {
   elite: "Élites vencidas",
   jefe: "Jefes vencidos",
   diaPerfecto: "Días perfectos",
-  tramoDeMargen: "Tramos de margen antes del plazo",
   plazaSinComprar: "Plazas sin comprar",
   unidadViva: "Unidades vivas",
   cicatriz: "Cicatrices",
@@ -1051,7 +1049,6 @@ interface Logro {
 function logrosDeSenda(
   run: RunState,
   score: ReturnType<typeof runScore>,
-  margen: number,
   muertes: number,
 ): readonly Logro[] {
   const n = (c: string) => score.lineas.find((l) => l.concepto === c)?.cantidad ?? 0;
@@ -1063,8 +1060,7 @@ function logrosDeSenda(
     l.push({ id: "jefes", texto: `Jefes vencidos: ${n("jefe")}`, icono: "ui.senda.jefe" });
   if (n("elite") > 0)
     l.push({ id: "elites", texto: `Élites vencidas: ${n("elite")}`, icono: "ui.senda.elite" });
-  if (run.resultado === "victoria" && margen >= 0)
-    l.push({ id: "plazo", texto: "Plazo cumplido", icono: "ui.tiempo.plazo" });
+  // DEC-137: sin «Plazo cumplido».
   if (batallas > 0 && muertes === 0)
     l.push({ id: "sin-bajas", texto: "Nadie se queda atrás", icono: "ui.recurso.compania" });
   if (batallas > 0 && n("cicatriz") === 0)
@@ -1105,7 +1101,6 @@ function Podio({ children }: { children: ReactNode }) {
 export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   const score = runScore(ctx, run);
   const config = effectiveConfig(ctx, run.ascension);
-  const margen = deadline(ctx, run) - run.reloj;
   const desbloqueos = runUnlocks(ctx, run);
   const muertes = run.cronica.flatMap((e) => (e.tipo === "unidadMuerta" ? [e] : []));
   const [cronica, setCronica] = useState(false);
@@ -1116,7 +1111,7 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
   );
   const mvp = heroeMvp(run);
   const mvpDef = mvp ? ctx.catalog.units[mvp.unitId] : undefined;
-  const logros = logrosDeSenda(run, score, margen, muertes.length);
+  const logros = logrosDeSenda(run, score, muertes.length);
   // EXP-ARTE (DEC-089): escala 1 o ½ de los sprites (y de lápidas y estandarte) según cuántos caben.
   const ladoFin = run.compania.length + run.muertas.length > 6 ? 48 : 96;
   const cantidad = (c: string) => score.lineas.find((l) => l.concepto === c)?.cantidad ?? 0;
@@ -1391,16 +1386,13 @@ export function FinSenda({ ctx, run, cierre, onOtra, onSalir }: FinProps) {
         </header>
         <div className="c-ventana-cuerpo">
           <p data-testid="senda-fin-reloj" data-reloj={run.reloj}>
-            Terminó el {formatMomento(config, run.reloj).toLowerCase()} ·{" "}
-            {margen >= 0
-              ? `${formatTramos(margen)} antes del plazo`
-              : `${formatTramos(-margen)} después del plazo`}{" "}
-            · tramos de margen que puntúan: {score.tramosDeMargen}
+            {/* DEC-137: sin plazo ni tramos de margen. */}
+            Terminó el {formatMomento(config, run.reloj).toLowerCase()}
           </p>
           {!score.sendaPerfecta && (
             <p className="senda-nota">
-              Una senda perfecta pide vencer al jefe final antes del plazo, sin muertes ni
-              cicatrices y con todos los días perfectos.
+              Una senda perfecta pide vencer al jefe final sin muertes ni cicatrices y con todos los
+              días perfectos.
             </p>
           )}
           <table className="senda-puntos" data-testid="senda-puntuacion">

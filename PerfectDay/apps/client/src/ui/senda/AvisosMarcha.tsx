@@ -1,8 +1,9 @@
 /**
  * Ola 4, A-17 (DEC-112 propuesta): lo que trae una marcha, a la vista ANTES de marchar y anclado al detalle de la
  * parada (patrones «previsión desde el núcleo», «nada importante en un desplegable cerrado» y «avisos anclados»):
- * los días que se cierran por el camino y si serán perfectos, si empieza la vigilia y qué unidades llegan con
- * atributos de menos (luz, vigilia…). Todo sale del núcleo (`previewMarch`, `Llegada.ajustes`): aquí solo se pinta.
+ * los días que se cierran por el camino y si serán perfectos y qué unidades llegan con atributos de menos (luz,
+ * aflicciones…). DEC-137: sin aviso de vigilia. Todo sale del núcleo (`previewMarch`, `Llegada.ajustes`): aquí
+ * solo se pinta.
  */
 import {
   effectiveConfig,
@@ -31,7 +32,7 @@ export function AvisosMarcha({
   const negativos = run.compania
     .map((u) => ({ u, lista: (l.ajustes[u.key] ?? []).filter((a) => a.delta < 0) }))
     .filter((x) => x.lista.length > 0);
-  if (t.cierres.length === 0 && !t.vigilia && negativos.length === 0) return null;
+  if (t.cierres.length === 0 && negativos.length === 0) return null;
   return (
     <ul className="o4-avisos-marcha" data-testid={`senda-avisos-marcha-${l.paradaId}`}>
       {t.cierres.map((c) => (
@@ -44,11 +45,6 @@ export function AvisosMarcha({
           <Icono id="ui.tiempo.alba" size={16} /> {c.texto}
         </li>
       ))}
-      {t.vigilia && (
-        <li className="o4-aviso--malo" data-testid={`senda-llegada-vigilia-${l.paradaId}`}>
-          <Icono id="ui.tiempo.vigilia" size={16} /> {t.vigilia}
-        </li>
-      )}
       {negativos.length > 0 && (
         <li className="o4-aviso--malo" data-testid={`senda-llegada-penalizaciones-${l.paradaId}`}>
           <Icono id="ui.recurso.afliccion" size={16} /> Llegarían con menos:

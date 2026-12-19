@@ -1,27 +1,22 @@
 /**
- * Cabecera fija de La Senda (ESP-011 §5.3): reloj por franjas y tramos, plazo, vela de la vigilia, provisiones,
- * plazas de despliegue, sello del modo, compañía resumida, reliquias, leyenda y «Abandonar». Todo sale del núcleo
- * (`clockParts`, `slotAt`, `lightAt`, `deadline`, `deadlineReinforcements`, `awakeStretches`, `inVigil`). Sin
- * reloj de horas. DEC-065, DEC-079, DEC-080. DEC-084: una línea fina con iconos y cifras; el texto completo de
- * cada dato va en su tooltip y, oculto a la vista, para el lector de pantalla. P-07: cada dato lleva un popup con su
+ * Cabecera fija de La Senda (ESP-011 §5.3): reloj por franjas y tramos, provisiones, plazas de despliegue, sello
+ * del modo, compañía resumida, reliquias, leyenda y «Abandonar». Todo sale del núcleo (`clockParts`, `slotAt`,
+ * `lightAt`). Sin reloj de horas. DEC-137: sin plazo ni vela de la vigilia. DEC-065, DEC-079, DEC-080. DEC-084:
+ * una línea fina con iconos y cifras; el texto completo de cada dato va en su tooltip y, oculto a la vista, para el lector de pantalla. P-07: cada dato lleva un popup con su
  * explicación (qué es, para qué sirve y cómo cambia; `explicacionesCabecera`) al pasar el ratón, enfocarlo o tocarlo;
  * sustituye al tooltip nativo y el resumen de la cifra queda en `data-resumen` y en la primera línea del popup.
  */
 import { useState } from "react";
 import {
-  awakeStretches,
   clockParts,
-  deadline,
-  deadlineReinforcements,
   effectiveConfig,
-  inVigil,
   lightAt,
   slotAt,
   unitMaxPv,
   type RunState,
   type SendaCtx,
 } from "@perfectday/senda";
-import { FRANJA_TEXTO, formatMomento, formatTramos, LUZ_TEXTO } from "../../game/senda/format";
+import { FRANJA_TEXTO, formatMomento, LUZ_TEXTO } from "../../game/senda/format";
 import { explicacionesCabecera } from "../../game/senda/recursos";
 import { Icono } from "../base/Icono";
 import { Retrato } from "../base/Retrato"; // DEC-121
@@ -31,9 +26,6 @@ import { ExplicacionDato } from "./ExplicacionRecurso";
 import { ReliquiasCabecera } from "./Compania";
 import { COLOR_VIDA_CSS, tonoVida } from "../../game/prevision"; // D-6
 import { PopupReliquia } from "./Reliquias";
-
-/** Tramos sin acampar a partir de los que la vela de la vigilia avisa (aviso de interfaz, no regla). */
-export const AVISO_VIGILIA = 5;
 
 interface Props {
   readonly ctx: SendaCtx;
@@ -62,14 +54,7 @@ export function Cabecera({
   const { dia, tramo } = clockParts(config, run.reloj);
   const franja = slotAt(config, run.reloj);
   const luz = lightAt(config, run.reloj);
-  const margen = deadline(ctx, run) - run.reloj;
-  const refuerzos = deadlineReinforcements(ctx, run);
-  const despierto = awakeStretches(run);
-  const vigilia = inVigil(ctx, run);
-  const tramosVigilia = config.reloj.vigilia.tramos;
-  const faltan = tramosVigilia - despierto;
   const leyenda = useLeyenda();
-  const afl = config.aflicciones.lista.find((a) => a.id === config.reloj.vigilia.afliccion);
   const [copiada, setCopiada] = useState<boolean | null>(null);
   // C2-09: la reliquia pulsada en la cabecera abre su detalle.
   const [detalle, setDetalle] = useState<string | null>(null);
@@ -90,15 +75,6 @@ export function Cabecera({
   const corte = momento.lastIndexOf(" · tramo");
   const momentoVisible = corte >= 0 ? momento.slice(0, corte) : momento;
   const momentoTramo = corte >= 0 ? momento.slice(corte) : "";
-  const textoPlazo =
-    margen >= 0
-      ? `Plazo: quedan ${formatTramos(margen)}`
-      : `Plazo vencido: los rivales traen ${refuerzos} ${refuerzos === 1 ? "refuerzo" : "refuerzos"}`;
-  const avisoVela = !vigilia && faltan <= AVISO_VIGILIA;
-  const textoVela = `Sin acampar: ${despierto} de ${tramosVigilia}`;
-  const textoCerca = !avisoVela
-    ? ""
-    : `${faltan <= 0 ? "la vigilia empieza ya" : `faltan ${formatTramos(faltan)} para la vigilia`}: acampa pronto`;
   return (
     <header
       className="senda-cabecera senda-cabecera--compacta"
@@ -145,78 +121,7 @@ export function Cabecera({
         </span>
       </div>
       <ul className="senda-cabecera-datos">
-        <li
-          data-testid="senda-plazo"
-          data-tramos={margen}
-          data-vencido={margen < 0 ? "true" : "false"}
-          data-refuerzos={refuerzos}
-          className={margen < 0 ? "senda-plazo senda-plazo--vencido senda-aviso" : "senda-plazo"}
-          data-resumen={textoPlazo}
-        >
-          <ExplicacionDato recurso="plazo" explicacion={ex.plazo} resumen={textoPlazo}>
-            <Icono id="ui.tiempo.plazo" size={16} />
-            {margen >= 0 ? (
-              <>
-                <span className="pd-sr">Plazo: quedan </span>
-                {margen}
-                <span className="pd-sr">{formatTramos(margen).slice(String(margen).length)}</span>
-              </>
-            ) : (
-              <>
-                <span className="pd-sr">Plazo vencido: los rivales traen </span>
-                <span className="senda-plazo-refuerzos">{refuerzos}</span>
-                <span className="pd-sr"> {refuerzos === 1 ? "refuerzo" : "refuerzos"}</span>
-              </>
-            )}
-          </ExplicacionDato>
-        </li>
-        <li
-          data-testid="senda-despierto"
-          data-tramos={despierto}
-          data-maximo={tramosVigilia}
-          data-aviso={avisoVela ? "true" : "false"}
-          className={avisoVela ? "senda-aviso" : undefined}
-          data-resumen={avisoVela ? `${textoVela} · ${textoCerca}` : textoVela}
-        >
-          <ExplicacionDato
-            recurso="sinAcampar"
-            explicacion={ex.sinAcampar}
-            resumen={avisoVela ? `${textoVela} · ${textoCerca}` : textoVela}
-          >
-            <Icono id="ui.tiempo.vigilia" size={16} />
-            <span className="pd-sr">Sin acampar: </span>
-            {despierto}
-            <span className="pd-sr"> de </span>
-            <span aria-hidden="true">/</span>
-            {tramosVigilia}
-            {avisoVela && (
-              <span className="pd-sr" data-testid="senda-vigilia-cerca" data-faltan={faltan}>
-                {" "}
-                · {textoCerca}
-              </span>
-            )}
-          </ExplicacionDato>
-        </li>
-        {vigilia && (
-          <li
-            className="senda-aviso"
-            data-testid="senda-vigilia"
-            data-resumen={`Vigilia: toda la compañía sufre ${afl?.name ?? config.reloj.vigilia.afliccion}`}
-          >
-            <ExplicacionDato
-              recurso="vigilia"
-              explicacion={ex.vigilia}
-              resumen={`Vigilia: toda la compañía sufre ${afl?.name ?? config.reloj.vigilia.afliccion}`}
-            >
-              <Icono id="ui.combate.peligro" size={16} /> Vigilia
-              <span className="pd-sr">
-                : más de {formatTramos(tramosVigilia)} sin acampar · toda la compañía sufre{" "}
-                {afl?.name ?? config.reloj.vigilia.afliccion}
-                {afl ? ` (${afl.description.split(".")[0]})` : ""}
-              </span>
-            </ExplicacionDato>
-          </li>
-        )}
+        {/* DEC-137: sin plazo, vela de la vigilia ni aviso de vigilia. */}
         {/* A-06: modificador ya fijado (por un encuentro) para la próxima batalla. */}
         {run.modificadorSiguiente !== null && (
           <li data-testid="senda-proxima-batalla" data-modificador={run.modificadorSiguiente}>
@@ -368,12 +273,6 @@ export function Cabecera({
                     ["--pv-color" as string]: COLOR_VIDA_CSS[tonoVida(u.pv, max)],
                   }}
                 />
-                {vigilia && afl && (
-                  <span className="senda-etiqueta-aviso" data-testid={`senda-agotamiento-${u.key}`}>
-                    {" "}
-                    {afl.name}
-                  </span>
-                )}
                 {u.aflicciones.length > 0 && (
                   <span
                     className="senda-etiqueta-aviso"

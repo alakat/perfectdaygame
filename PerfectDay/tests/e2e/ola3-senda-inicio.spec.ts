@@ -198,7 +198,7 @@ test.describe("La Senda: inicio y guardado", () => {
     const buena = nueva(SEMILLA);
     const casos = [
       { code: "FORMATO", texto: "{esto no es una senda" },
-      { code: "VERSION", texto: JSON.stringify({ ...buena, version: 3 }) },
+      { code: "VERSION", texto: JSON.stringify({ ...buena, version: 2 }) }, // DEC-137: la 2 ya no vale
       { code: "CONFIG_DISTINTA", texto: JSON.stringify({ ...buena, configHash: "sha256:otra" }) },
     ] as const;
     await inyectar(page, casos[0].texto);
@@ -223,7 +223,7 @@ test.describe("La Senda: inicio y guardado", () => {
     const id = ctx.config.companias[0]?.id ?? "";
     await empezarCon(page, id);
     await expect(page.getByTestId("senda-mapa")).toBeVisible();
-    expect((await leerGuardado(page)).version).toBe(2);
+    expect((await leerGuardado(page)).version).toBe(3);
     await evidencia(page, "otra-senda-empezada");
   });
 });

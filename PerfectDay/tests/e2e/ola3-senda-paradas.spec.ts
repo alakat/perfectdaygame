@@ -4,7 +4,6 @@
 import {
   arrivals,
   clockParts,
-  deadline,
   legalActions,
   slotAt,
   type Franja,
@@ -252,7 +251,7 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
     await evidencia(page, "seguir-de-largo-sin-gastar");
   });
 
-  test("TC-510 varios días: en tres franjas del día 2 la cabecera da el día, la franja y el plazo del núcleo", async ({
+  test("TC-510 varios días: en tres franjas del día 2 la cabecera da el día y la franja del núcleo", async ({
     page,
     evidencia,
   }) => {
@@ -274,10 +273,7 @@ test.describe("La Senda R2: mapa, campamento, días, mercado y encrucijada", () 
       await expect(page.getByTestId("senda-franja")).toHaveAttribute("data-franja", franja);
       await expect(page.getByTestId("senda-mapa")).toHaveAttribute("data-franja", franja);
       await expect(page.getByTestId("senda-mapa-dia")).toHaveAttribute("data-dia", "2");
-      await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
-        "data-tramos",
-        String(deadline(ctx, run) - run.reloj),
-      );
+      await expect(page.getByTestId("senda-plazo")).toHaveCount(0); // DEC-137
       // v2: sin arco de 24 horas; el reloj de tramos marca la franja actual.
       await expect(
         page.getByTestId("senda-cabecera").getByTestId(`reloj-franja-${f}`),

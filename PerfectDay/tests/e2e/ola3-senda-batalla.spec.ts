@@ -165,9 +165,7 @@ test.describe("La Senda: batallas, botín y fin", () => {
     );
     const { dia } = clockParts(ctx.config, final.reloj);
     await expect(page.getByTestId("senda-fin-reloj")).toContainText(`Terminó el día ${dia}`);
-    await expect(page.getByTestId("senda-fin-reloj")).toContainText(
-      `tramos de margen que puntúan: ${score.tramosDeMargen}`,
-    );
+    await expect(page.getByTestId("senda-fin-reloj")).not.toContainText(/plazo|margen/); // DEC-137
     // Muerte permanente (el modo por defecto): el total ya va multiplicado y se enseña el multiplicador.
     if (score.multiplicador !== 1)
       await expect(page.getByTestId("senda-puntos-multiplicador")).toHaveAttribute(

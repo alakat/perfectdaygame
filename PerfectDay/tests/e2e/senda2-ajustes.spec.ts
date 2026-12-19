@@ -12,11 +12,9 @@ import {
   conPrimeraParada,
   continuar,
   desplegarTodas,
-  enVigilia,
   inyectar,
   marchar,
   nueva,
-  plazoVencido,
   sendaCtx,
 } from "./senda-fixtures";
 import type { RunState } from "../../packages/senda/src/index";
@@ -417,14 +415,7 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     await expect(cab).toBeVisible();
     // Una línea: antes medía unos 200 px de alto.
     expect((await caja(cab)).height).toBeLessThanOrEqual(56);
-    await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
-      "data-resumen", // P-07: el resumen deja el title nativo por el popup de explicación
-      /^Plazo: quedan \d+ tramos?$/,
-    );
-    await expect(page.getByTestId("senda-despierto")).toHaveAttribute(
-      "data-resumen",
-      /^Sin acampar: \d+ de \d+/,
-    );
+    // DEC-137: sin plazo ni vela de la vigilia en la cabecera.
     await expect(page.getByTestId("senda-provisiones")).toHaveAttribute(
       "data-resumen",
       `Provisiones: ${run.provisiones}`,
@@ -448,13 +439,17 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     await expect(page.getByTestId("senda-ficha")).toBeVisible();
     await evidencia(page, "ficha-desde-la-cabecera");
     await page.keyboard.press("Escape");
-    // P-07: al pasar sale el popup con la explicación del plazo (antes, el tooltip nativo).
-    await page.getByTestId("senda-plazo").hover();
-    await expect(page.getByTestId("senda-explicacion")).toHaveAttribute("data-recurso", "plazo");
+    // P-07: al pasar sale el popup con la explicación de las provisiones (antes, el tooltip nativo; DEC-137: antes,
+    // la del plazo).
+    await page.getByTestId("senda-provisiones").hover();
+    await expect(page.getByTestId("senda-explicacion")).toHaveAttribute(
+      "data-recurso",
+      "provisiones",
+    );
     await evidencia(page, "cabecera-compacta");
   });
 
-  test("TC-836 [alternativo] con el plazo vencido, la vigilia, seis unidades y reliquias la cabecera sigue compacta y avisa", async ({
+  test("TC-836 [alternativo] con seis unidades y reliquias la cabecera sigue compacta", async ({
     page,
     evidencia,
   }) => {
@@ -464,7 +459,7 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
       .filter((r) => r.clase === "reliquia" && !r.soloModo)
       .slice(0, 3)
       .map((r) => r.id);
-    const base = companiaLlena(enVigilia(plazoVencido()));
+    const base = companiaLlena(); // DEC-137: ya sin plazo vencido ni vigilia
     const run: RunState = { ...base, reliquias };
     await inyectar(page, run);
     await continuar(page);
@@ -472,14 +467,6 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     // Como mucho tres líneas finas (antes, unos 250 px), sin desbordar.
     expect((await caja(cab)).height).toBeLessThanOrEqual(128);
     expect(await cab.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    const plazo = page.getByTestId("senda-plazo");
-    await expect(plazo).toHaveAttribute("data-vencido", "true");
-    await expect(plazo).toHaveAttribute(
-      "data-resumen", // P-07: el resumen deja el title nativo por el popup de explicación
-      /^Plazo vencido: los rivales traen \d+ refuerzos?$/,
-    );
-    await expect(plazo).toHaveClass(/senda-aviso/);
-    await expect(page.getByTestId("senda-vigilia")).toBeVisible();
     for (const id of reliquias) {
       const r = page.getByTestId(`senda-reliquia-${id}`);
       await expect(r).toBeVisible();
@@ -488,7 +475,7 @@ test.describe("DEC-084 cabecera de la senda compacta y explicación de los apoyo
     expect(await page.getByTestId("senda-compania-resumen").locator("li").count()).toBe(
       run.compania.length,
     );
-    await evidencia(page, "cabecera-con-avisos");
+    await evidencia(page, "cabecera-llena");
   });
 
   test("TC-840 la ficha y el panel de unidad explican qué da el apoyo, a quién y cuándo, y no lo confunden con el daño del rival tipo", async ({

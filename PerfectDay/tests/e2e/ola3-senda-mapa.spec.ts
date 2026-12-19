@@ -1,12 +1,9 @@
 // Ola 3, carril C (R1): mapa del acto, cabecera con el reloj de la senda, descansos, avisos del reloj y
 // abandono (DEC-054, DEC-065, DEC-060; HU-042, HU-045, HU-046). Lo esperado se lee del núcleo. v2 (ESP-012):
-// reloj en franjas y tramos (sin arco de 24 horas) y refuerzos del plazo en unidades.
+// reloj en franjas y tramos (sin arco de 24 horas). DEC-137: sin plazo ni vigilia.
 import {
   arrivals,
-  awakeStretches,
   clockParts,
-  deadline,
-  deadlineReinforcements,
   restOptions,
   type Franja,
   type RunState,
@@ -19,12 +16,10 @@ import {
   continuar,
   deNoche,
   elegirParada,
-  enVigilia,
   inyectar,
   leerGuardado,
   marcharA,
   nueva,
-  plazoVencido,
   reemplazar,
   sendaCtx,
   sinDesplazamientoHorizontal,
@@ -142,14 +137,7 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     await inyectar(page, enMapa);
     await continuar(page);
     await cabeceraEn(page, enMapa.reloj);
-    await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
-      "data-tramos",
-      String(deadline(ctx, enMapa) - enMapa.reloj),
-    );
-    await expect(page.getByTestId("senda-despierto")).toHaveAttribute(
-      "data-tramos",
-      String(awakeStretches(enMapa)),
-    );
+    // DEC-137: la cabecera ya no enseña plazo ni vela de la vigilia (TC-1423).
     await evidencia(page, "cabecera-al-empezar");
 
     const destino = arrivals(ctx, enMapa)[0];
@@ -237,7 +225,7 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
     await evidencia(page, "parada-siguiente");
   });
 
-  test("TC-467 [alternativo] avisos del reloj: descanso sin provisiones, plazo vencido y vigilia", async ({
+  test("TC-467 [alternativo] avisos del reloj: descanso sin provisiones", async ({
     page,
     evidencia,
   }) => {
@@ -265,44 +253,7 @@ test.describe("La Senda: mapa, reloj y descansos", () => {
       );
     await evidencia(page, "alto-sin-curar");
 
-    // Plazo vencido: la cabecera lo dice con los refuerzos del núcleo y la pantalla previa avisa de ellos.
-    const tarde = plazoVencido();
-    const refuerzos = deadlineReinforcements(ctx, tarde);
-    expect(refuerzos).toBeGreaterThan(0);
-    await reemplazar(page, tarde);
-    await continuar(page);
-    const plazo = page.getByTestId("senda-plazo");
-    await expect(plazo).toHaveAttribute("data-vencido", "true");
-    await expect(plazo).toHaveAttribute("data-refuerzos", String(refuerzos));
-    await expect(plazo).toContainText(
-      `Plazo vencido: los rivales traen ${refuerzos} ${refuerzos === 1 ? "refuerzo" : "refuerzos"}`,
-    );
-    await evidencia(page, "plazo-vencido-en-la-cabecera");
-    const destino = arrivals(ctx, tarde)[0];
-    if (!destino) throw new Error("sin llegadas");
-    await marcharA(page, destino.paradaId);
-    await expect(page.getByTestId("senda-despliegue")).toBeVisible();
-    const g = await leerGuardado(page);
-    const traen = g.pendiente?.fase === "despliegue" ? g.pendiente.rival.refuerzosPlazo : 0;
-    expect(traen).toBeGreaterThan(0);
-    const aviso = page.getByTestId("senda-aviso-recargo");
-    await expect(aviso).toHaveAttribute("data-refuerzos", String(traen));
-    await expect(aviso).toContainText(
-      `el rival trae ${traen} ${traen === 1 ? "refuerzo" : "refuerzos"}`,
-    );
-    await evidencia(page, "aviso-de-recargo-antes-de-la-batalla");
-
-    // Vigilia: la cabecera la muestra y cada unidad lleva la aflicción de la vigilia.
-    const despierta = enVigilia();
-    const afl = ctx.config.aflicciones.lista.find(
-      (a) => a.id === ctx.config.reloj.vigilia.afliccion,
-    );
-    await reemplazar(page, despierta);
-    await continuar(page);
-    await expect(page.getByTestId("senda-vigilia")).toBeVisible();
-    for (const u of despierta.compania)
-      await expect(page.getByTestId(`senda-agotamiento-${u.key}`)).toContainText(afl?.name ?? "");
-    await evidencia(page, "vigilia-con-agotamiento");
+    // DEC-137: sin los avisos de plazo vencido ni de vigilia.
   });
 
   test("TC-472 [alternativo] abandonar pide confirmación: cancelar no cambia nada y confirmar termina la senda", async ({

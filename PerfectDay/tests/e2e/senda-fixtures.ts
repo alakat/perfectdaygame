@@ -19,7 +19,6 @@ import {
   applyAction,
   battleSetup,
   createRun,
-  deadline,
   legalActions,
   playBattle,
   resolveBattle,
@@ -36,7 +35,7 @@ import {
   type TipoParada,
 } from "../../packages/senda/src/index";
 
-export const CLAVE_SENDA = "perfectday.senda.run.v2";
+export const CLAVE_SENDA = "perfectday.senda.run.v3"; // DEC-137
 export const CLAVE_BATALLA = "perfectday.senda.batalla.v2";
 /** Claves de la versión 1: solo para probar que se descartan. */
 export const CLAVE_SENDA_V1 = "perfectday.senda.run.v1";
@@ -129,7 +128,7 @@ export function relojDe(franja: Franja, tramo = 1, dia = 1): number {
   return (dia - 1) * 4 * T + inicioFranja(franja) + (tramo - 1);
 }
 
-/** Senda en el mapa en el tramo `tramo` de la franja `franja` del día `dia` (sin vigilia). */
+/** Senda en el mapa en el tramo `tramo` de la franja `franja` del día `dia`. */
 export function enTramo(franja: Franja, tramo = 1, dia = 1, base: RunState = nueva()): RunState {
   return enMapaA(relojDe(franja, tramo, dia), base);
 }
@@ -158,26 +157,14 @@ export function conMuerta(run: RunState, key = "u1", paradaId = "a1e1p0"): RunSt
   };
 }
 
-/** Senda en el mapa con el reloj fijado (sin vigilia: la última acampada se mueve con el reloj). */
+/** Senda en el mapa con el reloj fijado. */
 export function enMapaA(reloj: number, base: RunState = nueva()): RunState {
-  return { ...base, reloj, ultimaAcampada: reloj };
+  return { ...base, reloj };
 }
 
 /** Senda en el mapa de noche: el reloj al empezar la franja «noche» del día 1. */
 export function deNoche(base: RunState = nueva()): RunState {
   return enMapaA(inicioFranja("noche"), base);
-}
-
-/** Senda en el mapa con el plazo ya vencido (un tramo después del plazo). */
-export function plazoVencido(base: RunState = nueva()): RunState {
-  const reloj = deadline(sendaCtx(), base) + 1;
-  return { ...base, reloj, ultimaAcampada: reloj };
-}
-
-/** Senda en el mapa en vigilia: la última acampada, más de `vigilia.tramos` por detrás. */
-export function enVigilia(base: RunState = nueva()): RunState {
-  const tramos = sendaCtx().config.reloj.vigilia.tramos;
-  return { ...base, ultimaAcampada: base.reloj - tramos - 1 };
 }
 
 /** Despliegue de una victoria segura: un solo rival de rango 1 y la compañía con todos sus PV. */
@@ -194,7 +181,6 @@ export function victoriaSegura(base: RunState = nueva()): RunState {
       ...p,
       rival: {
         ...p.rival,
-        refuerzosPlazo: 0,
         asaltos: [{ ...asalto, units: [{ unitId: primera.unitId, rank: 1, sentencia: false }] }],
       },
       asaltos: 1,
@@ -289,10 +275,9 @@ export function enEncuentro(
   throw new Error(`no sale el encuentro ${encuentroId}`);
 }
 
-/** Una aflicción de la configuración que no es la de la vigilia (la vigilia no ocupa hueco). */
+/** Una aflicción de la configuración para los E2E (la primera de la lista). */
 export function afliccionDePrueba(): { readonly id: string; readonly duracion: number } {
-  const c = sendaCtx().config;
-  const a = c.aflicciones.lista.find((x) => x.id !== c.reloj.vigilia.afliccion);
+  const a = sendaCtx().config.aflicciones.lista[0];
   if (!a) throw new Error("sin aflicciones");
   return a;
 }
@@ -501,7 +486,7 @@ export function conEnsenanza(
   };
 }
 
-/** Senda en el mapa con el reloj al empezar la franja `franja` del día 1 (sin vigilia). */
+/** Senda en el mapa con el reloj al empezar la franja `franja` del día 1. */
 export function enFranja(franja: Franja, base: RunState = nueva()): RunState {
   return enMapaA(inicioFranja(franja), base);
 }
@@ -688,7 +673,6 @@ export function asaltosSeguros(base: RunState): RunState {
       ...p,
       rival: {
         ...p.rival,
-        refuerzosPlazo: 0,
         asaltos: p.rival.asaltos.map((a) => ({
           ...a,
           units: a.units.slice(0, 1).map((u) => ({ ...u, rank: 1, sentencia: false })),
@@ -876,7 +860,6 @@ export function rivalDebil(
       ...p,
       rival: {
         ...p.rival,
-        refuerzosPlazo: 0,
         asaltos: [{ ...asalto, units: [{ unitId, rank: 1, sentencia: false }] }],
       },
       asaltos: 1,

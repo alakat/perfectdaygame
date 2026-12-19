@@ -34,7 +34,6 @@ describe("TC-1121 avisos de la marcha (A-17)", () => {
     const run = {
       ...nueva(),
       reloj: dia - 1,
-      ultimaAcampada: dia - 1,
       diaEnCurso: { dia: 1, batallas: dp.batallas, bajas: 0 },
     };
     const t = textosAvisosMarcha(config, previewMarch(ctx, run, 2));
@@ -45,25 +44,18 @@ describe("TC-1121 avisos de la marcha (A-17)", () => {
 
   it("TC-1121 un día que no será perfecto dice por qué, con las cifras de la configuración", () => {
     const dp = config.reloj.diaPerfecto;
-    const run = { ...nueva(), reloj: dia - 1, ultimaAcampada: dia - 1 };
+    const run = { ...nueva(), reloj: dia - 1 };
     const t = textosAvisosMarcha(config, previewMarch(ctx, run, 2));
     expect(t.cierres[0]?.perfecto).toBe(false);
     expect(t.cierres[0]?.texto).toContain(`0 de ${dp.batallas}`);
     expect(t.cierres[0]?.texto).toContain("no será perfecto");
   });
 
-  it("TC-1121 la vigilia se anuncia con sus tramos y el nombre de su aflicción", () => {
-    const v = config.reloj.vigilia;
-    const run = { ...nueva(), reloj: 0, ultimaAcampada: -v.tramos + 1 };
-    const t = textosAvisosMarcha(config, previewMarch(ctx, run, 2));
-    expect(t.vigilia).toContain(`más de ${v.tramos} tramos`);
-    const afl = config.aflicciones.lista.find((a) => a.id === v.afliccion);
-    if (afl) expect(t.vigilia).toContain(afl.name.toLowerCase());
-  });
+  // DEC-137: borrado «la vigilia se anuncia con sus tramos y el nombre de su aflicción».
 
   it("TC-1121 [alternativo] una marcha corta a media mañana no avisa de nada", () => {
     const t = textosAvisosMarcha(config, previewMarch(ctx, nueva(), 1));
-    expect(t).toEqual({ cierres: [], vigilia: null });
+    expect(t).toEqual({ cierres: [] });
   });
 
   it("TC-1121 la cabecera explica el día perfecto con las cifras de la configuración (A-18)", () => {

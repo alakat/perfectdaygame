@@ -2,8 +2,8 @@
  * A-03: el «Parte» de la última acción de La Senda, como emergente anclado bajo la cabecera (donde están el reloj y
  * los recursos que cambian) y siempre dentro de la ventana (`useFlotante`, `position: fixed`). Dos modos, que decide
  * `generarParte`: «breve», un aviso que no estorba (no recibe el ratón) y se cierra solo, y «leer», que se queda
- * hasta pulsar «Entendido» o Escape: es el de lo negativo o irreversible (nuevo día, plazo vencido, vigilia,
- * aflicciones, heridas, lo que salió de una opción con azar…). El contenido lo compone `game/senda/parte.ts` con
+ * hasta pulsar «Entendido» o Escape: es el de lo negativo o irreversible (nuevo día, aflicciones,
+ * heridas, lo que salió de una opción con azar…). El contenido lo compone `game/senda/parte.ts` con
  * los eventos del núcleo; aquí solo se pinta. Marco del Cartucho (DEC-086); DEC-079.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";

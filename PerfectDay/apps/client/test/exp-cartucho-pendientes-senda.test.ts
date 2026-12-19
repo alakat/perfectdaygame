@@ -107,12 +107,10 @@ describe("P-07 explicación de los recursos de la cabecera", () => {
     }
   });
 
-  it("TC-939 las cifras salen de la configuración (vigilia, recargo, plazas, día perfecto, muerte permanente)", () => {
+  // DEC-137: sin plazo, recargo ni vigilia en la cabecera.
+  it("TC-939 las cifras salen de la configuración (tramos por día, plazas, día perfecto, muerte permanente)", () => {
     const r = config.reloj;
-    expect(ex.sinAcampar.que).toContain(`${r.vigilia.tramos} tramos`);
-    expect(ex.vigilia.que).toContain(`${r.vigilia.tramos} tramos`);
-    expect(ex.plazo.cambia).toContain(`${r.recargo.tramosPorUnidad} tramos`);
-    expect(ex.plazo.cambia).toContain(`hasta ${r.recargo.maxUnidades} refuerzo`);
+    expect(ex.reloj.que).toContain(`${r.tramosPorFranja * r.franjas.length} tramos`);
     expect(ex.plazas.que).toContain(String(config.compania.plazasMax));
     expect(ex.plazas.cambia).toContain(`Se empieza con ${config.compania.plazasIniciales}`);
     expect(ex.provisiones.cambia).toContain(String(r.diaPerfecto.provisiones));
@@ -125,11 +123,11 @@ describe("P-07 explicación de los recursos de la cabecera", () => {
   it("TC-939 [alternativo] con otra configuración las cifras cambian (no hay números fijos en los textos)", () => {
     const otra = {
       ...config,
-      reloj: { ...config.reloj, vigilia: { ...config.reloj.vigilia, tramos: 33 } },
+      reloj: { ...config.reloj, tramosPorFranja: 11 },
       compania: { ...config.compania, plazasMax: 9 },
     };
     const e = explicacionesCabecera(otra);
-    expect(e.vigilia.que).toContain("33 tramos");
+    expect(e.reloj.que).toContain(`${11 * config.reloj.franjas.length} tramos`);
     expect(e.plazas.que).toContain("9");
   });
 });

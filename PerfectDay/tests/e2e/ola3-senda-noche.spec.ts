@@ -1,7 +1,7 @@
 // Ola 3, carril C (R2, parte 2): marcha nocturna y malos encuentros, acampar al raso, quitar aflicciones y
 // maldiciones en el mercado, pantalla previa de élite y de jefe, y día perfecto (DEC-054, DEC-065, DEC-059,
 // DEC-060, DEC-061; HU-046, HU-047, HU-048). Lo esperado se lee del núcleo y de la configuración. v2 (ESP-012):
-// reloj en tramos, refuerzos del plazo en unidades y confirmación de la marcha nocturna.
+// reloj en tramos y confirmación de la marcha nocturna (DEC-137: sin refuerzos del plazo).
 import { arrivals, restOptions, runScore } from "../../packages/senda/src/index";
 import { expect, test } from "./evidence";
 import {
@@ -20,7 +20,6 @@ import {
   marchar,
   marcharA,
   nueva,
-  plazoVencido,
   reemplazar,
   relojDe,
   sendaCtx,
@@ -163,7 +162,6 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
     expect(g.fase).toBe("mapa");
     expect(g.reloj).toBe(esperado.reloj);
     expect(g.descansoUsado).toBe(true);
-    expect(g.ultimaAcampada).toBe(esperado.ultimaAcampada);
     await expect(page.getByTestId("senda-descansar")).toBeDisabled();
     await evidencia(page, "de-vuelta-en-el-mapa-con-el-descanso-hecho");
   });
@@ -218,7 +216,7 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
     await evidencia(page, "maldicion-quitada");
   });
 
-  test("TC-527 pantalla previa de élite y de jefe: rival, perfil, modificador, luz y ajustes, y refuerzos del plazo", async ({
+  test("TC-527 pantalla previa de élite y de jefe: rival, perfil, modificador, luz y ajustes", async ({
     page,
     evidencia,
   }) => {
@@ -227,9 +225,9 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
     if (!mod) throw new Error("sin modificadores");
     let primera = true;
     for (const tipo of ["elite", "jefe"] as const) {
-      // De noche y con el plazo vencido; el modificador lo fija un encuentro anterior.
+      // De noche (DEC-137: ya sin plazo vencido); el modificador lo fija un encuentro anterior.
       const base = {
-        ...sinMalosEncuentros(plazoVencido(nueva())),
+        ...sinMalosEncuentros(deNoche(nueva())),
         modificadorSiguiente: mod.id,
       };
       const run = marchar(conPrimeraParada(tipo, base));
@@ -268,15 +266,7 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
           "data-ajustes",
           String(p.ajustes[u.key]?.length ?? 0),
         );
-      const refuerzos = p.rival.refuerzosPlazo;
-      expect(refuerzos).toBeGreaterThan(0);
-      await expect(page.getByTestId("senda-aviso-recargo")).toHaveAttribute(
-        "data-refuerzos",
-        String(refuerzos),
-      );
-      await expect(page.getByTestId("senda-aviso-recargo")).toContainText(
-        `el rival trae ${refuerzos} ${refuerzos === 1 ? "refuerzo" : "refuerzos"}`,
-      );
+      await expect(page.getByTestId("senda-aviso-recargo")).toHaveCount(0); // DEC-137
       await evidencia(page, `antes-de-${tipo}`);
     }
   });
@@ -294,7 +284,6 @@ test.describe("La Senda R2: la noche, los malos encuentros y el día perfecto", 
     const run = sinMalosEncuentros({
       ...base,
       reloj,
-      ultimaAcampada: reloj,
       diaEnCurso: { dia: 1, batallas: cfg.diaPerfecto.batallas, bajas: 0 },
     });
     const destino = arrivals(ctx, run)[0];

@@ -59,7 +59,7 @@ function enEtapa(etapa: number, base: RunState = nueva()): RunState {
     const sig = p.siguientes[0];
     p = sig ? base.paradas[sig.a] : undefined;
   }
-  return { ...base, visitadas, reloj: 30, ultimaAcampada: 20 };
+  return { ...base, visitadas, reloj: 30 };
 }
 
 /** Caja del elemento dentro de la ventana visible del desplazamiento del mapa. */

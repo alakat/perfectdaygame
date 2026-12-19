@@ -31,12 +31,11 @@ describe("TC-1150 reglas de La Senda con las cifras de la configuración", () =>
     evidence("TC-1150", "reglas-senda-v1.json", reglas);
   });
 
-  it("TC-1150 cita las cifras: tramos, plazo, vigilia, día perfecto, descansos, experiencia y puntuación", () => {
+  it("TC-1150 cita las cifras: tramos, día perfecto, descansos, experiencia y puntuación", () => {
     const c = config();
     const t = texto(c);
     expect(t).toContain(`${c.reloj.tramosPorFranja * 4} tramos por día`);
-    expect(texto(c, "plazo")).toContain(`tramo ${c.reloj.plazo}`);
-    expect(texto(c, "vigilia")).toContain(`${c.reloj.vigilia.tramos} tramos`);
+    // DEC-137: sin entradas de plazo ni de vigilia (TC-1424).
     expect(texto(c, "dia-perfecto")).toContain(`${c.reloj.diaPerfecto.provisiones} provisiones`);
     expect(texto(c, "descansos")).toContain(`${Math.round(c.descansos.acampar.cura * 100)} %`);
     for (const exp of Object.values(c.experiencia.umbrales))
@@ -48,21 +47,26 @@ describe("TC-1150 reglas de La Senda con las cifras de la configuración", () =>
   it("TC-1150 con una ascensión, la configuración efectiva (no la base)", () => {
     const ctx = sendaContext();
     if (!ctx.ok) throw new Error();
-    const asc = ctx.ctx.config.ascensiones.at(-1)?.nivel ?? 0;
-    const ef = effectiveConfig(ctx.ctx, asc);
-    expect(texto(ef, "plazo")).toContain(`tramo ${ef.reloj.plazo}`);
+    // DEC-137: antes se comprobaba con el plazo; ahora con el escalado por día que sube la ascensión 1.
+    const pct = (x: number) => `${Math.round(x * 100)} %`;
+    const ef = effectiveConfig(ctx.ctx, 1);
+    expect(ef.rivales.escaladoPorDia).toBeGreaterThan(ctx.ctx.config.rivales.escaladoPorDia);
+    expect(texto(ef, "refuerzo")).toContain(
+      `un ${pct(ef.rivales.escaladoPorDia)} más de presupuesto`,
+    );
+    expect(texto(ef, "refuerzo")).not.toBe(texto(ctx.ctx.config, "refuerzo"));
   });
 });
 
 describe("TC-1151 cambiar senda.json cambia el texto", () => {
-  it("TC-1151 vigilia, plazas, día perfecto y multiplicador del modo salen de los datos", () => {
+  it("TC-1151 tramos por franja, plazas, día perfecto y multiplicador del modo salen de los datos", () => {
     const raw = structuredClone(sendaJson) as typeof sendaJson;
-    raw.reloj.vigilia.tramos = 77;
+    raw.reloj.tramosPorFranja = 7;
     raw.reloj.diaPerfecto.provisiones = 123;
     raw.modos.muertePermanente.multPuntuacion = 3.5;
     raw.compania.preciosPlaza = raw.compania.preciosPlaza.map(() => 999);
     const c = config(raw);
-    expect(texto(c, "vigilia")).toContain("77 tramos");
+    expect(texto(c, "reloj")).toContain(`${7 * raw.reloj.franjas.length} tramos por día`);
     expect(texto(c, "dia-perfecto")).toContain("123 provisiones");
     expect(texto(c, "modos")).toContain("× 3,5");
     expect(texto(c, "plazas")).toContain("999");

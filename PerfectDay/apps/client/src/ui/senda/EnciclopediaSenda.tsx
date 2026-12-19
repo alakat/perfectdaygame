@@ -85,7 +85,7 @@ export interface EnciclopediaSendaProps {
   readonly config: SendaConfig;
   /** UT por tramo efectivas de la senda (`utPerStretch(ctx, run)`, con reliquias). */
   readonly utPorTramo?: number;
-  /** Entrada que se abre destacada (p. ej. "vigilia" desde el aviso de vigilia). */
+  /** Entrada que se abre destacada (p. ej. "descansos"). */
   readonly inicial?: IdReglaSenda;
   readonly abierto: boolean;
   readonly onCerrar: () => void;
@@ -116,7 +116,7 @@ export function EnciclopediaSenda({
         <input
           type="search"
           value={q}
-          placeholder="p. ej. vigilia, cicatriz, relevo"
+          placeholder="p. ej. descanso, cicatriz, relevo"
           data-testid="enciclopedia-senda-buscar"
           onChange={(e) => setQ(e.target.value)}
         />

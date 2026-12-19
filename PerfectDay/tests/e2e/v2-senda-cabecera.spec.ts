@@ -1,20 +1,14 @@
-// La Senda v2, carril C (R1, C1-03): cabecera con el reloj por franjas y tramos, plazo, vela de la vigilia,
-// plazas, sello del modo y reliquias (ESP-011 §5.3; HU-065 y HU-066). Los guardados se inyectan con `enTramo` y
-// los números se leen de la configuración y del núcleo.
-import {
-  deadline,
-  deadlineReinforcements,
-  type Franja,
-  type RunState,
-} from "../../packages/senda/src/index";
-import { FRANJA_NOMBRE, formatTramos } from "../../apps/client/src/game/senda/format";
+// La Senda v2, carril C (R1, C1-03): cabecera con el reloj por franjas y tramos, plazas, sello del modo y
+// reliquias (ESP-011 §5.3; HU-065 y HU-066). Los guardados se inyectan con `enTramo` y los números se leen de la
+// configuración y del núcleo. DEC-137: la cabecera ya no enseña plazo ni vela de la vigilia (TC-1423).
+import { type Franja, type RunState } from "../../packages/senda/src/index";
+import { FRANJA_NOMBRE } from "../../apps/client/src/game/senda/format";
 import { expect, test } from "./evidence";
 import {
   continuar,
   enTramo,
   inyectar,
   nueva,
-  plazoVencido,
   RAPIDO,
   reemplazar,
   sendaCtx,
@@ -69,36 +63,17 @@ test.describe("La Senda v2: cabecera", () => {
     }
   });
 
-  test("TC-624 plazo, vela de la vigilia, plazas, sello del modo y reliquias llevadas con su detalle", async ({
+  test("TC-624 plazas, sello del modo y reliquias llevadas con su detalle", async ({
     page,
     evidencia,
   }) => {
-    const ctx = sendaCtx();
-    const c = ctx.config;
+    const c = sendaCtx().config;
     const reliquia = c.reliquias.lista.find((r) => r.clase === "reliquia" && !r.soloModo);
     if (!reliquia) throw new Error("sin reliquias en la configuración");
     const base = nueva();
-    // La vela avisa cuando faltan 5 tramos o menos: se dejan 2.
-    const despierto = c.reloj.vigilia.tramos - 2;
-    const run: RunState = {
-      ...base,
-      reloj: base.reloj + despierto,
-      ultimaAcampada: base.reloj,
-      reliquias: [reliquia.id],
-    };
+    const run: RunState = { ...base, reliquias: [reliquia.id] };
     await inyectar(page, run);
     await continuar(page);
-    const margen = deadline(ctx, run) - run.reloj;
-    const plazo = page.getByTestId("senda-plazo");
-    await expect(plazo).toHaveAttribute("data-vencido", "false");
-    await expect(plazo).toHaveText(`Plazo: quedan ${formatTramos(margen)}`);
-    const vela = page.getByTestId("senda-despierto");
-    await expect(vela).toHaveAttribute("data-tramos", String(despierto));
-    // Cabecera compacta (DEC-084): el «/» visible va oculto al lector de pantalla, que lee «de».
-    await expect(vela).toContainText(
-      new RegExp(`Sin acampar: ${despierto} de /?${c.reloj.vigilia.tramos}`),
-    );
-    await expect(page.getByTestId("senda-vigilia-cerca")).toHaveAttribute("data-faltan", "2");
     await expect(page.getByTestId("senda-plazas")).toHaveText(
       `Plazas: ${run.plazas}/${c.compania.plazasMax}`,
     );
@@ -119,26 +94,15 @@ test.describe("La Senda v2: cabecera", () => {
     await evidencia(page, "leyenda-cerrada");
   });
 
-  test("TC-625 [alternativo] plazo vencido con sus refuerzos, sin reliquias y sin almacenamiento", async ({
+  test("TC-625 [alternativo] sin reliquias y sin almacenamiento", async ({
     page,
     browser,
     evidencia,
   }) => {
-    const ctx = sendaCtx();
-    const run = plazoVencido();
-    await inyectar(page, run);
+    await inyectar(page, nueva());
     await continuar(page);
-    const refuerzos = deadlineReinforcements(ctx, run);
-    expect(refuerzos).toBeGreaterThan(0);
-    const plazo = page.getByTestId("senda-plazo");
-    await expect(plazo).toHaveAttribute("data-vencido", "true");
-    await expect(plazo).toHaveAttribute("data-refuerzos", String(refuerzos));
-    await expect(plazo).toHaveClass(/senda-plazo--vencido/);
-    await expect(plazo).toHaveText(
-      `Plazo vencido: los rivales traen ${refuerzos} ${refuerzos === 1 ? "refuerzo" : "refuerzos"}`,
-    );
     await expect(page.getByTestId("senda-reliquias-vacia")).toHaveText("Sin reliquias");
-    await evidencia(page, "plazo-vencido-y-sin-reliquias");
+    await evidencia(page, "sin-reliquias");
 
     // Sin almacenamiento utilizable: la senda se juega y la cabecera avisa de que no se guarda.
     const origen = new URL(page.url()).origin;
@@ -158,5 +122,23 @@ test.describe("La Senda v2: cabecera", () => {
     await evidencia(otra, "sin-almacenamiento");
     await contexto.close();
     await evidencia(page, "fin");
+  });
+
+  test("TC-1423 la cabecera de la senda no enseña plazo ni vela", async ({ page, evidencia }) => {
+    // DEC-137: en una senda nueva no hay plazo, vela de la vigilia ni aviso de vigilia; el dial de franja sí.
+    await page.goto(`/?modo=senda&semilla=1&${RAPIDO}`);
+    await page.getByTestId("senda-nueva").click();
+    await empezarCon(page, "guardia");
+    const cabecera = page.getByTestId("senda-cabecera");
+    await expect(cabecera).toBeVisible();
+    await expect(page.getByTestId("reloj-tramos")).toBeVisible();
+    await expect(page.getByTestId("reloj-tramos")).toHaveAttribute("data-franja", "alba");
+    await expect(page.getByTestId("senda-reloj")).toHaveAttribute("data-dia", "1");
+    await expect(page.getByTestId("senda-plazo")).toHaveCount(0);
+    await expect(page.getByTestId("senda-despierto")).toHaveCount(0);
+    await expect(page.getByTestId("senda-vigilia")).toHaveCount(0);
+    await expect(page.getByTestId("senda-vigilia-cerca")).toHaveCount(0);
+    await expect(cabecera).not.toContainText(/plazo|vigilia|sin acampar/i);
+    await evidencia(page, "cabecera-sin-plazo-ni-vela");
   });
 });

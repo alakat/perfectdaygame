@@ -9,14 +9,13 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   createRun,
-  deadline,
   unitAffinity,
   unitMaxPv,
   type RunState,
   type SendaCtx,
 } from "@perfectday/senda";
 import { ATTRS } from "@perfectday/content";
-import { ATTR_TEXTO, descripcionDesbloqueo, formatMomento } from "../../game/senda/format";
+import { ATTR_TEXTO, descripcionDesbloqueo } from "../../game/senda/format";
 import { Icono } from "../base/Icono";
 import { SpriteUnidad } from "../cartucho";
 import { Lapida } from "../cartucho/EscenaIso";
@@ -98,7 +97,7 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
           const requisito = ctx.config.desbloqueos.find(
             (d) => d.otorga.kind === "ascension" && d.otorga.nivel === a.nivel,
           );
-          return { a, abierta, requisito, plazo: r.ok ? deadline(ctx, r.run) : null };
+          return { a, abierta, requisito }; // DEC-137: sin plazo
         }),
     [ctx, seed, dia, desbloqueos, muertePermanente, libre],
   );
@@ -331,11 +330,7 @@ export function ElegirCompania({ ctx, arranque, desbloqueos, onElegir, onVolver 
         </span>
         <span className="n4-info-asc">
           {actual
-            ? `${actual.a.description} Las ascensiones se acumulan: valen también las anteriores.${
-                actual.plazo !== null
-                  ? ` Plazo: ${formatMomento(ctx.config, actual.plazo).toLowerCase()}.`
-                  : ""
-              }`
+            ? `${actual.a.description} Las ascensiones se acumulan: valen también las anteriores.`
             : "La senda con sus reglas de siempre."}{" "}
           Cada compañía empieza con menos provisiones cuanto más vale.
           {siguienteCerrada && (

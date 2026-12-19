@@ -83,7 +83,6 @@ export const CAUSA_TEXTO: Readonly<Record<AjusteAtributo["causa"], string>> = {
   afinidad: "afinidad de luz",
   reliquia: "reliquia",
   afliccion: "aflicción",
-  vigilia: "vigilia",
   modificador: "modificador",
   cicatriz: "cicatriz",
   rango: "rango",

@@ -8,7 +8,6 @@ import { PM_PER_AM } from "@perfectday/rules-core";
 import {
   attrBreakdown,
   effectiveConfig,
-  inVigil,
   lightAt,
   rivalCatalog,
   runCatalog,
@@ -244,8 +243,6 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
   const max = propia ? unitMaxPv(ctx, run, propia.key) : maxPvFor(rcat.rules, attrs.VIT); // DEC-096
   const pmMax = Math.round(attrs.AM * PM_PER_AM);
   const siguiente = propia ? config.experiencia.umbrales[String(propia.rank + 1)] : undefined;
-  const vigilia = inVigil(ctx, run);
-  const agotamiento = config.aflicciones.lista.find((a) => a.id === config.reloj.vigilia.afliccion);
   const indice = propia ? run.compania.findIndex((u) => u.key === propia.key) : -1;
   const vecina = (d: number) =>
     run.compania[(indice + d + run.compania.length) % run.compania.length]?.key;
@@ -422,12 +419,12 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
                 })}
               </ul>
               <h4>Aflicciones</h4>
-              {propia.aflicciones.length === 0 && !vigilia && (
+              {propia.aflicciones.length === 0 && (
                 <p className="senda-nota" data-testid="senda-ficha-sin-aflicciones">
                   Ninguna: le quedan {config.aflicciones.maxPorUnidad} huecos libres.
                 </p>
               )}
-              {(propia.aflicciones.length > 0 || vigilia) && (
+              {propia.aflicciones.length > 0 && (
                 <ul className="senda-huecos" data-testid="senda-ficha-aflicciones">
                   {propia.aflicciones.map((a, i) => {
                     const d = config.aflicciones.lista.find((x) => x.id === a.id);
@@ -446,15 +443,6 @@ export function FichaUnidad({ ctx, run, ficha, onCerrar, onCambiar }: FichaProps
                       </li>
                     );
                   })}
-                  {vigilia && agotamiento && (
-                    <li
-                      className="senda-hueco senda-hueco--lleno"
-                      data-testid="senda-ficha-vigilia"
-                    >
-                      <strong>{agotamiento.name}</strong> (vigilia): {agotamiento.description} Dura
-                      hasta que la compañía acampe.
-                    </li>
-                  )}
                 </ul>
               )}
               <h4>Historial</h4>

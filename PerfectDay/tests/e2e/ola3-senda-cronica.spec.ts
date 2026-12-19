@@ -1,14 +1,8 @@
 // Ola 3, carril C (R3): crónica entre sendas, compañías desbloqueables, ascensiones, senda del día, compartir y
-// sugerencia del tutorial (DEC-054; HU-041, HU-046). Lo esperado se lee del núcleo (runScore, runUnlocks, deadline,
+// sugerencia del tutorial (DEC-054; HU-041, HU-046). Lo esperado se lee del núcleo (runScore, runUnlocks,
 // shareText, createRun) y de la configuración; ningún número de senda.json está escrito aquí.
 import type { Page } from "@playwright/test";
-import {
-  createRun,
-  deadline,
-  runScore,
-  runUnlocks,
-  shareText,
-} from "../../packages/senda/src/index";
+import { createRun, runScore, runUnlocks, shareText } from "../../packages/senda/src/index";
 import { LESSONS } from "../../apps/client/src/game/tutorial";
 import { expect, test } from "./evidence";
 import {
@@ -177,7 +171,7 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
     await evidencia(page, "compania-bloqueada");
   });
 
-  test("TC-562 empezar con ascensión 1 la muestra en la cabecera con el plazo adelantado de deadline()", async ({
+  test("TC-562 empezar con ascensión 1 la muestra en la cabecera y en el guardado", async ({
     page,
     evidencia,
   }) => {
@@ -193,7 +187,9 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
       muertePermanente: true,
     });
     if (!r0.ok || !r1.ok) throw new Error("createRun");
-    expect(deadline(ctx, r1.run)).toBeLessThan(deadline(ctx, r0.run));
+    // DEC-137: la ascensión 1 ya no adelanta el plazo (no hay plazo); sube el escalado por día del rival.
+    expect(r1.run.ascension).toBe(1);
+    expect(r0.run.ascension).toBe(0);
     await inyectarCronica(page, cronicaCon(desb));
     await page.goto(`/?modo=senda&semilla=88&${RAPIDO}`);
     await page.getByTestId("senda-nueva").click();
@@ -205,10 +201,10 @@ test.describe("La Senda R3: crónica y desbloqueos", () => {
     await evidencia(page, "ascension-elegida");
     await empezarCon(page, companyId);
     await expect(page.getByTestId("senda-ascension-actual")).toHaveAttribute("data-nivel", "1");
-    await expect(page.getByTestId("senda-plazo")).toHaveAttribute(
-      "data-tramos",
-      String(deadline(ctx, r1.run) - r1.run.reloj),
+    await expect(page.getByTestId("senda-ascension-actual")).toContainText(
+      ctx.config.ascensiones.find((a) => a.nivel === 1)?.name ?? "Ascensión 1",
     );
+    await expect(page.getByTestId("senda-plazo")).toHaveCount(0);
     expect((await leerGuardado(page)).ascension).toBe(1);
     await evidencia(page, "cabecera-con-ascension");
   });
