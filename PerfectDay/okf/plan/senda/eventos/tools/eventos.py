@@ -17,9 +17,22 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent.parent
 PD = AQUI.parents[3]
 ASSETS = PD / "okf/arte/assets"
-FICHEROS = ["encuentros.json", "encuentros-2.json", "encrucijadas-1.json", "encrucijadas-2.json", "encrucijadas-3.json"]
+FICHEROS = ["encuentros.json", "encuentros-2.json", "encrucijadas-1.json", "encrucijadas-2.json", "encrucijadas-3.json", "encrucijadas-4.json"]
 TONOS = ("negativo", "gris", "positivo")
-OBJ = {"encuentro": {"negativo": 19, "gris": 4, "positivo": 1}, "encrucijada": {"negativo": 6, "gris": 18, "positivo": 6}}
+# Reparto de las fichas vivas (las descartadas no cuentan). ESP-015 §2: 23 encuentros y 32 encrucijadas.
+OBJ = {"encuentro": {"negativo": 17, "gris": 5, "positivo": 1}, "encrucijada": {"negativo": 6, "gris": 19, "positivo": 7}}
+ESTADOS = ("aprobado", "cambiar", "descartado")
+# Vocabulario de efectos (ESP-015 §6.4) y condiciones (§6.5).
+KINDS = {"provisiones", "reloj", "marchaSiguiente", "plaza", "herir", "curar", "afliccion", "bendicion", "cicatriz",
+         "experiencia", "nivel", "ensenanza", "ascender", "reclutar", "invitado", "ausentar", "expulsar", "reliquia",
+         "maldicion", "legendario", "modificadorSiguiente", "combate", "ruta", "marca"}
+NUEVOS = {"nivel", "marca", "invitado", "legendario"}  # kinds que estrenan estas fichas: llevan "nuevo": true
+CONDS = {"marca", "tieneReliquia", "unidadesMin", "tieneCicatrizNegativa", "tieneMaldicion", "tieneAfliccion",
+         "provisionesMin", "plazaLibre", "luz", "acto"}
+BASES = ("max", "actual")
+# Las fichas que escribe Miki en la web no traen arte ni lore: lo completa la tarea de imágenes.
+OBLIG = ("id", "tipo", "nombre", "tono", "actos", "lugar", "frecuencia", "texto")
+OBLIG_DISENO = OBLIG + ("recursos", "descripcion", "lore", "impacto", "estiloVisual", "promptImagen", "checklist")
 BUENOS = {"provisiones+", "curar", "experiencia", "reclutar", "ascender", "bendicion", "marchaSiguiente"}
 
 
@@ -49,6 +62,7 @@ def efectos(e: dict):
     for o in e.get("opciones") or []:
         yield from o.get("efectos") or []
         yield from o.get("costeEfectos") or []
+        yield from o.get("alternativa") or []
 
 
 def validar(fs: list[dict]) -> int:
@@ -57,9 +71,15 @@ def validar(fs: list[dict]) -> int:
     for i in {x for x in ids if ids.count(x) > 1}:
         err.append(f"id repetido: {i}")
     cuenta = {t: {k: 0 for k in TONOS} for t in OBJ}
+    descartadas = [e["id"] for e in fs if e.get("estado") == "descartado"]
     for e in fs:
         w = lambda m: err.append(f"{e['_f']}:{e.get('id')}: {m}")
-        for k in ("id", "tipo", "nombre", "tono", "actos", "lugar", "frecuencia", "recursos", "texto", "descripcion", "lore", "impacto", "estiloVisual", "promptImagen", "checklist"):
+        if e.get("estado") not in ESTADOS:
+            w(f"estado inválido: {e.get('estado')!r}")
+        if e.get("estado") == "descartado":
+            continue  # fuera del reparto y de las demás comprobaciones
+        de_miki = e.get("origen") == "miki"
+        for k in (OBLIG if de_miki else OBLIG_DISENO):
             if not e.get(k):
                 w(f"falta {k}")
         if e.get("tipo") not in OBJ or e.get("tono") not in TONOS:
@@ -85,17 +105,44 @@ def validar(fs: list[dict]) -> int:
         if e["tipo"] == "encuentro":
             if not ops and not (e.get("tirada") or {}).get("resultados"):
                 w("encuentro sin elección y sin tirada")
-            if ops and any(not (o.get("tirada") or {}).get("resultados") for o in ops):
-                w("encuentro con elección: alguna opción sin tirada")
+            # una opción sin tirada solo vale si es un coste cierto (DEC-135: se enseña antes de elegir)
+            if ops and any(not (o.get("tirada") or {}).get("resultados") and not o.get("costeEfectos") for o in ops):
+                w("encuentro con elección: alguna opción sin tirada y sin coste")
             if len(ops) == 1:
                 w("encuentro con una sola opción")
         else:
             if not 2 <= len(ops) <= 3:
                 w(f"encrucijada con {len(ops)} opciones")
         n = len((e.get("descripcion") or "").split())
-        if n < 90:
+        if n < 90 and not de_miki:
             w(f"descripción corta ({n} palabras)")
+        if e.get("aparicion") not in (None, "forzada"):
+            w(f"aparicion inválida: {e.get('aparicion')!r}")
+        if e.get("aparicion") == "forzada" and not e.get("condiciones"):
+            w("aparicion forzada sin condiciones")
+        for c in e.get("condiciones") or []:
+            if not set(c) <= CONDS:
+                w(f"condición desconocida: {c}")
+        for o in ops:
+            for c in o.get("condiciones") or []:
+                if not set(c) <= CONDS:
+                    w(f"opción {o.get('id')}: condición desconocida {c}")
+            if (o.get("oculta") or o.get("alternativa")) and not o.get("condiciones"):
+                w(f"opción {o.get('id')}: oculta/alternativa sin condiciones")
+        for nombre, t in ts:
+            for r in t["resultados"]:
+                if "sustitutoSiLlena" in r and not 1 <= r["sustitutoSiLlena"] <= len(t["resultados"]):
+                    w(f"tirada {nombre}: sustitutoSiLlena fuera de rango")
         for ef in efectos(e):
+            k = ef.get("kind")
+            if k not in KINDS:
+                w(f"efecto desconocido: {k}")
+            if k in NUEVOS and not ef.get("nuevo"):
+                w(f"efecto {k} sin 'nuevo': true")
+            if k == "provisiones" and not (isinstance(ef.get("cantidad"), int) or ef.get("cantidad") == "todas"):
+                w(f"provisiones con cantidad inválida: {ef.get('cantidad')!r}")
+            if k == "herir" and ef.get("base", "max") not in BASES:
+                w(f"herir con base inválida: {ef.get('base')!r}")
             if ef.get("kind") == "curar":
                 if ef.get("fraccion", 0) > 0.2:
                     w("curación mayor del 20 %")
@@ -109,7 +156,8 @@ def validar(fs: list[dict]) -> int:
     for t, obj in OBJ.items():
         if cuenta[t] != obj:
             err.append(f"reparto de {t}: {cuenta[t]} (objetivo {obj})")
-    print(f"{len(fs)} fichas · {json.dumps(cuenta, ensure_ascii=False)}")
+    vivas = len(fs) - len(descartadas)
+    print(f"{vivas} fichas vivas (descartadas: {', '.join(descartadas) or 'ninguna'}) · {json.dumps(cuenta, ensure_ascii=False)}")
     for x in err:
         print("  -", x)
     print("VALIDACIÓN:", "OK" if not err else f"{len(err)} avisos")
@@ -119,6 +167,8 @@ def validar(fs: list[dict]) -> int:
 def inventario(fs: list[dict]) -> None:
     inv = []
     for e in fs:
+        if e.get("estado") == "descartado" or not e.get("promptImagen"):
+            continue  # las de Miki sin arte las completa la tarea de imágenes
         enc = e["tipo"] == "encuentro"
         inv.append({
             "id": "ev-" + e["id"].replace("_", "-"),
@@ -172,7 +222,7 @@ def db(fs: list[dict]) -> None:
     for e in fs:
         d = {k: v for k, v in e.items() if not k.startswith("_")}
         orden[e["tipo"]] += 1
-        d.update(v=2, rev=e.get("rev", 1), estado="", comentario="", origen="2026-12-16", orden=orden[e["tipo"]])
+        d.update(v=2, rev=e.get("rev", 1), estado=e.get("estado", ""), comentario="", origen=e.get("origen", "2026-12-16"), orden=orden[e["tipo"]])
         d.setdefault("tier", "")
         d.setdefault("tirada", None)
         d.setdefault("opciones", [])

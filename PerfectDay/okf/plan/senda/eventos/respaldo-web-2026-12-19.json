@@ -1,0 +1,1840 @@
+{
+ "fuente": "artefacto 8b7ad785-de1c-46c4-b4a9-7a651202e7f7, colección encuentros, v=2, 2026-12-19",
+ "nota": "RESPALDO PARCIAL. La herramienta db_query entrega los 56 documentos al contexto del agente pero no puede volcarlos a disco; escribirlos a mano (~450 KB) no era viable. Aquí van: (1) el índice de los 56 documentos con su versión en la base; (2) las 15 fichas que Miki editó, tal como quedaron tras fusionar su texto con los efectos rehechos (no son el volcado crudo). Para un respaldo crudo, repetir la consulta desde un proceso con acceso a la base.",
+ "indice": [
+  {
+   "id": "algo_en_la_manta",
+   "version": 1
+  },
+  {
+   "id": "campana_que_dobla_sola",
+   "version": 1
+  },
+  {
+   "id": "carromato_de_pell",
+   "version": 1
+  },
+  {
+   "id": "caserio_de_las_fiebres",
+   "version": 1
+  },
+  {
+   "id": "cepos_para_lobos",
+   "version": 3
+  },
+  {
+   "id": "columna_de_desenterrados",
+   "version": 1
+  },
+  {
+   "id": "dados_de_los_vik",
+   "version": 1
+  },
+  {
+   "id": "desertor_del_baron",
+   "version": 1
+  },
+  {
+   "id": "desprendimiento_en_los_dientes",
+   "version": 1
+  },
+  {
+   "id": "el_alfa_ceniciento",
+   "version": 1
+  },
+  {
+   "id": "el_altar_de_la_grieta",
+   "version": 1
+  },
+  {
+   "id": "el_caldero_de_madre_ruda",
+   "version": 1
+  },
+  {
+   "id": "el_desertor",
+   "version": 1
+  },
+  {
+   "id": "el_estandarte_de_colmillo_roto",
+   "version": 1
+  },
+  {
+   "id": "el_favor_de_dunna",
+   "version": 4
+  },
+  {
+   "id": "el_galon_de_torrenegra",
+   "version": 1
+  },
+  {
+   "id": "el_pago_del_carcelero",
+   "version": 1
+  },
+  {
+   "id": "el_patio_de_brisa",
+   "version": 4
+  },
+  {
+   "id": "el_rabiador",
+   "version": 1
+  },
+  {
+   "id": "fiebres_del_pantano",
+   "version": 5
+  },
+  {
+   "id": "fuego_fatuo",
+   "version": 1
+  },
+  {
+   "id": "fuente_del_sol_velado",
+   "version": 2
+  },
+  {
+   "id": "goblins_que_leen",
+   "version": 1
+  },
+  {
+   "id": "helada_de_los_dientes",
+   "version": 1
+  },
+  {
+   "id": "la_bendicion_de_ysolde",
+   "version": 3
+  },
+  {
+   "id": "la_calavera_que_mira",
+   "version": 2
+  },
+  {
+   "id": "la_camara_de_las_tres_palancas",
+   "version": 1
+  },
+  {
+   "id": "la_curiosidad_de_maese_orlen",
+   "version": 1
+  },
+  {
+   "id": "la_mano_en_la_reja",
+   "version": 1
+  },
+  {
+   "id": "la_mina_honda",
+   "version": 1
+  },
+  {
+   "id": "la_recua_de_piedralba",
+   "version": 2
+  },
+  {
+   "id": "la_tierra_removida",
+   "version": 1
+  },
+  {
+   "id": "la_torre_del_vigia",
+   "version": 2
+  },
+  {
+   "id": "la_vasija_rota",
+   "version": 1
+  },
+  {
+   "id": "ladrones",
+   "version": 7
+  },
+  {
+   "id": "leva_del_baron",
+   "version": 1
+  },
+  {
+   "id": "licencia_del_veterano",
+   "version": 1
+  },
+  {
+   "id": "lobos",
+   "version": 6
+  },
+  {
+   "id": "los_capullos_del_nido",
+   "version": 1
+  },
+  {
+   "id": "luz_sobre_el_campamento",
+   "version": 1
+  },
+  {
+   "id": "manos_frias_en_la_carga",
+   "version": 2
+  },
+  {
+   "id": "murales_de_ossaria",
+   "version": 1
+  },
+  {
+   "id": "noche_en_el_circulo",
+   "version": 1
+  },
+  {
+   "id": "noche_sin_muertos",
+   "version": 1
+  },
+  {
+   "id": "nuevo_mxu8t7ak",
+   "version": 4
+  },
+  {
+   "id": "nuevo_mxu97e2f",
+   "version": 3
+  },
+  {
+   "id": "pell_a_medianoche",
+   "version": 2
+  },
+  {
+   "id": "piedras_desde_el_talud",
+   "version": 2
+  },
+  {
+   "id": "procesion_de_los_desenterrados",
+   "version": 1
+  },
+  {
+   "id": "puente_del_molinero",
+   "version": 1
+  },
+  {
+   "id": "rio_crecido",
+   "version": 11
+  },
+  {
+   "id": "sacos_rajados",
+   "version": 3
+  },
+  {
+   "id": "tablas_del_molinero",
+   "version": 1
+  },
+  {
+   "id": "vado_cerrado",
+   "version": 1
+  },
+  {
+   "id": "vaho_de_la_cripta",
+   "version": 1
+  },
+  {
+   "id": "vasijas_del_santuario",
+   "version": 1
+  }
+ ],
+ "fichas_con_ediciones_de_miki_fusionadas": {
+  "cepos_para_lobos": {
+   "id": "cepos_para_lobos",
+   "tipo": "encuentro",
+   "nombre": "Cepos para lobos",
+   "tono": "negativo",
+   "actos": [
+    "marca",
+    "paso"
+   ],
+   "lugar": "Lindero del Bosque de Espinahonda",
+   "frecuencia": "comun",
+   "cuando": [
+    "marcha"
+   ],
+   "recursos": [
+    "estado",
+    "vida"
+   ],
+   "texto": "Bajo la hojarasca suena un chasquido de hierro, y más adelante otro. Alguien ha sembrado el lindero de cepos para lobos y no ha dejado señal. Vais a oscuras y con el paso largo.",
+   "descripcion": "Marcha nocturna por el lindero del Bosque de Espinahonda. Los leñadores y tramperos del valle, hartos de lobos, han llenado la linde de cepos de hierro; de día se ven las estacas que los marcan, de noche no. Es el encuentro que baja el MOV, y usa una aflicción que ya existe: «Torcedura», −1 de movimiento durante 2 batallas. No hay elección: el cepo salta antes de que nadie decida nada, y el encuentro se muestra resuelto. La tirada decide si salta en vacío, sobre una rama o una vaina, y la compañía se libra; si atrapa un tobillo y lo deja torcido; o si cierra de lleno, con los dientes hasta el hueso, y a la Torcedura se suma una herida del 20 % de los PV. Para una unidad lenta, como un Goliath de movimiento 2, un −1 es quedarse casi clavada dos batallas; por eso pesa más de lo que parece. Un farol, unas botas de caña alta o un Druida que conozca el monte ayudan. No es un ataque de nadie: es el valle defendiéndose mal.",
+   "lore": "Usa el lindero del Bosque de Espinahonda y a la gente del valle que vive de él y teme a los lobos. Muestra que el miedo de los vivos también hiere al que pasa.",
+   "impacto": "Una unidad con −1 de movimiento durante 2 batallas (Torcedura) y, en el peor caso, además un 20 % de PV. Peso medio; castiga sobre todo a las unidades lentas.",
+   "estiloVisual": "Viñeta nocturna en primer plano: Trampa para osos semi escondida pero visible, armada pero sin haberse disparado. Único punto de luz: un rayo de luna que cae entre los troncos. Paleta de azules oscuros, pardos y óxido; raíces negras, una cadena tensa clavada a una estaca y un segundo cepo abierto que apenas se adivina al fondo.",
+   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene at the edge of a dark thorny forest. In the foreground a rusty iron wolf trap snapped shut on a broken branch, half buried in dead leaves, its chain pulled tight to a wooden stake. A second trap, still open, barely visible further along the path. Black tree trunks and twisted roots around. A single shaft of cold moonlight through the branches is the only light source, dark blue, brown and rust palette. No people visible, no animals. No text, no letters, no crosses, no modern objects.",
+   "checklist": [
+    "Hay un cepo de hierro cerrado en primer plano, entre hojas secas",
+    "Se ve la cadena y la estaca",
+    "Se adivina un segundo cepo abierto",
+    "Un rayo de luna es el único punto de luz",
+    "Es de noche; sin texto ni cruces"
+   ],
+   "tirada": {
+    "nota": "Sin elección: se muestra ya resuelto. Ningún encuentro elimina una unidad: la herida nunca la deja por debajo de 1 PV. Torcedura es la aflicción existente (−1 MOV, 2 batallas). En el peor resultado, aflicción y herida recaen en la misma unidad.",
+    "resultados": [
+     {
+      "nombre": "Salta en vacío",
+      "prob": 30,
+      "texto": "El hierro se cierra sobre una vaina y la parte. Desde ahí vais tanteando el suelo con las astas.",
+      "gana": "",
+      "pierde": "Nada: la compañía se libra",
+      "efectos": []
+     },
+     {
+      "nombre": "Le muerde el tobillo",
+      "prob": 40,
+      "texto": "La bota aguanta los dientes, el tobillo no aguanta el tirón. Sigue, cojeando y callado.",
+      "gana": "",
+      "pierde": "Una unidad al azar sufre Torcedura (−1 MOV durante 2 batallas)",
+      "efectos": [
+       {
+        "kind": "afliccion",
+        "accion": "poner",
+        "id": "torcedura",
+        "a": "azar"
+       }
+      ]
+     },
+     {
+      "nombre": "Hierro hasta el hueso",
+      "prob": 30,
+      "texto": "Hacen falta dos para abrir el cepo. Debajo del cuero hay sangre, y la pierna no apoya.",
+      "gana": "",
+      "pierde": "Una unidad al azar sufre Torcedura (−1 MOV durante 2 batallas) y pierde un 20 % de sus PV",
+      "efectos": [
+       {
+        "kind": "afliccion",
+        "accion": "poner",
+        "id": "torcedura",
+        "a": "azar"
+       },
+       {
+        "kind": "herir",
+        "fraccion": 0.2,
+        "a": "azar"
+       }
+      ]
+     }
+    ],
+    "mods": [
+     {
+      "tipo": "reliquia",
+      "ref": "farol",
+      "bono": 15,
+      "nota": "Con luz se ven las estacas que marcan cada cepo."
+     },
+     {
+      "tipo": "reliquia",
+      "ref": "botas_de_marcha",
+      "bono": 10,
+      "nota": "La caña alta y herrada para medio mordisco."
+     },
+     {
+      "tipo": "mini",
+      "ref": "unit.druid",
+      "bono": 10,
+      "nota": "El Druida conoce el monte y sabe dónde los pondría un trampero."
+     }
+    ]
+   },
+   "opciones": [],
+   "rev": 2,
+   "estado": "cambiar"
+  },
+  "el_favor_de_dunna": {
+   "id": "el_favor_de_dunna",
+   "tipo": "encrucijada",
+   "nombre": "El favor de Dunna",
+   "tono": "positivo",
+   "actos": [
+    "marca"
+   ],
+   "lugar": "Vado Ceniza, herrería de Dunna",
+   "frecuencia": "infrecuente",
+   "recursos": [
+    "ensenanza",
+    "reliquia",
+    "cadena"
+   ],
+   "tier": "C",
+   "texto": "Dunna Martillo deja el mazo en el yunque cuando os ve entrar. «Os debo una y no me gusta deber.» Señala con la barbilla tres cosas: el patio de atrás, la pared de los encargos sin recoger y una pila de hierro bueno. «Una. Elegid y fuera, que tengo faena.»",
+   "descripcion": "Dunna Martillo, la herrera de Vado Ceniza, seca y práctica, le debe un favor a la compañía: le devolvieron un carro de hierro que los goblins del Camino Real daban ya por suyo. Dunna paga sus deudas deprisa y sin ceremonia, y deja escoger la moneda. Es positiva pura: nada cuesta. Lo que se decide es qué recurso crece. El patio de atrás toca la enseñanza: una tarde con ella y una unidad elegida aprende un arma de las que forja (hacha, espada o lanza, a elegir), el premio que más dura. La pared de los encargos sin recoger toca la reliquia: piezas que alguien pagó y no volvió a buscar, porque en este valle los clientes no siempre vuelven; la compañía se lleva una reliquia de Tier C, que es el Tier que puede regalarse sin prueba ni coste. La pila de hierro toca las provisiones: hierro bueno que Pell el Buhonero cambia por grano; la tirada decide si Pell paga bien o racanea, y una bolsa del intendente o un Asesino que sabe regatear lo mejoran. La peor tirada sigue siendo ganancia.",
+   "lore": "Dunna Martillo y su herrería, Pell el Buhonero y los goblins del Camino Real. Presagia, de pasada, a los clientes que encargan y no vuelven: el valle pierde gente.",
+   "impacto": "Un arma nueva para una unidad, una reliquia de Tier C o de 20 a 30 provisiones. Premio de tramo medio-grande sin contrapartida.",
+   "estiloVisual": "Lámina amplia a media mañana: herrería abierta a la calle en vista isométrica, fragua encendida como foco de luz cálida. Paleta de negros de hollín, naranja de brasa contenido y gris del valle fuera. La herrera, robusta y con mandil de cuero, junto al yunque; en la pared, piezas colgadas; al fondo, un patio con un poste de prácticas.",
+   "promptImagen": "16-bit pixel art, isometric wide 16:9 scene, dark fantasy with a subtle manga touch, sober and practical. A village smithy open to a grey street: a glowing forge, an anvil with a hammer resting on it, and a sturdy stern woman blacksmith in a leather apron, arms crossed, soot on her forearms. Behind her, a wall hung with unclaimed work: a helmet, a horn, a lantern, odd buckles and charms. To one side, a stack of iron bars; through a back door, a small yard with a battered practice post. Two mercenaries stand at the entrance. Soot blacks, restrained ember orange, cold greys. No text, no letters, no crosses.",
+   "checklist": [
+    "La herrera es una mujer robusta con mandil de cuero, gesto seco",
+    "Se distinguen las tres ofertas: patio con poste, pared de piezas, pila de hierro",
+    "La fragua es el punto de luz cálida",
+    "Taller pobre de aldea, no armería de castillo",
+    "Sin texto ni cruces"
+   ],
+   "tirada": null,
+   "opciones": [
+    {
+     "id": "una_tarde_en_el_patio",
+     "texto": "Pedirle una tarde en el patio de atrás, con el arma que ella diga que os falta",
+     "recurso": "enseñanza",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "La unidad elegida aprende un arma Arma perfecta (un arma que facilita el golpe)",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "ensenanza",
+       "tipo": "arma",
+       "id": "elegida",
+       "entre": [
+        "weapon.axe",
+        "weapon.blade",
+        "weapon.spear"
+       ],
+       "a": "elegida",
+       "nuevo": true
+      }
+     ],
+     "tirada": null
+    },
+    {
+     "id": "la_pared_de_encargos",
+     "texto": "Descolgar algo de la pared de los encargos que nadie volvió a recoger",
+     "recurso": "reliquia",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "Ganáis una reliquia de Tier C al azar",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "reliquia",
+       "accion": "dar",
+       "tier": "C",
+       "clase": "reliquia",
+       "nuevo": true
+      }
+     ],
+     "tirada": null
+    },
+    {
+     "id": "el_hierro_bueno",
+     "texto": "Creer en leyenda de herreros",
+     "recurso": "Encrucijada, mapa",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "Dunna os ha hablado de un metal especial, confiáis en ella y buscáis ese metal. Si lo encontráis volveréis y Forjaréis el arma definitiva. En la próxima encrucijada sale evento especial. ",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "marca",
+       "id": "leyenda_dunna",
+       "nuevo": true
+      }
+     ],
+     "tirada": null
+    }
+   ],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "el_patio_de_brisa": {
+   "id": "el_patio_de_brisa",
+   "tipo": "encrucijada",
+   "nombre": "El patio de la Maestra Brisa",
+   "tono": "positivo",
+   "actos": [
+    "ciudadela"
+   ],
+   "lugar": "Castillo de Torrenegra, patio del maestro de armas",
+   "frecuencia": "infrecuente",
+   "recursos": [
+    "experiencia",
+    "ensenanza",
+    "cicatriz"
+   ],
+   "texto": "En el patio de Torrenegra, la Maestra Brisa es una heroína de legendaria incapaz de continuar su andanza pero capaz de formar a la nueva generación de héroes. \n<<Viéndote luchar me sorprende verte con vida>> -dice Brisa mientras tira una espada de madera frente a ti",
+   "descripcion": "El barón Aldric Vane tiene a media guarnición en las murallas y a la Maestra Brisa, maestra de armas de Torrenegra, sin alumnos. Una compañía franca que ha llegado viva hasta el castillo le parece mejor uso de su tarde que un patio vacío, y no cobra: ya le paga el barón. Encrucijada positiva, sin coste; solo hay tarde para una lección, y cada lección toca un recurso distinto. El asalto a primera sangre da experiencia a la unidad elegida: 15 si le aguanta el ritmo, 10 si no; Soldado y Lancero, gente de fila, la aprovechan más, igual que el amuleto del novato. Es experiencia regalada y por eso se queda en la franja baja. La instrucción de formación da una enseñanza de apoyo a elegir entre Muro de escudos y Tormenta de espadas, lo que se enseña en un patio de armas. La corrección de guardia es la novedad: Brisa deshace a golpes de vara un vicio de postura, y la unidad elegida se queda con una cicatriz positiva permanente, +1 de DEF. Tres premios duraderos y modestos, justo antes del tramo más duro de la senda.",
+   "lore": "Maestra Brisa y el patio del maestro de armas de Torrenegra; el barón Aldric Vane con la guarnición vigilando hacia el Sepulcro. Presagia que el castillo espera algo que viene del norte.",
+   "impacto": "De 10 a 15 de experiencia a una unidad, una enseñanza de apoyo o +1 de DEF permanente. La experiencia sin coste es una excepción a DEC-134, limitada por eso a 10-15.",
+   "estiloVisual": "Lámina amplia a primera hora de la tarde: patio de armas empedrado de un castillo oscuro, visto en isométrica. Luz fría y lateral, sombras largas de las almenas. Paleta de piedra negra y gris, madera de los peleles y un estandarte apagado. Una mujer enjuta de pelo recogido, con jubón acolchado y vara de fresno, en el centro; peleles de paja, armeros con armas de madera.",
+   "promptImagen": "16-bit pixel art, isometric wide 16:9 scene, dark fantasy with a subtle manga touch, stern and disciplined. The cobbled training yard of a dark stone castle in early afternoon, long cold shadows from the battlements. In the centre stands a lean, hard-faced weapons mistress with tied-back greying hair, a padded jerkin and an ash rod, tossing a wooden practice sword to a mercenary. Around them: straw dummies and racks of wooden swords and shields. A few mercenaries watch from a bench. On the high walls, tiny guards look outward, away from the yard. Black and grey stone, weathered wood, one faded banner. No text, no letters, no crosses.",
+   "checklist": [
+    "La maestra de armas es una mujer enjuta con vara de fresno",
+    "Armas de madera y peleles: es un entrenamiento, no un duelo",
+    "Los guardias de las almenas miran hacia fuera",
+    "Castillo de piedra oscura, sobrio, sin lujo",
+    "Sin texto ni cruces"
+   ],
+   "tirada": null,
+   "opciones": [
+    {
+     "id": "asalto_a_primera_sangre",
+     "texto": "Mandar a uno de los vuestros a un asalto con ella, hasta que diga basta",
+     "recurso": "experiencia",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "",
+     "pierde": "",
+     "efectos": [],
+     "tirada": {
+      "nota": "La lección siempre enseña; la tirada decide cuánto.",
+      "resultados": [
+       {
+        "nombre": "Le aguanta el ritmo",
+        "prob": 60,
+        "texto": "Brisa no sonríe, pero al acabar repite el último lance despacio, para que se vea bien. Eso, en ella, es un elogio.",
+        "gana": "La unidad elegida gana 15 de experiencia",
+        "pierde": "",
+        "efectos": [
+         {
+          "kind": "experiencia",
+          "cantidad": 15,
+          "a": "elegida"
+         }
+        ]
+       },
+       {
+        "nombre": "Una lección corta",
+        "prob": 30,
+        "texto": "Tres lances, tres veces al suelo. «Otra vez», dice Brisa, y luego: «Ya vale. Algo habrás visto.»",
+        "gana": "La unidad elegida gana 10 de experiencia",
+        "pierde": "",
+        "efectos": [
+         {
+          "kind": "experiencia",
+          "cantidad": 10,
+          "a": "elegida"
+         }
+        ]
+       },
+       {
+        "nombre": "A visto algo en ti, y se esfuerza",
+        "prob": 10,
+        "texto": "",
+        "gana": "Un heroe al azar consigue la experiencia necesaria para subir de nivel",
+        "pierde": "",
+        "efectos": [
+         {
+          "kind": "nivel",
+          "a": "azar",
+          "nuevo": true
+         }
+        ]
+       }
+      ],
+      "mods": [
+       {
+        "tipo": "mini",
+        "ref": "unit.soldier",
+        "bono": 10,
+        "nota": "Gente de fila: habla el idioma del patio."
+       },
+       {
+        "tipo": "mini",
+        "ref": "unit.lancer",
+        "bono": 10,
+        "nota": "Brisa respeta a quien sabe guardar la distancia."
+       },
+       {
+        "tipo": "reliquia",
+        "ref": "amuleto_del_novato",
+        "bono": 15,
+        "nota": "Quien aprende deprisa saca más de cada golpe."
+       }
+      ]
+     }
+    },
+    {
+     "id": "instruccion_de_formacion",
+     "texto": "Formar en el círculo y que os enseñe a pelear juntos",
+     "recurso": "enseñanza",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "La compañía aprende un apoyo a elegir entre Muro de escudos y Tormenta de espadas",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "ensenanza",
+       "tipo": "apoyo",
+       "id": "elegida",
+       "entre": [
+        "support.shields",
+        "support.blader"
+       ],
+       "nuevo": true
+      }
+     ],
+     "tirada": null
+    },
+    {
+     "id": "corregir_la_guardia",
+     "texto": "Dejar que le corrija la guardia a uno, a golpe de vara",
+     "recurso": "cicatriz",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "La unidad elegida recibe una cicatriz positiva permanente: +1 de DEF",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "cicatriz",
+       "accion": "poner",
+       "signo": "positiva",
+       "attr": "DEF",
+       "a": "elegida",
+       "nuevo": true
+      }
+     ],
+     "tirada": null
+    }
+   ],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "fiebres_del_pantano": {
+   "id": "fiebres_del_pantano",
+   "tipo": "encuentro",
+   "nombre": "Fiebres del pantano",
+   "tono": "negativo",
+   "actos": [
+    "marca"
+   ],
+   "lugar": "Ciénagas del río Ceniza, aguas abajo de Vado Ceniza",
+   "frecuencia": "comun",
+   "cuando": [
+    "marcha",
+    "acampada"
+   ],
+   "recursos": [
+    "estado"
+   ],
+   "texto": "El aire de la ciénaga sabe a hierro y a agua parada. Junto al camino hay una tienda de enfermos con un sol velado pintado en rojo sobre la lona; dentro alguien tose sin parar. Antes del alba, uno de los vuestros tirita bajo la manta.",
+   "descripcion": "La compañía cruza o duerme junto a las ciénagas que el río Ceniza deja aguas abajo del vado. De noche sube una niebla verdosa y con ella las fiebres: no es magia, es agua mala y mosquitos, la miseria corriente de la Marca. Junto al camino queda una tienda de enfermería que la capilla de Santa Irsa plantó para los enfermos de Vado Ceniza cuando la Hermana Ysolde aún tenía fuerzas para atenderla; hoy la lleva quien puede. No hay decisión: el encuentro se presenta resuelto. La tirada solo dice cuánto prende la fiebre: en el mejor caso enferma una unidad; en el medio, dos; en el peor, una enferma y además amanece debilitada. Ningún resultado da nada. Es un evento de desgaste puro que castiga la marcha nocturna por la zona baja y da valor a llevar Curandero o Druida y a reliquias humildes como los vendajes o la cantimplora (agua limpia propia), que empujan hacia el resultado leve.",
+   "lore": "Usa el río Ceniza, la capilla de Santa Irsa y a la Hermana Ysolde (cada día más pálida, sin decir por qué). AVISO PARA MIKI: pediste una cruz roja en la lona, pero en Velmora no hay cruces; en su lugar la tienda lleva pintado en rojo el sol velado de Santa Irsa.",
+   "impacto": "Pone la aflicción Fiebre a una o dos unidades; en el peor caso añade una herida del 10 %. Ligero, pero se arrastra a la siguiente batalla.",
+   "estiloVisual": "Viñeta nocturna: una tienda de enfermería de lona clara y sucia al borde de la ciénaga, con un sol velado rojo pintado en la lona (un disco rojo medio cubierto por un velo, nunca una cruz). Único punto de luz: un candil dentro de la tienda que la hace brillar desde dentro. Niebla verdosa a ras de agua, juncos negros, paleta de verdes enfermizos y azules fríos.",
+   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night at the edge of a swamp. A single field-hospital tent of dirty pale canvas stands on a muddy bank; painted on the canvas in red is a veiled sun emblem: a red disc half covered by a draped veil with short rays. The tent glows faintly from an oil lamp inside, the only light source. Low greenish mist over stagnant water, black reeds, dead trees. Through the open flap, a figure shivering under a blanket. Sickly green and cold blue palette. No text, no letters, no crosses, no modern objects.",
+   "checklist": [
+    "Tienda de campaña de enfermería junto a la ciénaga",
+    "Sol velado rojo pintado en la lona, NO una cruz",
+    "Niebla verdosa a ras de agua",
+    "Un solo punto de luz: el candil dentro de la tienda",
+    "Es de noche; sin texto"
+   ],
+   "tirada": {
+    "nota": "Sin elección: se muestra ya resuelto. Si dos resultados apuntan a «al azar», son unidades distintas.",
+    "resultados": [
+     {
+      "nombre": "Una mala noche",
+      "prob": 45,
+      "texto": "Solo uno amanece con la frente ardiendo. Camina, pero no lo miréis mucho.",
+      "gana": "",
+      "pierde": "Una unidad al azar sufre Fiebre",
+      "efectos": [
+       {
+        "kind": "afliccion",
+        "accion": "poner",
+        "id": "fiebre",
+        "a": "azar"
+       }
+      ]
+     },
+     {
+      "nombre": "Se pega",
+      "prob": 55,
+      "texto": "Han compartido manta y cantimplora. Al alba son dos los que tiritan.",
+      "gana": "",
+      "pierde": "tres unidades al azar sufren Fiebre y pierden 10% de vida actual",
+      "efectos": [
+       {
+        "kind": "afliccion",
+        "accion": "poner",
+        "id": "fiebre",
+        "a": "azar"
+       },
+       {
+        "kind": "herir",
+        "fraccion": 0.1,
+        "base": "actual",
+        "a": "misma",
+        "nuevo": true
+       },
+       {
+        "kind": "afliccion",
+        "accion": "poner",
+        "id": "fiebre",
+        "a": "azar"
+       },
+       {
+        "kind": "herir",
+        "fraccion": 0.1,
+        "base": "actual",
+        "a": "misma",
+        "nuevo": true
+       },
+       {
+        "kind": "afliccion",
+        "accion": "poner",
+        "id": "fiebre",
+        "a": "azar"
+       },
+       {
+        "kind": "herir",
+        "fraccion": 0.1,
+        "base": "actual",
+        "a": "misma",
+        "nuevo": true
+       }
+      ]
+     }
+    ],
+    "mods": [
+     {
+      "tipo": "mini",
+      "ref": "unit.healer",
+      "bono": 15,
+      "nota": "El Curandero aparta al enfermo a tiempo."
+     },
+     {
+      "tipo": "mini",
+      "ref": "unit.druid",
+      "bono": 10,
+      "nota": "El Druida sabe qué hierbas quemar contra el aire malo."
+     },
+     {
+      "tipo": "reliquia",
+      "ref": "cantimplora",
+      "bono": 10,
+      "nota": "Agua propia: nadie bebe de la ciénaga."
+     },
+     {
+      "tipo": "reliquia",
+      "ref": "vendajes_de_campana",
+      "bono": 10,
+      "nota": "Paños limpios para bajar la fiebre la primera noche."
+     }
+    ]
+   },
+   "opciones": [],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "la_bendicion_de_ysolde": {
+   "id": "la_bendicion_de_ysolde",
+   "tipo": "encrucijada",
+   "nombre": "La bendición de la Hermana",
+   "tono": "positivo",
+   "actos": [
+    "marca"
+   ],
+   "lugar": "Vado Ceniza, Capilla de Santa Irsa",
+   "frecuencia": "infrecuente",
+   "recursos": [
+    "cicatriz",
+    "maldicion",
+    "compania"
+   ],
+   "texto": "La Capilla de Santa Irsa huele a sal y a cera barata. La Hermana Ysolde os espera bajo el sol velado, más pálida que la última vez, con las manos metidas en las mangas para que no se vea que tiemblan. «No me quedan fuerzas para todo. Decidme dónde os duele más.»",
+   "descripcion": "La Hermana Ysolde, sacerdotisa de Vado Ceniza, recibe a la compañía en la Capilla de Santa Irsa. Está agotada, cada día más pálida, y no explica por qué; pero una compañía que planta cara a la noche merece lo poco que le queda, y no pide nada a cambio. Positiva pura, con una limitación que es el dilema: solo tiene fuerzas para un rito. Cerrar una herida vieja toca las cicatrices: quita una cicatriz negativa a la unidad elegida, cosa que casi nada más en la senda permite. Quemar sal sobre lo que la compañía arrastra toca las maldiciones: quita una, a elegir. Imponer las manos sobre una sola unidad toca el estado: le da la bendición Aliento de Irsa (empieza cada batalla con un 15 % de vida de más), y la tirada decide cuántas batallas aguanta el rito, cuatro o dos. Un Curandero que la sostenga o un Druida que le prepare la infusión la ayudan; el grimorio en el zurrón la perjudica: Ysolde no quiere ese libro bajo su techo y no dice el motivo. Si la compañía no tiene cicatrices negativas ni maldiciones, esas opciones no se ofrecen y queda la bendición.",
+   "lore": "Hermana Ysolde, Capilla de Santa Irsa, el sol velado y la sal sagrada. Presagia sin destripar: Ysolde cada día más pálida y su rechazo callado a los grimorios.",
+   "impacto": "Quita una cicatriz negativa o una maldición (ambas permanentes), o da Aliento de Irsa a una unidad durante 2 o 4 batallas. Una de las pocas limpiezas de daños permanentes del juego.",
+   "estiloVisual": "Lámina amplia de interior a media tarde: nave pequeña de una capilla de aldea, con un altar de piedra presidido por un disco solar medio cubierto por un velo tallado. Luz tenue y blanquecina desde una ventana alta, velas de sebo. Paleta de piedra gris, blanco roto y dorado muy apagado. Sacerdotisa delgada y pálida ante el altar, la compañía arrodillada o de pie en los bancos.",
+   "promptImagen": "16-bit pixel art, isometric wide 16:9 interior scene, dark fantasy with a subtle manga touch, hushed and solemn. A small poor village chapel: grey stone walls, worn wooden benches, tallow candles, a bowl of white salt on a plain stone altar. Above the altar, a carved sun disc half covered by a stone veil. A thin, very pale priestess in a simple grey habit stands before the altar, hands hidden in her sleeves, shoulders slightly bowed. A few battered mercenaries wait in front of her, one kneeling. Soft whitish light from a high window. Greys, off-whites, a very muted gold. No text, no letters, no crosses.",
+   "checklist": [
+    "El símbolo del altar es un sol velado, nunca una cruz",
+    "La sacerdotisa se ve pálida y cansada, con las manos ocultas en las mangas",
+    "Cuenco de sal blanca sobre el altar",
+    "Capilla pobre y pequeña, sin oro ni vidrieras ricas",
+    "Sin texto ni azul ánima"
+   ],
+   "tirada": null,
+   "opciones": [
+    {
+     "id": "cerrar_una_herida_vieja",
+     "texto": "Pedirle que cierre una herida vieja de uno de los vuestros",
+     "recurso": "cicatriz",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "Se quita una cicatriz negativa a la unidad elegida, si nadie tiene cicatrices Hermana Ysolde  se une por 2 batallas",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "cicatriz",
+       "accion": "quitar",
+       "a": "elegida"
+      }
+     ],
+     "tirada": null,
+     "condiciones": [
+      {
+       "tieneCicatrizNegativa": true
+      }
+     ],
+     "alternativa": [
+      {
+       "kind": "invitado",
+       "unidad": "hermana_ysolde",
+       "batallas": 2,
+       "nuevo": true
+      }
+     ]
+    },
+    {
+     "id": "quemar_lo_que_arrastrais",
+     "texto": "Pedirle que queme sal sobre lo que la compañía arrastra",
+     "recurso": "maldición",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "Se quita una maldición, a elegir, si no hay maldiciones Hermana Ysolde  se une al equipo por dos batallas",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "maldicion",
+       "accion": "quitar",
+       "id": "elegida",
+       "nuevo": true
+      }
+     ],
+     "tirada": null,
+     "condiciones": [
+      {
+       "tieneMaldicion": true
+      }
+     ],
+     "alternativa": [
+      {
+       "kind": "invitado",
+       "unidad": "hermana_ysolde",
+       "batallas": 2,
+       "nuevo": true
+      }
+     ]
+    },
+    {
+     "id": "imponer_las_manos",
+     "texto": "Nadie sin soporte",
+     "recurso": "compañoia",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "Hermana Ysolde  de une a la compañía por 2 batallas. ",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "invitado",
+       "unidad": "hermana_ysolde",
+       "batallas": 2,
+       "nuevo": true
+      }
+     ],
+     "tirada": null
+    }
+   ],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "la_calavera_que_mira": {
+   "id": "la_calavera_que_mira",
+   "tipo": "encuentro",
+   "nombre": "La calavera que mira",
+   "tono": "negativo",
+   "actos": [
+    "marca",
+    "paso",
+    "ciudadela"
+   ],
+   "lugar": "Cualquier camino; más a menudo cerca de Torrenegra y del Sepulcro de Ossaria",
+   "frecuencia": "rara",
+   "cuando": [
+    "acampada"
+   ],
+   "recursos": [
+    "ensenanza",
+    "cicatriz"
+   ],
+   "texto": "Esta noche uno de los vuestros sueña con una calavera coronada que brilla en azul y no dice nada. Solo mira. Se despierta antes que nadie, con las manos torpes y la sensación de que lo siguen mirando.",
+   "descripcion": "Acampada al raso. Una de las unidades tiene una pesadilla que no es suya: una calavera coronada, en azul ánima, que la observa sin moverse. Es la misma marca que en el valle empieza a verse en lacres y en piedras, y de la que Maese Orlen, en Torrenegra, pregunta con demasiado interés a todo el que la ha visto. La compañía no sabe qué es ni lo sabrá por este evento: solo paga el precio de haber sido mirada. No hay decisión; se presenta resuelto. La tirada decide la profundidad de la huella. En los dos primeros resultados la unidad amanece aturdida y olvida una de sus enseñanzas durante una o dos batallas: lo aprendido vuelve solo. En el peor, raro, despierta con una marca fría en la piel que no se va: una cicatriz negativa de −1 de Resistencia. Es el encuentro que toca lo más personal de una unidad y por eso es raro. Un Curandero o el amuleto del novato protegen; quien ya carga con la Luna de sangre o con la Corona del eclipse está más a la vista.",
+   "lore": "Usa la calavera coronada en azul ánima («alguien que mira») y a Maese Orlen, demasiado curioso. Presagio puro: no se nombra a quien mira ni se explica la marca.",
+   "impacto": "Una unidad pierde una enseñanza durante 1 o 2 batallas o, en el peor caso, recibe una cicatriz negativa permanente (−1 RES). Raro.",
+   "estiloVisual": "Viñeta nocturna: un durmiente en primer plano, de lado, y sobre él, ocupando el cielo negro, la silueta tenue de una calavera con corona dibujada en azul ánima, con las cuencas más brillantes. Es la única luz y el único color saturado. Paleta casi negra; el resto del campamento apenas se intuye.",
+   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night. In the foreground a soldier sleeps on a bedroll, turned on one side, brow tense. Above, filling the black sky like a faint apparition, the outline of a crowned skull drawn in saturated cold blue light, its empty eye sockets glowing brighter, looking straight down at the sleeper. The blue glow is the only light source and the only saturated color, tinting the sleeper's face and hands. Almost black palette, the rest of the camp barely visible. No text, no letters, no crosses, no modern objects.",
+   "checklist": [
+    "Calavera con corona en azul ánima sobre el cielo negro",
+    "Un durmiente en primer plano bajo su mirada",
+    "El azul es la única luz y el único color saturado",
+    "Es de noche; ambiente inmóvil, sin acción",
+    "Sin texto ni cruces"
+   ],
+   "tirada": {
+    "nota": "Sin elección: se muestra ya resuelto. Los tres resultados recaen en la misma unidad al azar.",
+    "resultados": [
+     {
+      "nombre": "Un mal sueño",
+      "prob": 60,
+      "texto": "Se le pasa con el día. Durante un rato largo no recuerda cómo se hacía algo que sabía hacer dormido.",
+      "gana": "",
+      "pierde": "Una unidad al azar pierde una enseñanza durante 1 batalla",
+      "efectos": [
+       {
+        "kind": "ensenanza",
+        "accion": "quitar",
+        "a": "azar",
+        "batallas": 1,
+        "nuevo": true
+       }
+      ]
+     },
+     {
+      "nombre": "La marca fría",
+      "prob": 40,
+      "texto": "Amanece con una mancha pálida bajo la clavícula, helada al tacto. No duele. No se va.",
+      "gana": "",
+      "pierde": "Una unidad al azar recibe una cicatriz negativa: −1 RES",
+      "efectos": [
+       {
+        "kind": "cicatriz",
+        "accion": "poner",
+        "signo": "negativa",
+        "attr": "RES",
+        "a": "azar",
+        "nuevo": true
+       }
+      ]
+     }
+    ],
+    "mods": [
+     {
+      "tipo": "mini",
+      "ref": "unit.healer",
+      "bono": 10,
+      "nota": "El Curandero lo despierta en cuanto empieza a hablar en sueños."
+     },
+     {
+      "tipo": "reliquia",
+      "ref": "amuleto_del_novato",
+      "bono": 10,
+      "nota": "Un amuleto humilde, pero es algo a lo que agarrarse."
+     },
+     {
+      "tipo": "reliquia",
+      "ref": "luna_de_sangre",
+      "bono": -15,
+      "nota": "Quien carga con esa maldición ya está señalado."
+     },
+     {
+      "tipo": "reliquia",
+      "ref": "corona_del_eclipse",
+      "bono": -10,
+      "nota": "Una corona llama a otra."
+     }
+    ]
+   },
+   "opciones": [],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "la_recua_de_piedralba": {
+   "id": "la_recua_de_piedralba",
+   "tipo": "encrucijada",
+   "nombre": "La deuda de la capataz",
+   "tono": "positivo",
+   "actos": [
+    "paso"
+   ],
+   "lugar": "Camino minero de Piedralba",
+   "frecuencia": "infrecuente",
+   "recursos": [
+    "provisiones",
+    "plaza"
+   ],
+   "texto": "Los orcos son una gran problema en la vida de Piedralba, gracias a ti y a tu compañia hace días que no se ven, y esto ayuda al duro trabajo de los mineros y sus bestias de carga, que suelen ser robada y asesinadas. \nHilda Grava, la capataz, os encuentro en la cercanías de la minas, <<Las mulas de Piedralba siguen temblando, pero están todas, y los orcos no>> -dice La capataz Hilda Grava. \nHilda cuenta los fardos, luego os cuenta a vosotros y escupe polvo de mina. «En Piedralba no se da las gracias. Se paga. Decid en qué.»",
+   "descripcion": "La compañía ha espantado a una partida de orcos de Colmillo Roto que tenía acorralada una recua minera de Piedralba; el combate ya pasó y esto es el cobro. La capataz Hilda Grava, minera dura y pragmática, no debe favores a nadie más de un día, así que ofrece tres pagas y la compañía escoge una. Ninguna cuesta nada: es positiva. Cobrar en género toca las provisiones, de tramo grande: los fardos que iban a la posada La Veta cambian de carro. Cobrar en gente toca la plaza de despliegue: dos mineros con pico y escudo de tabla marchan con la compañía y le dan una plaza más durante las dos batallas siguientes; luego se vuelven a su mina (ganancia temporal, la fija queda para premios con coste). Cobrar en camino toca la ruta: Hilda abre la galería vieja que atraviesa el espolón y el acto se acorta una etapa, lo más valioso si el plazo aprieta. No hay tirada: después de una batalla ganada, el jugador merece un premio cierto y una elección limpia entre comida, fuerza y tiempo. Usa una de las pocas plazas de «ruta» del conjunto.",
+   "lore": "Capataz Hilda Grava, las recuas de Piedralba, la posada La Veta y los orcos de Colmillo Roto que las asaltan. Presagia que los orcos bajan huyendo de algo que hay más arriba.",
+   "impacto": "+30 provisiones, +1 plaza durante 2 batallas o una etapa menos en el acto. Premio grande y seguro a mitad de senda.",
+   "estiloVisual": "Lámina amplia a media tarde, luz fría de montaña. Un camino minero en ladera con una recua de seis mulas cargadas de fardos y mineral; arreos rotos y un par de flechas orcas clavadas en un fardo como único rastro de la pelea. Paleta de grises de roca, blanco calizo y pardos. Una mujer ancha, con casco de cuero y pico al hombro, en primer término ante la compañía; al fondo, la boca apuntalada de una galería.",
+   "promptImagen": "16-bit pixel art, isometric wide 16:9 scene, dark fantasy with a subtle manga touch, rugged and plain. A mining track on a pale rocky mountainside in cold afternoon light. A halted train of six nervous pack mules loaded with sacks; two crude black arrows stuck in one bundle. In the foreground a broad, weathered forewoman in a leather cap, dusty coat and a pickaxe on her shoulder faces a small mercenary company. Two miners with picks and plank shields stand behind her. In the background, the timbered mouth of an old mine gallery. Rock greys, chalk whites, browns. No text, no letters, no crosses.",
+   "checklist": [
+    "La capataz es una mujer ancha con casco de cuero y pico",
+    "La recua de mulas cargadas ocupa el centro",
+    "Se intuyen las tres pagas: fardos, mineros armados, boca de galería",
+    "Rastro de la pelea sin cadáveres: flechas, arreos cortados",
+    "Sin texto ni cruces"
+   ],
+   "tirada": null,
+   "opciones": [
+    {
+     "id": "cobrar_en_genero",
+     "texto": "Cobrar en género: los fardos que iban para La Veta",
+     "recurso": "provisiones",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "+30 provisiones",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "provisiones",
+       "cantidad": 30
+      }
+     ],
+     "tirada": null
+    },
+    {
+     "id": "cobrar_en_gente",
+     "texto": "Cobrar en gente: dos mineros que os acompañen mientras dure el mal camino",
+     "recurso": "plaza",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "+1 plaza de despliegue durante las 2 batallas siguientes",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "plaza",
+       "delta": 1,
+       "batallas": 2,
+       "nuevo": true
+      }
+     ],
+     "tirada": null
+    }
+   ],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "la_torre_del_vigia": {
+   "id": "la_torre_del_vigia",
+   "tipo": "encrucijada",
+   "nombre": "Lo que se ve desde la torre",
+   "tono": "positivo",
+   "actos": [
+    "paso"
+   ],
+   "lugar": "Torre del Vigía caída",
+   "frecuencia": "infrecuente",
+   "recursos": [
+    "ruta",
+    "tiempo",
+    "provisiones"
+   ],
+   "texto": "Desde lo que queda de la Torre del Vigía se ve el valle entero, gris de punta a punta. Lys la cazadora, que os ha traído hasta aquí sin decir diez palabras, señala con el arco tres cosas distintas. «No os da el día para las tres.» Al pie de la torre hay huellas de lobo demasiado grandes; Lys hace como que no las ve.",
+   "descripcion": "Lys, la cazadora de Piedralba que conoce el paso seguro de los Dientes, se cruza con la compañía en la Torre del Vigía caída y, por una vez, tiene ganas de enseñar lo que sabe: prefiere gente armada en el monte a gente perdida. No pide nada. Positiva sin coste; el límite es la luz del día, que solo da para aprovechar una de las tres cosas que señala. El refugio de cazadores toca la ruta: Lys os lleva a una cabaña que no está en ningún mapa, la siguiente parada pasa a ser un campamento y, de paso, veis desde arriba las tres etapas que vienen. La trocha del paso seguro toca el tiempo: la marcha siguiente cuesta la mitad de tramos, que es la única forma en que la senda «devuelve» reloj. Las trampas y el escondrijo de caza tocan las provisiones: Lys os dice dónde los tiene y la tirada decide si están llenos o si alguien, o algo, pasó antes; un Arquero o un Druida encuentran lo que ella describe a medias. Las huellas del Alfa Ceniciento al pie de la torre son solo ambiente. Usa una de las pocas plazas de «ruta» del conjunto.",
+   "lore": "Torre del Vigía caída, Lys la cazadora y su paso seguro de los Dientes; las huellas del Alfa Ceniciento que ronda la torre. Presagia al lobo sin enseñarlo.",
+   "impacto": "La siguiente parada pasa a campamento y se revelan 3 etapas, o la marcha siguiente cuesta la mitad, o de 12 a 20 provisiones. Premio de planificación: vale más cuanto mejor lea el jugador su mapa.",
+   "estiloVisual": "Lámina amplia a última hora de la tarde, luz rasante y fría. Vista desde un cerro: en primer término, el muñón de una torre de piedra derruida; detrás, todo el valle gris con el río, el bosque oscuro y los picos como dientes. Paleta de grises azulados, verde negro del bosque y un filo de luz pálida en el horizonte. Una cazadora delgada con capa de piel señala con el arco; la compañía, pequeña, a su lado.",
+   "promptImagen": "16-bit pixel art, isometric wide 16:9 scene, dark fantasy with a subtle manga touch, vast and quiet. A windswept hilltop at late afternoon with the broken stump of a round stone watchtower. Beside it, a lean huntress in a fur-trimmed cloak with a quiver points her bow toward the landscape, a small mercenary company beside her. Beyond, a whole grey valley: a pale winding river, a dark thorny forest, a faint trail climbing toward jagged tooth-like peaks, a thread of smoke from a hidden hut. Oversized wolf tracks at the tower's foot. Blue-greys, black-greens, a pale strip of light on the horizon. No text, no letters, no crosses.",
+   "checklist": [
+    "La torre es una ruina: solo queda el arranque",
+    "El valle entero se ve al fondo: río, bosque y picos como dientes",
+    "La cazadora señala con el arco",
+    "Huellas de lobo grandes al pie de la torre, sin lobo a la vista",
+    "Sin texto ni cruces"
+   ],
+   "tirada": null,
+   "opciones": [
+    {
+     "id": "el_refugio_de_cazadores",
+     "texto": "Seguirla hasta el refugio de cazadores que no sale en ningún mapa",
+     "recurso": "ruta",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "La siguiente parada del mapa pasa a ser un campamento y se revelan las 3 etapas siguientes",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "ruta",
+       "accion": "cambiarParada",
+       "a": "campamento",
+       "nuevo": true
+      },
+      {
+       "kind": "ruta",
+       "accion": "revelar",
+       "etapas": 3,
+       "nuevo": true
+      }
+     ],
+     "tirada": null
+    },
+    {
+     "id": "la_trocha_segura",
+     "texto": "Seguir las indicaciones de Lys",
+     "recurso": "tiempo",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "La marcha siguiente cuesta la mitad de tramos",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "marchaSiguiente",
+       "factor": 0.5
+      }
+     ],
+     "tirada": null
+    },
+    {
+     "id": "las_trampas_de_lys",
+     "texto": "Explorar el resultado de sus trampas",
+     "recurso": "provisiones",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "",
+     "pierde": "",
+     "efectos": [],
+     "tirada": {
+      "nota": "Algo hay siempre; la tirada decide cuánto.",
+      "resultados": [
+       {
+        "nombre": "Trampas llenas",
+        "prob": 50,
+        "texto": "Dos liebres, una cabra montesa en el lazo y cecina colgada donde Lys dijo. Hoy el valle regala, y eso no pasa.",
+        "gana": "+20 provisiones",
+        "pierde": "",
+        "efectos": [
+         {
+          "kind": "provisiones",
+          "cantidad": 20
+         }
+        ]
+       },
+       {
+        "nombre": "Alguien pasó antes",
+        "prob": 50,
+        "texto": "La mitad de los lazos están rotos a mordiscos. Queda la cecina del escondrijo y poco más.",
+        "gana": "+12 provisiones",
+        "pierde": "",
+        "efectos": [
+         {
+          "kind": "provisiones",
+          "cantidad": 12
+         }
+        ]
+       }
+      ],
+      "mods": [
+       {
+        "tipo": "mini",
+        "ref": "unit.archer",
+        "bono": 15,
+        "nota": "Lee el monte como Lys y da con todos los lazos."
+       },
+       {
+        "tipo": "mini",
+        "ref": "unit.druid",
+        "bono": 10,
+        "nota": "Los animales no le huyen: llega antes que los carroñeros."
+       },
+       {
+        "tipo": "mini",
+        "ref": "unit.assassin",
+        "bono": 10,
+        "nota": "Encuentra el escondrijo sin que se lo expliquen dos veces."
+       }
+      ]
+     }
+    }
+   ],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "ladrones": {
+   "id": "ladrones",
+   "tipo": "encuentro",
+   "nombre": "Ladrones en la noche",
+   "tono": "negativo",
+   "actos": [
+    "marca",
+    "paso"
+   ],
+   "lugar": "Camino Real, a una jornada de Vado Ceniza",
+   "frecuencia": "comun",
+   "cuando": [
+    "acampada"
+   ],
+   "recursos": [
+    "provisiones"
+   ],
+   "texto": "Os despierta el ruido de la olla al volcarse. Junto a las brasas hay sacos abiertos, pisadas en el barro y tres sombras flacas que todavía no han echado a correr. Una de ellas levanta las manos vacías y espera a ver qué hacéis.",
+   "descripcion": "Acampada al raso junto al Camino Real. Los ladrones no son bandidos de oficio: son gente de las granjas quemadas del valle, vecinos de lo que fue la granja de los Arenas, que desde que los muertos salen de noche ya no tienen cosecha ni techo. Han entrado al campamento a por comida y los habéis sorprendido a medias. Es el único de los encuentros negativos con una decisión clara y rápida. «Soltarles un saco» es la salida segura: se pierde siempre algo de provisiones, poco, y la tirada solo decide si se conforman con lo que se les da o arramblan con algo más al irse. «Perseguirlos» es la apuesta: se puede recuperar todo, quedarse a medias o, en el peor caso, salir del campamento a oscuras y volver con el enemigo avisado, de modo que la siguiente batalla empieza con Emboscada. Ningún resultado da nada: es elegir entre una pérdida pequeña y cierta o una tirada que puede salir gratis o cara. Un Asesino o un Arquero en la compañía hacen la persecución más sensata.",
+   "lore": "Usa el Camino Real y la granja quemada de los Arenas: la miseria que dejan los Desenterrados empuja a los vivos a robar. Presagia que el valle se está vaciando de noche en noche.",
+   "impacto": "Pérdida pequeña de provisiones (6 a 10) o, si se persigue y sale mal, la siguiente batalla empieza con Emboscada. Peso ligero; es el encuentro de entrada.",
+   "estiloVisual": "Viñeta nocturna en primer plano: el exterior de una tienda de campaña de lona parda. Único punto de luz: las brasas de una fogata casi apagada, anaranjadas, con la olla de hierro volcada encima. Paleta fría de azules y grises oscuros; víveres esparcidos por el suelo y un rastro de pisadas en el barro que se pierde en lo negro.",
+   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene outside a worn brown canvas tent. In the foreground a dying campfire with faint orange embers, an iron cooking pot overturned on top of it. Scattered provisions on the ground: torn sacks, spilled grain, a loaf of bread, a broken clay jug. A trail of muddy footprints leads away from the camp into pitch-black darkness. Cold blue-grey palette, the embers are the only light source. No people visible, no text, no letters, no crosses, no modern objects.",
+   "checklist": [
+    "Se ve el exterior de una tienda de campaña",
+    "La olla está volcada sobre una fogata casi apagada, único punto de luz",
+    "Hay víveres esparcidos por el suelo",
+    "Hay pisadas en el barro que se alejan hacia la oscuridad",
+    "Es de noche; sin texto ni cruces"
+   ],
+   "tirada": null,
+   "opciones": [
+    {
+     "id": "soltarles_un_saco",
+     "texto": "Soltarles un saco y que se vayan",
+     "recurso": "provisiones",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "",
+     "pierde": "",
+     "efectos": [],
+     "tirada": {
+      "nota": "Siempre se pierde algo; la tirada decide si se conforman con el saco.",
+      "resultados": [
+       {
+        "nombre": "Se conforman",
+        "prob": 65,
+        "texto": "Cogen el saco sin dar las gracias y se pierden camino abajo. Nadie ha sacado un cuchillo.",
+        "gana": "",
+        "pierde": "6 provisiones",
+        "efectos": [
+         {
+          "kind": "provisiones",
+          "cantidad": -6
+         }
+        ]
+       },
+       {
+        "nombre": "Arramblan con más",
+        "prob": 35,
+        "texto": "Mientras uno recoge el saco, otro se echa al hombro lo que tiene a mano. Para cuando contáis, ya no están.",
+        "gana": "",
+        "pierde": "10 provisiones",
+        "efectos": [
+         {
+          "kind": "provisiones",
+          "cantidad": -10
+         }
+        ]
+       }
+      ],
+      "mods": [
+       {
+        "tipo": "mini",
+        "ref": "unit.goliath",
+        "bono": 15,
+        "nota": "Con un Goliath de pie junto al fuego, nadie alarga la mano de más."
+       },
+       {
+        "tipo": "reliquia",
+        "ref": "bolsa_del_intendente",
+        "bono": 10,
+        "nota": "La carga va contada y atada: cuesta llevarse algo sin que se note."
+       }
+      ]
+     }
+    },
+    {
+     "id": "perseguirlos",
+     "texto": "Perseguirlos en la oscuridad",
+     "recurso": "provisiones",
+     "coste": "El siguiente combate tendrán una embosacada",
+     "costeEfectos": [
+      {
+       "kind": "modificadorSiguiente",
+       "id": "emboscada"
+      }
+     ],
+     "gana": "",
+     "pierde": "",
+     "efectos": [],
+     "tirada": null
+    }
+   ],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "lobos": {
+   "id": "lobos",
+   "tipo": "encuentro",
+   "nombre": "Lobos",
+   "tono": "gris",
+   "actos": [
+    "marca",
+    "paso"
+   ],
+   "lugar": "Lindero del Bosque de Espinahonda",
+   "frecuencia": "comun",
+   "cuando": [
+    "marcha",
+    "acampada"
+   ],
+   "recursos": [
+    "vida"
+   ],
+   "texto": "Primero son ojos amarillos entre los troncos negros. Luego uno sale al frente, gris como la ceniza, y os enseña los dientes sin prisa. Los demás ya os han rodeado.",
+   "descripcion": "La manada del Alfa Ceniciento baja de noche del Bosque de Espinahonda hasta el lindero y los caminos: el bosque está corrompido, la caza escasea y los lobos han perdido el miedo a la gente. El Regidor Tomás Brun paga por pieles en Vado Ceniza y aun así nadie sale a buscarlas después de anochecer. La compañía, en marcha o dormida al raso, es presa fácil. No hay decisión: los lobos tantean, muerden y se retiran; el encuentro se presenta resuelto y la tirada mide cuánto daño hacen antes de irse. Mejor caso, un mordisco leve a una unidad; caso medio, una herida seria a una; peor caso, cierran el cerco y todos se llevan algo. Es el encuentro de daño directo más simple y sirve de referencia para los demás. Los modificadores son de sentido común: el fuego (brasero, farol) los mantiene lejos, y Arqueros y Lanceros los frenan antes de que lleguen al cuerpo. El Alfa no aparece: solo se intuye que manda.",
+   "lore": "Usa al Alfa Ceniciento y su manada, el Bosque de Espinahonda y al Regidor Tomás Brun, que paga por pieles. Presagia que el bosque está enfermo y empuja a sus bestias hacia el valle.",
+   "impacto": "Hiere a una unidad (10 % o 20 % de sus PV) o a todas (10 %). Ligero; duele si la compañía llega justa a la siguiente batalla.",
+   "estiloVisual": "Viñeta nocturna: muchos pares de ojos amarillos entre árboles negros y, al frente, un lobo gris ceniza enseñando los dientes. Único punto de luz: la luna fría que recorta el lomo del lobo. Paleta de negros y azules muy oscuros; el amarillo de los ojos es el único acento cálido.",
+   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night at the edge of a dense forest of black tree trunks. Many pairs of glowing yellow eyes stare from the darkness between the trees. In the foreground, one large ash-grey wolf steps forward, head low, baring its teeth, fur bristling. Cold moonlight from above is the only light source, outlining the wolf's back. Palette of black and very dark blue, yellow eyes as the only warm accent. No people, no text, no letters, no crosses, no modern objects.",
+   "checklist": [
+    "Ojos amarillos entre árboles negros",
+    "Un lobo al frente enseñando los dientes",
+    "Un solo punto de luz: la luna",
+    "Es de noche, paleta fría y oscura",
+    "Sin texto ni cruces"
+   ],
+   "tirada": {
+    "nota": "Sin elección: se muestra ya resuelto.",
+    "resultados": [
+     {
+      "nombre": "Tantean y se van",
+      "prob": 30,
+      "texto": "Un mordisco a la carrera y un aullido de retirada. Les habéis parecido demasiado despiertos.",
+      "gana": "",
+      "pierde": "Una unidad al azar pierde un 10 % de sus PV",
+      "efectos": [
+       {
+        "kind": "herir",
+        "fraccion": 0.1,
+        "a": "azar"
+       }
+      ]
+     },
+     {
+      "nombre": "Eligen al rezagado",
+      "prob": 55,
+      "texto": "Van a por el que queda más lejos del grupo. Lo sacáis de entre ellos con el brazo abierto.",
+      "gana": "",
+      "pierde": "Una unidad al azar pierde un 20 % de sus PV",
+      "efectos": [
+       {
+        "kind": "herir",
+        "fraccion": 0.2,
+        "a": "azar"
+       }
+      ]
+     },
+     {
+      "nombre": "Resultado",
+      "prob": 15,
+      "texto": "Uno de los lobos, un cachorro cae en una de tus trampas, aunque el primer instinto es acabar con él, decides darle una oportunida\n",
+      "gana": "Se gana una unidad especial Lobo mítico",
+      "pierde": "",
+      "efectos": [
+       {
+        "kind": "reclutar",
+        "unidad": "lobo_mitico",
+        "especial": true,
+        "nuevo": true
+       }
+      ],
+      "sustitutoSiLlena": 1
+     }
+    ],
+    "mods": [
+     {
+      "tipo": "reliquia",
+      "ref": "brasero",
+      "bono": 10,
+      "nota": "El fuego vivo los mantiene a distancia."
+     },
+     {
+      "tipo": "reliquia",
+      "ref": "farol",
+      "bono": 10,
+      "nota": "Se les ve venir."
+     },
+     {
+      "tipo": "mini",
+      "ref": "unit.archer",
+      "bono": 10,
+      "nota": "Una flecha al primero enfría a la manada."
+     },
+     {
+      "tipo": "mini",
+      "ref": "unit.lancer",
+      "bono": 10,
+      "nota": "Una lanza baja mantiene los dientes lejos."
+     }
+    ]
+   },
+   "opciones": [],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "manos_frias_en_la_carga": {
+   "id": "manos_frias_en_la_carga",
+   "tipo": "encuentro",
+   "nombre": "Manos frías en la carga",
+   "tono": "negativo",
+   "actos": [
+    "marca",
+    "paso",
+    "ciudadela"
+   ],
+   "lugar": "Cualquier camino",
+   "frecuencia": "rara",
+   "cuando": [
+    "acampada"
+   ],
+   "recursos": [
+    "reliquia",
+    "tiempo"
+   ],
+   "tier": "C",
+   "texto": "El que hace la guardia jura que no se durmió. Vio una luz azul pasearse entre los bultos, agacharse, elegir. Por la mañana hay escarcha en las alforjas y falta algo que no era comida.",
+   "descripcion": "Acampada al raso. Un ánima recorre el campamento, de las que el Viejo Pert describe en Piedralba como «urracas de los muertos»: no quieren sangre, quieren cosas, sobre todo las que alguien ha llevado encima mucho tiempo. Se lleva de la carga una reliquia menor. No hay decisión y se presenta resuelto; la tirada dice cómo acaba. En el mejor caso, el ánima suelta la pieza antes del alba y la compañía la encuentra colgada de un espino, tras gastar tiempo en batir los alrededores: se rescata a costa de dos tramos. En el peor, se pierde para siempre una reliquia de Tier C al azar. Es un encuentro raro por diseño: perder una reliquia, aunque sea menor, duele más que cualquier herida, y por eso solo toca el Tier más bajo y solo sale si la compañía lleva alguna de ese Tier. La carga bien cerrada en la bolsa del intendente, un Mago que nota el frío antes de que llegue y el farol encendido empujan hacia el rescate.",
+   "lore": "Usa las ánimas de luz azul y al Viejo Pert de Piedralba, que sabe de los muertos más de lo que cuenta. «Lo que la noche se lleva, el alba no lo devuelve», casi siempre.",
+   "impacto": "O se pierden 2 tramos de reloj, o se pierde una reliquia de Tier C al azar. Raro; solo sale si la compañía tiene alguna reliquia de Tier C.",
+   "estiloVisual": "Viñeta nocturna: unas alforjas y un cofrecillo abiertos sobre la hierba, cubiertos de escarcha, y encima una mano translúcida de azul ánima que se cierra sobre un objeto pequeño. Es el único punto de luz y el único color saturado. El resto, siluetas negras de bultos y un durmiente de espaldas.",
+   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night in a sleeping camp. In the foreground, open saddlebags and a small open wooden box on frosted grass. A translucent ghostly hand and forearm of saturated cold blue light reaches down and closes around a small trinket, lifting it. The blue glow is the only light source and the only saturated color; frost spreads on the leather where it touches. Behind, black silhouettes of bundles and a sleeping figure with their back turned. No face on the ghost, no text, no letters, no crosses, no modern objects.",
+   "checklist": [
+    "Una mano de azul ánima coge un objeto pequeño de la carga",
+    "Escarcha sobre las alforjas",
+    "El azul es la única luz y el único color saturado",
+    "Es de noche; el campamento duerme",
+    "Sin texto ni cruces"
+   ],
+   "tirada": {
+    "nota": "Sin elección: se muestra ya resuelto. Condición de aparición: la compañía tiene al menos una reliquia de Tier C.",
+    "resultados": [
+     {
+      "nombre": "La suelta antes del alba",
+      "prob": 85,
+      "texto": "Batís los alrededores hasta que clarea. Está colgada de un espino, fría como una piedra de río, pero entera.",
+      "gana": "",
+      "pierde": "2 tramos de reloj",
+      "efectos": [
+       {
+        "kind": "reloj",
+        "tramos": 2
+       }
+      ]
+     },
+     {
+      "nombre": "Se la queda",
+      "prob": 15,
+      "texto": "Seguís la escarcha hasta donde se acaba. Allí no hay nada, ni huellas ni hueco donde buscar.",
+      "gana": "",
+      "pierde": "Una reliquia de Tier C al azar",
+      "efectos": [
+       {
+        "kind": "reliquia",
+        "accion": "quitar",
+        "tier": "C",
+        "clase": "reliquia",
+        "nuevo": true
+       }
+      ]
+     }
+    ],
+    "mods": [
+     {
+      "tipo": "reliquia",
+      "ref": "bolsa_del_intendente",
+      "bono": 15,
+      "nota": "Carga cerrada y contada: el ánima tarda y se la ve."
+     },
+     {
+      "tipo": "mini",
+      "ref": "unit.mage",
+      "bono": 10,
+      "nota": "El Mago nota el frío antes de que llegue y da la voz."
+     },
+     {
+      "tipo": "reliquia",
+      "ref": "farol",
+      "bono": 10,
+      "nota": "Con luz se sigue el rastro de escarcha."
+     }
+    ]
+   },
+   "opciones": [],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "sacos_rajados": {
+   "id": "sacos_rajados",
+   "tipo": "encuentro",
+   "nombre": "Sacos rajados",
+   "tono": "negativo",
+   "actos": [
+    "marca",
+    "paso"
+   ],
+   "lugar": "Camino Real",
+   "frecuencia": "comun",
+   "cuando": [
+    "acampada"
+   ],
+   "recursos": [
+    "provisiones"
+   ],
+   "texto": "Al levantar el campamento, los sacos pesan menos. Tienen cortes limpios en el costado, de cuchillo pequeño, y un reguero de grano lleva hasta la cuneta. Nadie ha oído nada en toda la noche.",
+   "descripcion": "Acampada al raso junto al Camino Real. Los goblins que lo merodean (los mismos a los que Pell el Buhonero dice haber vendido «unos papeles viejos») no asaltan a una compañía armada: se arrastran de noche hasta la carga, rajan los sacos por abajo y se llevan lo que cae. En el Paso hacen lo mismo los de la Seda Rota. A diferencia de «Ladrones en la noche», aquí no se sorprende a nadie ni hay nada que decidir: el daño se descubre por la mañana y el encuentro se presenta resuelto. La tirada mide cuánto grano se ha ido: cinco, ocho o diez provisiones. Es el encuentro de provisiones puro, el espejo del fuego fatuo para la comida, y su gracia está en los modificadores: el gallo de la compañía canta cuando algo se mueve, la bolsa del intendente guarda la carga cerrada y un Asesino tiene el sueño lo bastante ligero para oír un cuchillo. Quien lleve esas piezas apenas lo nota; quien no, paga el máximo a menudo.",
+   "lore": "Usa a los goblins del Camino Real, a los de la Seda Rota y, de pasada, a Pell el Buhonero y sus tratos con ellos (sin decir qué eran los papeles).",
+   "impacto": "Pierde de 5 a 10 provisiones. Ligero y frecuente: erosiona la despensa de quien acampa al raso por costumbre.",
+   "estiloVisual": "Viñeta nocturna: un montón de sacos de arpillera apilados junto a un carro, con un corte limpio en el costado por el que se derrama el grano. Único punto de luz: un farol de aceite colgado del carro, casi sin mecha. Una huella pequeña de pie descalzo de tres dedos en el barro; paleta de ocres apagados y azules fríos.",
+   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night. A pile of burlap sacks stacked beside a wooden cart wheel. One sack has a clean knife slit in its side, grain spilling out in a thin trail across the mud toward the dark roadside ditch. A small crude knife dropped on the ground and tiny three-toed bare footprints in the mud. A dim oil lantern hanging from the cart is the only light source, almost out. Muted ochre and cold blue palette. No creatures visible, no text, no letters, no crosses, no modern objects.",
+   "checklist": [
+    "Sacos de arpillera con un corte por el que se derrama el grano",
+    "Reguero de grano hacia la oscuridad",
+    "Huellas pequeñas de goblin en el barro, sin goblins a la vista",
+    "Un solo punto de luz: un farol casi apagado",
+    "Es de noche; sin texto ni cruces"
+   ],
+   "tirada": {
+    "nota": "Sin elección: se muestra ya resuelto.",
+    "resultados": [
+     {
+      "nombre": "Un saco",
+      "prob": 50,
+      "texto": "Algo los espantó a medio trabajo. Falta poco, y lo que queda en el suelo aún se puede recoger.",
+      "gana": "",
+      "pierde": "10 provisiones",
+      "efectos": [
+       {
+        "kind": "provisiones",
+        "cantidad": -10
+       }
+      ]
+     },
+     {
+      "nombre": "Dos sacos",
+      "prob": 45,
+      "texto": "Trabajaron sin prisa. El reguero de grano se pierde en la cuneta.",
+      "gana": "",
+      "pierde": "15 provisiones",
+      "efectos": [
+       {
+        "kind": "provisiones",
+        "cantidad": -15
+       }
+      ]
+     },
+     {
+      "nombre": "Toda la fila",
+      "prob": 5,
+      "texto": "La mezcla de la fechoría con el tiempo en detectarla ha sido terrible, lo pierdes todo.",
+      "gana": "",
+      "pierde": "se pierde todas las provisiones",
+      "efectos": [
+       {
+        "kind": "provisiones",
+        "cantidad": "todas",
+        "accion": "quitar",
+        "nuevo": true
+       }
+      ]
+     }
+    ],
+    "mods": [
+     {
+      "tipo": "reliquia",
+      "ref": "gallo_de_la_compania",
+      "bono": 15,
+      "nota": "El gallo arma un escándalo en cuanto algo se mueve entre los sacos."
+     },
+     {
+      "tipo": "reliquia",
+      "ref": "bolsa_del_intendente",
+      "bono": 10,
+      "nota": "Lo que va en la bolsa no se raja."
+     },
+     {
+      "tipo": "mini",
+      "ref": "unit.assassin",
+      "bono": 10,
+      "nota": "Sueño ligero: oye un cuchillo aunque corte arpillera."
+     }
+    ]
+   },
+   "opciones": [],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "tablas_del_molinero": {
+   "id": "tablas_del_molinero",
+   "tipo": "encuentro",
+   "nombre": "Las tablas del Molinero",
+   "tono": "negativo",
+   "actos": [
+    "marca"
+   ],
+   "lugar": "Puente del Molinero, sobre el río Ceniza",
+   "frecuencia": "infrecuente",
+   "cuando": [
+    "marcha"
+   ],
+   "recursos": [
+    "ruta"
+   ],
+   "texto": "A mitad del Puente del Molinero cruje una tabla, luego tres, y un trozo de pasarela cae al Ceniza. Nadie se ha ido con ella, pero por ahí ya no se pasa esta noche. La rueda del molino sigue girando sola en lo oscuro.",
+   "descripcion": "Marcha nocturna hacia el Puente del Molinero, el otro paso del río Ceniza además del vado. Inés la Molinera lleva semanas avisando en Vado Ceniza de que el puente no aguanta y de que nadie viene a repararlo; de día se cruza pisando las vigas, de noche no se ven. Un tramo de tablas cede bajo la compañía (el puente no se hunde: solo queda impracticable hasta que haya luz y manos). No hay decisión: toca rodear, y el encuentro se presenta resuelto. Es el encuentro de ruta, deliberadamente infrecuente porque tocar el mapa pesa más que cualquier saco. La tirada elige el rodeo: en el mejor caso se cruza por un paso de goblins río arriba y la siguiente parada del mapa se convierte en una batalla; en el peor, hay que bajar hasta el vado y el acto se alarga una etapa, con el tiempo y las provisiones que eso arrastra. El farol y las botas de marcha ayudan a encontrar el paso corto; un Goliath, que pesa lo suyo, lo complica.",
+   "lore": "Usa el Puente del Molinero, el río Ceniza, a Inés la Molinera y a los goblins del Camino Real. Muestra un valle donde ya nadie repara nada porque nadie sale de noche.",
+   "impacto": "Cambia el mapa: la siguiente parada pasa a ser una batalla, o el acto se alarga 1 etapa. Infrecuente; es de los pocos eventos que tocan la ruta.",
+   "estiloVisual": "Viñeta nocturna: un puente viejo de madera y piedra con un boquete de tablas rotas en el centro, el río oscuro debajo y, pegado al estribo, un molino con su rueda. Único punto de luz: una ventana encendida del molino, amarilla y pequeña. Paleta de azules negros y marrones mojados.",
+   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night. An old bridge of stone piers and wooden planks over a dark river, with a ragged gap of broken planks in the middle, splintered boards hanging down toward the water. Attached to one bank, a small stone watermill with a wooden wheel turning. A single small window of the mill glows yellow: the only light source. Wet brown wood, blue-black water, cold mist under the bridge. No people, no text, no letters, no crosses, no modern objects.",
+   "checklist": [
+    "Puente de madera y piedra con un boquete de tablas rotas",
+    "Molino con rueda junto al puente",
+    "Un solo punto de luz: una ventana del molino",
+    "Es de noche; río oscuro debajo",
+    "Sin texto ni cruces"
+   ],
+   "tirada": {
+    "nota": "Sin elección: se muestra ya resuelto.",
+    "resultados": [
+     {
+      "nombre": "El paso de los goblins",
+      "prob": 55,
+      "texto": "Río arriba hay un paso de troncos que no es vuestro. Lo cruzáis sabiendo que al otro lado os esperan sus dueños.",
+      "gana": "",
+      "pierde": "La siguiente parada del mapa pasa a ser una batalla",
+      "efectos": [
+       {
+        "kind": "ruta",
+        "accion": "cambiarParada",
+        "a": "batalla",
+        "nuevo": true
+       }
+      ]
+     },
+     {
+      "nombre": "Resultado",
+      "prob": 45,
+      "texto": "La rotura del puente ocasiona un gran desvio",
+      "gana": "",
+      "pierde": "5 tramos de tiempo",
+      "efectos": [
+       {
+        "kind": "reloj",
+        "tramos": 5
+       }
+      ]
+     }
+    ],
+    "mods": [
+     {
+      "tipo": "reliquia",
+      "ref": "farol",
+      "bono": 15,
+      "nota": "Con luz se da con el paso de troncos."
+     },
+     {
+      "tipo": "reliquia",
+      "ref": "botas_de_marcha",
+      "bono": 10,
+      "nota": "Pie seguro sobre troncos mojados."
+     },
+     {
+      "tipo": "mini",
+      "ref": "unit.goliath",
+      "bono": -10,
+      "nota": "Los troncos de los goblins no aguantan a un Goliath."
+     }
+    ]
+   },
+   "opciones": [],
+   "rev": 2,
+   "estado": "aprobado"
+  },
+  "mina_abandonada": {
+   "id": "mina_abandonada",
+   "tipo": "encrucijada",
+   "nombre": "Una Mina abandonada",
+   "tono": "gris",
+   "actos": [
+    "marca",
+    "paso",
+    "ciudadela"
+   ],
+   "lugar": "Es una mina abandonada, no por fantasmas o por ser pligroso por algo muy mundano, ya no compensaba el esfuerzo. Debe haber un símbolo sagrado pequeño y escondido pero visible",
+   "frecuencia": "normal",
+   "recursos": [
+    "provisiones",
+    "tiempo",
+    "reliquia"
+   ],
+   "texto": "Vuestro camino os ha llevado a las viejas minas del barón, mucho tiempo atrás esta región prospero gracias a ella, ahora abandonadas, ni las bestias más viles o los fantasmas más comunes pierden el tiempo habitando un lugar olvidado. ",
+   "descripcion": "",
+   "lore": "",
+   "impacto": "Es un modo de conseguir provisiones o perder el tiempo. Pero es muy importante si previamente has pasado por \"El favor de Dunna\"",
+   "estiloVisual": "",
+   "promptImagen": "",
+   "checklist": [],
+   "tier": "",
+   "origen": "miki",
+   "orden": 999,
+   "rev": 1,
+   "estado": "aprobado",
+   "opciones": [
+    {
+     "id": "probar_suerte",
+     "texto": "A pesar de todo quiero probar suerte. ",
+     "recurso": "provisiones",
+     "coste": "3 tramos",
+     "costeEfectos": [
+      {
+       "kind": "reloj",
+       "tramos": 3
+      }
+     ],
+     "gana": "+8 Provisiones",
+     "pierde": "",
+     "efectos": [],
+     "tirada": {
+      "nota": "",
+      "mods": [],
+      "resultados": [
+       {
+        "nombre": "Contra todo pronostico había algo de valor",
+        "prob": 75,
+        "texto": "",
+        "gana": "+15 provisiones",
+        "pierde": "",
+        "efectos": [
+         {
+          "kind": "provisiones",
+          "cantidad": 15
+         }
+        ]
+       },
+       {
+        "nombre": "Sale mal",
+        "prob": 25,
+        "texto": "A pesar de todas las advertencias, has decido gastar tu tiempo en esto. Pues lo has perdido",
+        "gana": "",
+        "pierde": "",
+        "efectos": []
+       }
+      ]
+     }
+    },
+    {
+     "id": "no_merece_la_pena",
+     "texto": "Una mina abandonada no merece nuestro tiempo",
+     "recurso": "nada",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "",
+     "pierde": "",
+     "efectos": [],
+     "tirada": null
+    },
+    {
+     "id": "el_metal_de_dunna",
+     "texto": "El metal de Duna. \"Esta solo sala si previamente se ha aceptado el encargo de Dunna llamado \"Creer en leyenda de herreros\"",
+     "recurso": "Reliquia Tier A: Metal especial. Esta reliquia solo sirve para entregarsela a Dunna",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "",
+     "pierde": "",
+     "efectos": [],
+     "condiciones": [
+      {
+       "marca": "leyenda_dunna"
+      }
+     ],
+     "oculta": true,
+     "tirada": {
+      "nota": "",
+      "mods": [],
+      "resultados": [
+       {
+        "nombre": "Estuvo aquí todo el tiempo",
+        "prob": 75,
+        "texto": "A veces, los metales legendarios no brillan con un aura dorada, a veces simplemente un golpe de suerte te hace reconocer un metal que quiebra cualquier martillo de hierro o acero",
+        "gana": "Ganas la reliquia \"Metal especial\"",
+        "pierde": "",
+        "efectos": [
+         {
+          "kind": "reliquia",
+          "accion": "dar",
+          "id": "metal_especial",
+          "tier": "A",
+          "nuevo": true
+         }
+        ]
+       },
+       {
+        "nombre": "Nada dorado, nada brillante nada legendario",
+        "prob": 25,
+        "texto": "Aunque las leyendas hablan de la suerte de los héroes, de que ellos encuentran el elixir donde otros mortales solo ven una mina abandonada. A veces es solo una mina abandonada..... o no sois héroes.",
+        "gana": "",
+        "pierde": "5 tramos de tiempo",
+        "efectos": [
+         {
+          "kind": "reloj",
+          "tramos": 5
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "la_artesania_de_dunna": {
+   "id": "la_artesania_de_dunna",
+   "tipo": "encrucijada",
+   "nombre": "La artesanía de Dunna",
+   "tono": "positivo",
+   "actos": [
+    "marca",
+    "paso",
+    "ciudadela"
+   ],
+   "lugar": "La herrería de Duna, forjando ese Metal especial, que no brilla, que no tiene una apariencia celestial, pero que Dunna, y sus hechizos de forja místico lo convierten en legendario",
+   "frecuencia": "rara",
+   "recursos": [
+    "reliquia"
+   ],
+   "aparicion": "forzada",
+   "condiciones": [
+    {
+     "tieneReliquia": "metal_especial"
+    }
+   ],
+   "texto": "Aunque tú tuviste tus dudas con el metal, y solo por el esfuerzo titánico de recogerlo te pareció memorable, no pensabas que fuera lo que Dunna quería. \nPero ella es una herrera consagrada y lo reconoce al instante, un metal único que necesita hechizo únicos para ser forjado.",
+   "descripcion": "Este evento solo sale si: El jugador ha hecho la cadena de misiones a partir del \"El Favor de Dunna\", \"Una Mina abandonada\" y posee el \"Metal especial\" de ser así esta encrucijada tiene un 100% de posibilidades de surgir, de otra forma tiene un 0%. ",
+   "lore": "",
+   "impacto": "Es un evento sumamente especial pero de gran importancia",
+   "estiloVisual": "",
+   "promptImagen": "",
+   "checklist": [],
+   "tier": "",
+   "origen": "miki",
+   "orden": 999,
+   "rev": 1,
+   "estado": "aprobado",
+   "opciones": [
+    {
+     "id": "arma_legendaria",
+     "texto": "Lo que deseo es fuerza para cumplir mi destino",
+     "recurso": "Un héroe de la compañía gana. Un arma legendaria. Sus atributos no cambian pero siempre que haga una tirada de daño, tira dos veces y se queda con la mejor tirada. ",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "reliquia",
+       "accion": "quitar",
+       "id": "metal_especial",
+       "nuevo": true
+      },
+      {
+       "kind": "legendario",
+       "tipo": "arma",
+       "a": "elegida",
+       "nuevo": true
+      }
+     ],
+     "tirada": null
+    },
+    {
+     "id": "armadura_legendaria",
+     "texto": "Lo que deseo es una defensa que haga dudar a mis enemigos",
+     "recurso": "Un heroe de la compañía obtiene. Una armadura legendaria. Sus atributos no cambian pero siempre reciba un ataque, el daño que recibe se lanza dos veces y se queda con la tirada que haga que menos daño reciba.",
+     "coste": "",
+     "costeEfectos": [],
+     "gana": "",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "reliquia",
+       "accion": "quitar",
+       "id": "metal_especial",
+       "nuevo": true
+      },
+      {
+       "kind": "legendario",
+       "tipo": "armadura",
+       "a": "elegida",
+       "nuevo": true
+      }
+     ],
+     "tirada": null
+    }
+   ]
+  }
+ }
+}

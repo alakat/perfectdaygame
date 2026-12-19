@@ -1,0 +1,222 @@
+[
+ {
+  "id": "mina_abandonada",
+  "tipo": "encrucijada",
+  "nombre": "Una Mina abandonada",
+  "tono": "gris",
+  "actos": [
+   "marca",
+   "paso",
+   "ciudadela"
+  ],
+  "lugar": "Es una mina abandonada, no por fantasmas o por ser pligroso por algo muy mundano, ya no compensaba el esfuerzo. Debe haber un símbolo sagrado pequeño y escondido pero visible",
+  "frecuencia": "normal",
+  "recursos": [
+   "provisiones",
+   "tiempo",
+   "reliquia"
+  ],
+  "texto": "Vuestro camino os ha llevado a las viejas minas del barón, mucho tiempo atrás esta región prospero gracias a ella, ahora abandonadas, ni las bestias más viles o los fantasmas más comunes pierden el tiempo habitando un lugar olvidado. ",
+  "descripcion": "",
+  "lore": "",
+  "impacto": "Es un modo de conseguir provisiones o perder el tiempo. Pero es muy importante si previamente has pasado por \"El favor de Dunna\"",
+  "estiloVisual": "",
+  "promptImagen": "",
+  "checklist": [],
+  "tier": "",
+  "origen": "miki",
+  "orden": 999,
+  "rev": 1,
+  "estado": "aprobado",
+  "opciones": [
+   {
+    "id": "probar_suerte",
+    "texto": "A pesar de todo quiero probar suerte. ",
+    "recurso": "provisiones",
+    "coste": "3 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 3
+     }
+    ],
+    "gana": "+8 Provisiones",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "",
+     "mods": [],
+     "resultados": [
+      {
+       "nombre": "Contra todo pronostico había algo de valor",
+       "prob": 75,
+       "texto": "",
+       "gana": "+15 provisiones",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": 15
+        }
+       ]
+      },
+      {
+       "nombre": "Sale mal",
+       "prob": 25,
+       "texto": "A pesar de todas las advertencias, has decido gastar tu tiempo en esto. Pues lo has perdido",
+       "gana": "",
+       "pierde": "",
+       "efectos": []
+      }
+     ]
+    }
+   },
+   {
+    "id": "no_merece_la_pena",
+    "texto": "Una mina abandonada no merece nuestro tiempo",
+    "recurso": "nada",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": null
+   },
+   {
+    "id": "el_metal_de_dunna",
+    "texto": "El metal de Duna. \"Esta solo sala si previamente se ha aceptado el encargo de Dunna llamado \"Creer en leyenda de herreros\"",
+    "recurso": "Reliquia Tier A: Metal especial. Esta reliquia solo sirve para entregarsela a Dunna",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "condiciones": [
+     {
+      "marca": "leyenda_dunna"
+     }
+    ],
+    "oculta": true,
+    "tirada": {
+     "nota": "",
+     "mods": [],
+     "resultados": [
+      {
+       "nombre": "Estuvo aquí todo el tiempo",
+       "prob": 75,
+       "texto": "A veces, los metales legendarios no brillan con un aura dorada, a veces simplemente un golpe de suerte te hace reconocer un metal que quiebra cualquier martillo de hierro o acero",
+       "gana": "Ganas la reliquia \"Metal especial\"",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "reliquia",
+         "accion": "dar",
+         "id": "metal_especial",
+         "tier": "A",
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Nada dorado, nada brillante nada legendario",
+       "prob": 25,
+       "texto": "Aunque las leyendas hablan de la suerte de los héroes, de que ellos encuentran el elixir donde otros mortales solo ven una mina abandonada. A veces es solo una mina abandonada..... o no sois héroes.",
+       "gana": "",
+       "pierde": "5 tramos de tiempo",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 5
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "la_artesania_de_dunna",
+  "tipo": "encrucijada",
+  "nombre": "La artesanía de Dunna",
+  "tono": "positivo",
+  "actos": [
+   "marca",
+   "paso",
+   "ciudadela"
+  ],
+  "lugar": "La herrería de Duna, forjando ese Metal especial, que no brilla, que no tiene una apariencia celestial, pero que Dunna, y sus hechizos de forja místico lo convierten en legendario",
+  "frecuencia": "rara",
+  "recursos": [
+   "reliquia"
+  ],
+  "aparicion": "forzada",
+  "condiciones": [
+   {
+    "tieneReliquia": "metal_especial"
+   }
+  ],
+  "texto": "Aunque tú tuviste tus dudas con el metal, y solo por el esfuerzo titánico de recogerlo te pareció memorable, no pensabas que fuera lo que Dunna quería. \nPero ella es una herrera consagrada y lo reconoce al instante, un metal único que necesita hechizo únicos para ser forjado.",
+  "descripcion": "Este evento solo sale si: El jugador ha hecho la cadena de misiones a partir del \"El Favor de Dunna\", \"Una Mina abandonada\" y posee el \"Metal especial\" de ser así esta encrucijada tiene un 100% de posibilidades de surgir, de otra forma tiene un 0%. ",
+  "lore": "",
+  "impacto": "Es un evento sumamente especial pero de gran importancia",
+  "estiloVisual": "",
+  "promptImagen": "",
+  "checklist": [],
+  "tier": "",
+  "origen": "miki",
+  "orden": 999,
+  "rev": 1,
+  "estado": "aprobado",
+  "opciones": [
+   {
+    "id": "arma_legendaria",
+    "texto": "Lo que deseo es fuerza para cumplir mi destino",
+    "recurso": "Un héroe de la compañía gana. Un arma legendaria. Sus atributos no cambian pero siempre que haga una tirada de daño, tira dos veces y se queda con la mejor tirada. ",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "reliquia",
+      "accion": "quitar",
+      "id": "metal_especial",
+      "nuevo": true
+     },
+     {
+      "kind": "legendario",
+      "tipo": "arma",
+      "a": "elegida",
+      "nuevo": true
+     }
+    ],
+    "tirada": null
+   },
+   {
+    "id": "armadura_legendaria",
+    "texto": "Lo que deseo es una defensa que haga dudar a mis enemigos",
+    "recurso": "Un heroe de la compañía obtiene. Una armadura legendaria. Sus atributos no cambian pero siempre reciba un ataque, el daño que recibe se lanza dos veces y se queda con la tirada que haga que menos daño reciba.",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "reliquia",
+      "accion": "quitar",
+      "id": "metal_especial",
+      "nuevo": true
+     },
+     {
+      "kind": "legendario",
+      "tipo": "armadura",
+      "a": "elegida",
+      "nuevo": true
+     }
+    ],
+    "tirada": null
+   }
+  ]
+ }
+]

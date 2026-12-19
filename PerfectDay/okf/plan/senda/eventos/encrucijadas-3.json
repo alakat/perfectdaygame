@@ -284,7 +284,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "dados_de_los_vik",
@@ -542,7 +543,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "noche_en_el_circulo",
@@ -830,7 +832,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "leva_del_baron",
@@ -1054,7 +1057,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "murales_de_ossaria",
@@ -1293,7 +1297,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "goblins_que_leen",
@@ -1627,7 +1632,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "puente_del_molinero",
@@ -1864,7 +1870,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "vasijas_del_santuario",
@@ -2153,7 +2160,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "licencia_del_veterano",
@@ -2463,6 +2471,7 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  }
 ]

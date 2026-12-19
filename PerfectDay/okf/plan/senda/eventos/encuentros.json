@@ -90,72 +90,21 @@
     "id": "perseguirlos",
     "texto": "Perseguirlos en la oscuridad",
     "recurso": "provisiones",
-    "coste": "",
-    "costeEfectos": [],
+    "coste": "El siguiente combate tendrán una embosacada",
+    "costeEfectos": [
+     {
+      "kind": "modificadorSiguiente",
+      "id": "emboscada"
+     }
+    ],
     "gana": "",
     "pierde": "",
     "efectos": [],
-    "tirada": {
-     "nota": "Puede salir gratis, a medias o dejar a la compañía descolocada para la siguiente batalla.",
-     "resultados": [
-      {
-       "nombre": "Los alcanzáis",
-       "prob": 35,
-       "texto": "Sueltan los sacos en la primera zanja y corren. Recogéis lo vuestro y volvéis al fuego.",
-       "gana": "",
-       "pierde": "Nada: recuperáis lo robado",
-       "efectos": []
-      },
-      {
-       "nombre": "Se escapan con la mitad",
-       "prob": 35,
-       "texto": "Conocen el terreno mejor que vosotros. Recuperáis un saco roto; el otro ya está lejos.",
-       "gana": "",
-       "pierde": "5 provisiones",
-       "efectos": [
-        {
-         "kind": "provisiones",
-         "cantidad": -5
-        }
-       ]
-      },
-      {
-       "nombre": "Volvéis descolocados",
-       "prob": 30,
-       "texto": "Los perdéis entre las zarzas y regresáis de madrugada, dispersos y haciendo ruido. Alguien más ha visto dónde estáis.",
-       "gana": "",
-       "pierde": "La siguiente batalla empieza con Emboscada",
-       "efectos": [
-        {
-         "kind": "modificadorSiguiente",
-         "id": "emboscada"
-        }
-       ]
-      }
-     ],
-     "mods": [
-      {
-       "tipo": "mini",
-       "ref": "unit.assassin",
-       "bono": 15,
-       "nota": "El Asesino se mueve de noche mejor que ellos."
-      },
-      {
-       "tipo": "mini",
-       "ref": "unit.archer",
-       "bono": 10,
-       "nota": "Una flecha clavada delante de los pies hace soltar un saco."
-      },
-      {
-       "tipo": "reliquia",
-       "ref": "farol",
-       "bono": 10,
-       "nota": "Con luz no se pierde el rastro en el barro."
-      }
-     ]
-    }
+    "tirada": null
    }
-  ]
+  ],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "fiebres_del_pantano",
@@ -207,31 +156,10 @@
     },
     {
      "nombre": "Se pega",
-     "prob": 35,
+     "prob": 55,
      "texto": "Han compartido manta y cantimplora. Al alba son dos los que tiritan.",
      "gana": "",
-     "pierde": "Dos unidades al azar sufren Fiebre",
-     "efectos": [
-      {
-       "kind": "afliccion",
-       "accion": "poner",
-       "id": "fiebre",
-       "a": "azar"
-      },
-      {
-       "kind": "afliccion",
-       "accion": "poner",
-       "id": "fiebre",
-       "a": "azar"
-      }
-     ]
-    },
-    {
-     "nombre": "Fiebre alta",
-     "prob": 20,
-     "texto": "Uno de los vuestros delira hasta el amanecer y se levanta con las piernas flojas.",
-     "gana": "",
-     "pierde": "Una unidad al azar sufre Fiebre y pierde un 10 % de sus PV",
+     "pierde": "tres unidades al azar sufren Fiebre y pierden 10% de vida actual",
      "efectos": [
       {
        "kind": "afliccion",
@@ -242,7 +170,35 @@
       {
        "kind": "herir",
        "fraccion": 0.1,
+       "base": "actual",
+       "a": "misma",
+       "nuevo": true
+      },
+      {
+       "kind": "afliccion",
+       "accion": "poner",
+       "id": "fiebre",
        "a": "azar"
+      },
+      {
+       "kind": "herir",
+       "fraccion": 0.1,
+       "base": "actual",
+       "a": "misma",
+       "nuevo": true
+      },
+      {
+       "kind": "afliccion",
+       "accion": "poner",
+       "id": "fiebre",
+       "a": "azar"
+      },
+      {
+       "kind": "herir",
+       "fraccion": 0.1,
+       "base": "actual",
+       "a": "misma",
+       "nuevo": true
       }
      ]
     }
@@ -274,13 +230,15 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "lobos",
   "tipo": "encuentro",
   "nombre": "Lobos",
-  "tono": "negativo",
+  "tono": "gris",
   "actos": [
    "marca",
    "paso"
@@ -326,7 +284,7 @@
     },
     {
      "nombre": "Eligen al rezagado",
-     "prob": 45,
+     "prob": 55,
      "texto": "Van a por el que queda más lejos del grupo. Lo sacáis de entre ellos con el brazo abierto.",
      "gana": "",
      "pierde": "Una unidad al azar pierde un 20 % de sus PV",
@@ -339,18 +297,20 @@
      ]
     },
     {
-     "nombre": "Cierran el cerco",
-     "prob": 25,
-     "texto": "Entran por todos los lados a la vez. Cuando por fin se retiran, no queda nadie sin un desgarro.",
-     "gana": "",
-     "pierde": "Todas las unidades pierden un 10 % de sus PV",
+     "nombre": "Resultado",
+     "prob": 15,
+     "texto": "Uno de los lobos, un cachorro cae en una de tus trampas, aunque el primer instinto es acabar con él, decides darle una oportunida\n",
+     "gana": "Se gana una unidad especial Lobo mítico",
+     "pierde": "",
      "efectos": [
       {
-       "kind": "herir",
-       "fraccion": 0.1,
-       "a": "todas"
+       "kind": "reclutar",
+       "unidad": "lobo_mitico",
+       "especial": true,
+       "nuevo": true
       }
-     ]
+     ],
+     "sustitutoSiLlena": 1
     }
    ],
    "mods": [
@@ -380,7 +340,9 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "rio_crecido",
@@ -465,7 +427,8 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "estado": "aprobado"
  },
  {
   "id": "fuego_fatuo",
@@ -561,7 +524,8 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "estado": "aprobado"
  },
  {
   "id": "sacos_rajados",
@@ -598,40 +562,42 @@
    "resultados": [
     {
      "nombre": "Un saco",
-     "prob": 40,
+     "prob": 50,
      "texto": "Algo los espantó a medio trabajo. Falta poco, y lo que queda en el suelo aún se puede recoger.",
-     "gana": "",
-     "pierde": "5 provisiones",
-     "efectos": [
-      {
-       "kind": "provisiones",
-       "cantidad": -5
-      }
-     ]
-    },
-    {
-     "nombre": "Dos sacos",
-     "prob": 35,
-     "texto": "Trabajaron sin prisa. El reguero de grano se pierde en la cuneta.",
-     "gana": "",
-     "pierde": "8 provisiones",
-     "efectos": [
-      {
-       "kind": "provisiones",
-       "cantidad": -8
-      }
-     ]
-    },
-    {
-     "nombre": "Toda la fila",
-     "prob": 25,
-     "texto": "No queda un saco sin su corte. Lo que no se llevaron lo ha empapado el rocío.",
      "gana": "",
      "pierde": "10 provisiones",
      "efectos": [
       {
        "kind": "provisiones",
        "cantidad": -10
+      }
+     ]
+    },
+    {
+     "nombre": "Dos sacos",
+     "prob": 45,
+     "texto": "Trabajaron sin prisa. El reguero de grano se pierde en la cuneta.",
+     "gana": "",
+     "pierde": "15 provisiones",
+     "efectos": [
+      {
+       "kind": "provisiones",
+       "cantidad": -15
+      }
+     ]
+    },
+    {
+     "nombre": "Toda la fila",
+     "prob": 5,
+     "texto": "La mezcla de la fechoría con el tiempo en detectarla ha sido terrible, lo pierdes todo.",
+     "gana": "",
+     "pierde": "se pierde todas las provisiones",
+     "efectos": [
+      {
+       "kind": "provisiones",
+       "cantidad": "todas",
+       "accion": "quitar",
+       "nuevo": true
       }
      ]
     }
@@ -657,7 +623,9 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "procesion_de_los_desenterrados",
@@ -772,7 +740,8 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "estado": "descartado"
  },
  {
   "id": "tablas_del_molinero",
@@ -822,17 +791,15 @@
      ]
     },
     {
-     "nombre": "Vuelta por el vado",
+     "nombre": "Resultado",
      "prob": 45,
-     "texto": "No hay otro paso. Deshacéis el camino hasta el vado, con el río a la izquierda toda la noche.",
+     "texto": "La rotura del puente ocasiona un gran desvio",
      "gana": "",
-     "pierde": "El acto se alarga 1 etapa",
+     "pierde": "5 tramos de tiempo",
      "efectos": [
       {
-       "kind": "ruta",
-       "accion": "alargar",
-       "etapas": 1,
-       "nuevo": true
+       "kind": "reloj",
+       "tramos": 5
       }
      ]
     }
@@ -858,7 +825,9 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "manos_frias_en_la_carga",
@@ -898,7 +867,7 @@
    "resultados": [
     {
      "nombre": "La suelta antes del alba",
-     "prob": 45,
+     "prob": 85,
      "texto": "Batís los alrededores hasta que clarea. Está colgada de un espino, fría como una piedra de río, pero entera.",
      "gana": "",
      "pierde": "2 tramos de reloj",
@@ -911,7 +880,7 @@
     },
     {
      "nombre": "Se la queda",
-     "prob": 55,
+     "prob": 15,
      "texto": "Seguís la escarcha hasta donde se acaba. Allí no hay nada, ni huellas ni hueco donde buscar.",
      "gana": "",
      "pierde": "Una reliquia de Tier C al azar",
@@ -947,7 +916,9 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "la_calavera_que_mira",
@@ -986,7 +957,7 @@
    "resultados": [
     {
      "nombre": "Un mal sueño",
-     "prob": 40,
+     "prob": 60,
      "texto": "Se le pasa con el día. Durante un rato largo no recuerda cómo se hacía algo que sabía hacer dormido.",
      "gana": "",
      "pierde": "Una unidad al azar pierde una enseñanza durante 1 batalla",
@@ -1001,24 +972,8 @@
      ]
     },
     {
-     "nombre": "Sigue soñando despierto",
-     "prob": 35,
-     "texto": "Pasa el día volviendo la cabeza. Las manos no le obedecen como antes, y él lo sabe.",
-     "gana": "",
-     "pierde": "Una unidad al azar pierde una enseñanza durante 2 batallas",
-     "efectos": [
-      {
-       "kind": "ensenanza",
-       "accion": "quitar",
-       "a": "azar",
-       "batallas": 2,
-       "nuevo": true
-      }
-     ]
-    },
-    {
      "nombre": "La marca fría",
-     "prob": 25,
+     "prob": 40,
      "texto": "Amanece con una mancha pálida bajo la clavícula, helada al tacto. No duele. No se va.",
      "gana": "",
      "pierde": "Una unidad al azar recibe una cicatriz negativa: −1 RES",
@@ -1061,7 +1016,9 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "pell_a_medianoche",
@@ -1248,7 +1205,8 @@
      ]
     }
    }
-  ]
+  ],
+  "estado": "aprobado"
  },
  {
   "id": "columna_de_desenterrados",
@@ -1431,7 +1389,8 @@
      ]
     }
    }
-  ]
+  ],
+  "estado": "aprobado"
  },
  {
   "id": "desertor_del_baron",
@@ -1540,7 +1499,8 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "estado": "aprobado"
  },
  {
   "id": "luz_sobre_el_campamento",
@@ -1659,7 +1619,8 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "estado": "aprobado"
  },
  {
   "id": "fuente_del_sol_velado",
@@ -1754,6 +1715,7 @@
     }
    ]
   },
-  "opciones": []
+  "opciones": [],
+  "estado": "aprobado"
  }
 ]

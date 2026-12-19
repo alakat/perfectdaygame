@@ -168,7 +168,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "el_caldero_de_madre_ruda",
@@ -402,7 +403,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "el_altar_de_la_grieta",
@@ -556,7 +558,8 @@
      ]
     }
    }
-  ]
+  ],
+  "estado": "aprobado"
  },
  {
   "id": "el_alfa_ceniciento",
@@ -726,7 +729,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "la_camara_de_las_tres_palancas",
@@ -897,7 +901,8 @@
      }
     ]
    }
-  ]
+  ],
+  "estado": "aprobado"
  },
  {
   "id": "los_capullos_del_nido",
@@ -1125,7 +1130,8 @@
     ]
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "la_mina_honda",
@@ -1371,7 +1377,8 @@
     ]
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "el_estandarte_de_colmillo_roto",
@@ -1600,7 +1607,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "la_curiosidad_de_maese_orlen",
@@ -1767,6 +1775,7 @@
      }
     ]
    }
-  ]
+  ],
+  "estado": "aprobado"
  }
 ]

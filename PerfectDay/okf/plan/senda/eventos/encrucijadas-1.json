@@ -236,7 +236,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "caserio_de_las_fiebres",
@@ -530,7 +531,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "desprendimiento_en_los_dientes",
@@ -805,7 +807,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "el_desertor",
@@ -1093,7 +1096,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "el_pago_del_carcelero",
@@ -1368,7 +1372,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "la_vasija_rota",
@@ -1558,7 +1563,8 @@
     }
    }
   ],
-  "rev": 2
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "noche_sin_muertos",
@@ -1689,7 +1695,8 @@
      ]
     }
    }
-  ]
+  ],
+  "estado": "aprobado"
  },
  {
   "id": "el_favor_de_dunna",
@@ -1704,7 +1711,7 @@
   "recursos": [
    "ensenanza",
    "reliquia",
-   "provisiones"
+   "cadena"
   ],
   "tier": "C",
   "texto": "Dunna Martillo deja el mazo en el yunque cuando os ve entrar. «Os debo una y no me gusta deber.» Señala con la barbilla tres cosas: el patio de atrás, la pared de los encargos sin recoger y una pila de hierro bueno. «Una. Elegid y fuera, que tengo faena.»",
@@ -1728,7 +1735,7 @@
     "recurso": "enseñanza",
     "coste": "",
     "costeEfectos": [],
-    "gana": "La unidad elegida aprende un arma a elegir entre hacha, espada y lanza",
+    "gana": "La unidad elegida aprende un arma Arma perfecta (un arma que facilita el golpe)",
     "pierde": "",
     "efectos": [
      {
@@ -1767,60 +1774,24 @@
    },
    {
     "id": "el_hierro_bueno",
-    "texto": "Cargar el hierro bueno y cambiárselo a Pell el Buhonero por grano",
-    "recurso": "provisiones",
+    "texto": "Creer en leyenda de herreros",
+    "recurso": "Encrucijada, mapa",
     "coste": "",
     "costeEfectos": [],
-    "gana": "",
+    "gana": "Dunna os ha hablado de un metal especial, confiáis en ella y buscáis ese metal. Si lo encontráis volveréis y Forjaréis el arma definitiva. En la próxima encrucijada sale evento especial. ",
     "pierde": "",
-    "efectos": [],
-    "tirada": {
-     "nota": "El hierro se cambia siempre; la tirada decide a cuánto.",
-     "resultados": [
-      {
-       "nombre": "Pell paga bien",
-       "prob": 50,
-       "texto": "Pell sopesa una barra, pone cara de entierro y paga más de lo que quería. Hoy necesita hierro más que vosotros grano.",
-       "gana": "+30 provisiones",
-       "pierde": "",
-       "efectos": [
-        {
-         "kind": "provisiones",
-         "cantidad": 30
-        }
-       ]
-      },
-      {
-       "nombre": "Pell racanea",
-       "prob": 50,
-       "texto": "«Hierro hay mucho; lo que no hay es quien lo compre vivo.» Paga, pero cuenta los sacos dos veces.",
-       "gana": "+20 provisiones",
-       "pierde": "",
-       "efectos": [
-        {
-         "kind": "provisiones",
-         "cantidad": 20
-        }
-       ]
-      }
-     ],
-     "mods": [
-      {
-       "tipo": "reliquia",
-       "ref": "bolsa_del_intendente",
-       "bono": 15,
-       "nota": "Quien lleva bien las cuentas no se deja contar los sacos."
-      },
-      {
-       "tipo": "mini",
-       "ref": "unit.assassin",
-       "bono": 10,
-       "nota": "Sabe cuánto vale el hierro en el camino y cuánto dice Pell que vale."
-      }
-     ]
-    }
+    "efectos": [
+     {
+      "kind": "marca",
+      "id": "leyenda_dunna",
+      "nuevo": true
+     }
+    ],
+    "tirada": null
    }
-  ]
+  ],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "la_bendicion_de_ysolde",
@@ -1835,7 +1806,7 @@
   "recursos": [
    "cicatriz",
    "maldicion",
-   "estado"
+   "compania"
   ],
   "texto": "La Capilla de Santa Irsa huele a sal y a cera barata. La Hermana Ysolde os espera bajo el sol velado, más pálida que la última vez, con las manos metidas en las mangas para que no se vea que tiemblan. «No me quedan fuerzas para todo. Decidme dónde os duele más.»",
   "descripcion": "La Hermana Ysolde, sacerdotisa de Vado Ceniza, recibe a la compañía en la Capilla de Santa Irsa. Está agotada, cada día más pálida, y no explica por qué; pero una compañía que planta cara a la noche merece lo poco que le queda, y no pide nada a cambio. Positiva pura, con una limitación que es el dilema: solo tiene fuerzas para un rito. Cerrar una herida vieja toca las cicatrices: quita una cicatriz negativa a la unidad elegida, cosa que casi nada más en la senda permite. Quemar sal sobre lo que la compañía arrastra toca las maldiciones: quita una, a elegir. Imponer las manos sobre una sola unidad toca el estado: le da la bendición Aliento de Irsa (empieza cada batalla con un 15 % de vida de más), y la tirada decide cuántas batallas aguanta el rito, cuatro o dos. Un Curandero que la sostenga o un Druida que le prepare la infusión la ayudan; el grimorio en el zurrón la perjudica: Ysolde no quiere ese libro bajo su techo y no dice el motivo. Si la compañía no tiene cicatrices negativas ni maldiciones, esas opciones no se ofrecen y queda la bendición.",
@@ -1858,7 +1829,7 @@
     "recurso": "cicatriz",
     "coste": "",
     "costeEfectos": [],
-    "gana": "Se quita una cicatriz negativa a la unidad elegida",
+    "gana": "Se quita una cicatriz negativa a la unidad elegida, si nadie tiene cicatrices Hermana Ysolde  se une por 2 batallas",
     "pierde": "",
     "efectos": [
      {
@@ -1867,7 +1838,20 @@
       "a": "elegida"
      }
     ],
-    "tirada": null
+    "tirada": null,
+    "condiciones": [
+     {
+      "tieneCicatrizNegativa": true
+     }
+    ],
+    "alternativa": [
+     {
+      "kind": "invitado",
+      "unidad": "hermana_ysolde",
+      "batallas": 2,
+      "nuevo": true
+     }
+    ]
    },
    {
     "id": "quemar_lo_que_arrastrais",
@@ -1875,7 +1859,7 @@
     "recurso": "maldición",
     "coste": "",
     "costeEfectos": [],
-    "gana": "Se quita una maldición, a elegir",
+    "gana": "Se quita una maldición, a elegir, si no hay maldiciones Hermana Ysolde  se une al equipo por dos batallas",
     "pierde": "",
     "efectos": [
      {
@@ -1885,78 +1869,42 @@
       "nuevo": true
      }
     ],
-    "tirada": null
+    "tirada": null,
+    "condiciones": [
+     {
+      "tieneMaldicion": true
+     }
+    ],
+    "alternativa": [
+     {
+      "kind": "invitado",
+      "unidad": "hermana_ysolde",
+      "batallas": 2,
+      "nuevo": true
+     }
+    ]
    },
    {
     "id": "imponer_las_manos",
-    "texto": "Pedirle que imponga las manos sobre uno solo, el que va a hacer falta",
-    "recurso": "estado",
+    "texto": "Nadie sin soporte",
+    "recurso": "compañoia",
     "coste": "",
     "costeEfectos": [],
-    "gana": "",
+    "gana": "Hermana Ysolde  de une a la compañía por 2 batallas. ",
     "pierde": "",
-    "efectos": [],
-    "tirada": {
-     "nota": "La bendición se da siempre; la tirada decide cuánto dura.",
-     "resultados": [
-      {
-       "nombre": "El rito entero",
-       "prob": 50,
-       "texto": "Ysolde termina la oración sin que le falle la voz. Quien la recibe sale de la capilla respirando más hondo que nunca.",
-       "gana": "La unidad elegida recibe Aliento de Irsa (+15 % de PV al empezar la batalla) durante 4 batallas",
-       "pierde": "",
-       "efectos": [
-        {
-         "kind": "bendicion",
-         "accion": "poner",
-         "id": "aliento_de_irsa",
-         "a": "elegida",
-         "batallas": 4,
-         "nuevo": true
-        }
-       ]
-      },
-      {
-       "nombre": "Medio rito",
-       "prob": 50,
-       "texto": "A mitad de la oración tiene que sentarse. «Con esto habrá de bastar.» Y basta, un tiempo.",
-       "gana": "La unidad elegida recibe Aliento de Irsa (+15 % de PV al empezar la batalla) durante 2 batallas",
-       "pierde": "",
-       "efectos": [
-        {
-         "kind": "bendicion",
-         "accion": "poner",
-         "id": "aliento_de_irsa",
-         "a": "elegida",
-         "batallas": 2,
-         "nuevo": true
-        }
-       ]
-      }
-     ],
-     "mods": [
-      {
-       "tipo": "mini",
-       "ref": "unit.healer",
-       "bono": 15,
-       "nota": "La sostiene del brazo y reza la mitad por ella."
-      },
-      {
-       "tipo": "mini",
-       "ref": "unit.druid",
-       "bono": 10,
-       "nota": "Le prepara una infusión antes del rito."
-      },
-      {
-       "tipo": "reliquia",
-       "ref": "grimorio",
-       "bono": -10,
-       "nota": "Ysolde no quiere ese libro bajo su techo, y no dice por qué."
-      }
-     ]
-    }
+    "efectos": [
+     {
+      "kind": "invitado",
+      "unidad": "hermana_ysolde",
+      "batallas": 2,
+      "nuevo": true
+     }
+    ],
+    "tirada": null
    }
-  ]
+  ],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "el_patio_de_brisa",
@@ -1973,7 +1921,7 @@
    "ensenanza",
    "cicatriz"
   ],
-  "texto": "En el patio de Torrenegra, la Maestra Brisa os ha visto entrar y ya ha contado tres errores en vuestra manera de andar. «El barón paga por que la guarnición aprenda. La guarnición está en las almenas, mirando al norte. Vosotros estáis aquí.» Os tira una espada de madera.",
+  "texto": "En el patio de Torrenegra, la Maestra Brisa es una heroína de legendaria incapaz de continuar su andanza pero capaz de formar a la nueva generación de héroes. \n<<Viéndote luchar me sorprende verte con vida>> -dice Brisa mientras tira una espada de madera frente a ti",
   "descripcion": "El barón Aldric Vane tiene a media guarnición en las murallas y a la Maestra Brisa, maestra de armas de Torrenegra, sin alumnos. Una compañía franca que ha llegado viva hasta el castillo le parece mejor uso de su tarde que un patio vacío, y no cobra: ya le paga el barón. Encrucijada positiva, sin coste; solo hay tarde para una lección, y cada lección toca un recurso distinto. El asalto a primera sangre da experiencia a la unidad elegida: 15 si le aguanta el ritmo, 10 si no; Soldado y Lancero, gente de fila, la aprovechan más, igual que el amuleto del novato. Es experiencia regalada y por eso se queda en la franja baja. La instrucción de formación da una enseñanza de apoyo a elegir entre Muro de escudos y Tormenta de espadas, lo que se enseña en un patio de armas. La corrección de guardia es la novedad: Brisa deshace a golpes de vara un vicio de postura, y la unidad elegida se queda con una cicatriz positiva permanente, +1 de DEF. Tres premios duraderos y modestos, justo antes del tramo más duro de la senda.",
   "lore": "Maestra Brisa y el patio del maestro de armas de Torrenegra; el barón Aldric Vane con la guarnición vigilando hacia el Sepulcro. Presagia que el castillo espera algo que viene del norte.",
   "impacto": "De 10 a 15 de experiencia a una unidad, una enseñanza de apoyo o +1 de DEF permanente. La experiencia sin coste es una excepción a DEC-134, limitada por eso a 10-15.",
@@ -2002,7 +1950,7 @@
      "resultados": [
       {
        "nombre": "Le aguanta el ritmo",
-       "prob": 50,
+       "prob": 60,
        "texto": "Brisa no sonríe, pero al acabar repite el último lance despacio, para que se vea bien. Eso, en ella, es un elogio.",
        "gana": "La unidad elegida gana 15 de experiencia",
        "pierde": "",
@@ -2016,7 +1964,7 @@
       },
       {
        "nombre": "Una lección corta",
-       "prob": 50,
+       "prob": 30,
        "texto": "Tres lances, tres veces al suelo. «Otra vez», dice Brisa, y luego: «Ya vale. Algo habrás visto.»",
        "gana": "La unidad elegida gana 10 de experiencia",
        "pierde": "",
@@ -2025,6 +1973,20 @@
          "kind": "experiencia",
          "cantidad": 10,
          "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "A visto algo en ti, y se esfuerza",
+       "prob": 10,
+       "texto": "",
+       "gana": "Un heroe al azar consigue la experiencia necesaria para subir de nivel",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "nivel",
+         "a": "azar",
+         "nuevo": true
         }
        ]
       }
@@ -2093,7 +2055,9 @@
     ],
     "tirada": null
    }
-  ]
+  ],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "la_recua_de_piedralba",
@@ -2107,10 +2071,9 @@
   "frecuencia": "infrecuente",
   "recursos": [
    "provisiones",
-   "plaza",
-   "ruta"
+   "plaza"
   ],
-  "texto": "Las mulas de Piedralba siguen temblando, pero están todas, y los orcos no. La capataz Hilda Grava cuenta los fardos, luego os cuenta a vosotros y escupe polvo de mina. «En Piedralba no se da las gracias. Se paga. Decid en qué.»",
+  "texto": "Los orcos son una gran problema en la vida de Piedralba, gracias a ti y a tu compañia hace días que no se ven, y esto ayuda al duro trabajo de los mineros y sus bestias de carga, que suelen ser robada y asesinadas. \nHilda Grava, la capataz, os encuentro en la cercanías de la minas, <<Las mulas de Piedralba siguen temblando, pero están todas, y los orcos no>> -dice La capataz Hilda Grava. \nHilda cuenta los fardos, luego os cuenta a vosotros y escupe polvo de mina. «En Piedralba no se da las gracias. Se paga. Decid en qué.»",
   "descripcion": "La compañía ha espantado a una partida de orcos de Colmillo Roto que tenía acorralada una recua minera de Piedralba; el combate ya pasó y esto es el cobro. La capataz Hilda Grava, minera dura y pragmática, no debe favores a nadie más de un día, así que ofrece tres pagas y la compañía escoge una. Ninguna cuesta nada: es positiva. Cobrar en género toca las provisiones, de tramo grande: los fardos que iban a la posada La Veta cambian de carro. Cobrar en gente toca la plaza de despliegue: dos mineros con pico y escudo de tabla marchan con la compañía y le dan una plaza más durante las dos batallas siguientes; luego se vuelven a su mina (ganancia temporal, la fija queda para premios con coste). Cobrar en camino toca la ruta: Hilda abre la galería vieja que atraviesa el espolón y el acto se acorta una etapa, lo más valioso si el plazo aprieta. No hay tirada: después de una batalla ganada, el jugador merece un premio cierto y una elección limpia entre comida, fuerza y tiempo. Usa una de las pocas plazas de «ruta» del conjunto.",
   "lore": "Capataz Hilda Grava, las recuas de Piedralba, la posada La Veta y los orcos de Colmillo Roto que las asaltan. Presagia que los orcos bajan huyendo de algo que hay más arriba.",
   "impacto": "+30 provisiones, +1 plaza durante 2 batallas o una etapa menos en el acto. Premio grande y seguro a mitad de senda.",
@@ -2158,26 +2121,10 @@
      }
     ],
     "tirada": null
-   },
-   {
-    "id": "cobrar_en_camino",
-    "texto": "Cobrar en camino: que os abra la galería vieja que cruza el espolón",
-    "recurso": "ruta",
-    "coste": "",
-    "costeEfectos": [],
-    "gana": "El acto se acorta 1 etapa",
-    "pierde": "",
-    "efectos": [
-     {
-      "kind": "ruta",
-      "accion": "acortar",
-      "etapas": 1,
-      "nuevo": true
-     }
-    ],
-    "tirada": null
    }
-  ]
+  ],
+  "rev": 2,
+  "estado": "aprobado"
  },
  {
   "id": "la_torre_del_vigia",
@@ -2235,7 +2182,7 @@
    },
    {
     "id": "la_trocha_segura",
-    "texto": "Tomar la trocha del paso seguro que os marca con el arco",
+    "texto": "Seguir las indicaciones de Lys",
     "recurso": "tiempo",
     "coste": "",
     "costeEfectos": [],
@@ -2251,7 +2198,7 @@
    },
    {
     "id": "las_trampas_de_lys",
-    "texto": "Bajar a por lo que haya en sus trampas y en su escondrijo de caza",
+    "texto": "Explorar el resultado de sus trampas",
     "recurso": "provisiones",
     "coste": "",
     "costeEfectos": [],
@@ -2310,6 +2257,8 @@
      ]
     }
    }
-  ]
+  ],
+  "rev": 2,
+  "estado": "aprobado"
  }
 ]
