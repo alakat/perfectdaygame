@@ -89,7 +89,7 @@
    {
     "id": "perseguirlos",
     "texto": "Perseguirlos en la oscuridad",
-    "recurso": "provisiones",
+    "recurso": "batalla",
     "coste": "La siguiente batalla empieza con Emboscada",
     "costeEfectos": [
      {
@@ -103,7 +103,7 @@
     "tirada": null
    }
   ],
-  "rev": 3,
+  "rev": 4,
   "estado": "aprobado"
  },
  {
@@ -157,7 +157,7 @@
     {
      "nombre": "Se pega",
      "prob": 55,
-     "texto": "Han compartido manta y cantimplora. Al alba son dos los que tiritan.",
+     "texto": "Han compartido manta y cantimplora. Al alba son tres los que tiritan.",
      "gana": "",
      "pierde": "tres unidades al azar sufren Fiebre y pierden 10% de vida actual",
      "efectos": [
@@ -231,7 +231,7 @@
    ]
   },
   "opciones": [],
-  "rev": 3,
+  "rev": 4,
   "estado": "aprobado"
  },
  {
