@@ -8,7 +8,7 @@ relations:
   supersedes: [DEC-072]
   traces_to: [PLAN-OLAS-5-8, MACRO-SENDA-LARGA]
   implemented_by: [packages/content/data/senda.json, packages/senda/src/rival.ts]
-  related: [DEC-065, DEC-066, DEC-072, DEC-083, DEC-096, DEC-097]
+  related: [DEC-137, DEC-065, DEC-066, DEC-072, DEC-083, DEC-096, DEC-097]
 ---
 # DEC-125 — Balance de la senda larga
 
@@ -23,5 +23,5 @@ Trazabilidad:  Especificación: okf/plan/PLAN-olas-5-a-8.md (ola 7); tests/data/
                Código: packages/content/data/senda.json, packages/senda/src/rival.ts (rama perfectday/exp-ola7)
 Sustituye a:   DEC-072 en la curva de presupuesto por parada
 Relacionadas:  [[DEC-065]], [[DEC-066]], [[DEC-072]], [[DEC-083]], [[DEC-096]], [[DEC-097]]
-Estado:        vigente en la rama experimental; vitFactor pendiente de Miki (choca con DEC-096)
+Estado:        vigente en la rama experimental; vitFactor pendiente de Miki (choca con DEC-096). Nota: plazo, recargo y vigilia retirados por DEC-137 (2026-12-19); el resto sigue vigente
 ```

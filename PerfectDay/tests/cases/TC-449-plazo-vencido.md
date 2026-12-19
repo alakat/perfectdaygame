@@ -7,7 +7,7 @@ tags: [test, error-path, nivel-unitario, ola-3, senda]
 relations:
   traces_to: [HU-045, ESP-009, ESP-012]
   related: [DEC-137]
-  implemented_by: [packages/senda/test/clock.test.ts]
+  implemented_by: []
 ---
 
 # TC-449 — Plazo vencido y refuerzos del plazo

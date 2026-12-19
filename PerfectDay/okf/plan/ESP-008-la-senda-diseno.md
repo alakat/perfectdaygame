@@ -403,6 +403,8 @@ Cada enseñanza de luz parte de un arma, hechizo o apoyo del catálogo; las base
 
 ### 7.5 El plazo
 
+> Retirado por DEC-137: el plazo y su recargo. Se conserva como historial.
+
 La senda tiene un **plazo**: la medianoche que cierra el tercer día. Es lo que impide descansar sin límite. El plazo es un número de los datos: la calibración de la ronda 2, con 3 minutos por UT, lo ha llevado al mediodía del día 4 ([[DEC-063]]); los ejemplos de este documento usan la medianoche del día 3.
 
 - Recorrer un acto por día y acampar cada noche lleva a vencer al jefe final hacia las 20:00 del día 3: quedan unas cuatro horas de margen. Cada alto, cada rodeo y cada batalla lenta se comen ese margen; cada marcha nocturna lo recupera a cambio de riesgo.
@@ -411,6 +413,8 @@ La senda tiene un **plazo**: la medianoche que cierra el tercer día. Es lo que 
 - En la ronda 1, que solo tiene un acto, el plazo es el alba del día 2 (06:00), para que se pueda probar una noche entera.
 
 ### 7.6 La vigilia
+
+> Retirado por DEC-137: la vigilia. Se conserva como historial.
 
 Una compañía no puede marchar y combatir sin dormir. Si lleva **más de 24 horas sin acampar** (un alto no cuenta), está en **vigilia**: todas sus unidades sufren Agotamiento (−1 de iniciativa) hasta que acampe. La cabecera muestra las horas que lleva despierta.
 

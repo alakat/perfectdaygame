@@ -6,7 +6,7 @@ status: obsoleto
 tags: [test, error-path, nivel-unitario, ola-3, senda, senda-v2]
 relations:
   traces_to: [HU-052, HU-049, ESP-012]
-  implemented_by: [packages/senda/test/v2-jefes.test.ts]
+  implemented_by: []
   related: [DEC-065, DEC-137]
 ---
 

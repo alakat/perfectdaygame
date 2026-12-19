@@ -821,11 +821,11 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** campamento (el tipo de parada).
 
 ### Plazo
-- **Definición:** **Retirado del juego por DEC-137 (2026-12-19); pendiente de quitar del código.** momento límite de la senda: un tramo concreto del reloj de la senda (con la senda larga, el 330, final del alba del día 9; antes el 130; [[DEC-065]], [[DEC-125]]). La cabecera lo enseña con una bandera y «quedan N tramos». Pasado el plazo la senda continúa, con recargo del plazo. En v1 era un minuto del reloj ([[DEC-055]]).
+- **Definición:** **Retirado del juego y del código por DEC-137 (2026-12-19).** momento límite de la senda: un tramo concreto del reloj de la senda (con la senda larga, el 330, final del alba del día 9; antes el 130; [[DEC-065]], [[DEC-125]]). La cabecera lo enseña con una bandera y «quedan N tramos». Pasado el plazo la senda continúa, con recargo del plazo. En v1 era un minuto del reloj ([[DEC-055]]).
 - **Sinónimos detectados:** fecha límite, margen (los tramos que faltan para el plazo), bandera del plazo.
 
 ### Vigilia
-- **Definición:** **Retirado del juego por DEC-137 (2026-12-19); pendiente de quitar del código.** estado de la compañía que lleva más de 40 tramos seguidos (un día entero) sin acampar: todas sus unidades sufren Agotamiento hasta que acampe ([[DEC-065]]). La cabecera la enseña como una vela que se consume. En v1, más de 24 horas.
+- **Definición:** **Retirado del juego y del código por DEC-137 (2026-12-19).** estado de la compañía que lleva más de 40 tramos seguidos (un día entero) sin acampar: todas sus unidades sufren Agotamiento hasta que acampe ([[DEC-065]]). La cabecera la enseña como una vela que se consume. En v1, más de 24 horas.
 - **Sinónimos detectados:** falta de sueño, horas despierta, tramos sin acampar, vela de la vigilia.
 
 ### Herida
@@ -878,7 +878,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** aflicción (temporal y de una sola unidad).
 
 ### Aflicción
-- **Definición:** penalización temporal de una unidad de la compañía (Fiebre, Torcedura, Miedo a la oscuridad, Deslumbrada, Agotamiento, Desánimo, que impide ganar experiencia); los encuentros añaden Dedos helados (−1 ATQ), Magulladura (−1 DEF) y Frío de cripta (−1 RES) ([[DEC-136]]); dura un número de batallas ganadas por la compañía. Máximo 2 por unidad ([[DEC-061]]).
+- **Definición:** penalización temporal de una unidad de la compañía (Fiebre, Torcedura, Miedo a la oscuridad, Deslumbrada, Agotamiento (aflicción corriente desde [[DEC-137]]), Desánimo, que impide ganar experiencia); los encuentros añaden Dedos helados (−1 ATQ), Magulladura (−1 DEF) y Frío de cripta (−1 RES) ([[DEC-136]]); dura un número de batallas ganadas por la compañía. Máximo 2 por unidad ([[DEC-061]]).
 - **Sinónimos detectados:** penalización a una mini, penalización a una unidad, estado de la senda.
 - **No confundir con:** cicatriz (permanente) ni estado alterado (dentro de una batalla).
 
@@ -920,7 +920,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Crónica web** ([[DEC-111]]): la crónica resumida parada a parada que «Compartir» lleva comprimida en el enlace `/cronica#v1.…`; se ve sin cuenta ni servidor.
 
 ### Ascensión
-- **Definición:** nivel de dificultad opcional y acumulativo de La Senda que se desbloquea al vencer el anterior.
+- **Definición:** nivel de dificultad opcional y acumulativo de La Senda que se desbloquea al vencer el anterior. La ascensión 1 es «Los rivales se refuerzan más deprisa cada día» (`rivales.escaladoPorDia` +0,01; [[DEC-143]], borrador pendiente de Miki); antes adelantaba el plazo.
 - **Sinónimos detectados:** nivel de dificultad de la senda.
 - **No confundir con:** ascenso (subida de rango de una unidad).
 
@@ -930,7 +930,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** senda perfecta.
 
 ### Senda perfecta
-- **Definición:** logro mayor de La Senda: vencer al jefe final antes del plazo, sin muertes, sin cicatrices y con todos los días perfectos.
+- **Definición:** logro mayor de La Senda: vencer al jefe final sin muertes, sin cicatrices y con todos los días perfectos. Ya no depende del plazo ([[DEC-137]]).
 - **Sinónimos detectados:** —
 
 ### Jugador automático
@@ -943,7 +943,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** pool de unidades.
 
 ### Recargo del plazo
-- **Definición:** **Retirado del juego por DEC-137 (2026-12-19); pendiente de quitar del código.** refuerzo de los rivales de La Senda una vez pasado el plazo: cada batalla trae una unidad rival de refuerzo por cada 6 tramos de retraso empezados, hasta 3 (valores de partida; [[DEC-065]]). En v1 era un aumento del presupuesto rival del 10 % por hora de retraso, hasta el 50 % ([[DEC-055]]).
+- **Definición:** **Retirado del juego y del código por DEC-137 (2026-12-19).** refuerzo de los rivales de La Senda una vez pasado el plazo: cada batalla trae una unidad rival de refuerzo por cada 6 tramos de retraso empezados, hasta 3 (valores de partida; [[DEC-065]]). En v1 era un aumento del presupuesto rival del 10 % por hora de retraso, hasta el 50 % ([[DEC-055]]).
 - **Sinónimos detectados:** recargo de la noche (nombre de la primera propuesta), penalización por retraso, refuerzos del plazo, refuerzos.
 
 ### Representante canónico
@@ -1006,10 +1006,20 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** «otra élite» (el jefe del acto 2), élite base del jefe.
 - **No confundir con:** élite (la parada de combate de ese tipo), figura (la unidad principal del segundo asalto de un jefe: verdugo o campeón) ni familia de una reliquia (su grupo de efecto).
 
+### Agotamiento
+- **Definición:** aflicción corriente de una unidad (−1 de iniciativa) que dura un número de batallas ganadas como cualquier otra y entra en el sorteo de aflicción al azar. Desde [[DEC-137]] ya no la causa la vigilia ni ocupa un caso aparte.
+- **Sinónimos detectados:** —
+- **No confundir con:** vigilia (retirada; era lo que la aplicaba a toda la compañía).
+
+### Unidad de relleno
+- **Definición:** unidad rival de rango 1 (morralla) que fija `rivales.unidadDeRelleno`: rellena los mínimos de un asalto, los huecos de una cantera vacía y es la unidad extra del modificador «Refuerzos». Sustituye a `reloj.recargo.unidad` ([[DEC-142]]).
+- **Sinónimos detectados:** morralla, unidad del recargo (nombre antiguo).
+- **No confundir con:** unidad extra (la que añade una ascensión) ni relleno (lo que completa el presupuesto de una plantilla).
+
 ### Unidad extra
 - **Definición:** En La Senda v2 ([[ESP-012]] §4.4, regla 18; [[DEC-072]]): unidad rival que una ascensión añade al primer asalto de un tipo de parada de combate, sorteada de la cantera de ese asalto, sin gastar presupuesto ni contar para el máximo de unidades. Es un número de la configuración (`rivales.unidadesExtra`), 0 sin ascensión.
 - **Sinónimos detectados:** «una unidad más» (ascensiones 2 y 6).
-- **No confundir con:** refuerzos del plazo (las unidades que añade el recargo del plazo) ni el modificador «Refuerzos».
+- **No confundir con:** refuerzos del plazo (retirados por [[DEC-137]]) ni el modificador «Refuerzos».
 
 ### Asalto extra
 - **Definición:** En La Senda v2 ([[ESP-010]] §4.4; [[ESP-012]] §4.4, regla 18; [[DEC-072]]): asalto de la plantilla del jefe final que está en datos pero solo se juega si lo activa una ascensión (`rivales.jefeFinal.asaltosExtra`; la ascensión 5). Trae presupuesto añadido al de la parada.
@@ -1047,7 +1057,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** ataque preparado (se ve como uno en la línea de tiempo, pero es un hechizo).
 
 ### Portadora de Sentencia
-- **Definición:** unidad rival que lleva «Sentencia» en una batalla concreta. Se elige con la subsemilla `"sentencia"` entre las unidades de núcleo y relleno del asalto (nunca entre las unidades extra ni los refuerzos del plazo) y en la batalla es una variante de su unidad con el hechizo (`unit.senda_sentencia_<id>`). La pantalla previa y el combate la señalan con un aviso.
+- **Definición:** unidad rival que lleva «Sentencia» en una batalla concreta. Se elige con la subsemilla `"sentencia"` entre las unidades de núcleo y relleno del asalto (nunca entre las unidades extra) y en la batalla es una variante de su unidad con el hechizo (`unit.senda_sentencia_<id>`). La pantalla previa y el combate la señalan con un aviso.
 - **Sinónimos detectados:** —
 - **No confundir con:** Sentencia (el hechizo).
 
@@ -1110,7 +1120,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** resaltado (cualquier marca del tablero) ni zona de peligro (una de las capas).
 
 ### Cabecera de la senda
-- **Definición:** barra superior de las pantallas de La Senda con el reloj por franjas y tramos (las cuatro franjas y los 10 tramos de la actual), la bandera del plazo, la vela de la vigilia, provisiones, plazas de despliegue, el sello del modo de muerte permanente y las reliquias ([[ESP-011]] §5.3). En combate va compacta, con el medidor del tramo. Desde [[DEC-084]] es una línea fina de iconos y cifras; el texto completo de cada dato va en su tooltip.
+- **Definición:** barra superior de las pantallas de La Senda con el reloj por franjas y tramos (las cuatro franjas y los 10 tramos de la actual), provisiones, plazas de despliegue, el sello del modo de muerte permanente y las reliquias ([[ESP-011]] §5.3). En combate va compacta, con el medidor del tramo. Desde [[DEC-084]] es una línea fina de iconos y cifras; el texto completo de cada dato va en su tooltip.
 - **Sinónimos detectados:** cabecera, reloj de la cabecera, sello del modo, información de la run (Miki).
 
 ### Ajuste de balance de unidad
@@ -1219,7 +1229,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** escena isométrica de «Elige tu compañía» que muestra las minis de la compañía elegida, su oro y su descripción ([[DEC-110]]).
 
 ### Previsión de la marcha
-- **Definición:** avisos junto a «Marchar» calculados por el núcleo (`previewMarch`): día que se cierra y si será perfecto, vigilia que empieza y quién llega mermado ([[DEC-112]]).
+- **Definición:** avisos junto a «Marchar» calculados por el núcleo (`previewMarch`): día que se cierra y si será perfecto y quién llega mermado ([[DEC-112]], sustituida por [[DEC-137]] en lo del plazo y la vigilia).
 
 ### Progreso del día perfecto
 - **Definición:** indicador en la placa del acto del mapa de cuánto falta para cerrar el día como perfecto, con la misma regla que el cierre del día ([[DEC-112]]).

@@ -47,6 +47,8 @@ da; gris si hay resultados que dan y otros que quitan; positivo si ninguno quita
 
 ## 2. Recursos que toca un evento
 
+> Retirado por DEC-137: la referencia al plazo (330) en la fila de Tiempo; ya no hay plazo. Se conserva como historial.
+
 | Recurso | Se puede | Cifras de referencia |
 |---|---|---|
 | **Provisiones** | Ganar y perder | Pequeño 5-10, medio 12-20, grande 25-40 (una batalla da 8; una plaza cuesta 240) |

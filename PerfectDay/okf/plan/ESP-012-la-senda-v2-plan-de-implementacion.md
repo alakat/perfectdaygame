@@ -13,6 +13,9 @@ relations:
 
 # ESP-012 — La Senda v2: plan de implementación
 
+> Retirado por DEC-137: en todo el documento, el plazo, `reloj.recargo` (salvo su unidad, que pasa a `rivales.unidadDeRelleno`, DEC-142), la vigilia, `refuerzosPlazo`, `deadlineReinforcements` e `inVigil`. Se conserva como historial.
+
+
 > Cómo se construyen el diseño de juego de [[ESP-010]] y la interfaz de [[ESP-011]]. Está escrito para que lo ejecute una sesión orquestadora con el modelo Opus 5.5 a esfuerzo medio, que lanza agentes Opus por carriles en worktrees, igual que en v1 ([[ESP-009]]). Los encargos de cada carril están en [okf/plan/senda-v2/](senda-v2/INDEX.md). Estado: **vigente, aprobado por Miki el 2026-11-20; implementado**: fase 0 y rondas R1, R2 y R3 cerradas el 2026-11-21 en `perfectday/senda` (fusiones de cierre c99de42, 517c113 y 58451b5), con DEC-082 y DEC-083 por el camino y la calibración final en [[DEC-074]] (desviaciones aceptadas por Miki). Falta la prueba jugando de Miki (§10.3, punto 6).
 >
 > Regla de lectura: **este documento manda sobre el contrato (§4), los rangos de casos de test (§6.5) y las reglas entre carriles; el encargo de cada carril manda sobre el detalle de sus tareas.** Si se contradicen, el agente no elige: lo anota en «Dudas abiertas».

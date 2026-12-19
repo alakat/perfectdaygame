@@ -199,6 +199,8 @@ Experimento: La Guardia sin ascensos contra un rival de presupuesto fijo, primer
 
 ### 2.3 El reloj por tramos
 
+> Retirado por DEC-137: el plazo (punto 4), el recargo del plazo (punto 5) y la vigilia (punto 6). Se conserva como historial.
+
 **En una frase:** el día tiene cuatro franjas —alba, día, ocaso y noche— de diez tramos cada una; marchar, descansar y combatir gastan tramos.
 
 ```mermaid
@@ -243,6 +245,8 @@ Reglas:
 10. **Inicio.** La senda empieza en el primer tramo del alba del día 1.
 
 ### 2.4 Qué pasa con cada pieza del reloj v1
+
+> Retirado por DEC-137: las filas de plazo, recargo, vigilia y la ascensión 1 antigua. Se conserva como historial.
 
 | Pieza v1 | En v2 |
 |---|---|

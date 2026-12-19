@@ -215,6 +215,8 @@ En todas: la cabecera de la senda arriba (§5.3), salvo en combate, que lleva su
 
 ### 5.3 Cabecera de la senda
 
+> Retirado por DEC-137: la bandera del plazo y la vela de la vigilia de la cabecera. Se conserva como historial.
+
 **Qué muestra**: título; **reloj por franjas y tramos**: las cuatro franjas del día (alba, día, ocaso, noche) con su icono, la actual iluminada y con borde claro y las pasadas apagadas; a su lado, los **10 tramos de la franja actual**: los gastados apagados, el actual con borde claro y los que quedan en el color de la franja; etiqueta «Día N · franja · tramo K de 10»; **bandera del plazo** con el texto «Plazo: quedan N tramos»; **vela de la vigilia** con los tramos sin acampar («16 de 40», con aviso cuando falten 5 o menos); provisiones; plazas de despliegue (compradas/máximo); **sello del modo** («Muerte permanente» o «Sin muerte permanente»); fichas de reliquias, pactos y maldiciones; botón de leyenda.
 
 **Disposición compacta ([[DEC-084]])**: la cabecera es una sola línea fina: reloj por franjas y tramos compacto con «Día N · franja · tramo K» y el icono de la luz; plazo, vela de la vigilia, provisiones y plazas como icono y cifra; sello del modo pequeño; la semilla, como botón de copiar; la compañía, una ficha por unidad con su nombre, una barra de PV y el botón de su ficha; las reliquias, solo su glifo; inventario, leyenda y «Abandonar». El texto completo de cada dato («Plazo: quedan N tramos», «Sin acampar: N de 40», la clase, el rango y los PV de cada unidad, el nombre y el efecto de cada reliquia) va en su tooltip y, oculto a la vista, para el lector de pantalla. «Sin reliquias» se sigue viendo.
@@ -275,6 +277,8 @@ Al mismo tiempo, la fila de ese atributo en la columna 1 se resalta y enseña el
 **Vacío y error**: si un atributo ya está en su máximo no se ofrece (regla del núcleo); si solo queda una opción válida se muestra una tarjeta y se explica por qué.
 
 ### 5.8 Botín, Experiencia, mercado y descanso
+
+> Retirado por DEC-137: el aviso de plazo al descansar. Se conserva como historial.
 
 **Botín y Experiencia**: tras la batalla, una tarjeta por unidad con su barra de Experiencia: lo que tenía en dorado y lo ganado ahora resaltado, con el desglose («+10 batalla · +5 más valiosa»). Las unidades que no participaron salen apagadas con el motivo («Desplegada: no llegó a combatir», «Reserva: no participó»). La pantalla dice además las UT de la batalla y los tramos que ha gastado. Con muerte permanente, cada unidad que ha caído se muestra como **muerta**, con su retrato en gris y su epitafio (nombre, rango, parada y batallas libradas), antes de las tarjetas de Experiencia; sin ella, como caída con los PV con los que vuelve y la cicatriz si la recibe. La que alcanza el umbral se enmarca y ofrece «Elegir ascenso». Debajo, el botín: tres cartas grandes con icono; al pasar por una, «Qué pasaría» detalla el efecto exacto sobre la compañía (PV antes → después por unidad, quién puede aprender una enseñanza, provisiones antes → después). Pulsar elige; «Continuar» solo aparece con una carta elegida.
 

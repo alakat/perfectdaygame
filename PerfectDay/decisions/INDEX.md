@@ -142,7 +142,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-104 — Cifras sin promesas imposibles](DEC-104-cifras-sin-promesas-imposibles.md) · nivel media · vigente
 - [DEC-110 — «Elige tu compañía» con el mockup D](DEC-110-elige-tu-compania-mockup-d.md) · nivel media · vigente
 - [DEC-111 — Crónica compartible en el fragmento del enlace](DEC-111-cronica-compartible-en-el-enlace.md) · nivel media · vigente
-- [DEC-112 — Previsión de la marcha y progreso del día perfecto desde el núcleo](DEC-112-prevision-de-la-marcha-y-dia-perfecto.md) · nivel media · vigente
+- [DEC-112 — Previsión de la marcha y progreso del día perfecto desde el núcleo](DEC-112-prevision-de-la-marcha-y-dia-perfecto.md) · nivel media · sustituida por DEC-137
 - [DEC-113 — Relevo explicado y puntuación a la vista](DEC-113-relevo-explicado-y-puntuacion-a-la-vista.md) · nivel media · vigente
 - [DEC-114 — El reto diario explica cómo se puntúa](DEC-114-reto-diario-explica-la-puntuacion.md) · nivel media · vigente
 - [DEC-115 — Motivo del fallo de un puzle](DEC-115-motivo-del-fallo-de-un-puzle.md) · nivel media · vigente
@@ -171,6 +171,12 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-139 — El tiempo mueve la luz: la noche es más dura que el día y cada día más que el anterior](DEC-139-el-tiempo-mueve-la-luz.md) · nivel alta · vigente
 - [DEC-140 — Motor de eventos nuevo por módulos de efecto, y se programa ya](DEC-140-motor-de-eventos-nuevo.md) · nivel alta · vigente (sustituye a DEC-061)
 - [DEC-141 — Catálogo de reliquias por Tier: 27 piezas nuevas](DEC-141-catalogo-de-reliquias-por-tier.md) · nivel media · vigente
+- [DEC-142 — Unidad de relleno de los rivales (rivales.unidadDeRelleno)](DEC-142-unidad-de-relleno-de-los-rivales.md) · nivel media · vigente
+- [DEC-143 — Ascensión 1: los rivales se refuerzan más deprisa cada día](DEC-143-ascension-1-los-rivales-se-refuerzan-mas-deprisa.md) · nivel media · borrador (pendiente de confirmación de Miki)
+- [DEC-144 — El bot codicioso ya no descansa y la calibración anterior deja de ser comparable](DEC-144-bot-codicioso-ya-no-descansa.md) · nivel media · vigente
+- [DEC-145 — Guardado run.v3, descarte de run.v2 y compatibilidad con crónicas e iconos](DEC-145-guardado-run-v3-y-compatibilidad-tras-retirar-el-plazo.md) · nivel media · vigente
+- [DEC-146 — Interfaz y motor sin el reloj muerto: descanso, avisos y cabecera compacta](DEC-146-interfaz-de-la-senda-sin-plazo-ni-vigilia.md) · nivel media · vigente
+- [DEC-147 — Formato de fichas: extensiones de la validación](DEC-147-formato-de-fichas-extensiones-de-la-validacion.md) · nivel media · vigente
 
 ## Mapas
 

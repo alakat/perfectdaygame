@@ -2,7 +2,7 @@
 id: DEC-112
 type: decision
 title: "Previsión de la marcha y progreso del día perfecto desde el núcleo"
-status: vigente
+status: sustituida
 tags: [decision, senda, interfaz, nivel-media]
 relations:
   traces_to: [PEND-EXP-CARTUCHO]
@@ -22,5 +22,5 @@ Trazabilidad:  Especificación: okf/plan/PENDIENTES-exp-cartucho.md, okf/plan/AN
                Casos: TC-1120..TC-1124
                Código: packages/senda/src/prevision.ts, apps/client/src/ui/senda/AvisosMarcha.tsx, apps/client/src/ui/senda/DiaPerfecto.tsx (rama perfectday/exp-ola4, integrada en perfectday/exp-cartucho)
 Relacionadas:  [[DEC-065]], [[DEC-079]], [[DEC-084]]
-Estado:        vigente en la rama experimental; pendiente de que Miki la valide jugando
+Estado:        sustituida por DEC-137 (2026-12-19): la previsión ya no avisa de plazo ni de vigilia, que se retiran del juego
 ```
