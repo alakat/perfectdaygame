@@ -272,6 +272,19 @@ PD_E2E_CLIENT_PORT=5192 PD_E2E_SERVER_PORT=2592 PD_CAPTURAS=<checkout>/okf/arte/
 
 Capturas en `tests/evidence/<fecha>/OLA6/<TC>/` (con v1, `OLA6-v1/`) y copia en `okf/arte/exp-arte/o6-<TC>-*.png` (con v1, `o6v1-`). Ganchos nuevos: `senda-recompensa-prevista`, `senda-batalla-recompensa`, `casilla-terreno`, `capa-terreno`, `peligro-terreno`, `accion-cuando-<acción>`, `tl-participa`, `capa-participa`, `senda-riesgo-muerte-<key>`, `senda-aviso-riesgo-muerte`, `senda-aviso-muerte-<key>` y `data-destino` en las líneas de movimiento del registro.
 
+### PLAN-015a: La Senda sin plazo ni vigilia (DEC-137)
+
+Esquema, datos, motor y bots sin plazo, recargo ni vigilia: TC-1417..TC-1422 (unitarios e integración). TC-449 y TC-692 quedan obsoletos.
+
+```bash
+pnpm exec vitest run packages/content/src/senda.test.ts             # TC-1417
+pnpm exec vitest run packages/senda/test/afflictions.test.ts        # TC-1418
+pnpm exec vitest run packages/senda/test/sin-plazo.test.ts          # TC-1419, TC-1420, TC-1421
+pnpm exec vitest run packages/senda/test/bots-sin-plazo.test.ts     # TC-1422
+```
+
+Evidencias en `tests/evidence/<fecha>/<TC>/`.
+
 ## Iteración 1 (desarrollo)
 
 Los casos **TC-100..TC-299** son las definiciones de test de las historias de usuario (`okf/hu/`), generadas por `tools/gen_hu.py` (fuente de verdad: no editarlos a mano). Tienen `status: borrador` y el tag `pendiente-implementacion`: `run_tests.py` solo ejecuta los casos registrados en su lista `CASES` (hoy TC-001..TC-009 y TC-020..TC-023) y el informe lista el resto como "pendiente de implementación". Cada TC indica su nivel (unitario, integración, E2E), su hito y que su evidencia irá a `tests/evidence/<fecha>/<TC>/`; al implementarse se registra en `CASES` (o en el lanzador de Vitest/Playwright) y pasa a `vigente`.

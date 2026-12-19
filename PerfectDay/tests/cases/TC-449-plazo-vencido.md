@@ -2,10 +2,11 @@
 id: TC-449
 type: test
 title: "Plazo vencido y refuerzos del plazo"
-status: vigente
+status: obsoleto
 tags: [test, error-path, nivel-unitario, ola-3, senda]
 relations:
   traces_to: [HU-045, ESP-009, ESP-012]
+  related: [DEC-137]
   implemented_by: [packages/senda/test/clock.test.ts]
 ---
 
@@ -18,3 +19,5 @@ relations:
 - **Pasos:** calcular deadlineReinforcements antes del plazo, en el plazo exacto, un tramo después, en cada tramo de cambio y muy lejos; marchar cruzando el plazo y ganar la parada.
 - **Resultado esperado:** 0 hasta el plazo incluido; después min(maxUnidades, ceil(retraso / tramosPorUnidad)) unidades (con la copia de prueba: 1, 1, 2, 2, 3, 3, 3 en los retrasos 1, 6, 7, 12, 13, 18 y 19); la senda sigue; la llegada y el rival anuncian 2 refuerzos, el primer asalto lleva las unidades reloj.recargo.unidad de rango 1 y el aviso «refuerzos»; plazoVencido una sola vez.
 - **Evidencia:** `tests/evidence/<fecha>/TC-449/refuerzos.json`, `tests/evidence/<fecha>/TC-449/plazo-vencido.json`.
+
+Retirado por DEC-137. La Senda ya no tiene plazo ni vigilia y el test se borró; ver [[TC-1419]].

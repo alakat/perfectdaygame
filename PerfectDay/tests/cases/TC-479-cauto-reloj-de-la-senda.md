@@ -15,7 +15,8 @@ relations:
 - **Tipo:** camino feliz
 - **Nivel:** unitario (vitest)
 - **Requisito:** [[REQ-075]] (carril S, ESP-009 §6)
-- **Datos de prueba:** La Guardia y El Círculo en el mapa con el reloj (en tramos) al empezar el día, a mediodía o al empezar la noche del día 1, en vigilia el día 2 o un tramo antes del plazo de la senda completa, con PV al 100 %, 60 % o 40 % y con o sin provisiones; las tres compañías iniciales para lucesDe.
+- **Datos de prueba:** La Guardia y El Círculo en el mapa con el reloj (en tramos) al empezar el día, a mediodía o al empezar la noche del día 1 o a mediodía del día 3 sin haber acampado, con PV al 100 %, 60 % o 40 % y con o sin provisiones; las tres compañías iniciales para lucesDe.
 - **Pasos:** pedir a «cauto» la acción en cada estado y calcular lucesDe.
-- **Resultado esperado:** con vigilia o por debajo del 50 % hace el descanso largo (acamparAlba La Guardia, acamparOcaso El Círculo); de noche La Guardia acampa y El Círculo marcha; sin provisiones no hace un alto; si el descanso largo superaría el plazo, hace un alto; lucesDe da dia/noche (6), noche/dia (4) y crepusculo/dia (3).
+- **Resultado esperado:** por debajo del 50 % hace el descanso largo (acamparAlba La Guardia, acamparOcaso El Círculo) y con la vida llena marcha aunque lleve días sin acampar; de noche La Guardia acampa y El Círculo marcha; sin provisiones no hace un alto; lucesDe da dia/noche (6), noche/dia (4) y crepusculo/dia (3).
 - **Evidencia:** `tests/evidence/<fecha>/TC-479/decisiones.json`, `tests/evidence/<fecha>/TC-479/luces.json`.
+- **Cambio (DEC-137):** se retiró la parte de plazo, recargo y vigilia; el resto del caso sigue vigente.

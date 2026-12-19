@@ -17,5 +17,6 @@ relations:
 - **Historia de usuario o requisito:** A-17 y A-18 de `okf/plan/ANALISIS-feedback-y-dano.md` (patrón «previsión desde el núcleo»).
 - **Datos de prueba:** Sendas nuevas de La Guardia con el reloj al final del día, la última acampada lejos y el día en curso preparado.
 - **Pasos:** `previewMarch(ctx, run, Llegada.tramos)` frente a `applyAction(elegirParada)` real; `perfectDayProgress` con días cumplidos, en curso y rotos.
-- **Resultado esperado:** Los cierres de día y la vigilia previstos coinciden con los eventos de la marcha real (sin mal encuentro); un cierre perfecto da las provisiones de la configuración; 0 o 1 tramo a media mañana no cierran nada; el progreso usa la regla única `isPerfectDay`.
+- **Resultado esperado:** Los cierres de día previstos coinciden con los eventos de la marcha real (sin mal encuentro); un cierre perfecto da las provisiones de la configuración; 0 o 1 tramo a media mañana no cierran nada; el progreso usa la regla única `isPerfectDay`.
 - **Evidencia:** `tests/evidence/<fecha>/TC-1120/prevision-marchas.json`.
+- **Cambio (DEC-137):** se retiró la parte de plazo, recargo y vigilia; el resto del caso sigue vigente.

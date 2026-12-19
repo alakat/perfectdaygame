@@ -14,7 +14,8 @@ relations:
 - **Tipo:** camino de error
 - **Nivel:** unitario (vitest)
 - **Historia de usuario:** [[HU-048]]
-- **Datos de prueba:** configuraciones de prueba con maxPorUnidad + 1 aflicciones, deltas de −50 y la compañía en vigilia (más de `vigilia.tramos` tramos sin acampar) con el hueco lleno.
-- **Pasos:** poner aflicciones de más o repetidas; calcular atributos en vigilia.
-- **Resultado esperado:** una más o una repetida no hacen nada; ningún atributo baja de 1; la vigilia no gasta hueco y no duplica su aflicción.
+- **Datos de prueba:** configuraciones de prueba con maxPorUnidad + 1 aflicciones, deltas de −50.
+- **Pasos:** poner aflicciones de más o repetidas; calcular atributos.
+- **Resultado esperado:** una más o una repetida no hacen nada; ningún atributo baja de 1.
 - **Evidencia:** `tests/evidence/<fecha>/TC-493/limites-aflicciones.json`.
+- **Cambio (DEC-137):** se retiró la parte de plazo, recargo y vigilia; el resto del caso sigue vigente.

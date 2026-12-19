@@ -14,7 +14,8 @@ relations:
 - **Tipo:** camino de error
 - **Nivel:** unitario (vitest)
 - **Historia de usuario:** [[HU-046]]
-- **Datos de prueba:** configuración de R1 reconstruida sobre la real (un acto, plazo en el alba del día 2, sin listas de R2).
+- **Datos de prueba:** configuración de R1 reconstruida sobre la real (un acto, sin listas de R2); otro número de la configuración (economia.batalla) para CONFIG_DISTINTA.
 - **Pasos:** guardar una senda de esa configuración y cargarla con la real.
 - **Resultado esperado:** parseRun devuelve CONFIG_DISTINTA sin lanzar; con su propia configuración carga.
 - **Evidencia:** `tests/evidence/<fecha>/TC-505/config-distinta.json`.
+- **Cambio (DEC-137):** se retiró la parte de plazo, recargo y vigilia; el resto del caso sigue vigente.
