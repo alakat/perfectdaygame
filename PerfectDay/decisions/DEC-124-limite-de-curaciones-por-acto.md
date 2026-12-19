@@ -2,7 +2,7 @@
 id: DEC-124
 type: decision
 title: "Límite de curaciones por acto"
-status: vigente
+status: sustituida
 tags: [decision, senda, balance, nivel-alta]
 relations:
   traces_to: [PLAN-OLAS-5-8, MACRO-SENDA-LARGA]
@@ -22,5 +22,5 @@ Trazabilidad:  Especificación: okf/plan/MACRO-senda-larga-y-encuentros.md (MACR
                Casos: TC-1340..TC-1343
                Código: packages/senda/src/curaciones.ts, map.ts, stops.ts, run.ts, battle.ts, packages/content/src/senda.ts, reglasSenda.ts (rama perfectday/exp-ola7)
 Relacionadas:  [[DEC-060]], [[DEC-065]], [[DEC-118]]
-Estado:        vigente en la rama experimental; pendiente de que Miki confirme qué cuenta como curación
+Estado:        sustituida por DEC-138 (2026-12-19)
 ```

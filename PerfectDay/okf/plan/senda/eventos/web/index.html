@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Eventos de La Senda</title>
+<meta name="claude:search" content="Mesa de diseño de los eventos de un juego táctico: encrucijadas y encuentros con su texto, trasfondo, costes, tiradas, estilo visual e ilustración. Se revisa cada ficha, se edita, se aprueba o se marca para cambiar, y se dejan propuestas. Menú de fichas a la izquierda y la ficha elegida a la derecha.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+:root{
+  --fondo:#eef0f6; --papel:#ffffff; --tinta:#141a2e; --tenue:#5a6380; --linea:#d3d8e6;
+  --oro:#8a6410; --oro-suave:#f4ead0; --anima:#1f6fc4;
+  --neg:#a8322d; --neg-suave:#f7dedc; --pos:#1c7a4a; --pos-suave:#dcf1e5; --gris:#5b5f73; --gris-suave:#e6e7ee;
+  --lamina:#1b2340; --lamina-tinta:#c9cfe6; --velo:#141a2e66;
+  --f-titulo:"Pixelify Sans",system-ui,sans-serif; --f-texto:"Atkinson Hyperlegible",system-ui,sans-serif;
+  color-scheme:light; box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root{
+  --fondo:#0c1020; --papel:#151b31; --tinta:#e8ebf5; --tenue:#9aa3bd; --linea:#2a3252;
+  --oro:#e3b94d; --oro-suave:#3a3117; --anima:#6db8ff;
+  --neg:#f08a82; --neg-suave:#421f1d; --pos:#5fcf94; --pos-suave:#173527; --gris:#b6b9c8; --gris-suave:#272c40;
+  --lamina:#0a0e1c; --lamina-tinta:#9aa3bd; --velo:#000000aa; color-scheme:dark}}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{background:var(--fondo)}
+body{margin:0;color:var(--tinta);font-family:var(--f-texto);font-size:15px;line-height:1.5}
+[hidden]{display:none!important}
+img{max-width:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--papel)}
+.ancho{max-width:1360px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.barra{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--papel);border-bottom:1px solid var(--linea)}
+header.barra .ancho{display:flex;flex-direction:column;gap:8px;padding-block:10px}
+.fila{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.marca{font-family:var(--f-titulo);font-weight:700;font-size:18px;color:var(--oro);margin-right:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{font:inherit;font-family:var(--f-titulo);font-size:15px;border:1px solid var(--linea);background:transparent;color:var(--tinta);padding:5px 14px;cursor:pointer;border-radius:3px}
+.tab[aria-pressed="true"]{background:var(--oro);color:var(--papel);border-color:var(--oro)}
+.tab.comp{border-style:dashed}
+.reparto{display:flex;height:10px;border-radius:2px;overflow:hidden;min-width:160px;flex:1;max-width:320px;background:var(--gris-suave)}
+.reparto i{display:block;height:100%}
+.leyenda{font-size:13px;color:var(--tenue);font-variant-numeric:tabular-nums}
+.chip{font:inherit;font-size:13px;border:1px solid var(--linea);background:transparent;color:var(--tinta);border-radius:999px;padding:3px 11px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+.mesa{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px;padding-block:18px 64px;align-items:start}
+aside.menu{position:sticky;top:calc(env(safe-area-inset-top,0px) + 130px);max-height:calc(100vh - 150px);display:flex;flex-direction:column;gap:8px;min-width:0}
+aside.menu input,aside.menu select{width:100%}
+.menu-lista{overflow-y:auto;display:flex;flex-direction:column;gap:2px;background:var(--papel);border:1px solid var(--linea);padding:4px}
+.mi{font:inherit;text-align:left;border:0;background:transparent;color:var(--tinta);padding:6px 8px 6px 10px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 8px;border-left:4px solid var(--gris);border-radius:2px}
+.mi[data-tono="negativo"]{border-left-color:var(--neg)} .mi[data-tono="positivo"]{border-left-color:var(--pos)}
+.mi:hover{background:var(--fondo)} .mi[aria-current="true"]{background:var(--oro-suave)}
+.mi b{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mi small{grid-column:1/-1;font-size:12px;color:var(--tenue)}
+.mi .ok{color:var(--pos)} .mi .cam{color:var(--oro)} .mi .des{color:var(--neg)} .mi .sucio{color:var(--oro);font-weight:700}
+.menu-vacio{padding:12px;color:var(--tenue);font-size:13px}
+main{min-width:0;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--f-titulo);font-size:26px;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--f-titulo);font-size:19px;margin:0;text-wrap:balance}
+h3{font-family:var(--f-titulo);font-size:16px;margin:0}
+p{margin:0;max-width:78ch}
+.entrada{color:var(--tenue);font-size:14px}
+.aviso{background:var(--oro-suave);border-left:3px solid var(--oro);padding:10px 14px}
+.vacio{border:1px dashed var(--linea);padding:28px;text-align:center;color:var(--tenue)}
+article.enc{background:var(--papel);border:1px solid var(--linea);border-top:4px solid var(--gris);display:flex;flex-direction:column;min-width:0}
+article.enc[data-tono="negativo"]{border-top-color:var(--neg)} article.enc[data-tono="positivo"]{border-top-color:var(--pos)}
+.cab{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--linea);position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);background:var(--papel);z-index:2}
+.nombre{font-family:var(--f-titulo);font-size:20px;font-weight:700;border:0;background:transparent;color:var(--tinta);padding:0;flex:1;min-width:180px}
+.sec{padding:16px 18px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--linea);min-width:0}
+.sec:last-child{border-bottom:0}
+.sec-t{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sec-t small{color:var(--tenue);font-size:12px}
+.arte{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.lamina{background:var(--lamina);color:var(--lamina-tinta);aspect-ratio:16/9;position:relative;display:flex;align-items:flex-end;padding:12px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;overflow:hidden}
+.lamina img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.meta .full{grid-column:1/-1}
+.etqs{display:flex;flex-wrap:wrap;gap:5px}
+.etq{font-size:12px;border:1px solid var(--linea);border-radius:999px;padding:1px 9px;color:var(--tenue);background:var(--fondo)}
+.etq.t{border-color:var(--anima);color:var(--anima);font-weight:700}
+.jugador{font-size:17px;line-height:1.45;border-left:3px solid var(--oro);padding:4px 0 4px 14px}
+.jugador textarea{font-size:17px;border:0;background:transparent;padding:0}
+label.c{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--tenue);min-width:0}
+select,input,textarea{font:inherit;color:var(--tinta);background:var(--fondo);border:1px solid var(--linea);border-radius:3px;padding:5px 8px;min-width:0}
+textarea{width:100%;resize:vertical;field-sizing:content;min-height:2.4em}
+input[type=number]{width:5em;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;color:var(--tenue);font-size:13px}
+.ops{display:flex;flex-direction:column;gap:14px}
+.op{border:1px solid var(--linea);border-left:4px solid var(--oro);padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.op .full{grid-column:1/-1}
+.op .t{font-weight:700;font-size:16px}
+.op-n{font-family:var(--f-titulo);color:var(--oro);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+label.g span{color:var(--pos)} label.p span{color:var(--neg)} label.k span{color:var(--oro)}
+.ef{font-size:12px;color:var(--tenue);font-family:ui-monospace,Menlo,monospace;overflow-x:auto;white-space:nowrap}
+.ef .nuevo{color:var(--oro);font-weight:700}
+.tir{grid-column:1/-1;background:var(--fondo);border:1px solid var(--linea);padding:12px;display:flex;flex-direction:column;gap:10px}
+.tir-cab{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.tir-cab b{font-family:var(--f-titulo)}
+.prob{font-variant-numeric:tabular-nums;font-size:13px;color:var(--tenue)} .prob b{color:var(--tinta)} .prob .mal{color:var(--neg);font-weight:700}
+.barra-p{display:flex;height:8px;border-radius:2px;overflow:hidden;background:var(--gris-suave)}
+.barra-p i{display:block;height:100%} .barra-p i:nth-child(1){background:var(--pos)} .barra-p i:nth-child(2){background:var(--oro)} .barra-p i:nth-child(3){background:var(--neg)}
+.res{background:var(--papel);border:1px solid var(--linea);padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 10px;align-items:center}
+.res .full{grid-column:1/-1} .res .dos{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.res .rn{font-weight:700}
+.mods{display:flex;flex-direction:column;gap:6px}
+.mod{display:grid;grid-template-columns:32px 104px minmax(0,1.3fr) 86px minmax(0,2fr) auto;gap:6px;align-items:center}
+.mod img,.ico{width:32px;height:32px;object-fit:contain;image-rendering:pixelated;background:var(--lamina);border-radius:3px;display:block}
+.mod .bono{display:flex;align-items:center;gap:3px}
+.pie{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.est{font-size:13px;color:var(--tenue);margin-left:auto}
+.btn{font:inherit;font-size:13px;border:1px solid var(--linea);background:var(--papel);color:var(--tinta);padding:5px 12px;cursor:pointer;border-radius:3px}
+.btn.prim{background:var(--oro);color:var(--papel);border-color:var(--oro);font-weight:700}
+.btn.mini{padding:3px 8px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.estado-sel[data-v="aprobado"]{border-color:var(--pos);color:var(--pos)}
+.estado-sel[data-v="cambiar"]{border-color:var(--oro);color:var(--oro)}
+.estado-sel[data-v="descartado"]{border-color:var(--neg);color:var(--neg)}
+.form,.regla{background:var(--papel);border:1px solid var(--linea);padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.regla ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;max-width:86ch}
+.regla.duda{border-left:4px solid var(--oro)}
+.tabla{overflow-x:auto} table{border-collapse:collapse;font-size:14px;min-width:100%}
+th,td{border:1px solid var(--linea);padding:5px 9px;text-align:left;vertical-align:top} th{background:var(--fondo);font-size:12px;color:var(--tenue)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.prop{background:var(--papel);border:1px solid var(--linea);border-left:4px solid var(--oro);padding:12px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.prop .meta-p{font-size:12px;color:var(--tenue)} .prop .idea{white-space:pre-wrap;overflow-wrap:anywhere}
+.prop .resp{background:var(--fondo);padding:8px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.velo{position:fixed;inset:0;background:var(--velo);z-index:20}
+.cajon{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:21;background:var(--papel);border-left:1px solid var(--linea);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
+.cajon-cab{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-bottom:1px solid var(--linea)}
+.cajon-lista{overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.ci{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px;align-items:start;padding:8px;border:1px solid var(--linea)}
+.ci img,.ci .ico{width:64px;height:64px;grid-row:span 3}
+.ci b{font-family:var(--f-titulo);font-size:16px}
+.ci .gr{font-size:12px;color:var(--oro);text-transform:uppercase;letter-spacing:.06em}
+.ci .d{font-size:13px} .ci .x{font-size:12px;color:var(--tenue)}
+.ci .ids{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--tenue)}
+@media (max-width:900px){
+  .mesa{grid-template-columns:1fr} aside.menu{position:static;max-height:none} .menu-lista{max-height:240px}
+  .cab{position:static} .arte,.op,.res .dos,.meta{grid-template-columns:1fr}
+  .mod{grid-template-columns:32px 1fr 1fr} .mod .nota{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<header class="barra"><div class="ancho">
+  <div class="fila">
+    <span class="marca">Eventos de La Senda</span>
+    <div class="tabs" id="tabs"></div>
+    <button type="button" class="tab comp" id="abre-comp">Compendio</button>
+  </div>
+  <div class="fila" id="fila-reparto">
+    <div class="reparto" id="reparto" aria-hidden="true"></div>
+    <span class="leyenda" id="leyenda">Cargando…</span>
+  </div>
+  <div class="fila" id="filtros"></div>
+</div></header>
+
+<div class="ancho mesa" id="mesa">
+  <aside class="menu" id="menu">
+    <input type="search" id="busca" placeholder="Buscar por nombre o lugar" aria-label="Buscar ficha">
+    <select id="f-recurso" aria-label="Filtrar por recurso"></select>
+    <nav class="menu-lista" id="menu-lista" aria-label="Fichas"></nav>
+    <button class="btn prim" type="button" id="nuevo">Añadir ficha</button>
+  </aside>
+  <main>
+    <section style="display:flex;flex-direction:column;gap:6px">
+      <h1 id="titulo"></h1>
+      <p class="entrada" id="entrada"></p>
+      <p class="aviso" id="aviso" hidden></p>
+    </section>
+    <div id="ficha"><div class="vacio">Aquí aparecerá la ficha elegida en el menú en cuanto se carguen los datos.</div></div>
+    <section id="zona-reglas" hidden style="display:flex;flex-direction:column;gap:16px"></section>
+    <section id="zona-props" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div class="form">
+        <h2>Proponer un evento</h2>
+        <div class="fila">
+          <label class="c">Tipo <select id="p-tipo"><option value="encrucijada">Encrucijada</option><option value="encuentro">Encuentro</option><option value="">No lo sé</option></select></label>
+          <label class="c">Tono <select id="p-tono"><option value="">Sin decidir</option><option value="negativo">Negativo</option><option value="gris">Gris</option><option value="positivo">Positivo</option></select></label>
+        </div>
+        <label class="c">La idea, con tus palabras
+          <textarea rows="5" id="p-idea" placeholder="La situación, qué decide el jugador, qué gana y qué pierde. Basta con un par de frases: yo la convierto en ficha."></textarea></label>
+        <div class="pie"><button class="btn prim" type="button" id="p-enviar">Enviar propuesta</button><span class="est" id="p-est"></span></div>
+      </div>
+      <div id="props"><div class="vacio" id="p-vacio">Todavía no hay propuestas. Lo que envíes aquí lo leo yo y lo convierto en una ficha.</div></div>
+    </section>
+  </main>
+</div>
+
+<div class="velo" id="velo" hidden></div>
+<aside class="cajon" id="cajon" hidden aria-label="Compendio">
+  <div class="cajon-cab">
+    <div class="fila"><h2 style="margin-right:auto">Compendio</h2><button class="btn" type="button" id="cierra-comp">Cerrar</button></div>
+    <div class="tabs" id="comp-tabs"></div>
+    <input type="search" id="comp-busca" placeholder="Buscar en el compendio" aria-label="Buscar en el compendio">
+  </div>
+  <div class="cajon-lista" id="comp-lista"></div>
+</aside>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const TIPO_NOM={mini:'Unidad',habilidad:'Enseñanza',reliquia:'Reliquia'};
+let COMP=[];const IDX={};let IMG={};
+const deTipo=t=>COMP.filter(x=>x.tipo===t);
+const icoDe=ref=>IDX[ref]&&IDX[ref].img?`<img class="ico" src="${esc(IDX[ref].img)}" alt="">`:'<span class="ico"></span>';
+
+let db=null;const R={};const PR={};const sucio=new Set();const miTs={};
+const VIS=['encrucijada','encuentro','reglas','propuestas'];
+let vista=VIS.includes(ls.get('vista'))?ls.get('vista'):'encrucijada';
+let filtro=ls.get('filtro')||'todos';let busca='';let fRec='';
+const sel={encrucijada:ls.get('sel-encrucijada'),encuentro:ls.get('sel-encuentro')};
+const TONOS={negativo:'Negativo',gris:'Gris',positivo:'Positivo'};
+const ESTADOS={'':'Sin revisar',aprobado:'Aprobado',cambiar:'A cambiar',descartado:'Descartado'};
+const FREC={comun:'Común',normal:'Normal',infrecuente:'Infrecuente',rara:'Rara'};
+const ACTOS={marca:'La Marca',paso:'El Paso',ciudadela:'La Ciudadela'};
+const RECS={provisiones:'Provisiones',tiempo:'Tiempo',reliquia:'Reliquia',maldicion:'Maldición',plaza:'Plaza de despliegue',ruta:'Ruta',mini:'Ganar, perder o ausentar unidad',ensenanza:'Enseñanza',experiencia:'Experiencia',rango:'Rango',vida:'Vida',estado:'Estado',cicatriz:'Cicatriz',modificador:'Siguiente batalla'};
+const FL=[['todos','Todos'],['negativo','Negativos'],['gris','Grises'],['positivo','Positivos'],['pend','Sin revisar'],['cambiar','A cambiar'],['aprobado','Aprobados']];
+const VISTAS={
+  encrucijada:{tab:'Encrucijadas',h:'Mesa de encrucijadas',obj:30,rep:{negativo:20,positivo:20,gris:60},
+    p:'Una encrucijada es una decisión del jugador: siempre hay elección, cada opción apunta a un recurso distinto y puede tener un coste. Pesa más que un encuentro. Negativas: se elige el mal menor. Positivas: ninguna opción quita. Grises: cada opción da y quita.'},
+  encuentro:{tab:'Encuentros',h:'Mesa de encuentros',obj:24,rep:{negativo:79,positivo:4,gris:17},
+    p:'Un encuentro es algo que le ocurre a la compañía de noche y escapa a su control. Siempre hay tirada. Si no hay elección, se presenta ya resuelto; si la hay, la tirada se lanza después de elegir. El jugador nunca ve las probabilidades.'},
+  reglas:{tab:'Reglas y cobertura',h:'Reglas de diseño y cobertura',p:'Resumen de las reglas con las que están hechas las fichas y recuento de qué recursos tocan. Al final, lo que necesito que confirmes.'},
+  propuestas:{tab:'Tus propuestas',h:'Tus propuestas',p:'Deja aquí tus ideas de encrucijadas o de encuentros. Yo las convierto en fichas y te respondo en la propia propuesta.'}
+};
+const esFicha=()=>vista==='encrucijada'||vista==='encuentro';
+const efTxt=ef=>(ef||[]).map(e=>{const {kind,nuevo,...r}=e;const s=kind+(Object.keys(r).length?' '+JSON.stringify(r):'');return nuevo?'<span class="nuevo">'+esc(s)+' (nuevo)</span>':esc(s);}).join(' · ')||'sin efectos';
+const nRes=()=>({nombre:'Resultado',prob:50,texto:'',gana:'',pierde:'',efectos:[]});
+const nTir=()=>({nota:'',resultados:[{...nRes(),nombre:'Sale bien'},{...nRes(),nombre:'Sale mal'}],mods:[]});
+const tieneTir=t=>!!(t&&t.resultados&&t.resultados.length);
+const get=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+function set(o,p,v){const ks=p.split('.');const k=ks.pop();const t=ks.reduce((a,x)=>a[x],o);t[k]=v;}
+
+/* ---------- Menú ---------- */
+function orden(){const o={negativo:0,gris:1,positivo:2};return Object.keys(R).sort((a,b)=>(o[R[a].tono]-o[R[b].tono])||(R[a].orden??999)-(R[b].orden??999)||a.localeCompare(b));}
+function pasa(id){const e=R[id];if(e.tipo!==vista)return false;
+  if(!(filtro==='todos'||e.tono===filtro||(filtro==='pend'&&!e.estado)||e.estado===filtro))return false;
+  if(fRec&&!(e.recursos||[]).includes(fRec))return false;
+  return !busca||((e.nombre||'')+' '+(e.lugar||'')).toLowerCase().includes(busca);}
+const visibles=()=>orden().filter(pasa);
+function nTiradas(e){return (tieneTir(e.tirada)?1:0)+(e.opciones||[]).filter(o=>tieneTir(o.tirada)).length;}
+function pintaMenu(){
+  if(!esFicha())return;const ids=visibles();const nav=$('menu-lista');
+  if(!ids.length){nav.innerHTML=`<div class="menu-vacio">${Object.keys(R).length?'Ninguna ficha con este filtro.':'Cargando fichas…'}</div>`;return;}
+  nav.innerHTML=ids.map(id=>{const e=R[id];const st=e.estado;
+    const s=st==='aprobado'?'<span class="ok">Aprobado</span>':st==='cambiar'?'<span class="cam">A cambiar</span>':st==='descartado'?'<span class="des">Descartado</span>':'Sin revisar';
+    const no=(e.opciones||[]).length;
+    return `<button type="button" class="mi" data-id="${esc(id)}" data-tono="${esc(e.tono)}" aria-current="${id===sel[vista]}"><b>${esc(e.nombre||'Sin nombre')}</b>${sucio.has(id)?'<span class="sucio" title="Cambios sin guardar">●</span>':'<span></span>'}<small>${TONOS[e.tono]||''} · ${s} · ${no?no+' opciones':'sin elección'}${e.tier?' · Tier '+esc(e.tier):''}${IMG[id]?'':' · sin imagen'}</small></button>`;}).join('');
+}
+$('menu-lista').addEventListener('click',ev=>{const b=ev.target.closest('.mi');if(b)elige(b.dataset.id);});
+$('busca').addEventListener('input',()=>{busca=$('busca').value.trim().toLowerCase();pintaMenu();});
+$('f-recurso').innerHTML='<option value="">Cualquier recurso</option>'+Object.entries(RECS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('f-recurso').addEventListener('change',()=>{fRec=$('f-recurso').value;pintaMenu();});
+function elige(id){sel[vista]=id;ls.set('sel-'+vista,id);pintaMenu();pintaFicha();window.scrollTo({top:0});}
+
+/* ---------- Ficha ---------- */
+function asegurarSel(){const cur=sel[vista];if(cur&&R[cur]&&R[cur].tipo===vista)return;sel[vista]=visibles()[0]||null;}
+const sl=(p,opts,v,extra='')=>`<select data-p="${p}" id="f-${p}" ${extra}>${Object.entries(opts).map(([k,t])=>`<option value="${esc(k)}"${k===(v||'')?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+const ta=(p,v,ph='')=>`<textarea data-p="${p}" id="f-${p}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
+const inp=(p,v,ph='',cls='')=>`<input data-p="${p}" id="f-${p}" class="${cls}" value="${esc(v)}" placeholder="${esc(ph)}">`;
+function pintaFicha(){
+  const box=$('ficha');if(!esFicha()){box.hidden=true;return;}
+  box.hidden=false;asegurarSel();const id=sel[vista];
+  if(!id||!R[id]){box.innerHTML=`<div class="vacio">${Object.keys(R).length?'No hay ninguna ficha en esta vista con este filtro.':'Aquí aparecerá la ficha elegida en el menú en cuanto se carguen los datos.'}</div>`;return;}
+  const e=R[id];const enc=e.tipo==='encuentro';const ops=e.opciones||[];
+  const img=IMG[id]?`<img src="${esc(IMG[id])}" alt="${enc?'Viñeta':'Lámina'} de ${esc(e.nombre)}">`:(enc?'Viñeta pendiente de generar':'Lámina pendiente de generar');
+  box.innerHTML=`<article class="enc" data-tono="${esc(e.tono)}" data-id="${esc(id)}">
+    <div class="cab">
+      ${inp('nombre',e.nombre,'','nombre')}
+      ${sl('tono',TONOS,e.tono,'aria-label="Tono"')}
+      ${sl('estado',ESTADOS,e.estado,`class="estado-sel" data-v="${esc(e.estado||'')}" aria-label="Estado"`)}
+      <button class="btn prim" type="button" data-acc="guardar">Guardar</button>
+      <span class="est" id="f-est">${sucio.has(id)?'Sin guardar':''}</span>
+    </div>
+    <div class="sec">
+      <div class="arte">
+        <div class="lamina">${img}</div>
+        <div class="meta">
+          <div class="full etqs">${(e.recursos||[]).map(r=>`<span class="etq">${esc(RECS[r]||r)}</span>`).join('')}${e.tier?`<span class="etq t">Reliquia Tier ${esc(e.tier)}</span>`:''}${(e.cuando||[]).map(c=>`<span class="etq">${c==='marcha'?'Marcha nocturna':'Acampada al raso'}</span>`).join('')}${(e.actos||[]).map(a=>`<span class="etq">${esc(ACTOS[a]||a)}</span>`).join('')}</div>
+          <label class="c full">Lugar ${inp('lugar',e.lugar)}</label>
+          <label class="c">Frecuencia ${sl('frecuencia',FREC,e.frecuencia||'normal')}</label>
+          <label class="c">Tier de reliquia ${sl('tier',{'':'No toca reliquias',C:'C',B:'B',A:'A',S:'S'},e.tier)}</label>
+          <label class="c full">Impacto en la partida ${ta('impacto',e.impacto)}</label>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-t"><h3>Lo que lee el jugador</h3><small>${enc?'En el aviso emergente.':'En la vista de la encrucijada.'}</small></div>
+      <div class="jugador">${ta('texto',e.texto)}</div>
+    </div>
+    <div class="sec">
+      <div class="sec-t"><h3>Descripción</h3><small>La situación, quién está, qué hay en juego y por qué cada salida pesa lo que pesa.</small></div>
+      ${ta('descripcion',e.descripcion)}
+      <label class="c">Trasfondo que usa (Prelude) ${ta('lore',e.lore)}</label>
+    </div>
+    ${tieneTir(e.tirada)?`<div class="sec"><div class="sec-t"><h3>Tirada del encuentro</h3><small>No hay elección: se tira antes de mostrarlo y el jugador lo ve ya resuelto.</small></div>${tirHtml(e.tirada,'tirada',false)}</div>`:''}
+    <div class="sec">
+      <div class="sec-t"><h3>${ops.length?'Opciones':'Sin elección'}</h3><small>${enc?(ops.length?'El jugador elige y después se lanza la tirada de esa opción.':'Añade opciones solo si quieres que el jugador decida algo.'):'Cada opción apunta a un recurso. El coste se paga al elegir.'}</small></div>
+      <div class="ops">${ops.map((o,i)=>opHtml(o,i,ops.length,enc)).join('')}
+        <div class="fila"><button class="btn" type="button" data-acc="op">Añadir opción</button>${enc&&!tieneTir(e.tirada)&&!ops.length?'<button class="btn" type="button" data-acc="tir-ev">Añadir tirada del encuentro</button>':''}</div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-t"><h3>Estilo visual</h3><small>Cómo es la ${enc?'viñeta':'lámina'}. Si lo cambias, regenero la imagen.</small></div>
+      ${ta('estiloVisual',e.estiloVisual)}
+      <details><summary>Encargo de la imagen para ChatGPT (en inglés) y puntos que debe cumplir</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">${ta('promptImagen',e.promptImagen)}<ul class="entrada" style="margin:0;padding-left:20px">${(e.checklist||[]).map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div></details>
+    </div>
+    <div class="sec">
+      <label class="c">Comentario para Claude (cambios de reglas, cifras, texto o imagen)${ta('comentario',e.comentario,'Qué cambiarías, qué cifra no te cuadra, qué falta…')}</label>
+      <div class="pie"><button class="btn prim" type="button" data-acc="guardar">Guardar</button><span class="est">Atajo: Ctrl o Cmd + S</span></div>
+    </div>
+  </article>`;
+}
+function opHtml(o,i,n,enc){
+  const p='opciones.'+i;const tt=tieneTir(o.tirada);
+  return `<div class="op">
+    <span class="op-n full">Opción ${i+1}</span>
+    ${inp(p+'.texto',o.texto,'Texto del botón','t full')}
+    <label class="c">Recurso al que apunta ${inp(p+'.recurso',o.recurso)}</label>
+    <label class="c k"><span>Coste (se paga al elegir)</span>${inp(p+'.coste',o.coste,'sin coste')}</label>
+    ${tt?`<label class="c g full"><span>Gana seguro (no depende de la tirada)</span>${inp(p+'.gana',o.gana,'nada')}</label>`+tirHtml(o.tirada,p+'.tirada',true):`
+    <label class="c g"><span>Gana</span>${inp(p+'.gana',o.gana,'nada')}</label>
+    <label class="c p"><span>Pierde (si pierde algo, añade tirada)</span>${inp(p+'.pierde',o.pierde,'nada')}</label>`}
+    <div class="ef full" title="Efectos en datos">${(o.costeEfectos||[]).length?'coste: '+efTxt(o.costeEfectos)+' → ':''}${efTxt(o.efectos)}</div>
+    <div class="full fila" style="justify-content:flex-end">${tt?'':`<button class="btn mini" type="button" data-acc="tir" data-p="${p}">Añadir tirada</button>`}<button class="btn mini" type="button" data-acc="quita-op" data-i="${i}"${!enc&&n<=2?' disabled':''}>Quitar opción</button></div>
+  </div>`;
+}
+function sumTxt(t){const s=(t.resultados||[]).reduce((a,r)=>a+(Number(r.prob)||0),0);
+  const ms=(t.mods||[]).map(m=>Number(m.bono)||0);const b=Number((t.resultados[0]||{}).prob)||0;
+  const mas=ms.filter(x=>x>0).reduce((a,x)=>a+x,0),menos=ms.filter(x=>x<0).reduce((a,x)=>a+x,0);
+  return `${s===100?'Suma <b>100 %</b>':`<span class="mal">Suma ${s} %: debe ser 100</span>`}${ms.length?` · mejor resultado: base <b>${b} %</b>, con todo a favor <b>${clamp(b+mas,0,100)} %</b>, con todo en contra <b>${clamp(b+menos,0,100)} %</b>`:''}`;}
+function tirHtml(t,p,quitable){
+  return `<div class="tir" data-tp="${p}">
+    <div class="tir-cab"><b>Tirada</b><span class="prob" id="calc-${p}">${sumTxt(t)}</span>${quitable?`<button class="btn mini" type="button" data-acc="quita-tir" data-p="${p}" style="margin-left:auto">Quitar tirada</button>`:''}</div>
+    <div class="barra-p" aria-hidden="true">${t.resultados.map(r=>`<i style="width:${clamp(Number(r.prob)||0,0,100)}%"></i>`).join('')}</div>
+    ${t.resultados.map((r,j)=>{const q=p+'.resultados.'+j;return `<div class="res">
+      ${inp(q+'.nombre',r.nombre,'Nombre del resultado','rn')}
+      <span class="bono"><input type="number" min="0" max="100" step="5" data-p="${q}.prob" id="f-${q}.prob" value="${esc(r.prob)}" aria-label="Probabilidad"> %</span>
+      <button class="btn mini" type="button" data-acc="quita-res" data-p="${p}" data-i="${j}"${t.resultados.length<=2?' disabled':''}>Quitar</button>
+      <div class="full">${ta(q+'.texto',r.texto,'Lo que se le cuenta al jugador si sale esto')}</div>
+      <div class="dos"><label class="c g"><span>Gana</span>${inp(q+'.gana',r.gana,'nada')}</label><label class="c p"><span>Pierde</span>${inp(q+'.pierde',r.pierde,'nada')}</label></div>
+      <div class="ef full">${efTxt(r.efectos)}</div></div>`;}).join('')}
+    <div><button class="btn mini" type="button" data-acc="res" data-p="${p}"${t.resultados.length>=3?' disabled':''}>Añadir resultado</button></div>
+    <label class="c">Nota de la tirada ${inp(p+'.nota',t.nota,'Quién la tira, cuándo, condiciones')}</label>
+    <div class="sec-t"><h3>Modificadores</h3><small>Unidades, enseñanzas o reliquias de la compañía que suben o bajan el mejor resultado. El jugador no los ve como cifra.</small></div>
+    <div class="mods">${(t.mods||[]).map((m,j)=>{const q=p+'.mods.'+j;const lista=deTipo(m.tipo||'mini');return `<div class="mod">${icoDe(m.ref)}
+      <select data-p="${q}.tipo" data-re="1" id="f-${q}.tipo" aria-label="Tipo">${Object.entries(TIPO_NOM).map(([k,v])=>`<option value="${k}"${k===m.tipo?' selected':''}>${v}</option>`).join('')}</select>
+      <select data-p="${q}.ref" data-re="1" id="f-${q}.ref" aria-label="Cuál">${lista.map(x=>`<option value="${esc(x.id)}"${x.id===m.ref?' selected':''}>${esc(x.nombre)}${x.tipo!=='mini'?' ('+esc(x.grupo)+')':''}</option>`).join('')}${IDX[m.ref]?'':`<option selected value="${esc(m.ref)}">${esc(m.ref)}</option>`}</select>
+      <span class="bono"><input type="number" min="-100" max="100" step="5" data-p="${q}.bono" id="f-${q}.bono" value="${esc(m.bono)}" aria-label="Bono"> %</span>
+      <input class="nota" data-p="${q}.nota" id="f-${q}.nota" value="${esc(m.nota||'')}" placeholder="Por qué influye" aria-label="Nota">
+      <button class="btn mini" type="button" data-acc="quita-mod" data-p="${p}" data-i="${j}">Quitar</button></div>`;}).join('')}</div>
+    <div><button class="btn mini" type="button" data-acc="mod" data-p="${p}">Añadir modificador</button></div>
+  </div>`;
+}
+function marca(id){sucio.add(id);const s=$('f-est');if(s)s.textContent='Sin guardar';pintaMenu();}
+const F=$('ficha');
+function cambia(t,final){
+  const id=sel[vista];if(!id||!R[id]||!t.dataset.p)return;const e=R[id];const p=t.dataset.p;
+  set(e,p,t.type==='number'?Number(t.value):t.value);
+  if(/\.(prob|bono)$/.test(p)){const tp=t.closest('.tir').dataset.tp;const c=$('calc-'+tp);if(c)c.innerHTML=sumTxt(get(e,tp));}
+  if(p.endsWith('.tipo')&&t.dataset.re){const q=p.slice(0,-5);set(e,q+'.ref',(deTipo(t.value)[0]||{}).id||'');}
+  marca(id);
+  if(final){if(p==='estado')t.dataset.v=t.value;if(p==='tono')F.querySelector('article').dataset.tono=t.value;
+    if(t.dataset.re)rehace();else if(t.tagName==='SELECT'&&(p==='estado'||p==='tono')){guarda(id);}}
+}
+F.addEventListener('input',ev=>{if(ev.target.tagName!=='SELECT')cambia(ev.target,false);});
+F.addEventListener('change',ev=>{if(ev.target.tagName==='SELECT')cambia(ev.target,true);});
+F.addEventListener('click',ev=>{
+  const b=ev.target.closest('button[data-acc]');if(!b)return;const id=sel[vista];if(!id||!R[id])return;const e=R[id];
+  const a=b.dataset.acc,p=b.dataset.p,i=+b.dataset.i;
+  if(a==='guardar'){guarda(id);return;}
+  if(a==='op'){e.opciones=e.opciones||[];if(e.tipo==='encuentro'&&tieneTir(e.tirada)&&!e.opciones.length){e.opciones.push({id:'op1',texto:'Primera opción',recurso:'',coste:'',costeEfectos:[],gana:'',pierde:'',efectos:[],tirada:e.tirada});e.tirada=null;}
+    e.opciones.push({id:'op'+Date.now().toString(36),texto:'Nueva opción',recurso:'',coste:'',costeEfectos:[],gana:'',pierde:'',efectos:[],tirada:e.tipo==='encuentro'?nTir():null});}
+  else if(a==='quita-op'){e.opciones.splice(i,1);if(e.tipo==='encuentro'&&e.opciones.length===1){e.tirada=e.opciones[0].tirada||nTir();e.opciones=[];}}
+  else if(a==='tir-ev'){e.tirada=nTir();}
+  else if(a==='tir'){set(e,p+'.tirada',nTir());}
+  else if(a==='quita-tir'){set(e,p,null);}
+  else if(a==='res'){get(e,p).resultados.push(nRes());}
+  else if(a==='quita-res'){get(e,p).resultados.splice(i,1);}
+  else if(a==='mod'){const t=get(e,p);t.mods=t.mods||[];t.mods.push({tipo:'mini',ref:(deTipo('mini')[0]||{}).id||'',bono:15,nota:''});}
+  else if(a==='quita-mod'){get(e,p).mods.splice(i,1);}
+  else return;
+  marca(id);rehace();
+});
+function rehace(){const y=window.scrollY;const f=document.activeElement&&document.activeElement.id;pintaFicha();window.scrollTo({top:y});if(f&&$(f))$(f).focus({preventScroll:true});}
+document.addEventListener('keydown',ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();const id=sel[vista];if(id&&R[id]&&esFicha())guarda(id);}});
+async function guarda(id){
+  const est=()=>$('f-est');
+  if(!db){if(est())est().textContent='No se puede guardar ahora';return;}
+  if(est())est().textContent='Guardando…';
+  const ts=Date.now();miTs[id]=ts;const e=R[id];
+  try{await db.doc('encuentros/'+id).set({...e,v:2,ts});e.ts=ts;sucio.delete(id);
+    if(sel[vista]===id&&est())est().textContent='Guardado';pintaMenu();resumen();}
+  catch(err){if(est())est().textContent='No se guardó ('+(err&&err.code||'error')+'). Inténtalo otra vez.';}
+}
+
+/* ---------- Cabecera ---------- */
+function resumen(){
+  const V=VISTAS[vista];$('fila-reparto').hidden=$('filtros').hidden=!esFicha();
+  if(!esFicha())return;
+  const ids=Object.keys(R).filter(id=>R[id].tipo===vista&&R[id].estado!=='descartado');const n=ids.length||1;
+  const c={negativo:0,positivo:0,gris:0};ids.forEach(id=>c[R[id].tono]=(c[R[id].tono]||0)+1);
+  const pc=k=>Math.round(100*c[k]/n);
+  $('reparto').innerHTML=`<i style="width:${pc('negativo')}%;background:var(--neg)"></i><i style="width:${pc('gris')}%;background:var(--gris)"></i><i style="width:${pc('positivo')}%;background:var(--pos)"></i>`;
+  const ap=ids.filter(id=>R[id].estado==='aprobado').length;
+  $('leyenda').textContent=`${ids.length} de ${V.obj} · ${c.negativo} neg. (${pc('negativo')} %, obj. ${V.rep.negativo} %) · ${c.gris} grises (${pc('gris')} %, obj. ${V.rep.gris} %) · ${c.positivo} pos. (${pc('positivo')} %, obj. ${V.rep.positivo} %) · ${ap} aprobados`;
+}
+function pintaTabs(){[...$('tabs').children].forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===vista)));}
+function pintaVista(){
+  const V=VISTAS[vista];$('titulo').textContent=V.h;$('entrada').textContent=V.p;
+  $('menu').hidden=!esFicha();$('zona-props').hidden=vista!=='propuestas';$('zona-reglas').hidden=vista!=='reglas';
+  $('mesa').style.gridTemplateColumns=esFicha()?'':'minmax(0,1fr)';
+  $('nuevo').textContent=vista==='encuentro'?'Añadir encuentro':'Añadir encrucijada';
+  pintaTabs();resumen();pintaMenu();pintaFicha();if(vista==='reglas')pintaReglas();
+}
+$('tabs').innerHTML=Object.entries(VISTAS).map(([k,v])=>`<button type="button" class="tab" data-v="${k}" aria-pressed="${k===vista}">${v.tab}</button>`).join('');
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;vista=b.dataset.v;ls.set('vista',vista);pintaVista();});
+$('filtros').innerHTML=FL.map(f=>`<button type="button" class="chip" data-f="${f[0]}" aria-pressed="${f[0]===filtro}">${f[1]}</button>`).join('');
+$('filtros').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filtro=b.dataset.f;ls.set('filtro',filtro);
+  [...$('filtros').children].forEach(c=>c.setAttribute('aria-pressed',String(c===b)));
+  const v=visibles();if(!v.includes(sel[vista])){sel[vista]=v[0]||null;pintaFicha();}pintaMenu();});
+$('nuevo').addEventListener('click',()=>{
+  const id='nuevo_'+Date.now().toString(36);const enc=vista==='encuentro';
+  const op=(n,t)=>({id:'op'+n,texto:t,recurso:'',coste:'',costeEfectos:[],gana:'',pierde:'',efectos:[],tirada:null});
+  R[id]={v:2,id,tipo:enc?'encuentro':'encrucijada',nombre:enc?'Encuentro nuevo':'Encrucijada nueva',tono:enc?'negativo':'gris',actos:['marca','paso','ciudadela'],lugar:'',frecuencia:'normal',recursos:[],tier:'',texto:'',descripcion:'',lore:'',impacto:'',estiloVisual:'',promptImagen:'',checklist:[],estado:'',comentario:'',origen:'miki',orden:999,
+    tirada:enc?nTir():null,opciones:enc?[]:[op(1,'Primera opción'),op(2,'Segunda opción')]};
+  sucio.add(id);filtro='todos';busca='';fRec='';$('busca').value='';$('f-recurso').value='';[...$('filtros').children].forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.f==='todos')));
+  elige(id);$('f-nombre').focus();
+});
+
+/* ---------- Reglas y cobertura ---------- */
+function pintaReglas(){
+  const fs=Object.values(R).filter(e=>e.estado!=='descartado');
+  const cu=(t,f)=>fs.filter(e=>e.tipo===t&&f(e)).length;
+  const filas=Object.entries(RECS).map(([k,v])=>`<tr><td>${v}</td><td class="n">${cu('encrucijada',e=>(e.recursos||[]).includes(k))}</td><td class="n">${cu('encuentro',e=>(e.recursos||[]).includes(k))}</td></tr>`).join('');
+  const tiers=['C','B','A','S'].map(t=>`<tr><td>Tier ${t}</td><td class="n">${cu('encrucijada',e=>e.tier===t)}</td><td class="n">${cu('encuentro',e=>e.tier===t)}</td></tr>`).join('');
+  const nuevos={};fs.forEach(e=>{const ve=x=>(x||[]).forEach(f=>{if(f&&f.nuevo)nuevos[f.kind]=(nuevos[f.kind]||0)+1;});
+    const vt=t=>t&&(t.resultados||[]).forEach(r=>ve(r.efectos));vt(e.tirada);(e.opciones||[]).forEach(o=>{ve(o.efectos);ve(o.costeEfectos);vt(o.tirada);});});
+  $('zona-reglas').innerHTML=`
+  <div class="regla"><h2>Encuentro y encrucijada</h2><div class="tabla"><table>
+    <tr><th></th><th>Encuentro</th><th>Encrucijada</th></tr>
+    <tr><td>Qué es</td><td>Algo que le ocurre a la compañía y escapa a su control</td><td>Una decisión del jugador</td></tr>
+    <tr><td>Cuándo</td><td>De noche: marcha nocturna o acampada al raso</td><td>Parada del mapa</td></tr>
+    <tr><td>Elección</td><td>No siempre. Sin elección se presenta ya resuelto</td><td>Siempre, 2 o 3 opciones; cada una apunta a un recurso</td></tr>
+    <tr><td>Tirada</td><td>Siempre. Con elección, se lanza después de elegir</td><td>Opcional en cada opción</td></tr>
+    <tr><td>Coste</td><td>No</td><td>Puede tenerlo, para permitir premios potentes</td></tr>
+    <tr><td>Peso</td><td>Ligero</td><td>Mayor, siempre</td></tr>
+    <tr><td>Reparto</td><td>10 negativos, 4 grises, 1 positivo</td><td>6 negativas, 6 positivas, 18 grises</td></tr>
+  </table></div><p class="entrada">El jugador nunca ve las probabilidades: el texto de la opción cuenta el riesgo con palabras del mundo.</p></div>
+  <div class="regla"><h2>Tier de las reliquias</h2><ul>
+    <li><b>C</b>: la más frecuente. Se gana o se pierde en cualquier evento, también en un encuentro.</li>
+    <li><b>B</b>: en encrucijada, con coste o riesgo; perderla en un encuentro es raro. Hoy las 32 reliquias cuentan como B.</li>
+    <li><b>A</b>: encrucijada con coste alto y tirada. Solo se pierde si el jugador la entrega como coste.</li>
+    <li><b>S</b>: solo superando una prueba o un combate. Ningún evento la quita.</li></ul></div>
+  <div class="regla"><h2>Cobertura de recursos</h2><p class="entrada">Cuántas fichas tocan cada recurso (una ficha puede tocar varios). Se calcula con las fichas no descartadas.</p>
+    <div class="tabla"><table><tr><th>Recurso</th><th>Encrucijadas</th><th>Encuentros</th></tr>${filas}${tiers}</table></div></div>
+  <div class="regla"><h2>Efectos que el motor todavía no tiene</h2><p class="entrada">Salen en las fichas marcados como «nuevo». Número de usos:</p>
+    <div class="etqs">${Object.entries(nuevos).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span class="etq">${esc(k)} × ${n}</span>`).join('')||'<span class="entrada">Ninguno todavía.</span>'}</div></div>
+  <div class="regla duda"><h2>Lo que necesito que confirmes</h2><ul>
+    <li><b>Tres encuentros ya aprobados</b> (Ladrones en la noche, Fiebres del pantano y Lobos, el 13 de diciembre) y El río crecido, que habías comentado: los he conservado con su idea de arte y los he adaptado a las reglas nuevas (tirada y trasfondo). Vuelven a «Sin revisar».</li>
+    <li><b>La cruz roja de Fiebres del pantano</b>: el mundo de Prelude no tiene cruces (el símbolo sagrado es el sol velado). La tienda lleva un sol velado rojo. Dime si prefieres la cruz.</li>
+    <li><b>Experiencia en eventos</b>: hasta ahora la regla era que ningún evento la regala, solo se compra. Tu lista incluye «ganar experiencia», así que ahora un evento puede darla: con coste en las encrucijadas y poca cantidad si es gratis.</li>
+    <li><b>Cicatriz positiva</b>: hasta ahora una cicatriz era siempre −1 a un atributo. He añadido la positiva (+1), que no cuenta para el tope de dos.</li>
+    <li><b>«Bendición»</b>: nombre que propongo para los estados positivos temporales de una unidad, espejo de la aflicción.</li>
+    <li><b>Cuándo salta un encuentro</b>: sigue siendo de noche (marcha nocturna o acampada al raso), como en la decisión del 10 de diciembre. La noche de los muertos de Grisvalle lo explica bien.</li>
+  </ul></div>`;
+}
+
+/* ---------- Propuestas ---------- */
+function pintaProps(){
+  const ids=Object.keys(PR).sort((a,b)=>(PR[b].ts||0)-(PR[a].ts||0));
+  $('p-vacio').hidden=ids.length>0;[...$('props').querySelectorAll('.prop')].forEach(n=>n.remove());
+  for(const id of ids){const p=PR[id];const d=document.createElement('div');d.className='prop';
+    const m=document.createElement('div');m.className='meta-p';
+    m.textContent=[p.tipo==='encuentro'?'Encuentro':p.tipo==='encrucijada'?'Encrucijada':'Tipo sin decidir',TONOS[p.tono]||'tono sin decidir',p.ts?new Date(p.ts).toLocaleString('es-ES'):'',p.estado==='hecha'?'Convertida en ficha':p.estado==='descartada'?'No incorporada':'Pendiente de Claude'].filter(Boolean).join(' · ');
+    const i=document.createElement('div');i.className='idea';i.textContent=p.idea||'';d.append(m,i);
+    if(p.respuesta){const r=document.createElement('div');r.className='resp';r.textContent='Claude: '+p.respuesta;d.append(r);}
+    $('props').append(d);}
+}
+$('p-enviar').addEventListener('click',async()=>{
+  const idea=$('p-idea').value.trim();const est=$('p-est');
+  if(!idea){est.textContent='Escribe la idea antes de enviarla.';return;}
+  if(!db){est.textContent='No se puede guardar ahora.';return;}
+  const id='p_'+Date.now().toString(36);est.textContent='Enviando…';$('p-enviar').disabled=true;
+  try{await db.doc('propuestas/'+id).set({tipo:$('p-tipo').value,tono:$('p-tono').value,idea,estado:'',respuesta:'',ts:Date.now()});$('p-idea').value='';est.textContent='Enviada.';}
+  catch(err){est.textContent='No se envió ('+(err&&err.code||'error')+'). Inténtalo otra vez.';}
+  $('p-enviar').disabled=false;
+});
+
+/* ---------- Compendio ---------- */
+let compTab=ls.get('comp-tab')||'mini';if(!TIPO_NOM[compTab])compTab='mini';
+const COMP_T={mini:'Unidades',habilidad:'Enseñanzas',reliquia:'Reliquias'};
+function pintaComp(){
+  $('comp-tabs').innerHTML=Object.entries(COMP_T).map(([k,v])=>`<button type="button" class="tab" data-c="${k}" aria-pressed="${k===compTab}">${v} (${deTipo(k).length})</button>`).join('');
+  const q=$('comp-busca').value.trim().toLowerCase();
+  const xs=deTipo(compTab).filter(x=>!q||(x.nombre+' '+x.desc+' '+(x.grupo||'')).toLowerCase().includes(q));
+  $('comp-lista').innerHTML=xs.map(x=>`<div class="ci">${x.img?`<img class="ico" src="${esc(x.img)}" alt="">`:'<span class="ico"></span>'}<div><b>${esc(x.nombre)}</b> <span class="gr">${esc(x.grupo||'')}</span></div><div class="d">${esc(x.desc)}</div><div class="x">${esc(x.detalle)} <span class="ids">${esc(x.id)}</span></div></div>`).join('')||'<p class="entrada">Nada coincide con la búsqueda.</p>';
+}
+$('comp-tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;compTab=b.dataset.c;ls.set('comp-tab',compTab);pintaComp();});
+$('comp-busca').addEventListener('input',pintaComp);
+function abreComp(){$('velo').hidden=$('cajon').hidden=false;pintaComp();$('comp-busca').focus();}
+function cierraComp(){$('velo').hidden=$('cajon').hidden=true;}
+$('abre-comp').addEventListener('click',abreComp);$('cierra-comp').addEventListener('click',cierraComp);$('velo').addEventListener('click',cierraComp);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cajon').hidden)cierraComp();});
+
+/* ---------- Datos ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({d:Object.fromEntries([...sucio].map(id=>[id,R[id]])),vista,sel}));
+function arranca(prev){
+  if(prev&&prev.d){for(const [id,e] of Object.entries(prev.d)){R[id]=e;sucio.add(id);}if(VIS.includes(prev.vista))vista=prev.vista;Object.assign(sel,prev.sel||{});}
+  pintaVista();
+  /* Las fichas base viajan con la página (data/fichas.json); en la base de datos solo vive lo que Miki guarda. */
+  const base=Promise.all([fetch('data/fichas.json').then(r=>r.json()).catch(()=>[]),fetch('data/compendio.json').then(r=>r.json()).catch(()=>[]),fetch('data/imagenes.json').then(r=>r.json()).catch(()=>({}))]).then(([f,c,i])=>{
+    for(const e of f)if(!R[e.id])R[e.id]=e;
+    COMP=c;for(const x of c)IDX[x.id]=x;IMG=i||{};resumen();pintaMenu();if(esFicha())rehace();if(vista==='reglas')pintaReglas();});
+  (async()=>{
+    const av=t=>{$('aviso').hidden=false;$('aviso').textContent=t;};
+    const t=setTimeout(()=>{if(!db)av('No hay conexión con el almacén: no se pueden cargar ni guardar las fichas ahora mismo.');},10000);
+    try{db=await window.claude?.use?.('db')??null;}catch{db=null}
+    if(!db){clearTimeout(t);av('Sin tu sesión de Claude las fichas se ven, pero no se pueden guardar cambios ni estados.');return;}
+    let primera=true;
+    await base;
+    db.collection('encuentros').onSnapshot(s=>{clearTimeout(t);
+      const cur=sel[vista];let repinta=primera;
+      for(const d of s.docs){const v=d.data();if(!v||v.v!==2||sucio.has(d.id))continue;/* las fichas anteriores al 16-12 (sin v:2) quedan archivadas */
+        if(R[d.id]&&!R[d.id].ts&&(R[d.id].rev||1)>(v.rev||1))continue;/* la ficha base es más nueva que lo guardado */
+        if(d.id===cur&&!primera&&R[d.id]&&v.ts!==R[d.id].ts&&v.ts!==miTs[d.id])repinta=true;
+        R[d.id]={...JSON.parse(JSON.stringify(v)),id:d.id};}
+      primera=false;resumen();pintaMenu();if(repinta&&esFicha())rehace();if(vista==='reglas')pintaReglas();},
+      e=>{clearTimeout(t);av('No se pudieron leer las fichas ('+(e&&e.code||'error')+').');});
+    db.collection('propuestas').onSnapshot(s=>{for(const k of Object.keys(PR))delete PR[k];for(const d of s.docs){const v=d.data();if(v)PR[d.id]=v;}pintaProps();},()=>{});
+  })();
+}
+if(hot?.ready)hot.ready(arranca);else arranca(hot?.data??{});
+</script>
+</body></html>

@@ -5,7 +5,7 @@ title: Macrotareas de La Senda — actos tres veces más largos y base de encuen
 status: vigente
 tags: [senda, plan, encuentros, balance]
 relations:
-  traces_to: [DEC-118, DEC-130]
+  traces_to: [DEC-118, DEC-130, DEC-132, DEC-134]
   related: [DEC-065, DEC-068, DEC-072, DEC-074, DEC-083, PEND-EXP-CARTUCHO]
 ---
 
@@ -84,6 +84,13 @@ Estado (2026-12-10):
 - Web de diseño: https://claude.ai/artifact/JDy5Y7GVy7GFPkbKQWqWpE. Base de datos `encuentros/<id>` (campo `tipo`: `encrucijada` o `encuentro`) y `propuestas/<id>` (ideas de Miki).
 - Los 7 `malosEncuentros` de `senda.json` entran como borradores de encuentro. Las 12 entradas de `encuentros` de `senda.json` (que son encrucijadas) quedan sustituidas por la base nueva salvo que Miki rescate alguna.
 - Efectos nuevos que pide el borrador (pendientes de aprobación): `expulsar` (una unidad elegida abandona la compañía), en la encrucijada «El desertor de los vuestros».
+
+Estado (2026-12-16), tras las instrucciones de Miki para rehacer las 45 fichas:
+
+- Las 45 fichas del 2026-12-10 eran borradores y se han rehecho enteras con las reglas de [[ESP-014]] ([[DEC-132]], [[DEC-133]], [[DEC-134]]) y el trasfondo de Prelude ([[DEC-131]], [[LORE-001]]). Respaldo de las anteriores: `okf/plan/senda/eventos/respaldo-web-2026-12-13.json`.
+- Cambios sobre los criterios de arriba: todo encuentro lleva tirada y puede no tener elección (se presenta ya resuelto); las probabilidades no se enseñan; la encrucijada puede tener coste y cada opción apunta a un recurso; las reliquias se tocan según su Tier.
+- Fichas nuevas en `okf/plan/senda/eventos/` (`encuentros.json` y `encrucijadas-1..3.json`) y en la web, con descripción, trasfondo, impacto, costes, tiradas, estilo visual e imagen generada con ChatGPT.
+- Efectos nuevos que piden las fichas: los de [[ESP-014]] §5.
 
 ## Orden propuesto
 

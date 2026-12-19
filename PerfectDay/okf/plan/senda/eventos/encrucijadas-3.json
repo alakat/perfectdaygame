@@ -1,0 +1,2468 @@
+[
+ {
+  "id": "carromato_de_pell",
+  "tipo": "encrucijada",
+  "nombre": "El carromato de Pell",
+  "tono": "gris",
+  "actos": [
+   "marca"
+  ],
+  "lugar": "Vado Ceniza, carromato de Pell el Buhonero",
+  "frecuencia": "comun",
+  "recursos": [
+   "provisiones",
+   "reliquia",
+   "tiempo"
+  ],
+  "tier": "C",
+  "texto": "Pell el Buhonero tiene el carromato abierto junto al vado y un caballo que, según él, es de raza. Os enseña un bulto atado con cordel: «nunca ha estado maldito, palabra». También mira vuestros fardos con ojo de tasador, y dice que al cruce no piensa ir solo.",
+  "descripcion": "Parada en Vado Ceniza, junto al río. Pell el Buhonero vende sin saber lo que vende: no sabe leer y jura que nada de su carromato ha estado maldito nunca. Es la encrucijada de comercio pobre de la Marca y la puerta de entrada de las reliquias Tier C. Tres tratos, tres recursos. Comprar a ciegas cuesta provisiones medias y abre una tirada: reliquia C, baratija que apenas se revende o una maldición leve; un mago o un asesino en la compañía huelen el género, y quien ya carga mal de ojo tiene peor mano. Venderle una reliquia propia es la única forma barata de convertir una reliquia en comida: el jugador elige cuál pierde y una tirada decide si Pell se encapricha, paga lo de siempre o regatea a la baja; siempre son provisiones grandes; pensada para compañías hambrientas con una reliquia que ya no usan. Escoltarle hasta el cruce del Camino Real no arriesga nada salvo el reloj: el pago modesto es seguro y una tirada decide cuántos tramos cuesta, pocos si el caballo tira y muchos si una rueda se hunde en el vado. Ninguna opción es gratis y ninguna es mala del todo: el jugador decide si hoy le sobra comida, le sobra una reliquia o le sobra tiempo. Si la compañía no tiene reliquias, la opción de vender aparece desactivada.",
+  "lore": "Usa a Pell el Buhonero, su carromato de Vado Ceniza y el rumor del canon («Pell jura que nunca ha vendido nada maldito. Pell también jura que su caballo es de raza»). Presagia, sin decirlo, que Pell ya ha vendido alguna vez algo que no debía.",
+  "impacto": "Peso medio. Es la fuente más común de reliquias Tier C y la única conversión directa de reliquia en provisiones del primer acto.",
+  "estiloVisual": "Lámina amplia de tarde nublada junto al vado del río Ceniza. Paleta de grises, pardos y ocres apagados, con un único destello pequeño de azul ánima dentro de un bulto del carromato. El elemento principal es el carromato abierto, atestado de cachivaches, con un jamelgo flaco enganchado. Ambiente de mercadillo pobre y pícaro, sin alegría.",
+  "promptImagen": "16-bit pixel art, isometric dark fantasy with a subtle manga touch, wide 16:9 scene. A battered peddler's wagon stands open beside a shallow grey river ford at overcast dusk, shelves crammed with pots, ropes, rusty tools and cloth bundles. A thin, bony horse is hitched to it. A small wiry peddler in a patched coat holds up a bundle tied with cord; a faint cold blue glow leaks from inside the wrapping. Three small mercenary figures stand facing him with sacks at their feet. Muted greys, browns and ochres, low mist over the water, poor burnt cottages in the background. No text, no letters.",
+  "checklist": [
+   "Carromato abierto y abarrotado como elemento principal, junto al vado",
+   "Caballo flaco, claramente no de raza",
+   "Un único punto pequeño de azul ánima en el bulto que ofrece Pell",
+   "Paleta apagada de grises y pardos, sin oro ni lujo",
+   "Sin texto, letreros ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "comprar_a_ciegas",
+    "texto": "Comprar el bulto atado sin abrirlo",
+    "recurso": "reliquia",
+    "coste": "15 provisiones",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -15
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Se lanza al pagar. Lo que hay dentro del bulto no se ve hasta deshacer el cordel.",
+     "resultados": [
+      {
+       "nombre": "Género bueno",
+       "prob": 45,
+       "texto": "Bajo el trapo hay algo viejo, bien hecho y útil. Pell pone cara de haberlo sabido siempre.",
+       "gana": "1 reliquia Tier C al azar",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "reliquia",
+         "accion": "dar",
+         "tier": "C",
+         "clase": "reliquia",
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Baratija",
+       "prob": 35,
+       "texto": "Una hebilla sin cinturón y un candil sin fondo. En la siguiente aldea alguien os da unas raciones por el latón.",
+       "gana": "5 provisiones (reventa del latón)",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": 5
+        }
+       ]
+      },
+      {
+       "nombre": "Nunca había estado maldito",
+       "prob": 20,
+       "texto": "El cordel se deshace solo. Dentro hay algo frío que deja en los dedos un brillo azul. Pell ya está enganchando el caballo.",
+       "gana": "",
+       "pierde": "1 maldición Tier C al azar",
+       "efectos": [
+        {
+         "kind": "reliquia",
+         "accion": "dar",
+         "tier": "C",
+         "clase": "maldicion",
+         "nuevo": true
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": 15,
+       "nota": "El mago nota el frío del azul ánima antes de tocar el bulto y pide otro."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 10,
+       "nota": "El asesino conoce los trucos de buhonero: mira a Pell, no al género."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "mal_de_ojo",
+       "bono": -15,
+       "nota": "Con mal de ojo encima, la mano se os va sola al peor bulto."
+      }
+     ]
+    }
+   },
+   {
+    "id": "vender_reliquia",
+    "texto": "Venderle una de vuestras reliquias",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "El jugador elige la reliquia y después Pell la tasa. La reliquia se pierde siempre; la tirada decide cuánto paga.",
+     "resultados": [
+      {
+       "nombre": "Pell se encapricha",
+       "prob": 30,
+       "texto": "Pell le da vueltas a la pieza, dice que conoce a quien la quiere en el Camino Real y paga sin regatear, antes de que cambiéis de idea.",
+       "gana": "45 provisiones",
+       "pierde": "1 reliquia de la compañía, a elegir",
+       "efectos": [
+        {
+         "kind": "reliquia",
+         "accion": "quitar",
+         "a": "elegida",
+         "clase": "reliquia",
+         "nuevo": true
+        },
+        {
+         "kind": "provisiones",
+         "cantidad": 45
+        }
+       ]
+      },
+      {
+       "nombre": "Precio de buhonero",
+       "prob": 50,
+       "texto": "Pell la pesa en la mano, tuerce el gesto por costumbre y cuenta las raciones una a una sobre el pescante.",
+       "gana": "35 provisiones",
+       "pierde": "1 reliquia de la compañía, a elegir",
+       "efectos": [
+        {
+         "kind": "reliquia",
+         "accion": "quitar",
+         "a": "elegida",
+         "clase": "reliquia",
+         "nuevo": true
+        },
+        {
+         "kind": "provisiones",
+         "cantidad": 35
+        }
+       ]
+      },
+      {
+       "nombre": "Ojo de tasador",
+       "prob": 20,
+       "texto": "Pell encuentra una muesca que nadie había visto, jura que así no la coloca ni en Vado Ceniza y baja el precio con la pieza ya dentro del carromato.",
+       "gana": "25 provisiones",
+       "pierde": "1 reliquia de la compañía, a elegir",
+       "efectos": [
+        {
+         "kind": "reliquia",
+         "accion": "quitar",
+         "a": "elegida",
+         "clase": "reliquia",
+         "nuevo": true
+        },
+        {
+         "kind": "provisiones",
+         "cantidad": 25
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 10,
+       "nota": "El asesino conoce los trucos de buhonero y no deja que Pell encuentre muescas."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "bolsa_del_intendente",
+       "bono": 10,
+       "nota": "Quien lleva la bolsa del intendente sabe lo que vale una ración y regatea con cuentas."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "mal_de_ojo",
+       "bono": -10,
+       "nota": "Con mal de ojo encima, hasta Pell nota que el género trae mala sombra."
+      }
+     ]
+    }
+   },
+   {
+    "id": "escoltar_a_pell",
+    "texto": "Escoltar el carromato hasta el cruce del Camino Real",
+    "recurso": "tiempo",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "12 provisiones",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 12
+     }
+    ],
+    "tirada": {
+     "nota": "Pell paga siempre al llegar al cruce. La tirada decide cuánto reloj cuesta llevar el carromato hasta allí.",
+     "resultados": [
+      {
+       "nombre": "El caballo era de raza",
+       "prob": 30,
+       "texto": "El caballo de Pell tira como no lo había hecho nunca y el carromato llega al cruce del Camino Real antes de lo previsto.",
+       "gana": "",
+       "pierde": "2 tramos",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 2
+        }
+       ]
+      },
+      {
+       "nombre": "Al paso del carromato",
+       "prob": 50,
+       "texto": "El camino se hace al ritmo de las ruedas y de las historias de Pell, que no se calla hasta el cruce.",
+       "gana": "",
+       "pierde": "4 tramos",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 4
+        }
+       ]
+      },
+      {
+       "nombre": "Rueda en el barro",
+       "prob": 20,
+       "texto": "Al salir del vado una rueda se hunde hasta el eje y hay que descargar medio carromato para sacarla. Pell dirige la maniobra desde el pescante.",
+       "gana": "",
+       "pierde": "6 tramos",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 6
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": 15,
+       "nota": "El goliath levanta el eje él solo si el carromato se atasca."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "botas_de_marcha",
+       "bono": 10,
+       "nota": "Con botas de marcha, los vuestros empujan y aún marcan el paso al caballo."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "dados_de_los_vik",
+  "tipo": "encrucijada",
+  "nombre": "Los dados de los gemelos Vik",
+  "tono": "gris",
+  "actos": [
+   "paso"
+  ],
+  "lugar": "Piedralba, posada La Veta",
+  "frecuencia": "normal",
+  "recursos": [
+   "provisiones",
+   "estado",
+   "tiempo"
+  ],
+  "texto": "En La Veta, los gemelos Vik ocupan la mesa del fondo con un cubilete de cuerno y la misma sonrisa repetida. Uno agita los dados; el otro aparta la jarra y planta el codo en la mesa. En la barra, los mineros de Hilda Grava hablan bajo de lo que baja de los Dientes.",
+  "descripcion": "Noche de posada en Piedralba, en La Veta de Greta. Los gemelos Vik son la apuesta del canon: juegan con cualquiera y llevan al cuello un amuleto de suerte que nunca venden, solo se gana. Es la encrucijada de apuesta del acto del Paso: las tres opciones llevan tirada, y cada una arriesga un recurso distinto. Los dados son provisiones contra provisiones, a doble o nada, con un resultado intermedio de tablas; un asesino ve los dados cargados y el amuleto del novato ayuda, el mal de ojo estorba. El pulso apuesta el cuerpo: la unidad elegida acaba agotada pase lo que pase, porque hay que tumbar a los dos gemelos seguidos; si lo consigue, los Vik sueltan el amuleto y toda la compañía sale con brío; si solo tumba a uno, se lleva una cena pagada. Un goliath casi no puede perder. La tercera no apuesta nada: se paga con el reloj. Beber con los mineros de Hilda Grava cuesta tramos, más o menos según lo que tarden en soltar la lengua (lo decide una tirada), y da siempre lo que saben, a qué hora duermen los orcos de Colmillo Roto, de modo que la siguiente batalla empieza contra un enemigo exhausto.",
+  "lore": "Usa a los gemelos Vik (apuesta y amuleto de suerte del canon), la posada La Veta de Greta en Piedralba, los mineros de la Capataz Hilda Grava y los orcos de Colmillo Roto. No presagia nada: es el respiro de taberna del acto.",
+  "impacto": "Peso medio. Puede doblar una apuesta de provisiones o perderla entera; el amuleto es una de las pocas bendiciones de compañía completa.",
+  "estiloVisual": "Lámina de interior nocturno en una posada minera de techo bajo. Luz cálida y escasa de candiles de sebo, paleta de pardos, hollín y cobre, sin azul. Elemento principal: la mesa del fondo con dos gemelos idénticos, un cubilete y dados de hueso. Ambiente cargado, de humo y polvo de piedra, con mineros de espaldas en la barra.",
+  "promptImagen": "16-bit pixel art, isometric dark fantasy with a subtle manga touch, wide 16:9 interior. A low-ceilinged mining tavern at night, lit by a few tallow lamps. At a heavy wooden table two identical lean twin brothers with the same crooked grin: one shakes a horn dice cup over bone dice, the other rests his elbow on the table ready to arm-wrestle. A small charm on a leather cord hangs from one twin's neck. Mercenary figures stand facing them, a few ration sacks on the table. Soot-stained miners with pickaxes drink at the bar behind. Warm browns, copper and soot, heavy smoke. No text, no letters.",
+  "checklist": [
+   "Dos gemelos idénticos en la misma mesa, con cubilete y dados de hueso",
+   "Uno de ellos con el codo en la mesa, listo para el pulso",
+   "Amuleto visible al cuello de un gemelo",
+   "Interior de posada minera, luz cálida de candiles, sin azul ánima",
+   "Sin texto, letreros ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "doble_o_nada",
+    "texto": "Poner las raciones en la mesa y tirar los dados a doble o nada",
+    "recurso": "provisiones",
+    "coste": "15 provisiones (la apuesta)",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -15
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "La apuesta se paga al sentarse. El resultado devuelve el doble, lo apostado o nada.",
+     "resultados": [
+      {
+       "nombre": "Doble",
+       "prob": 40,
+       "texto": "Los dados caen como si os conocieran. Los gemelos pagan sin dejar de sonreír, que es lo que más inquieta.",
+       "gana": "30 provisiones (recuperáis las 15 y ganáis otras 15)",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": 30
+        }
+       ]
+      },
+      {
+       "nombre": "Tablas",
+       "prob": 20,
+       "texto": "Empate a la tercera tirada. Greta apaga los candiles antes de la cuarta y cada cual recoge lo suyo.",
+       "gana": "15 provisiones (recuperáis la apuesta)",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": 15
+        }
+       ]
+      },
+      {
+       "nombre": "Nada",
+       "prob": 40,
+       "texto": "Un gemelo recoge los dados y el otro, las raciones. No sabríais decir cuál de los dos tiró.",
+       "gana": "",
+       "pierde": "Las 15 provisiones apostadas",
+       "efectos": []
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 15,
+       "nota": "El asesino ve el dado cargado y pide que se cambie el cubilete."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "amuleto_del_novato",
+       "bono": 10,
+       "nota": "La suerte del novato también vale en la mesa."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "mal_de_ojo",
+       "bono": -15,
+       "nota": "Con mal de ojo los dados se tuercen en el aire."
+      }
+     ]
+    }
+   },
+   {
+    "id": "pulso_con_los_gemelos",
+    "texto": "Echar un pulso contra los dos gemelos, uno detrás de otro, por el amuleto que llevan al cuello",
+    "recurso": "estado",
+    "coste": "Una unidad elegida queda con agotamiento",
+    "costeEfectos": [
+     {
+      "kind": "afliccion",
+      "accion": "poner",
+      "id": "agotamiento",
+      "a": "elegida"
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "La unidad elegida pulsea hasta la madrugada: el agotamiento se paga siempre.",
+     "resultados": [
+      {
+       "nombre": "Tumba a los dos",
+       "prob": 45,
+       "texto": "El segundo brazo golpea la mesa cuando ya clarea. Los Vik se quitan el amuleto del cuello entre los dos, sin discutir.",
+       "gana": "Bendición brío (+1 de iniciativa) a todas las unidades durante 3 batallas",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "bendicion",
+         "accion": "poner",
+         "id": "brio",
+         "a": "todas",
+         "batallas": 3,
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Tumba a uno",
+       "prob": 55,
+       "texto": "El primero cae. El segundo llega descansado y no. Los gemelos, deportivos, os pagan la cena.",
+       "gana": "10 provisiones",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": 10
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": 25,
+       "nota": "Nadie en Piedralba tiene un brazo como el del goliath."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.soldier",
+       "bono": 10,
+       "nota": "El soldado tiene oficio en pulsos de cuartel."
+      },
+      {
+       "tipo": "habilidad",
+       "ref": "weapon.axe",
+       "bono": 10,
+       "nota": "Quien maneja el hacha tiene el antebrazo hecho."
+      }
+     ]
+    }
+   },
+   {
+    "id": "beber_con_los_mineros",
+    "texto": "Dejar los dados y sentarse a beber con los mineros hasta que cuenten lo que saben de los orcos",
+    "recurso": "tiempo",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "La siguiente batalla lleva el modificador enemigo exhausto",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "modificadorSiguiente",
+      "id": "enemigo_exhausto"
+     }
+    ],
+    "tirada": {
+     "nota": "Los mineros acaban contando lo que saben. La tirada decide cuántas jarras hacen falta.",
+     "resultados": [
+      {
+       "nombre": "Lengua suelta",
+       "prob": 35,
+       "texto": "A la segunda jarra un minero de Hilda Grava ya está dibujando con el dedo mojado, sobre la barra, a qué hora duermen los de Colmillo Roto.",
+       "gana": "",
+       "pierde": "2 tramos",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 2
+        }
+       ]
+      },
+      {
+       "nombre": "Hasta el último candil",
+       "prob": 45,
+       "texto": "Los mineros hablan bajo y beben despacio. Lo de los orcos sale cuando Greta empieza a apagar candiles.",
+       "gana": "",
+       "pierde": "4 tramos",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 4
+        }
+       ]
+      },
+      {
+       "nombre": "Una ronda más",
+       "prob": 20,
+       "texto": "Nadie suelta prenda hasta que la compañía ha pagado y bebido más de la cuenta. Sabéis lo que queríais, y salís de La Veta con el sol ya alto.",
+       "gana": "",
+       "pierde": "6 tramos",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 6
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": 10,
+       "nota": "El goliath aguanta jarra por jarra con los mineros y se gana la barra pronto."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.soldier",
+       "bono": 10,
+       "nota": "El soldado habla el idioma de quien hace turnos y guardias: los mineros se fían antes."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": -10,
+       "nota": "Los mineros de Piedralba no hablan a gusto delante de un mago."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "noche_en_el_circulo",
+  "tipo": "encrucijada",
+  "nombre": "Las piedras del Círculo",
+  "tono": "gris",
+  "actos": [
+   "marca"
+  ],
+  "lugar": "Círculo de las Ánimas",
+  "frecuencia": "infrecuente",
+  "recursos": [
+   "cicatriz",
+   "vida",
+   "estado",
+   "tiempo",
+   "provisiones"
+  ],
+  "texto": "El camino pasa junto a un círculo de piedras viejas. En el centro la hierba está quemada y hay sangre seca que no es de animal. Las piedras guardan todavía un brillo azul, tenue, como brasas que se enfrían al revés.",
+  "descripcion": "El Círculo de las Ánimas, a las afueras de Vado Ceniza, pocos días después de que alguien hiciera allí algo que la compañía no sabe ni sabrá. Solo queda el rastro: hierba quemada, sangre seca y piedras que aún guardan azul ánima. Es la encrucijada que estrena la cicatriz positiva, y por eso el precio es alto y concreto. Dormir dentro del círculo marca a una unidad elegida para siempre: +1 a un atributo al azar, seguro, y una tirada decide cuánto cobra el círculo: desde un 15 % de sus puntos de vida si duerme sin soñar hasta un 45 % y miedo a la oscuridad si las piedras la retienen; el jugador decide a quién expone, no qué atributo sube. Velar fuera toda la noche es la opción prudente y la paga el reloj: entre tres y siete tramos según una tirada, y toda la compañía sale siempre con ojo de noche durante dos batallas, porque ha visto lo que anda entre las piedras y ya no le sorprende. Arrancar una lasca azul para venderla es la opción codiciosa: provisiones grandes seguras, y una tirada que decide si la piedra solo deslumbra a quien la arranca o si la compañía se lleva una maldición. Un druida sabe por dónde parte la piedra; la piedra de afilar ayuda al corte.",
+  "lore": "Usa el Círculo de las Ánimas y el azul ánima como magia peligrosa. Presagia la convocatoria de la que la compañía solo oirá rumores: sangre en el centro y un brillo que no debería quedar. No nombra a Ysolde ni a los forasteros.",
+  "impacto": "Peso alto. Es la principal fuente de cicatriz positiva del primer acto (una mejora permanente) y cuesta de media casi un tercio de la vida de esa unidad, según la tirada.",
+  "estiloVisual": "Lámina amplia al anochecer en un páramo gris. Círculo de monolitos toscos sobre una loma, con vetas de azul ánima que suben por la piedra como escarcha luminosa. Paleta casi monocroma de grises y violetas fríos, con el azul como único color saturado. Figuras pequeñas de la compañía detenidas en el borde, sin entrar. Ambiente de silencio y de frío.",
+  "promptImagen": "16-bit pixel art, isometric dark fantasy with a subtle manga touch, wide 16:9 landscape. A ring of rough standing stones on a bare grey hill at nightfall. Thin veins of saturated cold blue light creep up the stones like glowing frost. The grass in the centre is scorched black with a dark dried stain. A few small mercenary figures halt at the edge of the circle, one hesitantly stepping toward the stones, one holding a hammer and chisel. Low fog, leafless thorn bushes, distant jagged mountains. Almost monochrome greys and cold violets, blue as the only saturated colour. No text, no letters, no runes.",
+  "checklist": [
+   "Círculo de piedras completo como elemento principal",
+   "Azul ánima en vetas sobre las piedras, único color saturado",
+   "Centro del círculo quemado, con mancha oscura",
+   "Figuras pequeñas de la compañía en el borde, ninguna en el centro",
+   "Sin texto, runas legibles ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "dormir_dentro",
+    "texto": "Mandar a uno de los vuestros a pasar la noche dentro del círculo",
+    "recurso": "cicatriz",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "La unidad elegida gana una cicatriz positiva: +1 a un atributo al azar, permanente",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "cicatriz",
+      "accion": "poner",
+      "signo": "positiva",
+      "attr": "azar",
+      "a": "elegida",
+      "nuevo": true
+     }
+    ],
+    "tirada": {
+     "nota": "La cicatriz positiva se gana siempre. La tirada decide cuánto cobra el círculo por la noche.",
+     "resultados": [
+      {
+       "nombre": "Duerme sin soñar",
+       "prob": 25,
+       "texto": "Amanece entre las piedras con escarcha en la ropa y una marca azul pálido que no duele. No recuerda nada, y lo prefiere.",
+       "gana": "",
+       "pierde": "Esa unidad pierde el 15 % de sus PV",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.15,
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "Sueña en azul",
+       "prob": 50,
+       "texto": "Pasa la noche viendo cosas con los ojos cerrados. Sale del círculo por su pie, más pálida, y desde entonces duerme cerca del fuego.",
+       "gana": "",
+       "pierde": "Esa unidad pierde el 30 % de sus PV y queda con miedo a la oscuridad",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.3,
+         "a": "elegida"
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "miedo_a_la_oscuridad",
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "Las piedras la retienen",
+       "prob": 25,
+       "texto": "Al alba no sale y hay que entrar a por ella. Las piedras se apagan de mala gana y la unidad tarda en reconoceros.",
+       "gana": "",
+       "pierde": "Esa unidad pierde el 45 % de sus PV y queda con miedo a la oscuridad",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.45,
+         "a": "elegida"
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "miedo_a_la_oscuridad",
+         "a": "elegida"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": 10,
+       "nota": "El mago explica cómo dormir cerca del azul ánima: de lado, y sin contestar."
+      },
+      {
+       "tipo": "habilidad",
+       "ref": "luz.luz_de_luna",
+       "bono": 10,
+       "nota": "Quien ha aprendido la luz de luna ya está hecho a las noches que brillan."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "mal_de_ojo",
+       "bono": -15,
+       "nota": "Lo que ya os mira mal, dentro del círculo mira de cerca."
+      }
+     ]
+    }
+   },
+   {
+    "id": "velar_fuera",
+    "texto": "Velar todos fuera del círculo hasta el alba, sin apartar la vista de las piedras",
+    "recurso": "estado",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "Bendición ojo de noche (+1 de ataque en batallas que empiezan de noche) a todas las unidades durante 2 batallas",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "bendicion",
+      "accion": "poner",
+      "id": "ojo_de_noche",
+      "a": "todas",
+      "batallas": 2,
+      "nuevo": true
+     }
+    ],
+    "tirada": {
+     "nota": "Quien vela ve, y la bendición se gana siempre. La tirada decide cuánto tarda la compañía en poder irse.",
+     "resultados": [
+      {
+       "nombre": "Noche corta",
+       "prob": 30,
+       "texto": "Lo que anda entre las piedras se deja ver pronto y se va antes de medianoche. Dormís un poco y salís con la primera luz.",
+       "gana": "",
+       "pierde": "3 tramos",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 3
+        }
+       ]
+      },
+      {
+       "nombre": "Hasta el alba",
+       "prob": 50,
+       "texto": "Nadie aparta la vista hasta que el azul se apaga con el día. Es una noche entera, y se nota en las piernas.",
+       "gana": "",
+       "pierde": "5 tramos",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 5
+        }
+       ]
+      },
+      {
+       "nombre": "El azul no se apaga",
+       "prob": 20,
+       "texto": "Amanece y las piedras siguen brillando. Nadie se atreve a dar la espalda al círculo hasta bien entrada la mañana.",
+       "gana": "",
+       "pierde": "7 tramos",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 7
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "reliquia",
+       "ref": "brasero",
+       "bono": 10,
+       "nota": "Con el brasero encendido la vela se hace sin frío y sin sustos propios."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.druid",
+       "bono": 10,
+       "nota": "El druida sabe cuándo un sitio así ha terminado por esta noche."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "luna_de_sangre",
+       "bono": -10,
+       "nota": "Con la luna de sangre encima, las noches se os hacen largas."
+      }
+     ]
+    }
+   },
+   {
+    "id": "arrancar_una_lasca",
+    "texto": "Arrancar a golpes una lasca de piedra azul para venderla",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "La lasca siempre se vende. La tirada decide cuánto cobra la piedra por dejarse romper.",
+     "resultados": [
+      {
+       "nombre": "Corte limpio",
+       "prob": 60,
+       "texto": "La lasca salta con un chasquido y un fogonazo azul. Quien sostenía el cincel tarda un buen rato en volver a ver bien.",
+       "gana": "25 provisiones",
+       "pierde": "Una unidad al azar queda deslumbrada",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": 25
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "deslumbrada",
+         "a": "azar"
+        }
+       ]
+      },
+      {
+       "nombre": "La piedra se acuerda",
+       "prob": 40,
+       "texto": "La lasca sale, pero el brillo de las otras piedras se apaga a la vez, como si se volvieran a miraros. Algo se viene con vosotros.",
+       "gana": "25 provisiones",
+       "pierde": "1 maldición al azar",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": 25
+        },
+        {
+         "kind": "maldicion",
+         "accion": "poner",
+         "id": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.druid",
+       "bono": 15,
+       "nota": "El druida sabe por dónde parte una piedra sin ofenderla."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "piedra_de_afilar",
+       "bono": 10,
+       "nota": "Un cincel bien afilado corta al primer golpe."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "mal_de_ojo",
+       "bono": -15,
+       "nota": "Lo que ya os mira mal, mira peor aquí."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "leva_del_baron",
+  "tipo": "encrucijada",
+  "nombre": "La leva del barón",
+  "tono": "gris",
+  "actos": [
+   "marca",
+   "ciudadela"
+  ],
+  "lugar": "Camino Real, puesto de guardia de Torrenegra",
+  "frecuencia": "normal",
+  "recursos": [
+   "mini",
+   "provisiones",
+   "reliquia",
+   "tiempo",
+   "experiencia"
+  ],
+  "tier": "C",
+  "texto": "Sir Cedric Albor os corta el paso a caballo, con seis lanzas cansadas detrás y una carta lacrada con la torre negra. El barón reclama un brazo de cada compañía franca que pise la Marca. Cedric lo lee sin gusto y añade, más bajo, que hay otras formas de cumplir.",
+  "descripcion": "Sir Cedric Albor, heraldo del barón Aldric Vane, recorre la Marca con la leva: Torrenegra pierde patrullas y necesita brazos. Es un hombre leal y cansado que cumple la orden y deja ver las salidas que la orden permite. Encrucijada de ausencia: la única de las mías donde una unidad sale de la compañía y vuelve sola. Ceder una unidad a la guardia la quita de dos a cuatro paradas, según lo que una tirada alargue la ronda, que es mucho con solo seis unidades y pocas plazas; a cambio Cedric paga la soldada en provisiones y la unidad vuelve con treinta de experiencia, hecha a la disciplina de la guardia. Pagar la exención es la salida limpia y cara: provisiones grandes, y Cedric entrega el sello de cera del barón, una reliquia Tier C. Hacer la ronda con sus hombres ni cede a nadie ni paga: cuesta de tres a siete tramos de desvío, según una tirada, y, a cambio, los lanceros de Cedric acompañan a la compañía, de modo que la siguiente batalla lleva refuerzos. El jugador elige si paga con una unidad, con comida o con reloj; en la Ciudadela, con el plazo corto, el reloj pesa más y la opción cambia de valor.",
+  "lore": "Usa a Sir Cedric Albor, heraldo que trae «la llamada», el sello de Torrenegra (torre negra sobre campo gris) y al barón Aldric Vane. Presagia las patrullas que no vuelven del Bosque de Espinahonda, sin decir por qué.",
+  "impacto": "Peso alto si se cede la unidad (de dos a cuatro paradas con una unidad menos); medio en las otras dos. Da una de las reliquias Tier C previstas.",
+  "estiloVisual": "Lámina amplia de mañana fría en el Camino Real. Un jinete con tabardo gris y torre negra bordada despliega una carta lacrada; detrás, una fila corta de lanceros embarrados. Paleta de grises, negro y acero mate, con el rojo oscuro del lacre como único acento. Al fondo, lejos, la silueta del castillo de Torrenegra. Ambiente de obligación y cansancio.",
+  "promptImagen": "16-bit pixel art, isometric dark fantasy with a subtle manga touch, wide 16:9 scene. A cold grey morning on a muddy road. A weary knight herald on horseback, grey tabard with a black tower emblem, unrolls a parchment with a dark red wax seal. Behind him stand six tired, mud-spattered spearmen. Facing them, a small band of mercenaries blocks the road, one stepping forward. A wooden guard post and a barrier pole at the roadside. Far in the background a black castle on a hill under low clouds. Muted greys, black and dull steel, the red seal as the only accent. No readable text, no letters.",
+  "checklist": [
+   "Jinete heraldo con torre negra en el tabardo y carta con lacre rojo oscuro",
+   "Lanceros cansados y embarrados detrás de él",
+   "La compañía enfrente, en el camino, sin armas desenvainadas",
+   "Silueta del castillo de Torrenegra al fondo",
+   "Sin texto legible ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "ceder_un_brazo",
+    "texto": "Ceder a uno de los vuestros a la guardia del barón hasta que acabe la ronda",
+    "recurso": "unidad",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "20 provisiones de soldada y, al volver, +30 de experiencia para esa unidad",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 20
+     },
+     {
+      "kind": "experiencia",
+      "cantidad": 30,
+      "a": "elegida"
+     }
+    ],
+    "tirada": {
+     "nota": "La soldada se cobra al ceder la unidad y la experiencia llega cuando vuelve. La tirada decide cuánto dura la ronda del barón.",
+     "resultados": [
+      {
+       "nombre": "Ronda corta",
+       "prob": 30,
+       "texto": "El camino está tranquilo y Sir Cedric cumple su palabra: licencia a los vuestros en cuanto cierra el parte.",
+       "gana": "",
+       "pierde": "La unidad elegida se ausenta 2 paradas",
+       "efectos": [
+        {
+         "kind": "ausentar",
+         "a": "elegida",
+         "paradas": 2,
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Ronda completa",
+       "prob": 50,
+       "texto": "La guardia de Torrenegra hace la ronda entera, puesto por puesto, y devuelve a la unidad con el paso cambiado y el sello en la licencia.",
+       "gana": "",
+       "pierde": "La unidad elegida se ausenta 3 paradas",
+       "efectos": [
+        {
+         "kind": "ausentar",
+         "a": "elegida",
+         "paradas": 3,
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "La ronda se alarga",
+       "prob": 20,
+       "texto": "Falta una patrulla al recuento y Sir Cedric retiene a todos los brazos hasta saber de ella. La unidad vuelve tarde y no cuenta por qué.",
+       "gana": "",
+       "pierde": "La unidad elegida se ausenta 4 paradas",
+       "efectos": [
+        {
+         "kind": "ausentar",
+         "a": "elegida",
+         "paradas": 4,
+         "nuevo": true
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.soldier",
+       "bono": 10,
+       "nota": "Con un soldado de oficio en la compañía, Cedric os trata como a tropa y no como a leva."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "estandarte",
+       "bono": 10,
+       "nota": "Una compañía con estandarte tiene nombre: el heraldo apunta la fecha de vuelta y la respeta."
+      }
+     ]
+    }
+   },
+   {
+    "id": "pagar_la_exencion",
+    "texto": "Pagar la exención en raciones y pedir el recibo sellado",
+    "recurso": "provisiones",
+    "coste": "25 provisiones",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -25
+     }
+    ],
+    "gana": "El sello del barón: 1 reliquia Tier C al azar",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "reliquia",
+      "accion": "dar",
+      "tier": "C",
+      "clase": "reliquia",
+      "nuevo": true
+     }
+    ],
+    "tirada": null
+   },
+   {
+    "id": "ronda_conjunta",
+    "texto": "Hacer la ronda del camino con los lanceros de Cedric",
+    "recurso": "tiempo",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "La siguiente batalla lleva el modificador refuerzos",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "modificadorSiguiente",
+      "id": "refuerzos"
+     }
+    ],
+    "tirada": {
+     "nota": "Los lanceros de Cedric acompañan siempre a la compañía después. La tirada decide cuánto desvío cuesta la ronda.",
+     "resultados": [
+      {
+       "nombre": "Camino tranquilo",
+       "prob": 30,
+       "texto": "Los puestos están en orden y las lanzas de Cedric marchan mejor de lo que aparentan. La ronda se cierra pronto.",
+       "gana": "",
+       "pierde": "3 tramos de desvío",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 3
+        }
+       ]
+      },
+      {
+       "nombre": "La ronda entera",
+       "prob": 50,
+       "texto": "Puesto por puesto, parte por parte, al paso del caballo de Sir Cedric. El desvío es el que él dijo.",
+       "gana": "",
+       "pierde": "5 tramos de desvío",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 5
+        }
+       ]
+      },
+      {
+       "nombre": "Un puesto vacío",
+       "prob": 20,
+       "texto": "En uno de los puestos no hay nadie y el fuego lleva días frío. Cedric manda buscar por los alrededores antes de seguir, y no encuentra nada.",
+       "gana": "",
+       "pierde": "7 tramos de desvío",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 7
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.archer",
+       "bono": 10,
+       "nota": "El arquero otea los puestos desde lejos y ahorra subidas en balde."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.lancer",
+       "bono": 10,
+       "nota": "Vuestro lancero forma con los de Cedric y la columna no se estira."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "botas_de_marcha",
+       "bono": 10,
+       "nota": "Con botas de marcha nadie se queda atrás del caballo del heraldo."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "murales_de_ossaria",
+  "tipo": "encrucijada",
+  "nombre": "Los murales de Ossaria",
+  "tono": "gris",
+  "actos": [
+   "ciudadela"
+  ],
+  "lugar": "Sepulcro de Ossaria, segundo nivel",
+  "frecuencia": "infrecuente",
+  "recursos": [
+   "experiencia",
+   "tiempo",
+   "estado",
+   "provisiones"
+  ],
+  "texto": "Los muros de la galería están pintados de arriba abajo. La pintura es vieja, pero el azul no ha perdido el brillo: un círculo de piedras, un cielo que se abre, un hombre que cae. En cada escena su cara está un poco más borrada.",
+  "descripcion": "Segundo nivel del Sepulcro de Ossaria. Los murales cuentan la historia de «un hombre que cayó del cielo azul» y la compañía no tiene con qué entenderla: ve escenas, una cara que se borra y, al final, una corona sobre una calavera. No se explica nada más. Encrucijada de conocimiento en el último acto, cuando el plazo aprieta y cada tramo duele. Estudiarlos entre todos es experiencia a cambio de reloj: ocho tramos y quince de experiencia para cada unidad; cumple la regla de que la experiencia de encrucijada tiene precio. Dejar que los mire de cerca una sola unidad es más barato y más raro: queda inspirada, con doble experiencia durante dos batallas, y la tirada decide si el azul solo la deslumbra o si llega a la última escena y sale con miedo a la oscuridad; mago, druida y grimorio protegen. Raspar el pigmento es la opción de saqueo: en Torrenegra hay quien paga muy bien el azul, treinta provisiones seguras, y una tirada decide a cuántos les pesa haber rascado una tumba mientras la calavera pintada miraba: a uno solo, a toda la compañía o a toda y con el azul pegado a los ojos de alguno. Tres recursos: tiempo, una unidad y el ánimo de todas.",
+  "lore": "Usa los murales del segundo nivel de Ossaria tal como los describe el canon (el círculo, el cielo azul, la cara borrada, la corona sobre la calavera) sin decir quién es el hombre. Presagia la calavera coronada y a un comprador de azul demasiado curioso en Torrenegra.",
+  "impacto": "Peso medio. Experiencia para toda la compañía justo antes del jefe, pagada con el recurso más escaso del acto.",
+  "estiloVisual": "Lámina amplia de interior subterráneo: galería larga de piedra con nichos de huesos y el muro del fondo cubierto de frescos antiguos. Luz de una sola antorcha, cálida y débil, contra el azul ánima del pigmento, que parece brillar por sí mismo. Paleta de ocres polvorientos, negro y azul saturado. Figuras pequeñas de la compañía de espaldas ante el muro. Ambiente solemne e inquietante.",
+  "promptImagen": "16-bit pixel art, isometric dark fantasy with a subtle manga touch, wide 16:9 interior. A long underground stone gallery with bone niches along the sides. The far wall is covered top to bottom with ancient frescoes in dusty ochres and one vivid cold blue: a ring of standing stones, a blue sky tearing open, a falling man, then the same figure with a smudged, erased face, finally a crown above a skull. A few small mercenary figures stand with their backs to the viewer, one holding a single torch, one reaching a hand toward the blue pigment. Dust in the air, deep shadows. No text, no letters, no inscriptions.",
+  "checklist": [
+   "Muro de frescos como elemento principal, con secuencia de escenas",
+   "Azul ánima del pigmento como único color saturado, con brillo propio",
+   "La última escena: una corona sobre una calavera",
+   "Una sola antorcha como luz cálida; compañía pequeña y de espaldas",
+   "Sin texto, inscripciones ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "estudiar_los_murales",
+    "texto": "Detenerse y recorrer los murales entre todos, escena por escena",
+    "recurso": "experiencia",
+    "coste": "8 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 8
+     }
+    ],
+    "gana": "+15 de experiencia a todas las unidades",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "experiencia",
+      "cantidad": 15,
+      "a": "todas"
+     }
+    ],
+    "tirada": null
+   },
+   {
+    "id": "mirar_de_cerca",
+    "texto": "Dejar que uno solo se acerque con la antorcha y siga el azul con los dedos",
+    "recurso": "estado",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "La unidad elegida queda inspirada en cualquier caso. La tirada decide hasta qué escena llega.",
+     "resultados": [
+      {
+       "nombre": "Aparta la vista a tiempo",
+       "prob": 60,
+       "texto": "Entiende algo que no sabe decir y se aparta antes del final del muro, con el azul bailándole en los ojos.",
+       "gana": "Bendición inspirada (doble experiencia) durante 2 batallas",
+       "pierde": "La unidad elegida queda deslumbrada",
+       "efectos": [
+        {
+         "kind": "bendicion",
+         "accion": "poner",
+         "id": "inspirada",
+         "a": "elegida",
+         "batallas": 2,
+         "nuevo": true
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "deslumbrada",
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "Llega a la última escena",
+       "prob": 40,
+       "texto": "Sigue el azul hasta la calavera coronada y se queda delante más de la cuenta. Cuando vuelve, pide que nadie apague la antorcha.",
+       "gana": "Bendición inspirada (doble experiencia) durante 2 batallas",
+       "pierde": "La unidad elegida queda con miedo a la oscuridad y pierde el 10 % de sus PV",
+       "efectos": [
+        {
+         "kind": "bendicion",
+         "accion": "poner",
+         "id": "inspirada",
+         "a": "elegida",
+         "batallas": 2,
+         "nuevo": true
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "miedo_a_la_oscuridad",
+         "a": "elegida"
+        },
+        {
+         "kind": "herir",
+         "fraccion": 0.1,
+         "a": "elegida"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": 15,
+       "nota": "El mago sabe mirar magia sin dejar que la magia le mire."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.druid",
+       "bono": 10,
+       "nota": "El druida lee las escenas como lee un rastro: sin pararse en ninguna."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "grimorio",
+       "bono": 10,
+       "nota": "El grimorio trae dibujos parecidos y avisos al margen."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "farol",
+       "bono": 10,
+       "nota": "Con buena luz propia, el azul manda menos."
+      }
+     ]
+    }
+   },
+   {
+    "id": "raspar_el_pigmento",
+    "texto": "Raspar el pigmento azul del muro y guardarlo para venderlo en Torrenegra",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "30 provisiones",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 30
+     }
+    ],
+    "tirada": {
+     "nota": "El azul se vende siempre. La tirada decide a cuántos les pesa haber rascado una tumba.",
+     "resultados": [
+      {
+       "nombre": "Solo es pintura",
+       "prob": 30,
+       "texto": "Raspa uno solo mientras los demás vigilan la galería de espaldas al muro. Al que sostuvo el cuchillo se le queda la calavera en la cabeza; a los otros no.",
+       "gana": "",
+       "pierde": "Una unidad al azar queda con desánimo",
+       "efectos": [
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "desanimo",
+         "a": "azar"
+        }
+       ]
+      },
+      {
+       "nombre": "La calavera mira",
+       "prob": 50,
+       "texto": "El azul cae en polvo sobre el trapo y la calavera coronada, desde su escena, no se borra. Nadie habla hasta salir del nivel.",
+       "gana": "",
+       "pierde": "Todas las unidades quedan con desánimo",
+       "efectos": [
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "desanimo",
+         "a": "todas"
+        }
+       ]
+      },
+      {
+       "nombre": "El azul se pega a los dedos",
+       "prob": 20,
+       "texto": "El polvo brilla más suelto que en el muro y no se va de las manos de quien raspa. Salís de la galería en silencio y uno de los vuestros, además, parpadeando.",
+       "gana": "",
+       "pierde": "Todas las unidades quedan con desánimo y una al azar queda deslumbrada",
+       "efectos": [
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "desanimo",
+         "a": "todas"
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "deslumbrada",
+         "a": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 15,
+       "nota": "El asesino ha vaciado sitios peores: raspa él, rápido, y no deja mirar a nadie."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.healer",
+       "bono": -15,
+       "nota": "La sanadora no calla que eso es una tumba, y todos la oyen."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "grimorio",
+       "bono": 10,
+       "nota": "El grimorio dice cómo recoger el azul sin tocarlo con la piel."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "goblins_que_leen",
+  "tipo": "encrucijada",
+  "nombre": "Los goblins que leen",
+  "tono": "gris",
+  "actos": [
+   "marca"
+  ],
+  "lugar": "Camino Real, campamento goblin",
+  "frecuencia": "normal",
+  "recursos": [
+   "ensenanza",
+   "provisiones",
+   "vida"
+  ],
+  "texto": "A un lado del Camino Real hay un campamento goblin que no huye ni ataca. Están sentados en corro alrededor de unas hojas sueltas, y uno las señala con una rama mientras los demás repiten sus gestos. Al veros, el de la rama levanta una página y os la enseña como quien enseña género.",
+  "descripcion": "Los goblins del Camino Real «que leen» son un rumor de Vado Ceniza: nadie sabe qué leen, pero da miedo igual. La compañía los encuentra con páginas sueltas de un libro que alguien les cambió por comida, y que han aprendido a imitar sin entender. Encrucijada de enseñanzas, la única de intercambio: aquí se puede perder una enseñanza. El trueque es ciego y se hace siempre: una unidad elegida les enseña una técnica suya, que pierde porque los goblins se quedan también con el arma o el gesto, y recibe otra de otro tipo al azar; sirve para deshacerse de una enseñanza que no encaja. La tirada decide qué más deja el corro: algo de experiencia por haber hecho de maestro, nada, o la tinta azul en los ojos; soldado y druida ayudan. Comprar una página cuesta provisiones medias y da siempre un hechizo a la unidad elegida, pero la tirada decide si lo aprende limpio, si las letras la deslumbran o si el libro deja algo peor; mago, curandero y grimorio ayudan a leer. Echarlos a golpes es lo que haría cualquier patrulla: se gana su despensa y se reciben pedradas, y la tirada decide si la partida goblin se pierde en el monte o vuelve con amigos, de modo que la siguiente batalla sea una emboscada; goliath, arquero y cuerno de guerra ayudan a que no vuelvan. Enseñanza, provisiones o vida: cada salida toca una cosa.",
+  "lore": "Usa el rumor del canon («Unos goblins acampan en el Camino Real. Dicen que leen») y las páginas sueltas del libro que Pell cambió a unos goblins. Presagia que ese libro es peligroso, sin decir qué es ni qué se hizo con la página que falta.",
+  "impacto": "Peso medio. Única encrucijada que intercambia enseñanzas; puede dar un hechizo a una unidad que no lo tenía.",
+  "estiloVisual": "Lámina amplia de atardecer en la cuneta del Camino Real. Corro de goblins pequeños y harapientos alrededor de una hoguera baja, con hojas de pergamino sujetas con piedras; uno, de pie, señala una página con una rama como un maestro. Paleta de verdes sucios, pardos y naranja de brasa, con un leve azul ánima en la tinta de las páginas. Ambiente absurdo e inquietante a la vez.",
+  "promptImagen": "16-bit pixel art, isometric dark fantasy with a subtle manga touch, wide 16:9 scene. Dusk at a small goblin camp beside an old paved road. Ragged little goblins sit in a ring around a low campfire, loose parchment pages weighed down with stones in front of them. One goblin stands and points at a page with a stick like a teacher; another holds a page up toward the viewer as if offering goods. The ink on the pages gives off a faint cold blue glow. A few mercenary figures stand at the roadside, weapons lowered. Dirty greens, browns and ember orange, dead trees. No readable text, no letters.",
+  "checklist": [
+   "Corro de goblins sentados alrededor de páginas sueltas, no en actitud de combate",
+   "Un goblin de pie señalando una página con una rama",
+   "Leve brillo de azul ánima en la tinta, sin letras legibles",
+   "La compañía al borde del camino con las armas bajas",
+   "Sin texto legible ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "cambiar_una_tecnica",
+    "texto": "Enseñarles una técnica vuestra a cambio de una de las suyas",
+    "recurso": "ensenanza",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "El trueque se hace siempre: la unidad elegida entrega una enseñanza y recibe otra. La tirada decide qué más deja el corro.",
+     "resultados": [
+      {
+       "nombre": "Buenos alumnos",
+       "prob": 30,
+       "texto": "Los goblins repiten el gesto hasta que les sale, y de tanto corregirlos la unidad acaba entendiendo mejor lo que hace. El de la rama paga con una página y una reverencia torcida.",
+       "gana": "La unidad elegida gana 1 enseñanza al azar de un tipo distinto a la que entrega y +15 de experiencia",
+       "pierde": "La unidad elegida pierde 1 enseñanza, a elegir, para siempre",
+       "efectos": [
+        {
+         "kind": "ensenanza",
+         "accion": "quitar",
+         "a": "elegida",
+         "nuevo": true
+        },
+        {
+         "kind": "ensenanza",
+         "id": "azar",
+         "tipo": "otro",
+         "a": "elegida"
+        },
+        {
+         "kind": "experiencia",
+         "cantidad": 15,
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "Trueque justo",
+       "prob": 50,
+       "texto": "Se quedan el gesto y lo que hacía falta para hacerlo. A cambio os enseñan otro, despacio y por señas, como quien cuenta monedas.",
+       "gana": "La unidad elegida gana 1 enseñanza al azar de un tipo distinto a la que entrega",
+       "pierde": "La unidad elegida pierde 1 enseñanza, a elegir, para siempre",
+       "efectos": [
+        {
+         "kind": "ensenanza",
+         "accion": "quitar",
+         "a": "elegida",
+         "nuevo": true
+        },
+        {
+         "kind": "ensenanza",
+         "id": "azar",
+         "tipo": "otro",
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "La página por delante",
+       "prob": 20,
+       "texto": "Para explicarse, el de la rama le pone la página delante de la cara. Aprende lo que le enseñan, pero la tinta azul se le queda en los ojos.",
+       "gana": "La unidad elegida gana 1 enseñanza al azar de un tipo distinto a la que entrega",
+       "pierde": "La unidad elegida pierde 1 enseñanza, a elegir, para siempre; esa unidad queda deslumbrada",
+       "efectos": [
+        {
+         "kind": "ensenanza",
+         "accion": "quitar",
+         "a": "elegida",
+         "nuevo": true
+        },
+        {
+         "kind": "ensenanza",
+         "id": "azar",
+         "tipo": "otro",
+         "a": "elegida"
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "deslumbrada",
+         "a": "elegida"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.soldier",
+       "bono": 10,
+       "nota": "El soldado ha instruido reclutas peores: enseña por pasos y sin acercarse a las páginas."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.druid",
+       "bono": 10,
+       "nota": "El druida se entiende por señas con cualquier cosa que viva en una cuneta."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "mal_de_ojo",
+       "bono": -10,
+       "nota": "La tinta reconoce a los ya señalados."
+      }
+     ]
+    }
+   },
+   {
+    "id": "comprar_una_pagina",
+    "texto": "Comprarles una página y que uno de los vuestros intente leerla",
+    "recurso": "provisiones",
+    "coste": "20 provisiones",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -20
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "La unidad elegida aprende el hechizo en cualquier caso. La tirada decide qué más deja la página.",
+     "resultados": [
+      {
+       "nombre": "Lectura limpia",
+       "prob": 50,
+       "texto": "Las líneas se ordenan solas en cuanto las mira. Cuando acaba, la página está en blanco.",
+       "gana": "1 enseñanza de hechizo al azar para la unidad elegida",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "ensenanza",
+         "id": "azar",
+         "tipo": "hechizo",
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "La tinta se queda en los ojos",
+       "prob": 30,
+       "texto": "Aprende el gesto, pero las letras siguen ahí cuando cierra los párpados, azules y quietas.",
+       "gana": "1 enseñanza de hechizo al azar para la unidad elegida",
+       "pierde": "Esa unidad queda deslumbrada",
+       "efectos": [
+        {
+         "kind": "ensenanza",
+         "id": "azar",
+         "tipo": "hechizo",
+         "a": "elegida"
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "deslumbrada",
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "La página lee de vuelta",
+       "prob": 20,
+       "texto": "El hechizo entra, y algo más entra con él. Los goblins recogen el corro deprisa y sin mirar atrás.",
+       "gana": "1 enseñanza de hechizo al azar para la unidad elegida",
+       "pierde": "1 maldición al azar",
+       "efectos": [
+        {
+         "kind": "ensenanza",
+         "id": "azar",
+         "tipo": "hechizo",
+         "a": "elegida"
+        },
+        {
+         "kind": "maldicion",
+         "accion": "poner",
+         "id": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": 15,
+       "nota": "El mago ha leído cosas peores y sabe cuándo dejar de leer."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.healer",
+       "bono": 10,
+       "nota": "El curandero reconoce las letras de los devocionarios y las separa de las otras."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "grimorio",
+       "bono": 10,
+       "nota": "El grimorio sirve de pauta para una caligrafía parecida."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "mal_de_ojo",
+       "bono": -15,
+       "nota": "La tinta reconoce a los ya señalados."
+      }
+     ]
+    }
+   },
+   {
+    "id": "echarlos_del_camino",
+    "texto": "Echarlos del camino a golpes y quedaros con su despensa",
+    "recurso": "vida",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "15 provisiones",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 15
+     }
+    ],
+    "tirada": {
+     "nota": "La despensa se gana siempre y las pedradas se reciben siempre. La tirada decide si la partida goblin vuelve y con cuántos.",
+     "resultados": [
+      {
+       "nombre": "Corren sin mirar atrás",
+       "prob": 30,
+       "texto": "Sueltan las páginas, tiran cuatro piedras desde lejos y se pierden entre los árboles muertos. Nadie los vuelve a ver en el Camino Real.",
+       "gana": "",
+       "pierde": "Todas las unidades pierden el 5 % de sus PV (pedradas)",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.05,
+         "a": "todas"
+        }
+       ]
+      },
+      {
+       "nombre": "Vuelven con amigos",
+       "prob": 45,
+       "texto": "Huyen a pedradas, y el de la rama se para en lo alto de la cuesta a contaros uno por uno. Lo que vuelva lo hará por donde no miréis.",
+       "gana": "",
+       "pierde": "Todas las unidades pierden el 5 % de sus PV (pedradas) y la siguiente batalla lleva el modificador emboscada",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.05,
+         "a": "todas"
+        },
+        {
+         "kind": "modificadorSiguiente",
+         "id": "emboscada"
+        }
+       ]
+      },
+      {
+       "nombre": "No estaban solos",
+       "prob": 25,
+       "texto": "Había más goblins en la cuneta de los que cabían en el corro, y todos con piedras. Os lleváis la despensa bajo una granizada y con la partida entera pisándoos el rastro.",
+       "gana": "",
+       "pierde": "Todas las unidades pierden el 10 % de sus PV (pedradas) y la siguiente batalla lleva el modificador emboscada",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.1,
+         "a": "todas"
+        },
+        {
+         "kind": "modificadorSiguiente",
+         "id": "emboscada"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": 10,
+       "nota": "Al goliath basta con verle venir: a los goblins se les quitan las ganas de volver."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.archer",
+       "bono": 10,
+       "nota": "El arquero contesta a las pedradas desde más lejos de lo que alcanza una piedra."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "cuerno_de_guerra",
+       "bono": 10,
+       "nota": "Un toque de cuerno en el Camino Real suena a patrulla del barón."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "puente_del_molinero",
+  "tipo": "encrucijada",
+  "nombre": "El Puente del Molinero",
+  "tono": "gris",
+  "actos": [
+   "marca"
+  ],
+  "lugar": "Puente del Molinero, río Ceniza",
+  "frecuencia": "infrecuente",
+  "recursos": [
+   "ruta",
+   "tiempo",
+   "provisiones",
+   "vida",
+   "estado"
+  ],
+  "texto": "Al Puente del Molinero le faltan tres tablones y la baranda de un lado. Inés la Molinera os espera en la orilla con un mazo, un saco de clavos y pocas ganas de pedir favores. Río abajo se ve el vado viejo, con el agua crecida; río arriba, en su molino, alguien ha encendido fuego y no es ella.",
+  "descripcion": "El Puente del Molinero es el otro cruce del río Ceniza y el sitio de las emboscadas goblin del Camino Real. Los goblins han roto el paso y se han metido en el molino de Inés la Molinera, que está en la orilla con un mazo y sin nadie que la ayude. Es mi encrucijada de ruta: dos de sus tres opciones cambian la parada siguiente, y la tercera abarata la marcha. Reparar el puente cuesta cinco tramos de trabajo; con el paso abierto cruzan los carros que esperaban al otro lado y la siguiente parada pasa a ser un mercado. Cruzar por el vado de abajo es no ayudar a nadie: la marcha siguiente cuesta la mitad, pero el agua moja siempre los sacos y la tirada decide si además alguien se tuerce un tobillo; lancero, goliath y botas de marcha ayudan. Limpiar el molino es un contrato: Inés adelanta provisiones medias de su harina y la siguiente parada pasa siempre a ser una batalla de élite contra la partida goblin; la tirada decide si los pilláis hartos y dormidos, en pie o emboscados bajo la rueda, y asesino y cuchillo ayudan. El jugador decide si quiere comprar, correr o pelear, y lo paga con reloj, con sacos mojados o con riesgo.",
+  "lore": "Usa a Inés la Molinera y su misión del Puente del Molinero, el río Ceniza y la emboscada goblin del paso del puente. No presagia nada del arco mayor: es la Marca defendiéndose sola porque el barón no contesta.",
+  "impacto": "Peso alto sobre el mapa: cambia el tipo de la parada siguiente (mercado o élite) o reduce a la mitad la marcha. Consume uno de los cinco eventos de ruta permitidos.",
+  "estiloVisual": "Lámina amplia de mediodía gris sobre el río Ceniza. Puente de madera y piedra con tablones rotos; a un lado, molino de agua con la rueda parada y humo saliendo de una ventana. Paleta de grises de agua, madera mojada y verdes apagados, sin azul ánima. Una mujer recia con mazo en la orilla; figuras pequeñas de la compañía en el arranque del puente. Ambiente de trabajo y recelo.",
+  "promptImagen": "16-bit pixel art, isometric dark fantasy with a subtle manga touch, wide 16:9 landscape. An old wood-and-stone bridge over a swollen grey river at overcast midday, several planks missing and one railing torn away. On the near bank a sturdy miller woman in a flour-dusted apron holds a heavy mallet beside a sack of nails and fresh planks. Upstream stands a watermill with its wheel stopped, thin smoke rising from a window and small goblin silhouettes on the roof. Downstream a rough shallow ford with fast water. A few mercenary figures wait at the bridgehead. Wet wood, grey water, dull greens. No text, no letters.",
+  "checklist": [
+   "Puente con tablones rotos como elemento principal",
+   "Molino de agua con la rueda parada, humo y siluetas goblin",
+   "Inés en la orilla con mazo, clavos y tablones",
+   "Vado de aguas crecidas visible río abajo",
+   "Sin texto, letreros ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "reparar_el_puente",
+    "texto": "Arrimar el hombro y reparar el puente con Inés",
+    "recurso": "ruta",
+    "coste": "5 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 5
+     }
+    ],
+    "gana": "La siguiente parada pasa a ser un mercado",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "ruta",
+      "accion": "cambiarParada",
+      "a": "mercado",
+      "nuevo": true
+     }
+    ],
+    "tirada": null
+   },
+   {
+    "id": "cruzar_por_el_vado",
+    "texto": "Dejar el puente como está y cruzar por el vado de abajo, con el agua al pecho",
+    "recurso": "tiempo",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "El atajo se gana siempre y los sacos se mojan siempre. La tirada decide si el río cobra algo más.",
+     "resultados": [
+      {
+       "nombre": "Pie firme",
+       "prob": 60,
+       "texto": "Cruzáis en fila, agarrados a una cuerda. Parte de la galleta llega hecha engrudo.",
+       "gana": "La marcha siguiente cuesta la mitad de tramos",
+       "pierde": "5 provisiones",
+       "efectos": [
+        {
+         "kind": "marchaSiguiente",
+         "factor": 0.5
+        },
+        {
+         "kind": "provisiones",
+         "cantidad": -5
+        }
+       ]
+      },
+      {
+       "nombre": "El río empuja",
+       "prob": 40,
+       "texto": "A mitad del vado alguien pierde pie y la corriente lo arrastra contra las piedras antes de que lo sujetéis.",
+       "gana": "La marcha siguiente cuesta la mitad de tramos",
+       "pierde": "5 provisiones; una unidad al azar pierde el 15 % de sus PV y queda con torcedura",
+       "efectos": [
+        {
+         "kind": "marchaSiguiente",
+         "factor": 0.5
+        },
+        {
+         "kind": "provisiones",
+         "cantidad": -5
+        },
+        {
+         "kind": "herir",
+         "fraccion": 0.15,
+         "a": "azar"
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "torcedura",
+         "a": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.lancer",
+       "bono": 10,
+       "nota": "El lancero sondea el fondo con el asta antes de cada paso."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": 10,
+       "nota": "El goliath se planta aguas arriba y corta la corriente a los demás."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "botas_de_marcha",
+       "bono": 10,
+       "nota": "Buenas suelas no resbalan en el limo."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "arena_espesa",
+       "bono": -10,
+       "nota": "Con arena espesa, cada paso pesa el doble dentro del agua."
+      }
+     ]
+    }
+   },
+   {
+    "id": "limpiar_el_molino",
+    "texto": "Cobrarle por adelantado y subir a sacar a los goblins del molino",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "20 provisiones por adelantado",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 20
+     }
+    ],
+    "tirada": {
+     "nota": "La harina se cobra siempre y la siguiente parada pasa siempre a ser la batalla de élite del molino. La tirada decide cómo os reciben los goblins.",
+     "resultados": [
+      {
+       "nombre": "Hartos de harina",
+       "prob": 30,
+       "texto": "Subís por la acequia que os señala Inés. Dentro, la partida goblin lleva dos días comiendo de su despensa y durmiendo junto al fuego.",
+       "gana": "Esa batalla lleva el modificador enemigo exhausto",
+       "pierde": "La siguiente parada pasa a ser una batalla de élite",
+       "efectos": [
+        {
+         "kind": "ruta",
+         "accion": "cambiarParada",
+         "a": "elite",
+         "nuevo": true
+        },
+        {
+         "kind": "modificadorSiguiente",
+         "id": "enemigo_exhausto"
+        }
+       ]
+      },
+      {
+       "nombre": "Os esperan",
+       "prob": 50,
+       "texto": "Hay un vigía en el tejado y da la voz en cuanto pisáis la cuesta. Cuando llegáis a la puerta, la partida entera está en pie y armada.",
+       "gana": "",
+       "pierde": "La siguiente parada pasa a ser una batalla de élite",
+       "efectos": [
+        {
+         "kind": "ruta",
+         "accion": "cambiarParada",
+         "a": "elite",
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "La rueda del molino",
+       "prob": 20,
+       "texto": "El molino parece vacío hasta que estáis debajo de la rueda parada. Los goblins conocen cada tablón de la casa de Inés mejor que vosotros.",
+       "gana": "",
+       "pierde": "La siguiente parada pasa a ser una batalla de élite, con el modificador emboscada",
+       "efectos": [
+        {
+         "kind": "ruta",
+         "accion": "cambiarParada",
+         "a": "elite",
+         "nuevo": true
+        },
+        {
+         "kind": "modificadorSiguiente",
+         "id": "emboscada"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 15,
+       "nota": "El asesino sube primero y cuenta vigías antes de que nadie más pise la cuesta."
+      },
+      {
+       "tipo": "habilidad",
+       "ref": "weapon.knife",
+       "bono": 10,
+       "nota": "Con cuchillo, el vigía del tejado no llega a dar la voz."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "gallo_de_la_compania",
+       "bono": -10,
+       "nota": "El gallo de la compañía canta cuando quiere, y quiere a media cuesta."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "vasijas_del_santuario",
+  "tipo": "encrucijada",
+  "nombre": "Las vasijas del santuario",
+  "tono": "gris",
+  "actos": [
+   "ciudadela"
+  ],
+  "lugar": "Sepulcro de Ossaria, antecámara del santuario",
+  "frecuencia": "rara",
+  "recursos": [
+   "vida",
+   "reliquia",
+   "estado",
+   "tiempo",
+   "cicatriz"
+  ],
+  "tier": "B",
+  "texto": "La cámara está llena de vasijas de barro alineadas en nichos, cada una con una luz azul dentro que late despacio. No hace frío, pero se os eriza la piel. Una de las vasijas tiene una grieta, y por ella sale un hilo de humo azul que sube hasta el techo y allí se queda.",
+  "descripcion": "Antecámara del santuario, en lo más hondo del Sepulcro de Ossaria. Las vasijas guardan almas en azul ánima; la compañía no sabe de quién son ni quién las puso ahí, solo que laten. Encrucijada rara y de premio alto: la única de las mías con reliquia Tier B y con curación, y por eso las tres opciones tratan con lo sobrenatural. Romper una vasija suelta lo que encierra: el alma pasa a través de la compañía y cura siempre un veinte por ciento a todas, el máximo permitido, y la tirada decide si lo que la tenía presa lo deja pasar, se cobra con una maldición al azar o además deslumbra a alguien; curandero y mago ayudan. Llevarse una intacta es llevarse una reliquia Tier B, y la compañía pierde dos tramos embalándola; la tirada decide si la vasija calla o si quien la carga oye lo de dentro, con miedo a la oscuridad para una unidad al azar y, en el peor caso, agotamiento para otra; goliath y farol ayudan. Sellar las grietas con cera y ceniza, como se haría en la capilla de Santa Irsa, es la opción piadosa y la paga el reloj: seis tramos, y la tirada decide si el sello limpia una maldición y una cicatriz o solo la cicatriz; curandero, mago y brasero ayudan. Vida, reliquia o limpieza: se elige qué se pide a los muertos.",
+  "lore": "Usa el santuario de las vasijas de azul ánima del tercer nivel de Ossaria y el humo azul de las almas que escapan. Presagia a quien las guarda sin nombrarlo; el sello de cera y ceniza remite a los ritos de Santa Irsa.",
+  "impacto": "Peso alto. Única curación de compañía entera fuera de campamento en el último acto, o una reliquia Tier B antes del jefe, casi siempre con contrapartida sobrenatural: la decide la tirada.",
+  "estiloVisual": "Lámina amplia de cámara subterránea circular, casi a oscuras. Decenas de vasijas de barro en nichos, cada una con un latido de azul ánima que es la única luz de la escena. Una vasija agrietada deja escapar un hilo de humo azul hacia la bóveda. Paleta de negro, pizarra y azul saturado. Figuras pequeñas de la compañía en el umbral, iluminadas de azul. Ambiente de recogimiento y amenaza.",
+  "promptImagen": "16-bit pixel art, isometric dark fantasy with a subtle manga touch, wide 16:9 interior. A round underground chamber in near darkness, its walls lined with stone niches holding dozens of sealed clay vessels. Each vessel pulses with a saturated cold blue light from inside, the only light source in the scene. One cracked vessel leaks a thin thread of blue smoke that rises and pools under the vaulted ceiling. A few small mercenary figures stand at the doorway, lit blue from the front; one holds a lump of wax and a bowl of ash. Black, slate grey and vivid blue, dust on the floor. No text, no letters.",
+  "checklist": [
+   "Vasijas de barro en nichos, muchas, con luz de azul ánima dentro",
+   "El azul es la única fuente de luz y el único color saturado",
+   "Una vasija agrietada con hilo de humo azul hacia la bóveda",
+   "Compañía pequeña en el umbral, sin tocar todavía nada",
+   "Sin texto, inscripciones ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "romper_una_vasija",
+    "texto": "Romper la vasija agrietada y dejar salir lo que guarda",
+    "recurso": "vida",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "Curación del 20 % de los PV a todas las unidades",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "curar",
+      "fraccion": 0.2,
+      "a": "todas"
+     }
+    ],
+    "tirada": {
+     "nota": "El alma cura siempre al pasar. La tirada decide si lo que la tenía presa se cobra la fuga.",
+     "resultados": [
+      {
+       "nombre": "El alma pasa de largo",
+       "prob": 30,
+       "texto": "El humo azul os atraviesa como un trago caliente y sube a la bóveda con el resto. Las demás vasijas siguen latiendo al mismo paso, como si nadie hubiera contado.",
+       "gana": "",
+       "pierde": "",
+       "efectos": []
+      },
+      {
+       "nombre": "Alguien lleva la cuenta",
+       "prob": 50,
+       "texto": "El alma os atraviesa y se va. Después las otras vasijas laten una vez, todas juntas, y sabéis que la que falta está apuntada a vuestro nombre.",
+       "gana": "",
+       "pierde": "1 maldición al azar",
+       "efectos": [
+        {
+         "kind": "maldicion",
+         "accion": "poner",
+         "id": "azar"
+        }
+       ]
+      },
+      {
+       "nombre": "El fogonazo",
+       "prob": 20,
+       "texto": "La vasija no se rompe: revienta. El azul llena la cámara de golpe, y cuando volvéis a ver, uno de los vuestros sigue mirando una luz que ya no está.",
+       "gana": "",
+       "pierde": "1 maldición al azar; una unidad al azar queda deslumbrada",
+       "efectos": [
+        {
+         "kind": "maldicion",
+         "accion": "poner",
+         "id": "azar"
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "deslumbrada",
+         "a": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.healer",
+       "bono": 10,
+       "nota": "El curandero reza a Santa Irsa mientras el alma pasa, y la despide como a un difunto y no como a un botín."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": 10,
+       "nota": "El mago sabe por dónde golpear para que la vasija se abra sin reventar."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "mal_de_ojo",
+       "bono": -15,
+       "nota": "Quien ya viene señalado no pasa inadvertido entre las vasijas."
+      }
+     ]
+    }
+   },
+   {
+    "id": "llevarse_una_intacta",
+    "texto": "Envolver en mantas una vasija intacta y cargar con ella",
+    "recurso": "reliquia",
+    "coste": "2 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 2
+     }
+    ],
+    "gana": "1 reliquia Tier B al azar",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "reliquia",
+      "accion": "dar",
+      "tier": "B",
+      "clase": "reliquia",
+      "nuevo": true
+     }
+    ],
+    "tirada": {
+     "nota": "La reliquia se gana siempre y los tramos se gastan siempre. La tirada decide cuánto se oye lo de dentro por el camino.",
+     "resultados": [
+      {
+       "nombre": "La vasija calla",
+       "prob": 30,
+       "texto": "Bajo las mantas el latido se apaga hasta parecer el de quien duerme. Quien la carga dice que solo nota el peso.",
+       "gana": "",
+       "pierde": "",
+       "efectos": []
+      },
+      {
+       "nombre": "Se oye lo de dentro",
+       "prob": 50,
+       "texto": "A los pocos pasos, quien la carga empieza a volver la cabeza. No cuenta lo que oye, pero pide que no se apague ninguna luz.",
+       "gana": "",
+       "pierde": "Una unidad al azar queda con miedo a la oscuridad",
+       "efectos": [
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "miedo_a_la_oscuridad",
+         "a": "azar"
+        }
+       ]
+      },
+      {
+       "nombre": "Lo de dentro no duerme",
+       "prob": 20,
+       "texto": "El latido se oye a través de las mantas, y os la vais pasando porque nadie aguanta mucho rato con ella a la espalda. Uno acaba sin querer mirar lo oscuro y otro sin haber pegado ojo.",
+       "gana": "",
+       "pierde": "Una unidad al azar queda con miedo a la oscuridad y otra al azar con agotamiento",
+       "efectos": [
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "miedo_a_la_oscuridad",
+         "a": "azar"
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "agotamiento",
+         "a": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": 10,
+       "nota": "El goliath carga con ella solo y lejos de los demás, sin que le tiemble el pulso."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "farol",
+       "bono": 10,
+       "nota": "Con el farol encendido al lado, el azul de la vasija es una luz más."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "luna_de_sangre",
+       "bono": -10,
+       "nota": "Bajo la luna de sangre, lo de dentro tiene a quién llamar."
+      }
+     ]
+    }
+   },
+   {
+    "id": "sellar_las_grietas",
+    "texto": "Sellar las grietas con cera y ceniza, una por una, sin abrir ninguna",
+    "recurso": "tiempo",
+    "coste": "6 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 6
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Los tramos se gastan siempre. La tirada decide cuánto agradecen las vasijas el sello.",
+     "resultados": [
+      {
+       "nombre": "El sello aguanta",
+       "prob": 55,
+       "texto": "La cera cuaja sin una burbuja. El latido de las vasijas se acompasa, y lo que cargabais de otras noches pesa menos.",
+       "gana": "Quita 1 maldición al azar y 1 cicatriz negativa a una unidad elegida",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "maldicion",
+         "accion": "quitar"
+        },
+        {
+         "kind": "cicatriz",
+         "accion": "quitar",
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "La cera se agrieta",
+       "prob": 45,
+       "texto": "Media docena de sellos aguantan y el resto se cuartea al enfriarse. Algo os lo agradece, pero a medias.",
+       "gana": "Quita 1 cicatriz negativa a una unidad elegida",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "cicatriz",
+         "accion": "quitar",
+         "a": "elegida"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.healer",
+       "bono": 15,
+       "nota": "El curandero conoce el rito de cera y ceniza de la capilla de Santa Irsa."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": 10,
+       "nota": "El mago ve por dónde se escapa el azul antes de que se vea la grieta."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "brasero",
+       "bono": 10,
+       "nota": "El brasero mantiene la cera a punto y da ceniza limpia."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "luna_de_sangre",
+       "bono": -10,
+       "nota": "Bajo la luna de sangre, las almas no se dejan cerrar la puerta."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "licencia_del_veterano",
+  "tipo": "encrucijada",
+  "nombre": "El petate hecho",
+  "tono": "gris",
+  "actos": [
+   "marca",
+   "paso",
+   "ciudadela"
+  ],
+  "lugar": "Cualquier camino, al levantar el campamento",
+  "frecuencia": "rara",
+  "recursos": [
+   "mini",
+   "experiencia",
+   "estado",
+   "plaza",
+   "rango",
+   "provisiones"
+  ],
+  "texto": "Al amanecer hay un petate hecho junto a las brasas y nadie lo reclama en voz alta. Después de lo que salió anoche de la tierra, más de uno ha echado cuentas de lo que cobra y de lo que arriesga. Os miran: quien quiera irse esperará a que alguien se lo diga a la cara.",
+  "descripcion": "La mañana siguiente a una mala noche, en cualquier punto de la senda. Una compañía franca cobra por pelear con vivos, y lo que anda de noche por la Marca no entraba en el contrato: alguien ha hecho el petate. Es la encrucijada de «ganar o perder unidades» del juego, la más dura de mi lote, y el jugador elige quién es el veterano en cuestión. Licenciarle con honores es perderle para siempre: la compañía se queda con una unidad menos, y la tirada decide cómo sienta la despedida a las que siguen: lo normal es que las una, con experiencia para todas y temple durante tres batallas, pero puede dejar a alguien mirando el camino con desánimo. Pedirle una batalla más exprime la situación: los que dudaban forman todos, y la compañía despliega una plaza extra durante dos batallas; después, la tirada decide si esa unidad deshace el petate, se marcha tres paradas a pensárselo o tarda cinco en volver. Pagarle la soldada doble es comprar su lealtad: sesenta provisiones, el precio mínimo de un ascenso, y la unidad sube un rango; la soldada doble de uno la ven todos, y la tirada decide si nadie rechista, si otra unidad al azar queda con desánimo o si además hay que callar a otro con unos sacos. Se ofrece solo con cuatro o más unidades, para que licenciar nunca deje a la compañía sin poder desplegar el mínimo de dos.",
+  "lore": "Usa la premisa de la senda: una compañía franca a sueldo en una Marca donde la noche es de los muertos, y el refrán «lo que la noche se lleva, el alba no lo devuelve». No usa personajes con nombre; el veterano es una unidad del jugador.",
+  "impacto": "Peso máximo. Puede costar una unidad para siempre, dar un ascenso de rango o una plaza extra temporal; ninguna otra encrucijada mueve tanto la composición de la compañía.",
+  "estiloVisual": "Lámina amplia de amanecer frío en un campamento al raso. Brasas casi apagadas, mantas, armas en pabellón y, en primer término, un petate atado y un escudo apoyado encima. Una figura de pie, de espaldas, mira el camino; el resto de la compañía, sentada, no la mira. Paleta de grises azulados y un rosa sucio en el horizonte, sin azul ánima. Ambiente de silencio incómodo.",
+  "promptImagen": "16-bit pixel art, isometric dark fantasy with a subtle manga touch, wide 16:9 scene. A cold dawn at a rough mercenary camp beside a road. Dying embers of a campfire, blankets, stacked spears. In the foreground a tightly rolled bedroll tied with rope, a worn shield leaning on it. One weathered veteran soldier stands apart with his back to the viewer, looking down the empty road toward grey hills. The other mercenaries sit around the embers, heads lowered, not looking at him. Disturbed earth and an open grave mound in the distance. Bluish greys with a dirty pink line on the horizon. No text, no letters.",
+  "checklist": [
+   "Petate atado y escudo en primer término",
+   "Un veterano de pie y de espaldas, apartado, mirando el camino",
+   "El resto de la compañía sentada junto a las brasas, sin mirarle",
+   "Luz de amanecer fría; sin azul ánima",
+   "Sin texto, letreros ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "licenciar_con_honores",
+    "texto": "Darle la mano, su parte y dejarle marchar con honores",
+    "recurso": "unidad",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "La unidad elegida se marcha siempre. La tirada decide cómo le sienta la despedida a las que se quedan.",
+     "resultados": [
+      {
+       "nombre": "Una despedida de las buenas",
+       "prob": 30,
+       "texto": "Se va el último, después de dar la mano a cada uno y de dejar dicho quién hereda su sitio en la fila. Los que se quedan forman más juntos que ayer.",
+       "gana": "+45 de experiencia a todas las unidades que se quedan y bendición temple (+1 de defensa) a todas durante 3 batallas",
+       "pierde": "La unidad elegida abandona la compañía para siempre",
+       "efectos": [
+        {
+         "kind": "expulsar",
+         "a": "elegida",
+         "nuevo": true
+        },
+        {
+         "kind": "experiencia",
+         "cantidad": 45,
+         "a": "todas"
+        },
+        {
+         "kind": "bendicion",
+         "accion": "poner",
+         "id": "temple",
+         "a": "todas",
+         "batallas": 3,
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Con honores",
+       "prob": 45,
+       "texto": "Cobra su parte, saluda y echa a andar por donde vinisteis. Nadie dice nada hasta que deja de verse, y entonces alguien recoge las brasas.",
+       "gana": "+30 de experiencia a todas las unidades que se quedan y bendición temple (+1 de defensa) a todas durante 3 batallas",
+       "pierde": "La unidad elegida abandona la compañía para siempre",
+       "efectos": [
+        {
+         "kind": "expulsar",
+         "a": "elegida",
+         "nuevo": true
+        },
+        {
+         "kind": "experiencia",
+         "cantidad": 30,
+         "a": "todas"
+        },
+        {
+         "kind": "bendicion",
+         "accion": "poner",
+         "id": "temple",
+         "a": "todas",
+         "batallas": 3,
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "El camino queda abierto",
+       "prob": 25,
+       "texto": "Se va con honores, y más de uno le sigue con la vista más rato de la cuenta. Lo que la noche se lleva, el alba no lo devuelve, pero el alba también enseña por dónde se sale.",
+       "gana": "+15 de experiencia a todas las unidades que se quedan",
+       "pierde": "La unidad elegida abandona la compañía para siempre; otra unidad al azar queda con desánimo",
+       "efectos": [
+        {
+         "kind": "expulsar",
+         "a": "elegida",
+         "nuevo": true
+        },
+        {
+         "kind": "experiencia",
+         "cantidad": 15,
+         "a": "todas"
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "desanimo",
+         "a": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "reliquia",
+       "ref": "estandarte",
+       "bono": 15,
+       "nota": "Se le despide bajo el estandarte, y eso recuerda a los demás a qué se quedan."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "olla_de_campana",
+       "bono": 10,
+       "nota": "Una última comida caliente antes de darle su parte."
+      }
+     ]
+    }
+   },
+   {
+    "id": "una_batalla_mas",
+    "texto": "Pedirle que forme con todos una vez más antes de decidir",
+    "recurso": "plaza",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "+1 plaza de despliegue durante 2 batallas",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "plaza",
+      "delta": 1,
+      "batallas": 2,
+      "nuevo": true
+     }
+    ],
+    "tirada": {
+     "nota": "La plaza extra se gana siempre. La tirada decide qué hace la unidad elegida después de esas dos batallas.",
+     "resultados": [
+      {
+       "nombre": "Deshace el petate",
+       "prob": 25,
+       "texto": "Forma con todos, y con todos vuelve. La segunda noche deshace el petate sin decir nada y nadie se lo comenta.",
+       "gana": "",
+       "pierde": "",
+       "efectos": []
+      },
+      {
+       "nombre": "Se lo piensa lejos",
+       "prob": 50,
+       "texto": "Cumple lo que dijo, batalla por batalla. Luego se echa el petate al hombro y pide unos días para pensárselo donde no huela a tierra removida.",
+       "gana": "",
+       "pierde": "Tras esas 2 batallas, la unidad elegida se ausenta 3 paradas",
+       "efectos": [
+        {
+         "kind": "ausentar",
+         "a": "elegida",
+         "paradas": 3,
+         "trasBatallas": 2,
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Le pesa el favor",
+       "prob": 25,
+       "texto": "Forma, pero cada batalla de más le parece una que no entraba en el trato. Cuando se va, tarda en encontrar las ganas de volver.",
+       "gana": "",
+       "pierde": "Tras esas 2 batallas, la unidad elegida se ausenta 5 paradas",
+       "efectos": [
+        {
+         "kind": "ausentar",
+         "a": "elegida",
+         "paradas": 5,
+         "trasBatallas": 2,
+         "nuevo": true
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.soldier",
+       "bono": 10,
+       "nota": "Los soldados de línea le hacen hueco a su lado, hombro con hombro, como si no hubiera petate."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "cuerno_de_guerra",
+       "bono": 10,
+       "nota": "El toque a formar tira de un veterano más que cualquier discurso."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "luna_de_sangre",
+       "bono": -10,
+       "nota": "Con la luna de sangre encima, cada noche le da otra razón para irse."
+      }
+     ]
+    }
+   },
+   {
+    "id": "soldada_doble",
+    "texto": "Pagarle la soldada doble delante de todos",
+    "recurso": "rango",
+    "coste": "60 provisiones",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -60
+     }
+    ],
+    "gana": "La unidad elegida asciende un rango",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "ascender",
+      "a": "elegida",
+      "nuevo": true
+     }
+    ],
+    "tirada": {
+     "nota": "El ascenso se gana siempre. La tirada decide cómo sienta al resto ver pagar doble a uno.",
+     "resultados": [
+      {
+       "nombre": "Nadie rechista",
+       "prob": 30,
+       "texto": "Contáis la soldada sobre una manta, a la vista de todos. Alguien dice que bien ganada está, y los demás asienten.",
+       "gana": "",
+       "pierde": "",
+       "efectos": []
+      },
+      {
+       "nombre": "Miradas de reojo",
+       "prob": 50,
+       "texto": "Nadie protesta en voz alta. Pero uno se queda mirando la manta vacía cuando ya habéis recogido, echando sus propias cuentas.",
+       "gana": "",
+       "pierde": "Otra unidad al azar queda con desánimo",
+       "efectos": [
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "desanimo",
+         "a": "azar"
+        }
+       ]
+      },
+      {
+       "nombre": "Todos echan cuentas",
+       "prob": 20,
+       "texto": "Antes de que acabéis de contar, otro se planta delante y pregunta por lo suyo. Callarle cuesta unos sacos, y no del todo.",
+       "gana": "",
+       "pierde": "15 provisiones; otra unidad al azar queda con desánimo",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": -15
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "desanimo",
+         "a": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "reliquia",
+       "ref": "bolsa_del_intendente",
+       "bono": 15,
+       "nota": "Con la bolsa del intendente las cuentas están claras y nadie sospecha que se le quita a él."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "estandarte",
+       "bono": 10,
+       "nota": "Bajo el estandarte, la soldada doble parece un premio y no un chantaje."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ }
+]

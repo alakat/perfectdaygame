@@ -160,6 +160,17 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-128 — La batalla de La Senda anuncia su recompensa, su riesgo y quién participa](DEC-128-la-batalla-anuncia-recompensa-riesgo-y-participacion.md) · nivel media · vigente
 - [DEC-129 — Combate explicado y sin jerga; tutorial de ocho lecciones](DEC-129-combate-explicado-sin-jerga-y-tutorial-de-ocho-lecciones.md) · nivel media · vigente
 - [DEC-130 — Encrucijadas y encuentros son eventos distintos](DEC-130-encrucijadas-y-encuentros-son-eventos-distintos.md) · nivel alta · vigente
+- [DEC-131 — El trasfondo de PerfectDay es el lore de Prelude](DEC-131-trasfondo-de-prelude.md) · nivel alta · vigente
+- [DEC-132 — Tirada, elección y coste en encuentros y encrucijadas](DEC-132-reglas-de-tirada-eleccion-y-coste-de-los-eventos.md) · nivel alta · vigente · refina DEC-130
+- [DEC-133 — Las reliquias tienen Tier S, A, B y C](DEC-133-tier-de-las-reliquias.md) · nivel media · vigente
+- [DEC-134 — Recursos que tocan los eventos y efectos nuevos que piden](DEC-134-recursos-y-efectos-nuevos-de-los-eventos.md) · nivel alta · vigente
+- [DEC-135 — Toda pérdida de una opción pasa por tirada](DEC-135-toda-perdida-pasa-por-tirada.md) · nivel media · vigente
+- [DEC-136 — Los encuentros dañan a las unidades: aflicciones de atributo, cicatrices y media vida](DEC-136-los-encuentros-danan-a-las-unidades.md) · nivel media · vigente
+- [DEC-137 — La senda no tiene plazo ni vigilia](DEC-137-la-senda-sin-plazo-ni-vigilia.md) · nivel alta · vigente (deja sin efecto el plazo, el recargo y la vigilia de DEC-065 y DEC-125, y DEC-112)
+- [DEC-138 — Mapa de la senda por pisos y caminos que se cruzan](DEC-138-mapa-de-la-senda-por-pisos-y-caminos.md) · nivel alta · vigente (sustituye a DEC-123 y DEC-124)
+- [DEC-139 — El tiempo mueve la luz: la noche es más dura que el día y cada día más que el anterior](DEC-139-el-tiempo-mueve-la-luz.md) · nivel alta · vigente
+- [DEC-140 — Motor de eventos nuevo por módulos de efecto, y se programa ya](DEC-140-motor-de-eventos-nuevo.md) · nivel alta · vigente (sustituye a DEC-061)
+- [DEC-141 — Catálogo de reliquias por Tier: 27 piezas nuevas](DEC-141-catalogo-de-reliquias-por-tier.md) · nivel media · vigente
 
 ## Mapas
 

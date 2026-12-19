@@ -1,0 +1,126 @@
+keys,es,en
+UI_TEXT_SCENE_CONTINUE,Continuar,Continue
+CARD_TARJETA_CAP1,Capítulo 1 — Las Ánimas de Grisvalle,Chapter 1 — The Souls of Grisvalle
+CARD_TARJETA_ACTO1,Acto I — Los muertos de Vado Ceniza,Act I — The Dead of Vado Ceniza
+CARD_TARJETA_ACTO2,Acto II — El bosque que teje,Act II — The Weaving Forest
+CARD_TARJETA_ACTO3,Acto III — El Sepulcro de Ossaria,Act III — The Sepulchre of Ossaria
+SCENE_DESPERTAR_TITLE,El despertar,The Awakening
+SCENE_LLAMADA_TITLE,La llamada del barón,The Baron's Summons
+SCENE_CARTA_GRIKK_TITLE,La carta de Grikk,Grikk's Letter
+SCENE_CONFESION_ORLEN_TITLE,La confesión de Orlen,Orlen's Confession
+SCENE_MURALES_OSSARIA_TITLE,Los murales de Ossaria,The Murals of Ossaria
+SCENE_VISION_YSOLDE_TITLE,La visión de Ysolde,Ysolde's Vision
+SCENE_REVELACION_VAELOR_TITLE,La revelación de Vaelor,Vaelor's Revelation
+SCENE_EPILOGO_01_TITLE,Los Guardianes de la Marca,The Wardens of the March
+SCENE_EPILOGO_02_TITLE,El olvido,The Forgetting
+SCENE_EPILOGO_03_TITLE,El segundo sello,The Second Seal
+SEPULCRO_PALANCA_NO_CEDE,La palanca no cede; algo debe moverse antes.,The lever won't budge; something must move first.
+SCENE_CARTA_GRIKK_P1,"«Al amigo del castillo: el bosque está cortado y la torre, sola. Que nadie pase hasta la luna nueva.»","""To the friend in the castle: the forest is cut and the tower stands alone. Let no one pass until the new moon."""
+SCENE_CARTA_GRIKK_P2,"El lacre lleva una calavera coronada que brilla en azul ánima. Los cinco sienten que la marca los mira.","The wax bears a crowned skull glowing soul-blue. The five feel the mark looking back at them."
+FACADE_CERRADA_VADO,"Nadie responde. Se oye rezar tras la puerta atrancada.","No one answers. Someone is praying behind the barred door."
+FACADE_CERRADA_PIEDRALBA,"Nadie responde. La puerta está atrancada.","No one answers. The door is barred."
+FACADE_CERRADA_CAMARAS_BARON,"Las cámaras del barón están cerradas con llave.","The baron's chambers are locked."
+FACADE_VADO_POSADA,El Farol Ahogado,The Drowned Lantern
+FACADE_VADO_HERRERIA,Herrería de Dunna,Dunna's Smithy
+FACADE_VADO_BUHONERO,Carromato de Pell,Pell's Wagon
+FACADE_VADO_CAPILLA,Capilla de Santa Irsa,Chapel of Saint Irsa
+FACADE_VADO_REGIDOR,Casa del Regidor,The Reeve's House
+FACADE_VADO_CASA_MARLA,Casa de Marla la Viuda,Widow Marla's House
+FACADE_VADO_CASA_TOBI,Casa de Tobi,Tobi's House
+FACADE_VADO_CASA_INES,Casa de Inés la Molinera,Ines the Miller's House
+FACADE_VADO_CASA_BRAM,Casa de Bram el Leñador,Bram the Woodcutter's House
+FACADE_VADO_CASA_SENA,Casa de la Abuela Sena,Grandmother Sena's House
+FACADE_VADO_CASA_ROLF,Casa de Rolf,Rolf's House
+FACADE_VADO_ARMERIA,Armería del Vado,The Ford Armoury
+FACADE_PIEDRA_POSADA,La Veta,The Vein
+FACADE_PIEDRA_ARMERO,Cotademalla,Mailcoat
+FACADE_PIEDRA_BOTICA,Botica de Madre Ruda,Mother Ruda's Apothecary
+FACADE_PIEDRA_FRAGUA,Fragua de la Veta,The Vein Forge
+FACADE_PIEDRA_CAPATAZ,Casa de la Capataz,The Forewoman's House
+FACADE_PIEDRA_CASA_OSK,Casa de Osk,Osk's House
+FACADE_PIEDRA_CASA_LYS,Casa de Lys,Lys's House
+FACADE_PIEDRA_CASA_PERT,Casa del Viejo Pert,Old Pert's House
+FACADE_PIEDRA_CASA_VIK,Casa de los gemelos Vik,The Vik Twins' House
+FACADE_PIEDRA_CURTIDOR,Curtiduría de la Veta,The Vein Tannery
+FACADE_TORRENEGRA_TRONO,Salón del trono,Throne Hall
+FACADE_TORRENEGRA_CAPILLA,Capilla castrense,Castle Chapel
+FACADE_TORRENEGRA_ARMERIA,Armería del castillo,Castle Armory
+FACADE_TORRENEGRA_MAESTRO,Patio del maestro de armas,Master-at-Arms' Yard
+FACADE_TORRENEGRA_PUERTA,Puerta del castillo,Castle Gate
+FACADE_TORRENEGRA_ESTUDIO_ORLEN,Estudio de Orlen,Orlen's Study
+FACADE_TORRENEGRA_CAMARAS,Cámaras del barón,The Baron's Chambers
+SCENE_DESPERTAR_P1,"Frío. Piedra mojada bajo la espalda y un cielo gris que no es el vuestro. Alrededor, un círculo de menhires todavía humea en azul.","Cold. Wet stone under your backs and a grey sky that is not yours. Around you, a ring of standing stones still smokes blue."
+SCENE_DESPERTAR_P2,"Una mujer con hábito de sacerdotisa está de rodillas en el centro, sangrando por la nariz y por las manos. Os mira uno a uno, como quien cuenta monedas que no le alcanzan.","A woman in a priestess's habit kneels at the centre, bleeding from her nose and hands. She looks at you one by one, like someone counting coins that won't be enough."
+SCENE_DESPERTAR_P3,"«Os pedí santos», susurra la Hermana Ysolde. Luego, sin rencor: «Tendréis que servir».","""I asked for saints,"" whispers Sister Ysolde. Then, without rancour: ""You will have to do."""
+SCENE_DESPERTAR_P4,Entendéis cada palabra de un idioma que no habéis aprendido nunca. Es lo primero que os da miedo. No será lo último.,You understand every word of a language you have never learned. It is the first thing that frightens you. It will not be the last.
+SCENE_LLAMADA_P1,Sir Cedric despliega una carta lacrada con el sello de Torrenegra: una torre negra sobre campo gris.,Sir Cedric unfolds a letter sealed with the arms of Torrenegra: a black tower on a grey field.
+SCENE_LLAMADA_P2,"«Aldric Vane, barón de la Marca de Grisvalle, a los forasteros de Vado Ceniza: Su señoría desea conocer a quienes matan muertos. Presentaos en Torrenegra sin demora. Si sois lo que dicen, la Marca os necesita. Si no lo sois, la Marca os colgará. Con afecto.»","""Aldric Vane, baron of the March of Grisvalle, to the strangers of Vado Ceniza: His lordship wishes to meet those who kill the dead. Present yourselves at Torrenegra without delay. If you are what they say, the March needs you. If you are not, the March will hang you. With affection."""
+SCENE_LLAMADA_P3,Cedric pliega la carta. «La parte de colgar la añadió Maese Orlen. El barón dijo que quedaba bien.»,"Cedric folds the letter. ""The hanging part was Master Orlen's addition. The baron said it read nicely."""
+SCENE_CARTA_GRIKK_P3,"Debajo, con otra letra, más pequeña y temblorosa: «Los cinco han llegado. Él quiere verlos antes del invierno.»","Below, in another hand, smaller and shakier: ""The five have arrived. He wants to see them before winter."""
+SCENE_CONFESION_ORLEN_P1,"«Tenía sesenta años y una tos que no se curaba. Él me escribió una noche: sabía mi nombre, mi tos y mis miedos.»","""I was sixty years old and had a cough that would not heal. He wrote to me one night: he knew my name, my cough and my fears."""
+SCENE_CONFESION_ORLEN_P2,"«Me prometió vivir para siempre. Solo pedía informes: cuántos hombres tenía el barón, qué caminos vigilaba, quién rezaba todavía en Vado Ceniza.»","""He promised I would live forever. All he asked for were reports: how many men the baron had, which roads he watched, who still prayed in Vado Ceniza."""
+SCENE_CONFESION_ORLEN_P3,"«Se llama Vaelor. Duerme y no duerme en el Sepulcro de Ossaria, en lo alto de los Dientes. Os sintió llegar antes que nadie. Os está esperando.»","""His name is Vaelor. He sleeps and does not sleep in the Sepulchre of Ossaria, high in the Teeth. He felt you arrive before anyone. He is waiting for you."""
+SCENE_CONFESION_ORLEN_P4,"Orlen se ríe, y la risa acaba en tos. «Lo peor es que le creí. Lo peor es que todavía le creo.»","Orlen laughs, and the laugh ends in a cough. ""The worst of it is that I believed him. The worst of it is that I still do."""
+SCENE_MURALES_OSSARIA_P1,"Los muros del segundo nivel están pintados de arriba abajo. La pintura es vieja, pero el azul no ha perdido el brillo.","The walls of the second level are painted from top to bottom. The paint is old, but the blue has not lost its shine."
+SCENE_MURALES_OSSARIA_P2,"Un sacerdote con las manos ensangrentadas en un círculo de piedras. Sobre él, un cielo azul que se abre. Del cielo cae un hombre con ropas que nadie en Velmora sabría coser.","A priest with bloodied hands in a circle of stones. Above him, a blue sky splitting open. From the sky falls a man in clothes no one in Velmora would know how to sew."
+SCENE_MURALES_OSSARIA_P3,"En las escenas siguientes el hombre sana enfermos, derrota a un ejército, se sienta en un trono. En cada una su cara está un poco más borrada, como si el pintor la olvidara.","In the following scenes the man heals the sick, defeats an army, sits on a throne. In each one his face is a little more erased, as if the painter were forgetting it."
+SCENE_MURALES_OSSARIA_P4,En la última ya no tiene cara. Solo una corona sobre una calavera.,In the last one he has no face at all. Only a crown upon a skull.
+SCENE_VISION_YSOLDE_P1,El azul ánima se apaga de golpe. Por un instante no veis nada y oís una respiración que conocéis.,The soul-blue light goes out all at once. For an instant you see nothing and hear a breathing you know.
+SCENE_VISION_YSOLDE_P2,"Estáis en la capilla de Santa Irsa, aunque no estáis. Ysolde está en el camastro, muy quieta. Su ánima se incorpora y os mira, ya sin sangre en las manos.","You are in the Chapel of Saint Irsa, though you are not. Ysolde lies on the cot, very still. Her soul sits up and looks at you, no longer with blood on her hands."
+SCENE_VISION_YSOLDE_P3,"«La página era suya. Lo supe en cuanto vi vuestros ojos. Os traje con el libro de un monstruo, y aun así vinisteis buenos.»","""The page was his. I knew it the moment I saw your eyes. I brought you here with a monster's book, and still you came as good people."""
+SCENE_VISION_YSOLDE_P4,"«No me perdonéis. Terminad.» El azul vuelve, un poco más pálido que antes.","""Don't forgive me. Finish it."" The blue returns, a little paler than before."
+SCENE_REVELACION_VAELOR_P1,Vaelor cae de rodillas entre las vasijas rotas. Las almas que guardaba escapan por el techo como humo azul.,Vaelor falls to his knees among the broken vessels. The souls he kept escape through the ceiling like blue smoke.
+SCENE_REVELACION_VAELOR_P2,"Habla. No en la lengua de Velmora: en la vuestra. Un idioma de la Tierra, con un acento de hace trescientos años.","He speaks. Not in the tongue of Velmora: in yours. A language of Earth, with an accent three hundred years old."
+SCENE_REVELACION_VAELOR_P3,"«Yo también desperté en un círculo de piedras. Yo también recordaba una estación, una cara, un nombre. Cuando olvidé el último, ya no tuve motivo para no hacer daño.»","""I too awoke in a circle of stones. I too remembered a station, a face, a name. When I forgot the last of them, I no longer had a reason not to do harm."""
+SCENE_REVELACION_VAELOR_P4,«No sois los primeros. Y el que os llamó a vosotros tampoco fue Ysolde.»,"""You are not the first. And the one who called you was not Ysolde either."""
+SCENE_REVELACION_VAELOR_P5,Se deshace en ceniza antes de explicar nada más. Entre la ceniza queda un sello de azul ánima que ninguno recuerda haber visto antes.,He crumbles to ash before explaining anything more. Among the ashes lies a soul-blue seal none of you remembers having seen before.
+SCENE_EPILOGO_01_P1,"En el salón de Torrenegra no hay banquete: el valle es pobre. Hay pan, vino aguado y un barón de pie.","In the hall of Torrenegra there is no feast: the valley is poor. There is bread, watered wine and a baron on his feet."
+SCENE_EPILOGO_01_P2,"«Guardianes de la Marca», dice Aldric Vane, y la sala repite el título como quien prueba una moneda nueva con los dientes.","""Wardens of the March,"" says Aldric Vane, and the hall repeats the title like someone testing a new coin with their teeth."
+SCENE_EPILOGO_02_P1,"Esa noche, en El Farol Ahogado, Hal invita a todo. Alguien pregunta cómo se llamaba la estación del último tren.","That night, at the Drowned Lantern, Hal pays for everything. Someone asks what the station of the last train was called."
+SCENE_EPILOGO_02_P2,"Nadie lo recuerda. Lo intentáis por turnos, en silencio. La cerveza se calienta en las jarras.","Nobody remembers. You try in turns, in silence. The beer grows warm in the mugs."
+SCENE_EPILOGO_03_P1,"Sobre la mesa, el sello de Vaelor late en azul, suave, como un corazón dormido.","On the table, Vaelor's seal pulses blue, softly, like a sleeping heart."
+SCENE_EPILOGO_03_P2,"No es igual que la marca de la calavera. Es más antiguo. Y señala hacia el este, más allá de la Marca de Grisvalle.","It is not the same as the mark of the skull. It is older. And it points east, beyond the March of Grisvalle."
+SCENE_EPILOGO_03_P3,Fin del capítulo 1.,End of chapter 1.
+NOTE_LORE_01_TITLE,Diario de Ysolde,Ysolde's diary
+NOTE_LORE_01_TEXT,Tercera noche seguida. Han sacado al viejo Tam de su tumba y lo han sentado en el primer banco. El barón no contesta. Pell me ha ofrecido una página con un rito. Dice que es un devocionario. Pell no sabe leer.,Third night in a row. They dragged old Tam out of his grave and sat him in the front pew. The baron does not answer. Pell has offered me a page with a rite. He says it's from a prayer book. Pell cannot read.
+NOTE_LORE_02_TITLE,Inscripción de la cripta,Crypt inscription
+NOTE_LORE_02_TEXT,"AQUÍ DESCANSA IRSA, QUE ENTERRÓ A LOS QUE NADIE QUERÍA TOCAR. NO LA DESPIERTES PARA NADA QUE NO HARÍA ELLA.","HERE RESTS IRSA, WHO BURIED THOSE NO ONE WOULD TOUCH. DO NOT WAKE HER FOR ANYTHING SHE WOULD NOT DO."
+NOTE_LORE_03_TITLE,Sermón del Párroco,The Parson's sermon
+NOTE_LORE_03_TEXT,"Hermanos: la muerte no es el final. La muerte es una espera. Esperad conmigo, en orden, en silencio. Alguien vendrá a por nosotros. Alguien que habla raro.","Brethren: death is not the end. Death is a waiting. Wait with me, in order, in silence. Someone will come for us. Someone who speaks strangely."
+NOTE_LORE_04_TITLE,Carta de un soldado del Nido,Letter from a soldier in the Nest
+NOTE_LORE_04_TEXT,"Madre: si lees esto, no he vuelto. Las arañas no matan enseguida. Te envuelven y esperan. Aquí todo espera. Dile a Bren que el cuchillo bueno es suyo.","Mother: if you read this, I didn't come back. The spiders don't kill straight away. They wrap you up and wait. Everything here waits. Tell Bren the good knife is his."
+NOTE_LORE_05_TITLE,Informe de Orlen (copia),Orlen's report (copy)
+NOTE_LORE_05_TEXT,"Hombres en el castillo: cuarenta y uno, de los cuales sirven veintiséis. Patrullas al bosque: dos por semana. La sacerdotisa de Vado Ceniza ha comprado una página. Recomiendo no intervenir.","Men in the castle: forty-one, of whom twenty-six are fit. Patrols to the forest: two a week. The priestess of Vado Ceniza has bought a page. I recommend no intervention."
+NOTE_LORE_06_TITLE,Registro del Carcelero,The Jailer's ledger
+NOTE_LORE_06_TEXT,"Celda 3: preso nuevo, no come. Celda 4: preso nuevo, no respira, pero se levanta. Celda 5: Maese Orlen dice que es para interrogarlo. No hago preguntas. No tengo lengua para hacerlas.","Cell 3: new prisoner, won't eat. Cell 4: new prisoner, doesn't breathe, but gets up. Cell 5: Master Orlen says it's for questioning. I ask no questions. I have no tongue to ask them with."
+NOTE_LORE_07_TITLE,Tablilla de la Torre del Vigía,Watchman's Tower tablet
+NOTE_LORE_07_TEXT,Desde esta torre se vigilaba el paso de los Dientes. La abandonaron cuando el vigía dejó de vigilar hacia fuera y empezó a vigilar hacia dentro.,From this tower they watched the pass through the Teeth. It was abandoned when the watchman stopped looking outward and started looking inward.
+NOTE_LORE_08_TITLE,Placa del Sepulcro,Sepulchre plaque
+NOTE_LORE_08_TEXT,"OSSARIA, SEÑORA DE LA MARCA, ORDENÓ ESTA CASA PARA SU DESCANSO. SUS HEREDEROS LA USARON PARA OTRO HUÉSPED. QUE NADIE LO DESPIERTE. QUE NADIE LO LLAME POR SU NOMBRE.","OSSARIA, LADY OF THE MARCH, ORDERED THIS HOUSE FOR HER REST. HER HEIRS USED IT FOR ANOTHER GUEST. LET NO ONE WAKE HIM. LET NO ONE CALL HIM BY HIS NAME."
+NOTE_LORE_09_TITLE,Página suelta del grimorio,Loose grimoire page
+NOTE_LORE_09_TEXT,"Para llamar ánimas de más allá del velo: un círculo, una vida que se apague despacio y un ancla al otro lado. Sin ancla, el velo no se abre. Con ancla, no se cierra.","To call souls from beyond the veil: a circle, a life that fades slowly and an anchor on the other side. Without an anchor, the veil will not open. With an anchor, it will not close."
+NOTE_LORE_10_TITLE,Vasija del santuario,Sanctum vessel
+NOTE_LORE_10_TEXT,"Grabado en la arcilla, en una letra que reconocéis aunque no debierais: un nombre, una fecha y una ciudad que ya no existe en ningún mapa de la Tierra que recordéis.","Carved into the clay, in a script you recognise though you should not: a name, a date and a city that no longer exists on any map of Earth you remember."
+NOTE_LORE_11_TITLE,Marcas del leñador,The woodcutter's marks
+NOTE_LORE_11_TEXT,"Clavada a un tronco con un cuchillo: «Desde que la ceniza cayó, la espesura se cierra sobre las sendas. Dejé víveres al final de los caminos ciegos, para quien vuelva. Al norte, la piedra quemada. Al sur, la boca donde tejen. No pises la tela roja.»","Nailed to a trunk with a knife: 'Since the ash fell, the thicket closes over the trails. I left supplies at the end of the blind paths, for whoever comes back. To the north, the burnt stone. To the south, the mouth where they weave. Do not step on the red cloth.'"
+RUMOR_CAP1_VADO_04,Dicen que la Hermana Ysolde no ha dormido una noche entera desde lo del círculo. Dicen también que por las noches habla con alguien que no está.,They say Sister Ysolde hasn't slept a whole night since the business with the circle. They also say that at night she talks to someone who isn't there.
+RUMOR_CAP1_VADO_05,Pell jura que nunca ha vendido nada maldito. Pell también jura que su caballo es de raza.,Pell swears he has never sold anything cursed. Pell also swears his horse is a thoroughbred.
+RUMOR_CAP1_VADO_06,"Unos goblins acampan en el Camino Real. Dicen que leen. Nadie sabe el qué, pero da miedo igual.","Some goblins are camped on the King's Road. They say they read. Nobody knows what, but it's frightening all the same."
+RUMOR_CAP1_PIEDRA_03,"Los orcos de Colmillo Roto bajan sin botín, corriendo, mirando atrás. Un orco que huye es peor que un orco que ataca.","Broken Fang's orcs come down without plunder, running, looking back. An orc on the run is worse than an orc on the attack."
+RUMOR_CAP1_PIEDRA_04,En el circo de Ossaria hay luces azules desde que llegaron los forasteros de Vado Ceniza. No digo nada. Solo lo digo.,There have been blue lights in the Ossaria cirque since the strangers of Vado Ceniza arrived. I'm not saying anything. I'm just saying it.
+RUMOR_CAP1_PIEDRA_05,Madre Ruda sabe hacer de todo con una araña muerta. Lo que no sabe es por qué alguien querría saberlo.,Mother Ruda can make anything out of a dead spider. What she doesn't know is why anyone would want to know.
+BLOQUEO_PUESTO_GUARDIA,"El puesto de guardia corta el camino: «Nadie cruza hacia Torrenegra hasta que la aldea esté a salvo».","The guard post blocks the road: ""No one crosses to Torrenegra until the village is safe."""
+BLOQUEO_BARRICADA_BOSQUE,"Una barricada de troncos cierra la senda del bosque. Los leñadores no la abrirán sin un buen motivo.","A log barricade closes the forest trail. The woodcutters won't open it without good reason."
+ESPINA_AVISO_CEPO,"Una rama doblada y una tira de tela roja marcan el suelo más adelante: alguien dejó aquí un cepo.","A bent branch and a strip of red cloth mark the ground ahead: someone left a snare here."
+ESPINA_CEPO,"¡El cepo se cierra con un chasquido de hierro!","The snare snaps shut with a clang of iron!"
+ESPINA_MANANTIAL,"Bebéis del manantial entre las raíces. El agua fría os devuelve el aliento.","You drink from the spring among the roots. The cold water brings your breath back."
+BLOQUEO_DESPRENDIMIENTO,"Un desprendimiento de rocas tapa el Paso de los Dientes. Alguien sabrá otro modo de cruzar.","A rockfall blocks the Pass of the Teeth. Someone must know another way across."
+BLOQUEO_CRIPTA_SELLADA,"La puerta de la cripta está sellada con cera y ceniza. Sin el permiso de la capilla no se abrirá.","The crypt door is sealed with wax and ash. Without the chapel's leave it will not open."
+BLOQUEO_REJA_MAZMORRAS,"Una reja de hierro cierra el paso a las mazmorras. Los guardias del barón no te dejarán bajar todavía.","An iron grate bars the way to the dungeons. The baron's guards won't let you down yet."
+BLOQUEO_PORTON_SEPULCRO,"El portón del Sepulcro está cerrado con una cerradura de bronce. Sin la llave que guardaba Orlen no cederá.","The Sepulchre gate is shut with a bronze lock. Without the key Orlen kept, it will not yield."
+MAZMORRAS_PISTA_PRESO,"Un preso susurra desde su celda: «El carcelero guarda el llavero al cinto. Y el que buscáis está tras la puerta sellada del fondo».","A prisoner whispers from his cell: ""The jailer keeps the key ring on his belt. And the one you seek is behind the sealed door at the far end."""
+SEPULCRO_REJA_SE_ALZA,"Con un chirrido de cadenas, la reja del descenso se alza.","With a rattle of chains, the grate over the descent rises."
+SEPULCRO_REJA_CERRADA,"La reja del descenso no se mueve. Tres mecanismos del atrio deben ceder antes.","The grate over the descent won't move. Three mechanisms in the atrium must give way first."
+SEPULCRO_MURAL_ORDEN,"Bajo el mural de los tres guardianes, una inscripción: «Primero la capilla del este, en el centro; después la del oeste, abajo; al final la del este, arriba».","Beneath the mural of the three guardians, an inscription: ""First the eastern chapel, in the middle; then the western one, below; last the eastern one, above."""
+SEPULCRO_DIARIO_VAELOR,"Diario de Vaelor, última página: «La marca abrió el velo. Los muertos responden a mi voz, y pronto lo hará el valle entero».","Vaelor's journal, last page: ""The mark opened the veil. The dead answer my voice, and soon the whole valley will."""
+ALTAR_GRIETA_SELLADA,"Derramas la sal sagrada sobre el altar. La grieta se cierra con un gemido y el aire deja de oler a azufre.","You pour the sacred salt over the altar. The rift closes with a groan and the air no longer reeks of sulphur."

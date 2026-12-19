@@ -1,0 +1,1759 @@
+[
+ {
+  "id": "ladrones",
+  "tipo": "encuentro",
+  "nombre": "Ladrones en la noche",
+  "tono": "negativo",
+  "actos": [
+   "marca",
+   "paso"
+  ],
+  "lugar": "Camino Real, a una jornada de Vado Ceniza",
+  "frecuencia": "comun",
+  "cuando": [
+   "acampada"
+  ],
+  "recursos": [
+   "provisiones"
+  ],
+  "texto": "Os despierta el ruido de la olla al volcarse. Junto a las brasas hay sacos abiertos, pisadas en el barro y tres sombras flacas que todavía no han echado a correr. Una de ellas levanta las manos vacías y espera a ver qué hacéis.",
+  "descripcion": "Acampada al raso junto al Camino Real. Los ladrones no son bandidos de oficio: son gente de las granjas quemadas del valle, vecinos de lo que fue la granja de los Arenas, que desde que los muertos salen de noche ya no tienen cosecha ni techo. Han entrado al campamento a por comida y los habéis sorprendido a medias. Es el único de los encuentros negativos con una decisión clara y rápida. «Soltarles un saco» es la salida segura: se pierde siempre algo de provisiones, poco, y la tirada solo decide si se conforman con lo que se les da o arramblan con algo más al irse. «Perseguirlos» es la apuesta: se puede recuperar todo, quedarse a medias o, en el peor caso, salir del campamento a oscuras y volver con el enemigo avisado, de modo que la siguiente batalla empieza con Emboscada. Ningún resultado da nada: es elegir entre una pérdida pequeña y cierta o una tirada que puede salir gratis o cara. Un Asesino o un Arquero en la compañía hacen la persecución más sensata.",
+  "lore": "Usa el Camino Real y la granja quemada de los Arenas: la miseria que dejan los Desenterrados empuja a los vivos a robar. Presagia que el valle se está vaciando de noche en noche.",
+  "impacto": "Pérdida pequeña de provisiones (6 a 10) o, si se persigue y sale mal, la siguiente batalla empieza con Emboscada. Peso ligero; es el encuentro de entrada.",
+  "estiloVisual": "Viñeta nocturna en primer plano: el exterior de una tienda de campaña de lona parda. Único punto de luz: las brasas de una fogata casi apagada, anaranjadas, con la olla de hierro volcada encima. Paleta fría de azules y grises oscuros; víveres esparcidos por el suelo y un rastro de pisadas en el barro que se pierde en lo negro.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene outside a worn brown canvas tent. In the foreground a dying campfire with faint orange embers, an iron cooking pot overturned on top of it. Scattered provisions on the ground: torn sacks, spilled grain, a loaf of bread, a broken clay jug. A trail of muddy footprints leads away from the camp into pitch-black darkness. Cold blue-grey palette, the embers are the only light source. No people visible, no text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Se ve el exterior de una tienda de campaña",
+   "La olla está volcada sobre una fogata casi apagada, único punto de luz",
+   "Hay víveres esparcidos por el suelo",
+   "Hay pisadas en el barro que se alejan hacia la oscuridad",
+   "Es de noche; sin texto ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "soltarles_un_saco",
+    "texto": "Soltarles un saco y que se vayan",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Siempre se pierde algo; la tirada decide si se conforman con el saco.",
+     "resultados": [
+      {
+       "nombre": "Se conforman",
+       "prob": 65,
+       "texto": "Cogen el saco sin dar las gracias y se pierden camino abajo. Nadie ha sacado un cuchillo.",
+       "gana": "",
+       "pierde": "6 provisiones",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": -6
+        }
+       ]
+      },
+      {
+       "nombre": "Arramblan con más",
+       "prob": 35,
+       "texto": "Mientras uno recoge el saco, otro se echa al hombro lo que tiene a mano. Para cuando contáis, ya no están.",
+       "gana": "",
+       "pierde": "10 provisiones",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": -10
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": 15,
+       "nota": "Con un Goliath de pie junto al fuego, nadie alarga la mano de más."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "bolsa_del_intendente",
+       "bono": 10,
+       "nota": "La carga va contada y atada: cuesta llevarse algo sin que se note."
+      }
+     ]
+    }
+   },
+   {
+    "id": "perseguirlos",
+    "texto": "Perseguirlos en la oscuridad",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Puede salir gratis, a medias o dejar a la compañía descolocada para la siguiente batalla.",
+     "resultados": [
+      {
+       "nombre": "Los alcanzáis",
+       "prob": 35,
+       "texto": "Sueltan los sacos en la primera zanja y corren. Recogéis lo vuestro y volvéis al fuego.",
+       "gana": "",
+       "pierde": "Nada: recuperáis lo robado",
+       "efectos": []
+      },
+      {
+       "nombre": "Se escapan con la mitad",
+       "prob": 35,
+       "texto": "Conocen el terreno mejor que vosotros. Recuperáis un saco roto; el otro ya está lejos.",
+       "gana": "",
+       "pierde": "5 provisiones",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": -5
+        }
+       ]
+      },
+      {
+       "nombre": "Volvéis descolocados",
+       "prob": 30,
+       "texto": "Los perdéis entre las zarzas y regresáis de madrugada, dispersos y haciendo ruido. Alguien más ha visto dónde estáis.",
+       "gana": "",
+       "pierde": "La siguiente batalla empieza con Emboscada",
+       "efectos": [
+        {
+         "kind": "modificadorSiguiente",
+         "id": "emboscada"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 15,
+       "nota": "El Asesino se mueve de noche mejor que ellos."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.archer",
+       "bono": 10,
+       "nota": "Una flecha clavada delante de los pies hace soltar un saco."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "farol",
+       "bono": 10,
+       "nota": "Con luz no se pierde el rastro en el barro."
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "fiebres_del_pantano",
+  "tipo": "encuentro",
+  "nombre": "Fiebres del pantano",
+  "tono": "negativo",
+  "actos": [
+   "marca"
+  ],
+  "lugar": "Ciénagas del río Ceniza, aguas abajo de Vado Ceniza",
+  "frecuencia": "comun",
+  "cuando": [
+   "marcha",
+   "acampada"
+  ],
+  "recursos": [
+   "estado"
+  ],
+  "texto": "El aire de la ciénaga sabe a hierro y a agua parada. Junto al camino hay una tienda de enfermos con un sol velado pintado en rojo sobre la lona; dentro alguien tose sin parar. Antes del alba, uno de los vuestros tirita bajo la manta.",
+  "descripcion": "La compañía cruza o duerme junto a las ciénagas que el río Ceniza deja aguas abajo del vado. De noche sube una niebla verdosa y con ella las fiebres: no es magia, es agua mala y mosquitos, la miseria corriente de la Marca. Junto al camino queda una tienda de enfermería que la capilla de Santa Irsa plantó para los enfermos de Vado Ceniza cuando la Hermana Ysolde aún tenía fuerzas para atenderla; hoy la lleva quien puede. No hay decisión: el encuentro se presenta resuelto. La tirada solo dice cuánto prende la fiebre: en el mejor caso enferma una unidad; en el medio, dos; en el peor, una enferma y además amanece debilitada. Ningún resultado da nada. Es un evento de desgaste puro que castiga la marcha nocturna por la zona baja y da valor a llevar Curandero o Druida y a reliquias humildes como los vendajes o la cantimplora (agua limpia propia), que empujan hacia el resultado leve.",
+  "lore": "Usa el río Ceniza, la capilla de Santa Irsa y a la Hermana Ysolde (cada día más pálida, sin decir por qué). AVISO PARA MIKI: pediste una cruz roja en la lona, pero en Velmora no hay cruces; en su lugar la tienda lleva pintado en rojo el sol velado de Santa Irsa.",
+  "impacto": "Pone la aflicción Fiebre a una o dos unidades; en el peor caso añade una herida del 10 %. Ligero, pero se arrastra a la siguiente batalla.",
+  "estiloVisual": "Viñeta nocturna: una tienda de enfermería de lona clara y sucia al borde de la ciénaga, con un sol velado rojo pintado en la lona (un disco rojo medio cubierto por un velo, nunca una cruz). Único punto de luz: un candil dentro de la tienda que la hace brillar desde dentro. Niebla verdosa a ras de agua, juncos negros, paleta de verdes enfermizos y azules fríos.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night at the edge of a swamp. A single field-hospital tent of dirty pale canvas stands on a muddy bank; painted on the canvas in red is a veiled sun emblem: a red disc half covered by a draped veil with short rays. The tent glows faintly from an oil lamp inside, the only light source. Low greenish mist over stagnant water, black reeds, dead trees. Through the open flap, a figure shivering under a blanket. Sickly green and cold blue palette. No text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Tienda de campaña de enfermería junto a la ciénaga",
+   "Sol velado rojo pintado en la lona, NO una cruz",
+   "Niebla verdosa a ras de agua",
+   "Un solo punto de luz: el candil dentro de la tienda",
+   "Es de noche; sin texto"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto. Si dos resultados apuntan a «al azar», son unidades distintas.",
+   "resultados": [
+    {
+     "nombre": "Una mala noche",
+     "prob": 45,
+     "texto": "Solo uno amanece con la frente ardiendo. Camina, pero no lo miréis mucho.",
+     "gana": "",
+     "pierde": "Una unidad al azar sufre Fiebre",
+     "efectos": [
+      {
+       "kind": "afliccion",
+       "accion": "poner",
+       "id": "fiebre",
+       "a": "azar"
+      }
+     ]
+    },
+    {
+     "nombre": "Se pega",
+     "prob": 35,
+     "texto": "Han compartido manta y cantimplora. Al alba son dos los que tiritan.",
+     "gana": "",
+     "pierde": "Dos unidades al azar sufren Fiebre",
+     "efectos": [
+      {
+       "kind": "afliccion",
+       "accion": "poner",
+       "id": "fiebre",
+       "a": "azar"
+      },
+      {
+       "kind": "afliccion",
+       "accion": "poner",
+       "id": "fiebre",
+       "a": "azar"
+      }
+     ]
+    },
+    {
+     "nombre": "Fiebre alta",
+     "prob": 20,
+     "texto": "Uno de los vuestros delira hasta el amanecer y se levanta con las piernas flojas.",
+     "gana": "",
+     "pierde": "Una unidad al azar sufre Fiebre y pierde un 10 % de sus PV",
+     "efectos": [
+      {
+       "kind": "afliccion",
+       "accion": "poner",
+       "id": "fiebre",
+       "a": "azar"
+      },
+      {
+       "kind": "herir",
+       "fraccion": 0.1,
+       "a": "azar"
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "mini",
+     "ref": "unit.healer",
+     "bono": 15,
+     "nota": "El Curandero aparta al enfermo a tiempo."
+    },
+    {
+     "tipo": "mini",
+     "ref": "unit.druid",
+     "bono": 10,
+     "nota": "El Druida sabe qué hierbas quemar contra el aire malo."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "cantimplora",
+     "bono": 10,
+     "nota": "Agua propia: nadie bebe de la ciénaga."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "vendajes_de_campana",
+     "bono": 10,
+     "nota": "Paños limpios para bajar la fiebre la primera noche."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "lobos",
+  "tipo": "encuentro",
+  "nombre": "Lobos",
+  "tono": "negativo",
+  "actos": [
+   "marca",
+   "paso"
+  ],
+  "lugar": "Lindero del Bosque de Espinahonda",
+  "frecuencia": "comun",
+  "cuando": [
+   "marcha",
+   "acampada"
+  ],
+  "recursos": [
+   "vida"
+  ],
+  "texto": "Primero son ojos amarillos entre los troncos negros. Luego uno sale al frente, gris como la ceniza, y os enseña los dientes sin prisa. Los demás ya os han rodeado.",
+  "descripcion": "La manada del Alfa Ceniciento baja de noche del Bosque de Espinahonda hasta el lindero y los caminos: el bosque está corrompido, la caza escasea y los lobos han perdido el miedo a la gente. El Regidor Tomás Brun paga por pieles en Vado Ceniza y aun así nadie sale a buscarlas después de anochecer. La compañía, en marcha o dormida al raso, es presa fácil. No hay decisión: los lobos tantean, muerden y se retiran; el encuentro se presenta resuelto y la tirada mide cuánto daño hacen antes de irse. Mejor caso, un mordisco leve a una unidad; caso medio, una herida seria a una; peor caso, cierran el cerco y todos se llevan algo. Es el encuentro de daño directo más simple y sirve de referencia para los demás. Los modificadores son de sentido común: el fuego (brasero, farol) los mantiene lejos, y Arqueros y Lanceros los frenan antes de que lleguen al cuerpo. El Alfa no aparece: solo se intuye que manda.",
+  "lore": "Usa al Alfa Ceniciento y su manada, el Bosque de Espinahonda y al Regidor Tomás Brun, que paga por pieles. Presagia que el bosque está enfermo y empuja a sus bestias hacia el valle.",
+  "impacto": "Hiere a una unidad (10 % o 20 % de sus PV) o a todas (10 %). Ligero; duele si la compañía llega justa a la siguiente batalla.",
+  "estiloVisual": "Viñeta nocturna: muchos pares de ojos amarillos entre árboles negros y, al frente, un lobo gris ceniza enseñando los dientes. Único punto de luz: la luna fría que recorta el lomo del lobo. Paleta de negros y azules muy oscuros; el amarillo de los ojos es el único acento cálido.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night at the edge of a dense forest of black tree trunks. Many pairs of glowing yellow eyes stare from the darkness between the trees. In the foreground, one large ash-grey wolf steps forward, head low, baring its teeth, fur bristling. Cold moonlight from above is the only light source, outlining the wolf's back. Palette of black and very dark blue, yellow eyes as the only warm accent. No people, no text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Ojos amarillos entre árboles negros",
+   "Un lobo al frente enseñando los dientes",
+   "Un solo punto de luz: la luna",
+   "Es de noche, paleta fría y oscura",
+   "Sin texto ni cruces"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto.",
+   "resultados": [
+    {
+     "nombre": "Tantean y se van",
+     "prob": 30,
+     "texto": "Un mordisco a la carrera y un aullido de retirada. Les habéis parecido demasiado despiertos.",
+     "gana": "",
+     "pierde": "Una unidad al azar pierde un 10 % de sus PV",
+     "efectos": [
+      {
+       "kind": "herir",
+       "fraccion": 0.1,
+       "a": "azar"
+      }
+     ]
+    },
+    {
+     "nombre": "Eligen al rezagado",
+     "prob": 45,
+     "texto": "Van a por el que queda más lejos del grupo. Lo sacáis de entre ellos con el brazo abierto.",
+     "gana": "",
+     "pierde": "Una unidad al azar pierde un 20 % de sus PV",
+     "efectos": [
+      {
+       "kind": "herir",
+       "fraccion": 0.2,
+       "a": "azar"
+      }
+     ]
+    },
+    {
+     "nombre": "Cierran el cerco",
+     "prob": 25,
+     "texto": "Entran por todos los lados a la vez. Cuando por fin se retiran, no queda nadie sin un desgarro.",
+     "gana": "",
+     "pierde": "Todas las unidades pierden un 10 % de sus PV",
+     "efectos": [
+      {
+       "kind": "herir",
+       "fraccion": 0.1,
+       "a": "todas"
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "reliquia",
+     "ref": "brasero",
+     "bono": 10,
+     "nota": "El fuego vivo los mantiene a distancia."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "farol",
+     "bono": 10,
+     "nota": "Se les ve venir."
+    },
+    {
+     "tipo": "mini",
+     "ref": "unit.archer",
+     "bono": 10,
+     "nota": "Una flecha al primero enfría a la manada."
+    },
+    {
+     "tipo": "mini",
+     "ref": "unit.lancer",
+     "bono": 10,
+     "nota": "Una lanza baja mantiene los dientes lejos."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "rio_crecido",
+  "tipo": "encuentro",
+  "nombre": "El río crecido",
+  "tono": "negativo",
+  "actos": [
+   "marca"
+  ],
+  "lugar": "Río Ceniza, entre Vado Ceniza y el Puente del Molinero",
+  "frecuencia": "normal",
+  "cuando": [
+   "marcha"
+  ],
+  "recursos": [
+   "vida",
+   "estado"
+  ],
+  "texto": "El Ceniza baja crecido y negro, arrastrando ramas y piedras que suenan contra el fondo. El paso que conocíais está bajo el agua. Hay que cruzar esta noche o no se cruza.",
+  "descripcion": "Marcha nocturna junto al río Ceniza. Ha llovido en los Dientes de Grisvalle y el río baja desbordado: el paso bajo que la compañía pensaba usar, lejos del vado que guarda Rolf, está cubierto, y de noche no se ve dónde pisa uno. No hay vuelta atrás ni decisión: se cruza, y el encuentro se presenta resuelto. La tirada recoge la idea de Miki con sus dos desenlaces. En el mejor, la compañía cruza en cadena, agarrados unos a otros: todos salen magullados y helados, pero nadie se lleva lo peor (todas pierden un 10 %). En el otro, la cadena se rompe y una unidad tiene que abrir paso sola contra la corriente: pierde un 30 % de sus PV y sale con Agotamiento. Reparte el daño o lo concentra, que en una compañía pequeña no es lo mismo. Un Goliath sirve de ancla y las botas de marcha agarran en el fondo: ambos empujan hacia el cruce en cadena.",
+  "lore": "Usa el río Ceniza, los Dientes de Grisvalle (de donde baja la crecida) y a Rolf, que guarda el vado bueno y de noche no deja pasar a nadie. El valle no regala nada, ni siquiera un cruce seco.",
+  "impacto": "O todas las unidades pierden un 10 % de sus PV, o una pierde un 30 % y queda con Agotamiento. Es el más duro de los encuentros de vida.",
+  "estiloVisual": "Viñeta nocturna: un río crecido de agua oscura y espuma gris que ocupa el primer plano, con ramas, troncos y piedras arrastrados por la corriente y árboles inclinados en las orillas. Único punto de luz: la luna entre nubes, reflejada en el agua revuelta. Paleta de azules negros y grises fríos.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night. A swollen, flooded river of dark churning water fills the foreground, grey foam on the surface, broken branches, a whole tree trunk and tumbling stones carried by the current. Leaning bare trees on both muddy banks, roots exposed, some half submerged. The moon breaking through heavy clouds is the only light source, its cold reflection shattered on the rough water. Palette of blue-black and cold grey. No people, no bridge, no text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Un río crecido en primer plano",
+   "Árboles en las orillas",
+   "Piedras y ramas arrastradas por la corriente",
+   "Es de noche; única luz, la luna",
+   "Sin texto ni cruces"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto. Los dos desenlaces son los que propuso Miki.",
+   "resultados": [
+    {
+     "nombre": "En cadena",
+     "prob": 55,
+     "texto": "Cruzáis agarrados unos a otros, con el agua al pecho y las piedras golpeando las piernas. Salís todos, y todos tiritando.",
+     "gana": "",
+     "pierde": "Todas las unidades pierden un 10 % de sus PV",
+     "efectos": [
+      {
+       "kind": "herir",
+       "fraccion": 0.1,
+       "a": "todas"
+      }
+     ]
+    },
+    {
+     "nombre": "Uno abre paso",
+     "prob": 45,
+     "texto": "La cadena se rompe a medio río. Uno de los vuestros se queda solo contra la corriente, clava los pies y tiende la cuerda a los demás. Llega a la orilla el último y de rodillas.",
+     "gana": "",
+     "pierde": "Una unidad al azar pierde un 30 % de sus PV y sufre Agotamiento",
+     "efectos": [
+      {
+       "kind": "herir",
+       "fraccion": 0.3,
+       "a": "azar"
+      },
+      {
+       "kind": "afliccion",
+       "accion": "poner",
+       "id": "agotamiento",
+       "a": "azar"
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "mini",
+     "ref": "unit.goliath",
+     "bono": 15,
+     "nota": "El Goliath hace de ancla en mitad de la corriente."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "botas_de_marcha",
+     "bono": 10,
+     "nota": "Suela que agarra en el fondo."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "fuego_fatuo",
+  "tipo": "encuentro",
+  "nombre": "La luz que no era un farol",
+  "tono": "negativo",
+  "actos": [
+   "marca",
+   "paso"
+  ],
+  "lugar": "Riberas del río Ceniza, con niebla",
+  "frecuencia": "comun",
+  "cuando": [
+   "marcha"
+  ],
+  "recursos": [
+   "tiempo"
+  ],
+  "texto": "La niebla del Ceniza se os traga el camino. Delante se balancea una luz azulada, a la altura de una mano, como el farol de alguien que conoce la senda. La seguís un buen rato antes de daros cuenta de que no deja huellas.",
+  "descripcion": "Marcha nocturna por la ribera del río Ceniza. La niebla sube del agua y borra los mojones del Camino Real; entonces aparece una luz que parece el farol de otro viajero. Es un fuego fatuo: un ánima pequeña, de las que vagan sin dueño, que no ataca a nadie pero aparta a los vivos de la senda. La Abuela Sena lo cuenta en Vado Ceniza como un cuento para niños; quien ha perdido una noche detrás de una luz así ya no se ríe. No hay decisión: cuando la compañía se da cuenta, ya ha andado de más. La tirada mide cuánto: uno, dos o tres tramos del reloj perdidos en volver sobre los pasos. Es el encuentro de tiempo puro: no hiere ni quita comida, pero el tiempo no se recupera y un plazo ajustado lo nota. Un Druida distingue la luz muerta de la viva, un farol propio quita la tentación de seguir el ajeno, y quien domina la Luz de luna ve por dónde va.",
+  "lore": "Usa el río Ceniza, el Camino Real, a la Abuela Sena y las ánimas de luz azul. Primer aviso al jugador de que el azul ánima nunca guía hacia donde uno quiere ir.",
+  "impacto": "Pierde de 1 a 3 tramos de reloj. No toca nada más; pesa según lo apretado que vaya el plazo.",
+  "estiloVisual": "Viñeta nocturna: un camino embarrado que se deshace en niebla gris y, flotando al fondo, una pequeña llama de azul ánima a la altura de una mano. Es el único punto de luz y el único color saturado. Juncos y un mojón de piedra torcido en primer plano; paleta de grises y azules apagados.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night, thick grey river fog. A muddy path fades into the mist. In the middle distance floats a small will-o'-the-wisp: a hovering flame of saturated cold blue, hand height, casting a faint blue halo in the fog. It is the only light source and the only saturated color. In the foreground a crooked old milestone and dark reeds, the path splitting away from the stone toward the light. Muted grey and dull blue palette. No people, no text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Una única llama de azul ánima flotando en la niebla",
+   "El camino se pierde en la niebla",
+   "El azul es el único color saturado de la imagen",
+   "Es de noche; sin figuras humanas",
+   "Sin texto ni cruces"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto.",
+   "resultados": [
+    {
+     "nombre": "Os dais cuenta pronto",
+     "prob": 35,
+     "texto": "Alguien nota que la luz no proyecta sombra. Dais media vuelta antes de perder el camino del todo.",
+     "gana": "",
+     "pierde": "1 tramo de reloj",
+     "efectos": [
+      {
+       "kind": "reloj",
+       "tramos": 1
+      }
+     ]
+    },
+    {
+     "nombre": "Un buen rodeo",
+     "prob": 40,
+     "texto": "Cuando la luz se apaga estáis en un juncal que nadie reconoce. Cuesta dar con los mojones.",
+     "gana": "",
+     "pierde": "2 tramos de reloj",
+     "efectos": [
+      {
+       "kind": "reloj",
+       "tramos": 2
+      }
+     ]
+    },
+    {
+     "nombre": "En círculos",
+     "prob": 25,
+     "texto": "Pasáis tres veces junto a la misma piedra torcida. La luz os espera cada vez un poco más lejos.",
+     "gana": "",
+     "pierde": "3 tramos de reloj",
+     "efectos": [
+      {
+       "kind": "reloj",
+       "tramos": 3
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "mini",
+     "ref": "unit.druid",
+     "bono": 15,
+     "nota": "El Druida distingue una luz muerta de una viva."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "farol",
+     "bono": 15,
+     "nota": "Con luz propia nadie sigue la ajena."
+    },
+    {
+     "tipo": "habilidad",
+     "ref": "luz.luz_de_luna",
+     "bono": 10,
+     "nota": "La Luz de luna abre un claro en la niebla."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "sacos_rajados",
+  "tipo": "encuentro",
+  "nombre": "Sacos rajados",
+  "tono": "negativo",
+  "actos": [
+   "marca",
+   "paso"
+  ],
+  "lugar": "Camino Real",
+  "frecuencia": "comun",
+  "cuando": [
+   "acampada"
+  ],
+  "recursos": [
+   "provisiones"
+  ],
+  "texto": "Al levantar el campamento, los sacos pesan menos. Tienen cortes limpios en el costado, de cuchillo pequeño, y un reguero de grano lleva hasta la cuneta. Nadie ha oído nada en toda la noche.",
+  "descripcion": "Acampada al raso junto al Camino Real. Los goblins que lo merodean (los mismos a los que Pell el Buhonero dice haber vendido «unos papeles viejos») no asaltan a una compañía armada: se arrastran de noche hasta la carga, rajan los sacos por abajo y se llevan lo que cae. En el Paso hacen lo mismo los de la Seda Rota. A diferencia de «Ladrones en la noche», aquí no se sorprende a nadie ni hay nada que decidir: el daño se descubre por la mañana y el encuentro se presenta resuelto. La tirada mide cuánto grano se ha ido: cinco, ocho o diez provisiones. Es el encuentro de provisiones puro, el espejo del fuego fatuo para la comida, y su gracia está en los modificadores: el gallo de la compañía canta cuando algo se mueve, la bolsa del intendente guarda la carga cerrada y un Asesino tiene el sueño lo bastante ligero para oír un cuchillo. Quien lleve esas piezas apenas lo nota; quien no, paga el máximo a menudo.",
+  "lore": "Usa a los goblins del Camino Real, a los de la Seda Rota y, de pasada, a Pell el Buhonero y sus tratos con ellos (sin decir qué eran los papeles).",
+  "impacto": "Pierde de 5 a 10 provisiones. Ligero y frecuente: erosiona la despensa de quien acampa al raso por costumbre.",
+  "estiloVisual": "Viñeta nocturna: un montón de sacos de arpillera apilados junto a un carro, con un corte limpio en el costado por el que se derrama el grano. Único punto de luz: un farol de aceite colgado del carro, casi sin mecha. Una huella pequeña de pie descalzo de tres dedos en el barro; paleta de ocres apagados y azules fríos.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night. A pile of burlap sacks stacked beside a wooden cart wheel. One sack has a clean knife slit in its side, grain spilling out in a thin trail across the mud toward the dark roadside ditch. A small crude knife dropped on the ground and tiny three-toed bare footprints in the mud. A dim oil lantern hanging from the cart is the only light source, almost out. Muted ochre and cold blue palette. No creatures visible, no text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Sacos de arpillera con un corte por el que se derrama el grano",
+   "Reguero de grano hacia la oscuridad",
+   "Huellas pequeñas de goblin en el barro, sin goblins a la vista",
+   "Un solo punto de luz: un farol casi apagado",
+   "Es de noche; sin texto ni cruces"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto.",
+   "resultados": [
+    {
+     "nombre": "Un saco",
+     "prob": 40,
+     "texto": "Algo los espantó a medio trabajo. Falta poco, y lo que queda en el suelo aún se puede recoger.",
+     "gana": "",
+     "pierde": "5 provisiones",
+     "efectos": [
+      {
+       "kind": "provisiones",
+       "cantidad": -5
+      }
+     ]
+    },
+    {
+     "nombre": "Dos sacos",
+     "prob": 35,
+     "texto": "Trabajaron sin prisa. El reguero de grano se pierde en la cuneta.",
+     "gana": "",
+     "pierde": "8 provisiones",
+     "efectos": [
+      {
+       "kind": "provisiones",
+       "cantidad": -8
+      }
+     ]
+    },
+    {
+     "nombre": "Toda la fila",
+     "prob": 25,
+     "texto": "No queda un saco sin su corte. Lo que no se llevaron lo ha empapado el rocío.",
+     "gana": "",
+     "pierde": "10 provisiones",
+     "efectos": [
+      {
+       "kind": "provisiones",
+       "cantidad": -10
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "reliquia",
+     "ref": "gallo_de_la_compania",
+     "bono": 15,
+     "nota": "El gallo arma un escándalo en cuanto algo se mueve entre los sacos."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "bolsa_del_intendente",
+     "bono": 10,
+     "nota": "Lo que va en la bolsa no se raja."
+    },
+    {
+     "tipo": "mini",
+     "ref": "unit.assassin",
+     "bono": 10,
+     "nota": "Sueño ligero: oye un cuchillo aunque corte arpillera."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "procesion_de_los_desenterrados",
+  "tipo": "encuentro",
+  "nombre": "Los que cruzan el campamento",
+  "tono": "negativo",
+  "actos": [
+   "marca",
+   "paso",
+   "ciudadela"
+  ],
+  "lugar": "Cualquier camino; en la Marca, cerca de la Cripta de Santa Irsa",
+  "frecuencia": "normal",
+  "cuando": [
+   "acampada"
+  ],
+  "recursos": [
+   "plaza"
+  ],
+  "texto": "Entran en el campamento sin veros: una fila de Desenterrados que pisa las mantas, rodea el fuego y sigue hacia el norte. Nadie respira hasta que el último se pierde. Por la mañana, uno de los vuestros sigue sentado donde estaba, mirando el hueco entre los árboles.",
+  "descripcion": "Acampada al raso en una noche en que los muertos tienen prisa. Una fila de Desenterrados, salidos de alguna fosa o de la Cripta de Santa Irsa, atraviesa el campamento como si no existiera: no atacan, van llamados hacia otra parte. La compañía sale entera, pero no intacta: quien los ha tenido a un palmo, oliendo a tierra, no vuelve a formar igual hasta que se le pasa el espanto. No hay decisión; se presenta resuelto. Es el único encuentro que toca las plazas de despliegue, siempre de forma temporal y nunca por debajo del mínimo de dos: la tirada decide si la compañía despliega una unidad menos durante una batalla, durante dos, o durante dos con alguien marcado además por el Miedo a la oscuridad. El castigo es más táctico que material y obliga a pensar a quién se deja fuera. Lo suavizan un Curandero que reza a Santa Irsa, el estandarte que mantiene juntas las filas, el brasero encendido y quien domina el Fuego solar.",
+  "lore": "Usa a los Desenterrados y la Cripta de Santa Irsa. Presagia sin explicarlo que los muertos no vagan al azar: caminan todos hacia el norte, como si alguien los llamara.",
+  "impacto": "Una plaza de despliegue menos durante 1 o 2 batallas (nunca por debajo de 2 plazas); en el peor caso añade Miedo a la oscuridad a una unidad.",
+  "estiloVisual": "Viñeta nocturna: los pies y las piernas descarnadas de una fila de esqueletos que cruza por encima de mantas y petates, vistos a ras de suelo. Único punto de luz: una hoguera baja en el centro que proyecta sombras largas de huesos. Paleta de negros, grises hueso y el naranja apagado del fuego.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night in a small camp. A single file of skeletons with rags of burial shrouds walks straight through the camp, stepping over bedrolls and blankets, passing around a low campfire without looking at it. The campfire is the only light source, casting long bony shadows on the ground. A sleeping roll with a hand gripping its edge in the foreground. Black, bone-grey and dull orange palette. The skeletons carry no weapons and all face the same direction. No text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Una fila de esqueletos cruza el campamento en una sola dirección",
+   "Pisan mantas y petates; no atacan ni llevan armas",
+   "Un solo punto de luz: la hoguera",
+   "Es de noche; sombras largas",
+   "Sin texto ni cruces"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto. La plaza nunca baja del mínimo de 2: si ya está en 2, el resultado se sustituye por Miedo a la oscuridad a una unidad al azar.",
+   "resultados": [
+    {
+     "nombre": "Se le pasa pronto",
+     "prob": 40,
+     "texto": "Al segundo día vuelve a hablar. Pide que no le preguntéis qué vio.",
+     "gana": "",
+     "pierde": "1 plaza de despliegue menos durante 1 batalla",
+     "efectos": [
+      {
+       "kind": "plaza",
+       "delta": -1,
+       "batallas": 1,
+       "nuevo": true
+      }
+     ]
+    },
+    {
+     "nombre": "No vuelve a formar",
+     "prob": 40,
+     "texto": "Camina con vosotros, pero cuando toca formar se queda atrás, con la vista en el suelo.",
+     "gana": "",
+     "pierde": "1 plaza de despliegue menos durante 2 batallas",
+     "efectos": [
+      {
+       "kind": "plaza",
+       "delta": -1,
+       "batallas": 2,
+       "nuevo": true
+      }
+     ]
+    },
+    {
+     "nombre": "Uno le rozó la cara",
+     "prob": 20,
+     "texto": "No forma, y desde esa noche no deja que se apague el fuego. Dice que uno de ellos se volvió a mirarlo.",
+     "gana": "",
+     "pierde": "1 plaza de despliegue menos durante 2 batallas y una unidad al azar sufre Miedo a la oscuridad",
+     "efectos": [
+      {
+       "kind": "plaza",
+       "delta": -1,
+       "batallas": 2,
+       "nuevo": true
+      },
+      {
+       "kind": "afliccion",
+       "accion": "poner",
+       "id": "miedo_a_la_oscuridad",
+       "a": "azar"
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "mini",
+     "ref": "unit.healer",
+     "bono": 15,
+     "nota": "El Curandero reza a Santa Irsa en voz baja y los demás se agarran a eso."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "estandarte",
+     "bono": 10,
+     "nota": "Con el estandarte clavado, la gente vuelve a su sitio."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "brasero",
+     "bono": 10,
+     "nota": "Fuego alto toda la noche."
+    },
+    {
+     "tipo": "habilidad",
+     "ref": "luz.fuego_solar",
+     "bono": 10,
+     "nota": "Quien lleva el sol en las manos teme menos a los muertos."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "tablas_del_molinero",
+  "tipo": "encuentro",
+  "nombre": "Las tablas del Molinero",
+  "tono": "negativo",
+  "actos": [
+   "marca"
+  ],
+  "lugar": "Puente del Molinero, sobre el río Ceniza",
+  "frecuencia": "infrecuente",
+  "cuando": [
+   "marcha"
+  ],
+  "recursos": [
+   "ruta"
+  ],
+  "texto": "A mitad del Puente del Molinero cruje una tabla, luego tres, y un trozo de pasarela cae al Ceniza. Nadie se ha ido con ella, pero por ahí ya no se pasa esta noche. La rueda del molino sigue girando sola en lo oscuro.",
+  "descripcion": "Marcha nocturna hacia el Puente del Molinero, el otro paso del río Ceniza además del vado. Inés la Molinera lleva semanas avisando en Vado Ceniza de que el puente no aguanta y de que nadie viene a repararlo; de día se cruza pisando las vigas, de noche no se ven. Un tramo de tablas cede bajo la compañía (el puente no se hunde: solo queda impracticable hasta que haya luz y manos). No hay decisión: toca rodear, y el encuentro se presenta resuelto. Es el encuentro de ruta, deliberadamente infrecuente porque tocar el mapa pesa más que cualquier saco. La tirada elige el rodeo: en el mejor caso se cruza por un paso de goblins río arriba y la siguiente parada del mapa se convierte en una batalla; en el peor, hay que bajar hasta el vado y el acto se alarga una etapa, con el tiempo y las provisiones que eso arrastra. El farol y las botas de marcha ayudan a encontrar el paso corto; un Goliath, que pesa lo suyo, lo complica.",
+  "lore": "Usa el Puente del Molinero, el río Ceniza, a Inés la Molinera y a los goblins del Camino Real. Muestra un valle donde ya nadie repara nada porque nadie sale de noche.",
+  "impacto": "Cambia el mapa: la siguiente parada pasa a ser una batalla, o el acto se alarga 1 etapa. Infrecuente; es de los pocos eventos que tocan la ruta.",
+  "estiloVisual": "Viñeta nocturna: un puente viejo de madera y piedra con un boquete de tablas rotas en el centro, el río oscuro debajo y, pegado al estribo, un molino con su rueda. Único punto de luz: una ventana encendida del molino, amarilla y pequeña. Paleta de azules negros y marrones mojados.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night. An old bridge of stone piers and wooden planks over a dark river, with a ragged gap of broken planks in the middle, splintered boards hanging down toward the water. Attached to one bank, a small stone watermill with a wooden wheel turning. A single small window of the mill glows yellow: the only light source. Wet brown wood, blue-black water, cold mist under the bridge. No people, no text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Puente de madera y piedra con un boquete de tablas rotas",
+   "Molino con rueda junto al puente",
+   "Un solo punto de luz: una ventana del molino",
+   "Es de noche; río oscuro debajo",
+   "Sin texto ni cruces"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto.",
+   "resultados": [
+    {
+     "nombre": "El paso de los goblins",
+     "prob": 55,
+     "texto": "Río arriba hay un paso de troncos que no es vuestro. Lo cruzáis sabiendo que al otro lado os esperan sus dueños.",
+     "gana": "",
+     "pierde": "La siguiente parada del mapa pasa a ser una batalla",
+     "efectos": [
+      {
+       "kind": "ruta",
+       "accion": "cambiarParada",
+       "a": "batalla",
+       "nuevo": true
+      }
+     ]
+    },
+    {
+     "nombre": "Vuelta por el vado",
+     "prob": 45,
+     "texto": "No hay otro paso. Deshacéis el camino hasta el vado, con el río a la izquierda toda la noche.",
+     "gana": "",
+     "pierde": "El acto se alarga 1 etapa",
+     "efectos": [
+      {
+       "kind": "ruta",
+       "accion": "alargar",
+       "etapas": 1,
+       "nuevo": true
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "reliquia",
+     "ref": "farol",
+     "bono": 15,
+     "nota": "Con luz se da con el paso de troncos."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "botas_de_marcha",
+     "bono": 10,
+     "nota": "Pie seguro sobre troncos mojados."
+    },
+    {
+     "tipo": "mini",
+     "ref": "unit.goliath",
+     "bono": -10,
+     "nota": "Los troncos de los goblins no aguantan a un Goliath."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "manos_frias_en_la_carga",
+  "tipo": "encuentro",
+  "nombre": "Manos frías en la carga",
+  "tono": "negativo",
+  "actos": [
+   "marca",
+   "paso",
+   "ciudadela"
+  ],
+  "lugar": "Cualquier camino",
+  "frecuencia": "rara",
+  "cuando": [
+   "acampada"
+  ],
+  "recursos": [
+   "reliquia",
+   "tiempo"
+  ],
+  "tier": "C",
+  "texto": "El que hace la guardia jura que no se durmió. Vio una luz azul pasearse entre los bultos, agacharse, elegir. Por la mañana hay escarcha en las alforjas y falta algo que no era comida.",
+  "descripcion": "Acampada al raso. Un ánima recorre el campamento, de las que el Viejo Pert describe en Piedralba como «urracas de los muertos»: no quieren sangre, quieren cosas, sobre todo las que alguien ha llevado encima mucho tiempo. Se lleva de la carga una reliquia menor. No hay decisión y se presenta resuelto; la tirada dice cómo acaba. En el mejor caso, el ánima suelta la pieza antes del alba y la compañía la encuentra colgada de un espino, tras gastar tiempo en batir los alrededores: se rescata a costa de dos tramos. En el peor, se pierde para siempre una reliquia de Tier C al azar. Es un encuentro raro por diseño: perder una reliquia, aunque sea menor, duele más que cualquier herida, y por eso solo toca el Tier más bajo y solo sale si la compañía lleva alguna de ese Tier. La carga bien cerrada en la bolsa del intendente, un Mago que nota el frío antes de que llegue y el farol encendido empujan hacia el rescate.",
+  "lore": "Usa las ánimas de luz azul y al Viejo Pert de Piedralba, que sabe de los muertos más de lo que cuenta. «Lo que la noche se lleva, el alba no lo devuelve», casi siempre.",
+  "impacto": "O se pierden 2 tramos de reloj, o se pierde una reliquia de Tier C al azar. Raro; solo sale si la compañía tiene alguna reliquia de Tier C.",
+  "estiloVisual": "Viñeta nocturna: unas alforjas y un cofrecillo abiertos sobre la hierba, cubiertos de escarcha, y encima una mano translúcida de azul ánima que se cierra sobre un objeto pequeño. Es el único punto de luz y el único color saturado. El resto, siluetas negras de bultos y un durmiente de espaldas.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night in a sleeping camp. In the foreground, open saddlebags and a small open wooden box on frosted grass. A translucent ghostly hand and forearm of saturated cold blue light reaches down and closes around a small trinket, lifting it. The blue glow is the only light source and the only saturated color; frost spreads on the leather where it touches. Behind, black silhouettes of bundles and a sleeping figure with their back turned. No face on the ghost, no text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Una mano de azul ánima coge un objeto pequeño de la carga",
+   "Escarcha sobre las alforjas",
+   "El azul es la única luz y el único color saturado",
+   "Es de noche; el campamento duerme",
+   "Sin texto ni cruces"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto. Condición de aparición: la compañía tiene al menos una reliquia de Tier C.",
+   "resultados": [
+    {
+     "nombre": "La suelta antes del alba",
+     "prob": 45,
+     "texto": "Batís los alrededores hasta que clarea. Está colgada de un espino, fría como una piedra de río, pero entera.",
+     "gana": "",
+     "pierde": "2 tramos de reloj",
+     "efectos": [
+      {
+       "kind": "reloj",
+       "tramos": 2
+      }
+     ]
+    },
+    {
+     "nombre": "Se la queda",
+     "prob": 55,
+     "texto": "Seguís la escarcha hasta donde se acaba. Allí no hay nada, ni huellas ni hueco donde buscar.",
+     "gana": "",
+     "pierde": "Una reliquia de Tier C al azar",
+     "efectos": [
+      {
+       "kind": "reliquia",
+       "accion": "quitar",
+       "tier": "C",
+       "clase": "reliquia",
+       "nuevo": true
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "reliquia",
+     "ref": "bolsa_del_intendente",
+     "bono": 15,
+     "nota": "Carga cerrada y contada: el ánima tarda y se la ve."
+    },
+    {
+     "tipo": "mini",
+     "ref": "unit.mage",
+     "bono": 10,
+     "nota": "El Mago nota el frío antes de que llegue y da la voz."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "farol",
+     "bono": 10,
+     "nota": "Con luz se sigue el rastro de escarcha."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "la_calavera_que_mira",
+  "tipo": "encuentro",
+  "nombre": "La calavera que mira",
+  "tono": "negativo",
+  "actos": [
+   "marca",
+   "paso",
+   "ciudadela"
+  ],
+  "lugar": "Cualquier camino; más a menudo cerca de Torrenegra y del Sepulcro de Ossaria",
+  "frecuencia": "rara",
+  "cuando": [
+   "acampada"
+  ],
+  "recursos": [
+   "ensenanza",
+   "cicatriz"
+  ],
+  "texto": "Esta noche uno de los vuestros sueña con una calavera coronada que brilla en azul y no dice nada. Solo mira. Se despierta antes que nadie, con las manos torpes y la sensación de que lo siguen mirando.",
+  "descripcion": "Acampada al raso. Una de las unidades tiene una pesadilla que no es suya: una calavera coronada, en azul ánima, que la observa sin moverse. Es la misma marca que en el valle empieza a verse en lacres y en piedras, y de la que Maese Orlen, en Torrenegra, pregunta con demasiado interés a todo el que la ha visto. La compañía no sabe qué es ni lo sabrá por este evento: solo paga el precio de haber sido mirada. No hay decisión; se presenta resuelto. La tirada decide la profundidad de la huella. En los dos primeros resultados la unidad amanece aturdida y olvida una de sus enseñanzas durante una o dos batallas: lo aprendido vuelve solo. En el peor, raro, despierta con una marca fría en la piel que no se va: una cicatriz negativa de −1 de Resistencia. Es el encuentro que toca lo más personal de una unidad y por eso es raro. Un Curandero o el amuleto del novato protegen; quien ya carga con la Luna de sangre o con la Corona del eclipse está más a la vista.",
+  "lore": "Usa la calavera coronada en azul ánima («alguien que mira») y a Maese Orlen, demasiado curioso. Presagio puro: no se nombra a quien mira ni se explica la marca.",
+  "impacto": "Una unidad pierde una enseñanza durante 1 o 2 batallas o, en el peor caso, recibe una cicatriz negativa permanente (−1 RES). Raro.",
+  "estiloVisual": "Viñeta nocturna: un durmiente en primer plano, de lado, y sobre él, ocupando el cielo negro, la silueta tenue de una calavera con corona dibujada en azul ánima, con las cuencas más brillantes. Es la única luz y el único color saturado. Paleta casi negra; el resto del campamento apenas se intuye.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night. In the foreground a soldier sleeps on a bedroll, turned on one side, brow tense. Above, filling the black sky like a faint apparition, the outline of a crowned skull drawn in saturated cold blue light, its empty eye sockets glowing brighter, looking straight down at the sleeper. The blue glow is the only light source and the only saturated color, tinting the sleeper's face and hands. Almost black palette, the rest of the camp barely visible. No text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Calavera con corona en azul ánima sobre el cielo negro",
+   "Un durmiente en primer plano bajo su mirada",
+   "El azul es la única luz y el único color saturado",
+   "Es de noche; ambiente inmóvil, sin acción",
+   "Sin texto ni cruces"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto. Los tres resultados recaen en la misma unidad al azar.",
+   "resultados": [
+    {
+     "nombre": "Un mal sueño",
+     "prob": 40,
+     "texto": "Se le pasa con el día. Durante un rato largo no recuerda cómo se hacía algo que sabía hacer dormido.",
+     "gana": "",
+     "pierde": "Una unidad al azar pierde una enseñanza durante 1 batalla",
+     "efectos": [
+      {
+       "kind": "ensenanza",
+       "accion": "quitar",
+       "a": "azar",
+       "batallas": 1,
+       "nuevo": true
+      }
+     ]
+    },
+    {
+     "nombre": "Sigue soñando despierto",
+     "prob": 35,
+     "texto": "Pasa el día volviendo la cabeza. Las manos no le obedecen como antes, y él lo sabe.",
+     "gana": "",
+     "pierde": "Una unidad al azar pierde una enseñanza durante 2 batallas",
+     "efectos": [
+      {
+       "kind": "ensenanza",
+       "accion": "quitar",
+       "a": "azar",
+       "batallas": 2,
+       "nuevo": true
+      }
+     ]
+    },
+    {
+     "nombre": "La marca fría",
+     "prob": 25,
+     "texto": "Amanece con una mancha pálida bajo la clavícula, helada al tacto. No duele. No se va.",
+     "gana": "",
+     "pierde": "Una unidad al azar recibe una cicatriz negativa: −1 RES",
+     "efectos": [
+      {
+       "kind": "cicatriz",
+       "accion": "poner",
+       "signo": "negativa",
+       "attr": "RES",
+       "a": "azar",
+       "nuevo": true
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "mini",
+     "ref": "unit.healer",
+     "bono": 10,
+     "nota": "El Curandero lo despierta en cuanto empieza a hablar en sueños."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "amuleto_del_novato",
+     "bono": 10,
+     "nota": "Un amuleto humilde, pero es algo a lo que agarrarse."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "luna_de_sangre",
+     "bono": -15,
+     "nota": "Quien carga con esa maldición ya está señalado."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "corona_del_eclipse",
+     "bono": -10,
+     "nota": "Una corona llama a otra."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "pell_a_medianoche",
+  "tipo": "encuentro",
+  "nombre": "Pell a medianoche",
+  "tono": "gris",
+  "actos": [
+   "marca",
+   "paso"
+  ],
+  "lugar": "Camino Real",
+  "frecuencia": "normal",
+  "cuando": [
+   "acampada"
+  ],
+  "recursos": [
+   "provisiones",
+   "reliquia"
+  ],
+  "tier": "C",
+  "texto": "Un carromato con un solo farol se detiene junto a vuestro fuego. Pell el Buhonero baja del pescante sonriendo como si fuera mediodía y os enseña un saco atado: género bueno, dice, y barato porque no se puede abrir antes de pagar. Su mula mira hacia atrás todo el rato.",
+  "descripcion": "Acampada al raso junto al Camino Real. Pell el Buhonero, que tiene su carromato en Vado Ceniza, viaja de noche porque de día le reclaman deudas, y de noche vende a quien encuentre despierto. Ofrece un saco cerrado a cambio de comida. Es el respiro de humor negro del lote, con una decisión rápida. «Comprar a ciegas» cuesta siempre provisiones y la tirada dice qué había dentro: una reliquia menor de Tier C, una baratija sin valor o, pocas veces, un trasto gafado, porque Pell rara vez sabe lo que vende. «Echarlo» no cuesta nada de entrada, pero Pell no es de los que se van con las manos quietas: puede dejar una muestra de género para ablandaros, irse sin más o llevarse un saco de camino. El tono es gris en las dos opciones: hay resultados que dan y resultados que quitan. Un Mago o el grimorio ayudan a adivinar qué vale el saco; el Mal de ojo lo estropea. Contra los dedos largos, un Asesino de guardia.",
+  "lore": "Usa a Pell el Buhonero, su carromato y el Camino Real. Eco de su fama: vende cosas sin saber qué son (no se dice qué vendió una vez ni a quién).",
+  "impacto": "Comprar: −8 provisiones a cambio de una posible reliquia de Tier C (o nada, o una maldición de Tier C). Echarlo: de +5 a −5 provisiones. Ligero.",
+  "estiloVisual": "Viñeta nocturna: el carromato de Pell en primer plano, recargado de cacharros colgados, con un único farol amarillo en el pescante que es el punto de luz. Pell, flaco y sonriente, sostiene un saco atado. La mula, con las orejas hacia atrás. Paleta fría alrededor, cálida solo bajo el farol.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone with a hint of black humor. Night on a muddy road. A cluttered pedlar's wagon hung with pots, ropes and bundles, pulled by a nervous mule with ears turned back. A single yellow lantern on the driver's seat is the only light source. Beside the wagon a thin, grinning pedlar in a patched coat holds out a tied burlap sack with both hands. Warm light only under the lantern, cold dark blue everywhere else. No text, no signs with letters, no crosses, no modern objects.",
+  "checklist": [
+   "Carromato de buhonero cargado de cacharros",
+   "Pell, flaco y sonriente, ofrece un saco atado",
+   "Un solo punto de luz: el farol del pescante",
+   "Es de noche; la mula está inquieta",
+   "Sin texto, rótulos ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "comprar_a_ciegas",
+    "texto": "Pagarle el saco sin abrirlo",
+    "recurso": "reliquia",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "El pago (8 provisiones) va dentro de cada resultado: un encuentro no tiene coste previo.",
+     "resultados": [
+      {
+       "nombre": "Género bueno",
+       "prob": 45,
+       "texto": "Dentro hay algo viejo, bien hecho y útil. Pell parece tan sorprendido como vosotros.",
+       "gana": "Una reliquia de Tier C al azar",
+       "pierde": "8 provisiones",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": -8
+        },
+        {
+         "kind": "reliquia",
+         "accion": "dar",
+         "tier": "C",
+         "clase": "reliquia",
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Una baratija",
+       "prob": 40,
+       "texto": "Un candelabro torcido y media herradura. Pell ya está en el pescante, deseándoos buena noche.",
+       "gana": "",
+       "pierde": "8 provisiones",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": -8
+        }
+       ]
+      },
+      {
+       "nombre": "Un trasto gafado",
+       "prob": 15,
+       "texto": "Lo que sale del saco está frío y nadie quiere tocarlo dos veces. Cuando levantáis la vista, el carromato ya dobla la curva.",
+       "gana": "",
+       "pierde": "8 provisiones y recibís una maldición de Tier C al azar",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": -8
+        },
+        {
+         "kind": "reliquia",
+         "accion": "dar",
+         "tier": "C",
+         "clase": "maldicion",
+         "nuevo": true
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": 15,
+       "nota": "El Mago sopesa el saco y sabe si lo de dentro vale algo."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "grimorio",
+       "bono": 10,
+       "nota": "Quien ha leído reconoce un objeto con historia."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "mal_de_ojo",
+       "bono": -10,
+       "nota": "Con el Mal de ojo encima, de los sacos cerrados sale lo peor."
+      }
+     ]
+    }
+   },
+   {
+    "id": "echarlo",
+    "texto": "Echarlo del campamento",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Pell no se va nunca del todo con las manos quietas.",
+     "resultados": [
+      {
+       "nombre": "Deja una muestra",
+       "prob": 35,
+       "texto": "«Para que os acordéis de mí cuando cambiéis de idea.» Deja un atado de cecina junto al fuego y se va silbando.",
+       "gana": "5 provisiones",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": 5
+        }
+       ]
+      },
+      {
+       "nombre": "Se va sin más",
+       "prob": 35,
+       "texto": "Se encoge de hombros, arrea a la mula y el farol se pierde camino arriba.",
+       "gana": "",
+       "pierde": "",
+       "efectos": []
+      },
+      {
+       "nombre": "Dedos largos",
+       "prob": 30,
+       "texto": "Se va ofendido y despacio, rodeando vuestra carga. Por la mañana falta un saco y hay huellas de mula donde no debía.",
+       "gana": "",
+       "pierde": "5 provisiones",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": -5
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 10,
+       "nota": "El Asesino no le quita ojo a las manos de Pell."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "bolsa_del_intendente",
+       "bono": 10,
+       "nota": "La carga cerrada no tienta."
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "columna_de_desenterrados",
+  "tipo": "encuentro",
+  "nombre": "La columna en el camino",
+  "tono": "gris",
+  "actos": [
+   "marca",
+   "paso",
+   "ciudadela"
+  ],
+  "lugar": "Camino Real, de noche",
+  "frecuencia": "normal",
+  "cuando": [
+   "marcha"
+  ],
+  "recursos": [
+   "tiempo",
+   "experiencia",
+   "provisiones",
+   "vida"
+  ],
+  "texto": "Oís los huesos antes de verlos. Por el camino viene una columna de Desenterrados, en fila, arrastrando un carro de granja cargado hasta arriba. Aún no os han visto: la cuneta está a dos pasos y las armas, a mano.",
+  "descripcion": "Marcha nocturna por el Camino Real. Una columna de Desenterrados avanza hacia el norte arrastrando un carro saqueado, de los que se llevaron de granjas como la de los Arenas: los muertos no comen, pero cargan con lo que encuentran, y nadie en el valle sabe para qué. La compañía los ve primero, así que por una vez decide. «Esconderse y esperar» apunta al tiempo: se pierden tramos de reloj mientras pasa la fila, y la tirada dice si al final el carro se queda atascado con algo aprovechable o si la columna es larga y solo se pierde la noche. «Caerles encima» apunta a la experiencia: una escaramuza corta que se resuelve con la tirada, sin batalla en el tablero. Si sale bien, toda la compañía aprende y se queda con el carro; si sale regular, aprende a cambio de una herida; si sale mal, solo hay golpes. Gris en las dos: cada opción puede dar y puede quitar. El Fuego solar, un Soldado y el Muro de escudos mejoran el asalto; la capa de medianoche, la espera.",
+  "lore": "Usa a los Desenterrados, el Camino Real y la granja quemada de los Arenas. Presagia que los muertos obedecen a alguien: van en formación, cargados, y siempre hacia el norte.",
+  "impacto": "Esperar: 2 o 3 tramos, con posible +6 provisiones. Atacar: +10 de experiencia a todas (y quizá +5 provisiones) con riesgo de heridas del 5-15 %.",
+  "estiloVisual": "Viñeta nocturna: una fila de esqueletos que tira de un carro de granja cargado de sacos y aperos por un camino hundido, vista desde la cuneta, entre hierbas altas en primer plano. Único punto de luz: la luna baja detrás de la columna, que la recorta en negro. Paleta de azules fríos y gris hueso.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night on a sunken country road. A column of skeletons in rusted scraps of armor walks in single file, several of them hauling a heavy wooden farm cart piled with sacks, barrels and farm tools. Seen from a roadside ditch, tall dark grass in the foreground as if the viewer is hiding. A low cold moon behind the column is the only light source, silhouetting the bones and the cart. Cold blue and bone-grey palette. No living people visible, no text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Columna de esqueletos en fila por un camino",
+   "Arrastran un carro de granja cargado",
+   "Punto de vista desde la cuneta, con hierba alta delante",
+   "Un solo punto de luz: la luna baja a contraluz",
+   "Es de noche; sin texto ni cruces"
+  ],
+  "tirada": null,
+  "opciones": [
+   {
+    "id": "esconderse_y_esperar",
+    "texto": "Tumbarse en la cuneta hasta que pasen",
+    "recurso": "tiempo",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Siempre cuesta tiempo; a veces deja algo.",
+     "resultados": [
+      {
+       "nombre": "El carro se atasca",
+       "prob": 50,
+       "texto": "Una rueda se hunde en el barro. Lo dejan allí sin mirarlo y siguen. Cuando el último se pierde, salís a ver qué llevaba.",
+       "gana": "6 provisiones",
+       "pierde": "2 tramos de reloj",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 2
+        },
+        {
+         "kind": "provisiones",
+         "cantidad": 6
+        }
+       ]
+      },
+      {
+       "nombre": "No se acaban nunca",
+       "prob": 50,
+       "texto": "Detrás de la fila viene otra, y otra. Contáis muertos con la cara en la hierba hasta que se os duermen las piernas.",
+       "gana": "",
+       "pierde": "3 tramos de reloj",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 3
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "reliquia",
+       "ref": "capa_de_medianoche",
+       "bono": 10,
+       "nota": "Bien tapados, os atrevéis a quedaros cerca del carro."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 10,
+       "nota": "El Asesino afloja una rueda al paso sin que nadie se vuelva."
+      }
+     ]
+    }
+   },
+   {
+    "id": "caerles_encima",
+    "texto": "Caerles encima desde la cuneta",
+    "recurso": "experiencia",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Escaramuza resuelta por la tirada; no lanza batalla en el tablero.",
+     "resultados": [
+      {
+       "nombre": "Golpe limpio",
+       "prob": 40,
+       "texto": "Caen los últimos de la fila antes de que los primeros se vuelvan. El resto sigue andando, como si no fuera con ellos. El carro se queda.",
+       "gana": "10 de experiencia para todas las unidades y 5 provisiones",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "experiencia",
+         "cantidad": 10,
+         "a": "todas"
+        },
+        {
+         "kind": "provisiones",
+         "cantidad": 5
+        }
+       ]
+      },
+      {
+       "nombre": "Se revuelven",
+       "prob": 40,
+       "texto": "Rompéis la fila, pero uno de los vuestros se lleva un hierro oxidado en el costado antes de que acabe.",
+       "gana": "10 de experiencia para todas las unidades",
+       "pierde": "Una unidad al azar pierde un 15 % de sus PV",
+       "efectos": [
+        {
+         "kind": "experiencia",
+         "cantidad": 10,
+         "a": "todas"
+        },
+        {
+         "kind": "herir",
+         "fraccion": 0.15,
+         "a": "azar"
+        }
+       ]
+      },
+      {
+       "nombre": "Eran demasiados",
+       "prob": 20,
+       "texto": "La fila no se acababa donde creíais. Os abrís paso hacia atrás a golpes y corréis hasta que deja de oírse el hueso.",
+       "gana": "",
+       "pierde": "Todas las unidades pierden un 5 % de sus PV",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.05,
+         "a": "todas"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "habilidad",
+       "ref": "luz.fuego_solar",
+       "bono": 15,
+       "nota": "El Fuego solar deshace a los muertos antes de que se vuelvan."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.soldier",
+       "bono": 10,
+       "nota": "Un Soldado abre la fila por donde hay que abrirla."
+      },
+      {
+       "tipo": "habilidad",
+       "ref": "support.shields",
+       "bono": 10,
+       "nota": "Con el Muro de escudos, el hierro oxidado no llega."
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "desertor_del_baron",
+  "tipo": "encuentro",
+  "nombre": "El desertor",
+  "tono": "gris",
+  "actos": [
+   "marca",
+   "paso"
+  ],
+  "lugar": "Lindero del Bosque de Espinahonda, cerca del Camino Real",
+  "frecuencia": "normal",
+  "cuando": [
+   "acampada"
+  ],
+  "recursos": [
+   "plaza",
+   "provisiones"
+  ],
+  "texto": "Sale de entre los árboles con las manos a la vista y el tabardo del barón vuelto del revés. Pide fuego, un cuenco y sitio hasta el alba. No dice de qué huye; mira al bosque cada vez que cruje una rama.",
+  "descripcion": "Acampada al raso en el lindero de Espinahonda. Un soldado de las patrullas del barón Aldric Vane llega al fuego de la compañía: es de los que Sir Cedric Albor mandó al bosque y de los pocos que han salido andando, y no piensa volver a Torrenegra a contar por qué. Pide comer y dormir una noche. No hay decisión: una compañía franca no niega el fuego a un hombre solo, y el encuentro se presenta resuelto. La tirada dice qué clase de huésped era. En el mejor caso paga la cena con su oficio: come poco, hace las guardias y enseña a formar como forma la patrulla, y la compañía despliega una plaza más durante dos batallas. En el medio, come más y se queda menos: una plaza más durante una batalla. En el peor, al alba se ha ido con un saco. Gris: da y quita según caiga. La olla de campaña y el estandarte le dan razones para quedarse; un Soldado en la compañía le habla en su idioma.",
+  "lore": "Usa al barón Aldric Vane, a Sir Cedric Albor y las patrullas que no vuelven del Bosque de Espinahonda. Presagia lo que hay en el bosque sin enseñarlo: el desertor no lo cuenta.",
+  "impacto": "Cuesta de 5 a 10 provisiones; a cambio puede dar +1 plaza de despliegue durante 1 o 2 batallas. La plaza temporal es un premio notable para un encuentro.",
+  "estiloVisual": "Viñeta nocturna: un soldado solo, sentado en un tronco al borde de la luz de una hoguera, con un cuenco en las manos y un tabardo vuelto del revés para ocultar la divisa. Único punto de luz: la hoguera. Detrás, el muro negro del bosque. Paleta de marrones y naranjas apagados sobre azul muy oscuro.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night at the edge of a black forest. A lone weary soldier sits on a log at the edge of a campfire's light, holding a wooden bowl in both hands, his tabard worn inside out to hide its emblem, a dented helmet on the ground beside him, sword laid down out of reach. He glances over his shoulder toward the trees. The campfire is the only light source. Dull brown and orange tones over very dark blue. No text, no heraldry letters, no crosses, no modern objects.",
+  "checklist": [
+   "Un soldado solo sentado junto a una hoguera con un cuenco",
+   "Tabardo vuelto del revés, sin divisa visible",
+   "Mira de reojo hacia el bosque negro",
+   "Un solo punto de luz: la hoguera",
+   "Es de noche; sin texto ni cruces"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto. La plaza nunca pasa del máximo de 6.",
+   "resultados": [
+    {
+     "nombre": "Paga con su oficio",
+     "prob": 40,
+     "texto": "Come poco, hace dos guardias seguidas y antes de irse os enseña cómo cierra filas una patrulla del barón. Se va por donde no hay camino.",
+     "gana": "1 plaza de despliegue más durante 2 batallas",
+     "pierde": "5 provisiones",
+     "efectos": [
+      {
+       "kind": "provisiones",
+       "cantidad": -5
+      },
+      {
+       "kind": "plaza",
+       "delta": 1,
+       "batallas": 2,
+       "nuevo": true
+      }
+     ]
+    },
+    {
+     "nombre": "Come por tres",
+     "prob": 35,
+     "texto": "Rebaña la olla y duerme hasta tarde. Algo de lo que cuenta sobre formar de noche os sirve; no mucho.",
+     "gana": "1 plaza de despliegue más durante 1 batalla",
+     "pierde": "8 provisiones",
+     "efectos": [
+      {
+       "kind": "provisiones",
+       "cantidad": -8
+      },
+      {
+       "kind": "plaza",
+       "delta": 1,
+       "batallas": 1,
+       "nuevo": true
+      }
+     ]
+    },
+    {
+     "nombre": "Se va antes del alba",
+     "prob": 25,
+     "texto": "Por la mañana su sitio está frío y falta un saco. Quien deserta una vez no se despide.",
+     "gana": "",
+     "pierde": "10 provisiones",
+     "efectos": [
+      {
+       "kind": "provisiones",
+       "cantidad": -10
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "mini",
+     "ref": "unit.soldier",
+     "bono": 10,
+     "nota": "Entre soldados se entienden sin preguntar."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "olla_de_campana",
+     "bono": 10,
+     "nota": "Un plato caliente de verdad se agradece."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "estandarte",
+     "bono": 10,
+     "nota": "Ver un estandarte en pie le recuerda lo que era."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "luz_sobre_el_campamento",
+  "tipo": "encuentro",
+  "nombre": "Luz sobre el campamento",
+  "tono": "gris",
+  "actos": [
+   "marca",
+   "paso",
+   "ciudadela"
+  ],
+  "lugar": "Cualquier camino; en la Marca, a la vista del Círculo de las Ánimas",
+  "frecuencia": "normal",
+  "cuando": [
+   "acampada"
+  ],
+  "recursos": [
+   "estado"
+  ],
+  "texto": "A media noche el cielo se enciende sin ruido: una luz azul, alta y quieta, sobre vuestras cabezas. Casi todos se tapan la cara. Alguien no, y se queda mirándola hasta que se apaga.",
+  "descripcion": "Acampada al raso. Sobre el campamento aparece un resplandor de azul ánima, el mismo que en Vado Ceniza dicen haber visto sobre el Círculo de las Ánimas la noche en que «llegaron los de lejos», según cuenta la Abuela Sena. La compañía no sabe qué es y no tiene nada que decidir: quien la mira, amanece distinto, y el encuentro se presenta resuelto. Es el encuentro gris de estados, el único que estrena las bendiciones en un evento nocturno. La tirada decide en qué sentido cambia el que miró. En el mejor caso se le quedan los ojos hechos a la oscuridad: Ojo de noche durante tres batallas. En el medio, la luz reparte: una unidad gana Temple durante dos batallas y otra queda Deslumbrada. En el peor, solo deslumbra. Lo sobrenatural aquí no es bueno ni malo: es indiferente, y por eso el reparto es casi a medias. Un Mago o quien conoce la Luz de luna saben cómo mirarla; la capa de medianoche tapa a tiempo; la Corona del eclipse la atrae mal.",
+  "lore": "Usa el azul ánima, el Círculo de las Ánimas y a la Abuela Sena con su cuento de «los que vinieron de lejos» (solo como rumor: la compañía no sabe más).",
+  "impacto": "Una bendición temporal (Ojo de noche 3 batallas, o Temple 2 batallas) y/o la aflicción Deslumbrada en una unidad. Ligero, de signo incierto.",
+  "estiloVisual": "Viñeta nocturna: una figura de pie en medio del campamento dormido, de espaldas, con la cabeza alzada hacia una columna de luz azul ánima que cae del cielo. Es el único punto de luz y el único color saturado; lo tiñe todo de azul frío. Los demás, bultos tapados con mantas.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night in a sleeping camp on open ground. A single figure stands with their back to the viewer, head raised, staring up at a silent shaft of saturated cold blue light descending from the sky above the camp. Around them, other figures lie hidden under blankets, covering their faces. The blue glow is the only light source and the only saturated color, washing tents and ground in cold blue, long shadows radiating outward. Distant standing stones on a hill, tiny. No text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Luz de azul ánima cayendo del cielo sobre el campamento",
+   "Una sola figura de pie, de espaldas, mirándola",
+   "Los demás, tapados con mantas",
+   "El azul es la única luz y el único color saturado",
+   "Es de noche; sin texto ni cruces"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto. En el resultado medio, las dos unidades son distintas.",
+   "resultados": [
+    {
+     "nombre": "Se le quedan los ojos",
+     "prob": 35,
+     "texto": "Desde esa noche ve en lo oscuro como otros ven al atardecer. No sabe explicarlo y prefiere no intentarlo.",
+     "gana": "Una unidad al azar gana Ojo de noche durante 3 batallas",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "bendicion",
+       "accion": "poner",
+       "id": "ojo_de_noche",
+       "a": "azar",
+       "batallas": 3,
+       "nuevo": true
+      }
+     ]
+    },
+    {
+     "nombre": "A cada uno lo suyo",
+     "prob": 30,
+     "texto": "Miraron dos. Uno amanece tranquilo, como si ya nada pudiera asustarlo. El otro no aguanta la luz del día.",
+     "gana": "Una unidad al azar gana Temple durante 2 batallas",
+     "pierde": "Otra unidad al azar queda Deslumbrada",
+     "efectos": [
+      {
+       "kind": "bendicion",
+       "accion": "poner",
+       "id": "temple",
+       "a": "azar",
+       "batallas": 2,
+       "nuevo": true
+      },
+      {
+       "kind": "afliccion",
+       "accion": "poner",
+       "id": "deslumbrada",
+       "a": "azar"
+      }
+     ]
+    },
+    {
+     "nombre": "Demasiado tiempo",
+     "prob": 35,
+     "texto": "Cuando la luz se apaga sigue con los ojos abiertos. Por la mañana los tiene rojos y ve manchas azules donde no hay nada.",
+     "gana": "",
+     "pierde": "Una unidad al azar queda Deslumbrada",
+     "efectos": [
+      {
+       "kind": "afliccion",
+       "accion": "poner",
+       "id": "deslumbrada",
+       "a": "azar"
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "mini",
+     "ref": "unit.mage",
+     "bono": 10,
+     "nota": "El Mago sabe mirar de lado."
+    },
+    {
+     "tipo": "habilidad",
+     "ref": "luz.luz_de_luna",
+     "bono": 10,
+     "nota": "Quien maneja la Luz de luna aguanta mejor otra luz fría."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "capa_de_medianoche",
+     "bono": 10,
+     "nota": "La capa tapa a tiempo al que mira de más."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "corona_del_eclipse",
+     "bono": -10,
+     "nota": "El pacto atrae la luz hacia quien no debe."
+    }
+   ]
+  },
+  "opciones": []
+ },
+ {
+  "id": "fuente_del_sol_velado",
+  "tipo": "encuentro",
+  "nombre": "La fuente del sol velado",
+  "tono": "positivo",
+  "actos": [
+   "marca",
+   "paso"
+  ],
+  "lugar": "Lindero del Bosque de Espinahonda, junto a una hornacina de Santa Irsa",
+  "frecuencia": "rara",
+  "cuando": [
+   "marcha",
+   "acampada"
+  ],
+  "recursos": [
+   "vida",
+   "estado",
+   "tiempo"
+  ],
+  "texto": "La luna llena saca del lindero una fuente que de día no habríais visto: un caño de piedra bajo un sol velado tallado, con agua limpia. Por una vez no se oye nada en el bosque. Bebéis, llenáis los odres y nadie tiene prisa por hablar.",
+  "descripcion": "La única noche buena del lote. Con luna llena, la compañía da con un manantial en el lindero de Espinahonda: un caño viejo con una hornacina de Santa Irsa y su sol velado tallado en la piedra, de los que Bram el Leñador dice que son lo único que el bosque todavía no ha estropeado. Esta noche no salen los lobos ni se ve una sola luz azul. No hay decisión ni trampa: el encuentro se presenta resuelto y la tirada solo decide cuál de las cosas buenas toca. Puede ser descanso (todas las unidades recuperan un 10 % de sus PV), puede ser alivio (el agua le quita una aflicción a una unidad) o puede ser camino (un sendero claro bajo la luna hace más corta la marcha siguiente). Ningún resultado quita nada. Es deliberadamente modesto: la curación queda por debajo del máximo del 15 % de un encuentro y nada aquí compensa por sí solo una mala noche, pero rompe la racha y recuerda que acampar al raso no es siempre una condena. Curandero y cantimplora favorecen el descanso.",
+  "lore": "Usa a Santa Irsa y su sol velado, el Bosque de Espinahonda y a Bram el Leñador. El contrapunto del azul ánima: lo poco sagrado que queda en el valle es pequeño, viejo y de piedra.",
+  "impacto": "Una de tres cosas buenas: curar un 10 % a todas, quitar una aflicción a una unidad o abaratar un 25 % la marcha siguiente. Raro; premio pequeño sin coste.",
+  "estiloVisual": "Viñeta nocturna: un caño de piedra musgosa con una pequeña hornacina encima en la que hay tallado un sol velado (disco con rayos, medio cubierto por un velo), del que cae un hilo de agua a una pila. Único punto de luz: la luna llena, reflejada en la pila. Paleta de azules plateados y verdes oscuros; más serena que las demás viñetas, sin azul ánima.",
+  "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious but calm tone. Night at the edge of a dark forest. An old mossy stone spring: a carved spout pouring a thin stream of clear water into a small stone basin. Above it, a little weathered stone niche carved with a veiled sun emblem: a round disc with short rays, half covered by a draped veil. A full moon is the only light source, reflected as a white disc in the basin. Ferns, a leather waterskin left on the rim. Silver-blue and deep green palette. No people, no text, no letters, no crosses, no modern objects.",
+  "checklist": [
+   "Fuente de piedra con caño y pila de agua limpia",
+   "Sol velado tallado en la hornacina, NO una cruz",
+   "Un solo punto de luz: la luna llena reflejada en el agua",
+   "Ambiente sereno; sin azul ánima",
+   "Es de noche; sin texto"
+  ],
+  "tirada": {
+   "nota": "Sin elección: se muestra ya resuelto. Si sale «El agua se lleva el mal» y ninguna unidad tiene una aflicción, se aplica «Una noche entera».",
+   "resultados": [
+    {
+     "nombre": "Una noche entera",
+     "prob": 40,
+     "texto": "Dormís de un tirón por primera vez en muchos días. Al alba las vendas están secas y nadie cojea.",
+     "gana": "Todas las unidades recuperan un 10 % de sus PV",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "curar",
+       "fraccion": 0.1,
+       "a": "todas"
+      }
+     ]
+    },
+    {
+     "nombre": "El agua se lleva el mal",
+     "prob": 30,
+     "texto": "Uno de los vuestros mete la cabeza en la pila y la saca con otra cara. Lo que traía encima se ha quedado en el agua.",
+     "gana": "Se quita una aflicción a una unidad al azar que la sufra",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "afliccion",
+       "accion": "quitar",
+       "a": "azar"
+      }
+     ]
+    },
+    {
+     "nombre": "El sendero claro",
+     "prob": 30,
+     "texto": "La luna enseña detrás de la fuente una vereda de leñadores, recta y seca. Mañana se andará deprisa.",
+     "gana": "La marcha siguiente cuesta un 25 % menos de tramos",
+     "pierde": "",
+     "efectos": [
+      {
+       "kind": "marchaSiguiente",
+       "factor": 0.75
+      }
+     ]
+    }
+   ],
+   "mods": [
+    {
+     "tipo": "mini",
+     "ref": "unit.healer",
+     "bono": 10,
+     "nota": "El Curandero sabe aprovechar una noche tranquila y agua limpia."
+    },
+    {
+     "tipo": "reliquia",
+     "ref": "cantimplora",
+     "bono": 10,
+     "nota": "Agua de la fuente para todo el día siguiente."
+    }
+   ]
+  },
+  "opciones": []
+ }
+]

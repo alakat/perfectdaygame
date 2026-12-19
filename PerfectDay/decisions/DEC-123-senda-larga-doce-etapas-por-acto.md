@@ -2,7 +2,7 @@
 id: DEC-123
 type: decision
 title: "Senda larga: 12 etapas por acto"
-status: vigente
+status: sustituida
 tags: [decision, senda, balance, nivel-alta]
 relations:
   traces_to: [PLAN-OLAS-5-8, MACRO-SENDA-LARGA]
@@ -22,5 +22,5 @@ Trazabilidad:  Especificación: okf/plan/MACRO-senda-larga-y-encuentros.md (MACR
                Casos: TC-1340, TC-1345, TC-1346, TC-1350..TC-1353
                Código: packages/senda/src/map.ts, score.ts, apps/client/src/ui/senda/Mapa.tsx, cartucho-senda-b.css, Inicio.tsx, game/senda/storage.ts (rama perfectday/exp-ola7)
 Relacionadas:  [[DEC-058]], [[DEC-118]], [[DEC-130]]
-Estado:        vigente en la rama experimental; pendiente de que Miki la valide jugando
+Estado:        sustituida por DEC-138 (2026-12-19)
 ```

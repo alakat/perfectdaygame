@@ -2,7 +2,7 @@
 id: DEC-061
 type: decision
 title: "La Senda: aflicciones, maldiciones y malos encuentros con el riesgo a la vista"
-status: vigente
+status: sustituida
 tags: [decision, roguelite, diseno-de-juego, penalizaciones, nivel-alta]
 relations:
   traces_to: [ESP-008, REQ-040]
@@ -40,5 +40,5 @@ Trazabilidad:  Especificación: ESP-008 §6.6, §6.7, §7.7 y §8.5
                Requisitos/HU: REQ-040
                Código: packages/senda (previsto), packages/content/data/senda.json (previsto)
 Relacionadas:  [[DEC-055]], [[DEC-056]], [[DEC-060]]
-Estado:        vigente (aprobada por Miki el 2026-11-19)
+Estado:        sustituida por DEC-140 (2026-12-19)
 ```

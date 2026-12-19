@@ -775,11 +775,11 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 
 ### Parada
 - **Definición:** cada punto del mapa de la senda que el jugador puede visitar: batalla, élite, jefe, encrucijada, campamento o mercado. Las paradas se agrupan en etapas y las etapas en tres actos (La Marca, El Paso y La Ciudadela). Un acto es un tramo del mapa, no un día.
-- **Sinónimos detectados:** nodo.
+- **Sinónimos detectados:** nodo; Miki también lo llama «etapa» (2026-12-19: «un nodo o etapa es un combate, campamento, mercado o encrucijada»). Miki pidió ese día que la compañía recorra entre 20 y 30 nodos por acto (hoy 12), eligiendo ruta en un mapa de caminos que se cruzan al estilo de Slay the Spire, con un reparto aproximado de 60 % combates, 25 % encrucijadas y 15 % entre campamentos y mercados ([[ESP-015]]).
 - **No confundir con:** etapa (el grupo de paradas entre las que se elige una) ni acto (el grupo de etapas que cierra un jefe).
 
 ### Etapa
-- **Definición:** cada paso de un acto del mapa de la senda: un grupo de 2 o 3 paradas de las que la compañía visita una. Un acto tiene `etapas` etapas (4 en los datos) y después su jefe, así que recorrerlo son `etapas + 1` paradas: las «5 paradas por acto» que fijó Miki ([[ESP-012]] §4.4, regla 17).
+- **Definición:** cada paso de un acto del mapa de la senda: un grupo de 2 o 3 paradas de las que la compañía visita una. Un acto tiene `etapas` etapas (12 en los datos) y después su jefe, así que recorrerlo son `etapas + 1` paradas: las «5 paradas por acto» que fijó Miki ([[ESP-012]] §4.4, regla 17).
 - **Sinónimos detectados:** paso del acto, columna del mapa.
 - **No confundir con:** parada (lo que se visita dentro de una etapa) ni tramo (la unidad del reloj de la senda).
 
@@ -821,11 +821,11 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** campamento (el tipo de parada).
 
 ### Plazo
-- **Definición:** momento límite de la senda: un tramo concreto del reloj de la senda (con la senda larga, el 330, final del alba del día 9; antes el 130; [[DEC-065]], [[DEC-125]]). La cabecera lo enseña con una bandera y «quedan N tramos». Pasado el plazo la senda continúa, con recargo del plazo. En v1 era un minuto del reloj ([[DEC-055]]).
+- **Definición:** **Retirado del juego por DEC-137 (2026-12-19); pendiente de quitar del código.** momento límite de la senda: un tramo concreto del reloj de la senda (con la senda larga, el 330, final del alba del día 9; antes el 130; [[DEC-065]], [[DEC-125]]). La cabecera lo enseña con una bandera y «quedan N tramos». Pasado el plazo la senda continúa, con recargo del plazo. En v1 era un minuto del reloj ([[DEC-055]]).
 - **Sinónimos detectados:** fecha límite, margen (los tramos que faltan para el plazo), bandera del plazo.
 
 ### Vigilia
-- **Definición:** estado de la compañía que lleva más de 40 tramos seguidos (un día entero) sin acampar: todas sus unidades sufren Agotamiento hasta que acampe ([[DEC-065]]). La cabecera la enseña como una vela que se consume. En v1, más de 24 horas.
+- **Definición:** **Retirado del juego por DEC-137 (2026-12-19); pendiente de quitar del código.** estado de la compañía que lleva más de 40 tramos seguidos (un día entero) sin acampar: todas sus unidades sufren Agotamiento hasta que acampe ([[DEC-065]]). La cabecera la enseña como una vela que se consume. En v1, más de 24 horas.
 - **Sinónimos detectados:** falta de sueño, horas despierta, tramos sin acampar, vela de la vigilia.
 
 ### Herida
@@ -839,11 +839,12 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 
 ### Cicatriz
 - **Definición:** en el modo clásico (sin muerte permanente, [[DEC-080]]), penalización permanente de −1 a un atributo que recibe una unidad que cae habiendo empezado la batalla malherida. Con 2 cicatrices, la siguiente es la muerte definitiva ([[DEC-056]]). Con muerte permanente solo la dan algunos encuentros.
+- **Cicatriz positiva** ([[DEC-134]]): la que da +1 a un atributo; solo la dan algunos eventos de la senda y no cuenta para el tope de 2. Sin adjetivo, «cicatriz» es la negativa.
 - **Sinónimos detectados:** marca, secuela.
 
 ### Experiencia
 - **Definición:** puntos que acumula una unidad de la compañía en una senda; al alcanzar el umbral de su rango (con la senda larga: 120, 435, 495 y 525; [[DEC-125]]), la unidad asciende y el jugador elige sus atributos. Se llamó «galón» hasta la primera partida de Miki (2026-11-20). Por una batalla solo la gana la unidad que participa en ella: 10, más 5 la más valiosa, 5 en élite y 10 en jefe ([[DEC-066]]).
-- **Fuera de una batalla:** solo se compra con provisiones (entrenar en el campamento o un encuentro de entrenamiento con coste); ningún encuentro la regala ([[ESP-012]] §4.4, regla 5).
+- **Fuera de una batalla:** se compra con provisiones (entrenar en el campamento) o la da un evento de la senda: en una encrucijada con coste y, sin coste, solo en cantidad pequeña ([[DEC-134]], que cambia la regla 5 de [[ESP-012]] §4.4: «ningún encuentro la regala»).
 - **Sinónimos detectados:** galón, galones (nombre anterior), XP, ascenso (la subida de rango que provoca), subida de rango, subir de nivel.
 - **No confundir con:** rango (el nivel que se alcanza) ni ascensión (el nivel de dificultad de La Senda).
 
@@ -864,6 +865,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Reliquia
 - **Definición:** objeto que lleva la compañía, no una unidad, y cuyo efecto vale para todo el ejército o para toda la senda mientras se tenga; definida en datos con un vocabulario cerrado de efectos. Tiene tres clases: reliquia (solo ayuda), pacto y maldición ([[DEC-061]]).
 - **Sinónimos detectados:** objeto pasivo, objeto de la compañía.
+- **Tier:** cada reliquia tiene una calidad S, A, B o C ([[DEC-133]]).
 - **No confundir con:** enseñanza (modifica a una sola unidad).
 
 ### Pacto
@@ -876,7 +878,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** aflicción (temporal y de una sola unidad).
 
 ### Aflicción
-- **Definición:** penalización temporal de una unidad de la compañía (Fiebre, Torcedura, Miedo a la oscuridad, Deslumbrada, Agotamiento, Desánimo, que impide ganar experiencia); dura un número de batallas ganadas por la compañía. Máximo 2 por unidad ([[DEC-061]]).
+- **Definición:** penalización temporal de una unidad de la compañía (Fiebre, Torcedura, Miedo a la oscuridad, Deslumbrada, Agotamiento, Desánimo, que impide ganar experiencia); los encuentros añaden Dedos helados (−1 ATQ), Magulladura (−1 DEF) y Frío de cripta (−1 RES) ([[DEC-136]]); dura un número de batallas ganadas por la compañía. Máximo 2 por unidad ([[DEC-061]]).
 - **Sinónimos detectados:** penalización a una mini, penalización a una unidad, estado de la senda.
 - **No confundir con:** cicatriz (permanente) ni estado alterado (dentro de una batalla).
 
@@ -895,12 +897,12 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **No confundir con:** suceso (entrada de la pila de activación) ni evento de dominio.
 
 ### Encrucijada
-- **Definición:** evento de la senda que ocupa una parada del mapa y en el que el jugador toma SIEMPRE una decisión importante entre 2 o 3 opciones ([[DEC-130]]). Se juega en una vista propia a pantalla completa, como el campamento, el mercado o el combate, con su lámina de arte. Base de 30 encrucijadas con reparto por tono 20 % negativas, 20 % positivas y 60 % grises. El término nombra tanto la parada como su contenido.
+- **Definición:** evento de la senda que ocupa una parada del mapa y en el que el jugador toma SIEMPRE una decisión importante entre 2 o 3 opciones ([[DEC-130]]). Se juega en una vista propia a pantalla completa, como el campamento, el mercado o el combate, con su lámina de arte. Base de 30 encrucijadas con reparto por tono 20 % negativas, 20 % positivas y 60 % grises. Cada opción apunta a un recurso distinto y puede tener un coste; pesa siempre más que un encuentro ([[DEC-132]]). El término nombra tanto la parada como su contenido.
 - **Sinónimos detectados:** evento, evento de decisión, suceso de la senda.
 - **No confundir con:** encuentro (castigo nocturno en un widget emergente, con decisión pequeña o sin decisión), suceso (entrada de la pila de activación) ni evento de dominio.
 
 ### Encuentro
-- **Definición:** evento de la senda que NO es una parada: salta como castigo por no esperar al día (marchar de noche o acampar al raso) ([[DEC-130]]). El jugador toma una decisión pequeña o ninguna. Se muestra en un widget emergente informativo, no en una vista propia. Base de 15 encuentros con reparto por tono 70 % negativos, 25 % grises y 5 % positivos. Antes de [[DEC-130]] se llamaba «mal encuentro» y «encuentro» nombraba el contenido de la encrucijada: ese uso queda anulado.
+- **Definición:** evento de la senda que NO es una parada: salta como castigo por no esperar al día (marchar de noche o acampar al raso) ([[DEC-130]]). El jugador toma una decisión pequeña o ninguna. Se muestra en un widget emergente informativo, no en una vista propia. Base de 15 encuentros con reparto por tono 70 % negativos, 25 % grises y 5 % positivos. Siempre lleva una tirada; si no da opción, se presenta ya resuelto, y las probabilidades no se enseñan ([[DEC-132]]). Antes de [[DEC-130]] se llamaba «mal encuentro» y «encuentro» nombraba el contenido de la encrucijada: ese uso queda anulado.
 - **Sinónimos detectados:** evento, mal encuentro, evento de la noche.
 - **No confundir con:** encrucijada (parada con decisión importante y vista propia), plantilla de encuentro (la receta del ejército rival), suceso ni evento de dominio.
 
@@ -941,7 +943,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Sinónimos detectados:** pool de unidades.
 
 ### Recargo del plazo
-- **Definición:** refuerzo de los rivales de La Senda una vez pasado el plazo: cada batalla trae una unidad rival de refuerzo por cada 6 tramos de retraso empezados, hasta 3 (valores de partida; [[DEC-065]]). En v1 era un aumento del presupuesto rival del 10 % por hora de retraso, hasta el 50 % ([[DEC-055]]).
+- **Definición:** **Retirado del juego por DEC-137 (2026-12-19); pendiente de quitar del código.** refuerzo de los rivales de La Senda una vez pasado el plazo: cada batalla trae una unidad rival de refuerzo por cada 6 tramos de retraso empezados, hasta 3 (valores de partida; [[DEC-065]]). En v1 era un aumento del presupuesto rival del 10 % por hora de retraso, hasta el 50 % ([[DEC-055]]).
 - **Sinónimos detectados:** recargo de la noche (nombre de la primera propuesta), penalización por retraso, refuerzos del plazo, refuerzos.
 
 ### Representante canónico
@@ -975,7 +977,8 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 
 ### Plaza de despliegue
 - **Definición:** En La Senda v2 ([[ESP-010]] §5, [[DEC-069]]): derecho de la compañía a desplegar una unidad en cada batalla. Se empieza con 3 y las demás, hasta 6, se compran con provisiones en mercados y campamentos (100, 160 y 240, valor de partida). Es de la compañía, no de una unidad.
-- **Sinónimos detectados:** número de minis que se pueden desplegar, hueco de despliegue, plaza.
+- **En los eventos de la senda** ([[DEC-134]]): un evento puede quitar una plaza solo de forma temporal (un número de batallas) y darla de forma temporal o fija.
+- **Sinónimos detectados:** número de minis que se pueden desplegar, hueco de despliegue, hueco de combate, plaza.
 - **No confundir con:** zona de despliegue (las casillas del campo de batalla donde se colocan las unidades) ni tamaño de la compañía (cuántas unidades se tienen).
 
 ### Asalto
@@ -1317,3 +1320,56 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 - **Definición:** regla de La Senda que sube la vida de las unidades rivales un porcentaje por cada día pasado desde el segundo ([[DEC-097]], [[ESP-013]] §6). Tiene parámetros propios en `senda.json › rivales.refuerzoDiario` y código aislado, y se suma al escalado del presupuesto rival por día ([[DEC-072]]).
 - **Sinónimos detectados:** P-03, refuerzo de los enemigos, «los enemigos son más poderosos».
 - **No confundir con:** el escalado del presupuesto por día ([[DEC-072]]), que da más o mejores rivales, no más vida.
+
+### Tier
+- **Definición:** calidad de una reliquia: S, A, B o C, de mejor a peor ([[DEC-133]]). Cuanto más bajo, más frecuente es que un evento de la senda la dé o la quite. Una reliquia de Tier S solo se gana superando una prueba o un combate. Mientras no se clasifiquen, todas las reliquias son de Tier B.
+- **Sinónimos detectados:** calidad de la reliquia.
+- **No confundir con:** rango (veteranía de una unidad) ni clase de la reliquia (reliquia, pacto o maldición).
+
+### Prueba
+- **Definición:** tirada difícil dentro de una encrucijada, con modificadores por unidades, enseñanzas y reliquias de la compañía, que da acceso a un premio mayor, como una reliquia de Tier alto ([[ESP-014]] §3).
+- **Sinónimos detectados:** —
+- **No confundir con:** caso de test ni combate (la batalla especial que lanza una opción de encrucijada).
+
+### Tirada del evento
+- **Definición:** sorteo con 2 o 3 resultados, cada uno con su probabilidad oculta, su texto y sus efectos, que resuelve un encuentro o una opción de encrucijada ([[DEC-132]], [[ESP-014]] §4). Las unidades, enseñanzas y reliquias de la compañía pueden modificarla. Toda opción que pueda hacer perder algo la lleva siempre ([[DEC-135]]).
+- **Sinónimos detectados:** tirada.
+- **No confundir con:** tirada de combate.
+
+### Coste de la opción
+- **Definición:** lo que el jugador paga al elegir una opción de encrucijada, antes de cualquier tirada: provisiones, tramos, una reliquia, una unidad o su ausencia ([[DEC-132]]).
+- **Sinónimos detectados:** precio.
+
+### Bendición
+- **Definición:** estado positivo temporal de una unidad de la compañía, espejo de la aflicción; dura un número de batallas ([[DEC-134]], [[ESP-014]] §5). Término propuesto, pendiente de Miki.
+- **Sinónimos detectados:** estado positivo.
+- **No confundir con:** aflicción (negativa), cicatriz positiva (permanente) ni estado alterado (dentro de una batalla).
+
+### Ausencia
+- **Definición:** una unidad sale de la compañía durante un número de paradas o de tramos y vuelve sola; es un coste elegido, no un castigo del azar ([[DEC-134]]).
+- **Sinónimos detectados:** perder la mini durante medio día, salir de la compañía unos nodos.
+- **No confundir con:** expulsión (la unidad se va para siempre) ni reserva (está en la compañía y no se despliega).
+
+### Trasfondo
+- **Definición:** el mundo y la historia en que ocurre el juego. PerfectDay usa el de «Prelude»: Velmora y la Marca de Grisvalle ([[DEC-131]], [[LORE-001]]).
+- **Sinónimos detectados:** lore, background, transfondo.
+
+### Lámina y viñeta
+- **Definición:** las dos ilustraciones de un evento de la senda ([[ESP-014]] §7): la lámina es la escena amplia de una encrucijada; la viñeta, el motivo único y nocturno de un encuentro.
+- **Sinónimos detectados:** imagen del evento, arte del evento.
+
+
+### Piso (del mapa de la senda)
+- **Definición:** cada fila del mapa de un acto en el diseño de [[ESP-015]] §4 ([[DEC-138]]). La compañía juega un nodo por piso; un acto tiene entre 20 y 30 pisos y después el jefe. Los caminos suben de piso en piso y se cruzan.
+- **Sinónimos detectados:** —
+- **No confundir con:** etapa (la columna del mapa actual, de la que se elige una parada) ni parada o nodo (lo que hay en cada piso).
+
+### Reliquia de encargo
+- **Definición:** reliquia sin efecto propio que solo sirve para entregarse en un evento de cadena; no sale en sorteos, no se vende y no se pierde. La primera es el Metal especial de la cadena de Dunna ([[DEC-141]]).
+- **Sinónimos detectados:** —
+- **No confundir con:** reliquia de Tier A (el Metal especial es de Tier A solo como valor narrativo).
+
+### Pieza legendaria
+- **Definición:** objeto de una unidad concreta, no de la compañía: se pierde si la unidad deja la compañía y no entra en sorteos ni trueques. Las dos primeras, el arma y la armadura de Dunna, tiran el daño dos veces y se quedan con el mejor resultado para su portador ([[DEC-141]]).
+- **Sinónimos detectados:** arma legendaria, armadura legendaria.
+- **No confundir con:** reliquia (de la compañía entera) ni Pieza (de un conjunto de reglas).

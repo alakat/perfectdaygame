@@ -1,0 +1,1314 @@
+[
+  {
+    "id": "helada_de_los_dientes",
+    "tipo": "encuentro",
+    "nombre": "La helada de los Dientes",
+    "tono": "negativo",
+    "actos": [
+      "paso",
+      "ciudadela"
+    ],
+    "lugar": "Dientes de Grisvalle, un collado al raso",
+    "frecuencia": "comun",
+    "cuando": [
+      "acampada"
+    ],
+    "recursos": [
+      "estado"
+    ],
+    "texto": "El viento baja de los Dientes y os apaga el fuego dos veces antes de medianoche. Al alba las mantas crujen de escarcha y el agua de los pellejos es un bloque. Quien hizo la última guardia no consigue cerrar la mano sobre el arma.",
+    "descripcion": "Acampada al raso en la montaña, sin más enemigo que el frío. Los Dientes de Grisvalle no perdonan una noche a la intemperie: el viento tumba el fuego y a quien le toca la guardia de madrugada se le quedan los dedos blancos y sin tacto. Es el encuentro que baja el ATQ. Estrena una aflicción nueva, «Dedos helados»: −1 de ataque durante 3 batallas, de día y de noche, a diferencia de Miedo a la oscuridad y Deslumbrada, que solo cuentan según la luz. No hay elección: la helada cae y se muestra ya resuelta. La tirada decide a cuántos alcanza: si el fuego aguanta, la compañía se libra; lo normal es que la sufra una unidad, y en la peor noche, dos. Con atributos base de 1 a 4, un −1 de ataque durante tres batallas se nota de verdad en una unidad de pegada, y el jugador tendrá que decidir si la despliega igual o la deja en la reserva. Un Mago que mantenga viva la llama, un caldo caliente o un Druida que sepa dónde corta menos el viento ayudan a pasar la noche.",
+    "lore": "Usa los Dientes de Grisvalle, la montaña fría que cierra la Marca. Recuerda que en este valle la noche castiga aunque no salga nadie de una fosa: «el valle no regala nada».",
+    "impacto": "Una o dos unidades con −1 de ataque durante 3 batallas (aflicción nueva «Dedos helados»), o nada. Peso medio: resta pegada justo antes de los combates del paso.",
+    "estiloVisual": "Viñeta nocturna en primer plano: una hoguera apagada por el viento en un collado de roca, con la leña cubierta de escarcha. Único punto de luz: una luna fría y pequeña sobre las cumbres. Paleta de azules pálidos, grises y blanco sucio; una manta rígida de hielo y un guantelete abandonado junto a las cenizas.",
+    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene on a bare rocky mountain pass. In the foreground a dead campfire, blackened logs coated with white frost, thin smoke torn sideways by the wind. Next to it a blanket stiff with ice, a frozen leather waterskin and a single iron gauntlet lying on the frosted ground. Jagged grey peaks like teeth in the background. A small cold moon is the only light source, pale blue and grey palette, drifting snow. No people visible. No text, no letters, no crosses, no modern objects.",
+    "checklist": [
+      "La hoguera está apagada y cubierta de escarcha",
+      "Hay una manta helada y un guantelete en el suelo",
+      "Al fondo se ven cumbres afiladas",
+      "La luna es el único punto de luz; paleta fría",
+      "Es de noche; sin texto ni cruces"
+    ],
+    "tirada": {
+      "nota": "Sin elección: se muestra ya resuelto. Aflicción nueva «Dedos helados»: −1 ATQ durante 3 batallas. En el peor resultado, las dos unidades son distintas.",
+      "resultados": [
+        {
+          "nombre": "El fuego aguanta",
+          "prob": 25,
+          "texto": "A la tercera prende, y alguien se queda soplando las brasas hasta el alba. Amanecéis tiesos, pero enteros.",
+          "gana": "",
+          "pierde": "Nada: la compañía se libra",
+          "efectos": []
+        },
+        {
+          "nombre": "La última guardia",
+          "prob": 45,
+          "texto": "Al que veló de madrugada los dedos no le obedecen. Coge el arma con las dos manos y aun así se le cae.",
+          "gana": "",
+          "pierde": "Una unidad al azar sufre Dedos helados (−1 ATQ durante 3 batallas)",
+          "efectos": [
+            {
+              "kind": "afliccion",
+              "accion": "poner",
+              "id": "dedos_helados",
+              "a": "azar",
+              "nuevo": true
+            }
+          ]
+        },
+        {
+          "nombre": "Fuego muerto",
+          "prob": 30,
+          "texto": "El fuego no volvió a prender. Dos de los vuestros se miran las manos blancas y no sienten el pomo.",
+          "gana": "",
+          "pierde": "Dos unidades al azar sufren Dedos helados (−1 ATQ durante 3 batallas)",
+          "efectos": [
+            {
+              "kind": "afliccion",
+              "accion": "poner",
+              "id": "dedos_helados",
+              "a": "azar",
+              "nuevo": true
+            },
+            {
+              "kind": "afliccion",
+              "accion": "poner",
+              "id": "dedos_helados",
+              "a": "azar",
+              "nuevo": true
+            }
+          ]
+        }
+      ],
+      "mods": [
+        {
+          "tipo": "mini",
+          "ref": "unit.mage",
+          "bono": 15,
+          "nota": "El Mago mantiene la llama aunque el viento se lleve la leña."
+        },
+        {
+          "tipo": "reliquia",
+          "ref": "olla_de_campana",
+          "bono": 10,
+          "nota": "Caldo caliente en cada relevo de guardia."
+        },
+        {
+          "tipo": "mini",
+          "ref": "unit.druid",
+          "bono": 10,
+          "nota": "El Druida sabe en qué lado de la roca corta menos el viento."
+        }
+      ]
+    },
+    "opciones": [],
+    "rev": 1
+  },
+  {
+    "id": "piedras_desde_el_talud",
+    "tipo": "encuentro",
+    "nombre": "Piedras desde el talud",
+    "tono": "negativo",
+    "actos": [
+      "marca",
+      "paso"
+    ],
+    "lugar": "Camino Real, un tramo hundido entre taludes",
+    "frecuencia": "comun",
+    "cuando": [
+      "marcha"
+    ],
+    "recursos": [
+      "estado",
+      "vida"
+    ],
+    "texto": "La primera piedra suena contra un yelmo antes de que nadie vea de dónde viene. Luego llegan más, de los dos lados, con risas agudas arriba en el talud. Son honderos goblin y tienen toda la noche.",
+    "descripcion": "Marcha nocturna por el Camino Real, en un tramo encajado entre dos taludes. Los goblins del camino no bajan a pelear: tiran con honda desde arriba, a oscuras, y se ríen. Es el encuentro que baja la DEF. Estrena la aflicción nueva «Magulladura»: −1 de defensa durante 2 batallas, el brazo del escudo hinchado o las costillas resentidas, que no dejan cubrirse bien. Hay elección, rápida. «Levantar los escudos y seguir» apunta al estado: la compañía cruza el tramo aguantando la granizada, y la tirada decide si los goblins se cansan pronto, si una unidad se lleva una pedrada mala o si se la llevan dos. «Subir al talud» apunta a la vida: se puede espantarlos sin coste, pero trepar a oscuras contra honderos se paga en sangre, y en el peor caso la unidad herida baja además magullada. Ninguna opción da nada: se elige entre un castigo casi seguro y moderado o una apuesta que puede salir limpia o doler más. Muro de escudos y las unidades de defensa alta hacen sensato aguantar; un Asesino o un Arquero hacen sensato subir.",
+    "lore": "Usa el Camino Real y a los goblins que lo hostigan, honderos de las tribus de la Seda Rota. Presagia que los caminos de la Marca ya no son de los vivos cuando cae el sol.",
+    "impacto": "Una o dos unidades con −1 de defensa durante 2 batallas (aflicción nueva «Magulladura»), o una unidad con un 20 % de sus PV perdidos. Peso medio.",
+    "estiloVisual": "Viñeta nocturna en primer plano: un yelmo abollado caído en el barro del camino, rodeado de piedras de río del tamaño de un puño. Único punto de luz: un farol volcado que aún arde en el suelo. Paleta fría de azules y pardos oscuros; arriba, en el talud negro, apenas dos o tres pares de ojos amarillos.",
+    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene on a sunken dirt road between two steep earth banks. In the foreground a dented iron helmet lying in the mud, surrounded by fist-sized river stones, one stone still splashing into a puddle. A fallen lantern burns on the ground, the only light source, warm orange against a cold blue and dark brown palette. High on the black bank, three pairs of small yellow eyes and the faint silhouette of a goblin whirling a sling. No human figures. No text, no letters, no crosses, no modern objects.",
+    "checklist": [
+      "Hay un yelmo abollado en el barro, en primer plano",
+      "Se ven piedras de honda esparcidas",
+      "El farol caído es el único punto de luz",
+      "En el talud se adivinan ojos amarillos o una silueta goblin con honda",
+      "Es de noche; sin texto ni cruces"
+    ],
+    "tirada": null,
+    "opciones": [
+      {
+        "id": "escudos_arriba",
+        "texto": "Levantar los escudos y seguir andando",
+        "recurso": "estado",
+        "coste": "",
+        "costeEfectos": [],
+        "gana": "",
+        "pierde": "",
+        "efectos": [],
+        "tirada": {
+          "nota": "Aflicción nueva «Magulladura»: −1 DEF durante 2 batallas. En el peor resultado, las dos unidades son distintas.",
+          "resultados": [
+            {
+              "nombre": "Se cansan de tirar",
+              "prob": 30,
+              "texto": "Las piedras rebotan en madera y hierro. Al cabo de cien pasos las risas quedan atrás.",
+              "gana": "",
+              "pierde": "Nada: la compañía se libra",
+              "efectos": []
+            },
+            {
+              "nombre": "Una pedrada mala",
+              "prob": 45,
+              "texto": "Una entra por encima del broquel y da de lleno en el codo. Sigue andando, con el brazo colgando.",
+              "gana": "",
+              "pierde": "Una unidad al azar sufre Magulladura (−1 DEF durante 2 batallas)",
+              "efectos": [
+                {
+                  "kind": "afliccion",
+                  "accion": "poner",
+                  "id": "magulladura",
+                  "a": "azar",
+                  "nuevo": true
+                }
+              ]
+            },
+            {
+              "nombre": "Granizada",
+              "prob": 25,
+              "texto": "Tiran de los dos lados a la vez. Cuando salís del tramo, dos de los vuestros no pueden levantar el escudo.",
+              "gana": "",
+              "pierde": "Dos unidades al azar sufren Magulladura (−1 DEF durante 2 batallas)",
+              "efectos": [
+                {
+                  "kind": "afliccion",
+                  "accion": "poner",
+                  "id": "magulladura",
+                  "a": "azar",
+                  "nuevo": true
+                },
+                {
+                  "kind": "afliccion",
+                  "accion": "poner",
+                  "id": "magulladura",
+                  "a": "azar",
+                  "nuevo": true
+                }
+              ]
+            }
+          ],
+          "mods": [
+            {
+              "tipo": "habilidad",
+              "ref": "support.shields",
+              "bono": 15,
+              "nota": "Con Muro de escudos la fila pasa cubierta de arriba abajo."
+            },
+            {
+              "tipo": "mini",
+              "ref": "unit.lancer",
+              "bono": 10,
+              "nota": "El Lancero cubre a los que lleva a cada lado."
+            },
+            {
+              "tipo": "mini",
+              "ref": "unit.goliath",
+              "bono": 10,
+              "nota": "Un Goliath delante tapa a media fila."
+            }
+          ]
+        }
+      },
+      {
+        "id": "subir_al_talud",
+        "texto": "Subir al talud a por ellos",
+        "recurso": "vida",
+        "coste": "",
+        "costeEfectos": [],
+        "gana": "",
+        "pierde": "",
+        "efectos": [],
+        "tirada": {
+          "nota": "Ningún encuentro elimina una unidad: la herida nunca la deja por debajo de 1 PV. En el peor resultado, herida y aflicción recaen en la misma unidad.",
+          "resultados": [
+            {
+              "nombre": "Huyen al primer grito",
+              "prob": 40,
+              "texto": "En cuanto oyen botas en la pendiente, sueltan las hondas y se pierden entre las zarzas.",
+              "gana": "",
+              "pierde": "Nada: la compañía se libra",
+              "efectos": []
+            },
+            {
+              "nombre": "Os reciben a pedradas",
+              "prob": 35,
+              "texto": "A cinco pasos no fallan. El primero en llegar arriba lo hace sangrando por la ceja.",
+              "gana": "",
+              "pierde": "Una unidad al azar pierde un 20 % de sus PV",
+              "efectos": [
+                {
+                  "kind": "herir",
+                  "fraccion": 0.2,
+                  "a": "azar"
+                }
+              ]
+            },
+            {
+              "nombre": "Os esperaban arriba",
+              "prob": 25,
+              "texto": "Había más detrás del talud. Lo bajáis entre dos, con la cara abierta y el costado molido.",
+              "gana": "",
+              "pierde": "Una unidad al azar pierde un 20 % de sus PV y sufre Magulladura (−1 DEF durante 2 batallas)",
+              "efectos": [
+                {
+                  "kind": "herir",
+                  "fraccion": 0.2,
+                  "a": "azar"
+                },
+                {
+                  "kind": "afliccion",
+                  "accion": "poner",
+                  "id": "magulladura",
+                  "a": "azar",
+                  "nuevo": true
+                }
+              ]
+            }
+          ],
+          "mods": [
+            {
+              "tipo": "mini",
+              "ref": "unit.assassin",
+              "bono": 15,
+              "nota": "El Asesino sube por donde no miran."
+            },
+            {
+              "tipo": "mini",
+              "ref": "unit.archer",
+              "bono": 10,
+              "nota": "Una flecha arriba les quita las ganas de asomarse."
+            },
+            {
+              "tipo": "reliquia",
+              "ref": "farol",
+              "bono": 10,
+              "nota": "Con luz se ve dónde poner el pie en la pendiente."
+            }
+          ]
+        }
+      }
+    ],
+    "rev": 1
+  },
+  {
+    "id": "vaho_de_la_cripta",
+    "tipo": "encuentro",
+    "nombre": "El vaho de la cripta",
+    "tono": "negativo",
+    "actos": [
+      "marca"
+    ],
+    "lugar": "Camino de la Capilla de Santa Irsa, a la altura de la Cripta",
+    "frecuencia": "normal",
+    "cuando": [
+      "marcha"
+    ],
+    "recursos": [
+      "estado",
+      "vida"
+    ],
+    "texto": "El camino pasa pegado a la Cripta de Santa Irsa y esta noche la losa está corrida un palmo. Por la rendija sale un vaho azulado, a ras de suelo, que os moja los tobillos. Huele a piedra húmeda y a cera vieja, y enfría por dentro.",
+    "descripcion": "Marcha nocturna junto a la Cripta de Santa Irsa, de donde salen los muertos de la Marca. No hay nadie fuera: solo la losa entreabierta y un vaho frío, con un tinte de azul ánima, que se arrastra por el camino. Quien lo respira no enferma como con las fiebres de la ciénaga; se queda destemplado, con el pecho frío y sin aguante. Es el encuentro que baja la RES. Estrena la aflicción nueva «Frío de cripta»: −1 de resistencia durante 3 batallas. No hay elección: la compañía ya está en mitad del vaho cuando lo nota, y el encuentro se muestra resuelto. La tirada decide si pasáis conteniendo el aliento y os libráis, si a una unidad se le mete en el pecho o si lo respira media fila; en ese peor caso son dos las afligidas y una de ellas, además, tose sangre y pierde un 10 % de sus PV. Un Curandero que reparta paños mojados o una llama de Fuego solar que aparte el vaho ayudan. La Luna de sangre lo empeora: lo que hay abajo huele la maldición y empuja.",
+    "lore": "Usa la Cripta de Santa Irsa y el azul ánima como marca de lo sobrenatural. Presagia que algo abre las criptas desde dentro, sin decir qué.",
+    "impacto": "Una o dos unidades con −1 de resistencia durante 3 batallas (aflicción nueva «Frío de cripta»); en el peor caso, además, un 10 % de PV. Peso medio.",
+    "estiloVisual": "Viñeta nocturna en primer plano: la entrada baja de una cripta de piedra con la losa corrida un palmo. Único punto de luz: el vaho azul ánima que sale por la rendija y se arrastra por el suelo. Paleta de grises fríos y negro; sobre el dintel, un sol velado tallado y gastado, y hierba blanca de escarcha donde toca el vaho.",
+    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene at the low entrance of an old stone crypt beside a dirt path. The heavy stone slab is pushed a hand's width aside, and a thin glowing pale-blue mist seeps out of the gap and crawls along the ground, frosting the grass where it touches. Above the lintel a worn carved veiled sun, a sun disc half covered by a cloth. Cold grey and black palette, the blue mist is the only light source. Dead candles on the threshold. No people visible. No text, no letters, no crosses, no modern objects.",
+    "checklist": [
+      "Se ve la entrada de una cripta con la losa entreabierta",
+      "Sale un vaho azul que se arrastra por el suelo, único punto de luz",
+      "Hay un sol velado tallado sobre el dintel",
+      "La hierba está escarchada donde toca el vaho",
+      "Es de noche; sin texto ni cruces"
+    ],
+    "tirada": {
+      "nota": "Sin elección: se muestra ya resuelto. Aflicción nueva «Frío de cripta»: −1 RES durante 3 batallas. En el peor resultado, las dos unidades son distintas y la herida recae en una de ellas.",
+      "resultados": [
+        {
+          "nombre": "Conteniendo el aliento",
+          "prob": 25,
+          "texto": "Cruzáis con la boca tapada y sin mirar la losa. El frío se queda atrás, en el camino.",
+          "gana": "",
+          "pierde": "Nada: la compañía se libra",
+          "efectos": []
+        },
+        {
+          "nombre": "Se le mete en el pecho",
+          "prob": 45,
+          "texto": "Uno tropieza y traga aire. No tose ni se queja, pero ya no entra en calor.",
+          "gana": "",
+          "pierde": "Una unidad al azar sufre Frío de cripta (−1 RES durante 3 batallas)",
+          "efectos": [
+            {
+              "kind": "afliccion",
+              "accion": "poner",
+              "id": "frio_de_cripta",
+              "a": "azar",
+              "nuevo": true
+            }
+          ]
+        },
+        {
+          "nombre": "Lo respira media fila",
+          "prob": 30,
+          "texto": "El vaho sube de golpe hasta la cintura. Dos salen tiritando, y uno de ellos escupe sangre oscura.",
+          "gana": "",
+          "pierde": "Dos unidades al azar sufren Frío de cripta (−1 RES durante 3 batallas) y una de ellas pierde un 10 % de sus PV",
+          "efectos": [
+            {
+              "kind": "afliccion",
+              "accion": "poner",
+              "id": "frio_de_cripta",
+              "a": "azar",
+              "nuevo": true
+            },
+            {
+              "kind": "afliccion",
+              "accion": "poner",
+              "id": "frio_de_cripta",
+              "a": "azar",
+              "nuevo": true
+            },
+            {
+              "kind": "herir",
+              "fraccion": 0.1,
+              "a": "azar"
+            }
+          ]
+        }
+      ],
+      "mods": [
+        {
+          "tipo": "mini",
+          "ref": "unit.healer",
+          "bono": 15,
+          "nota": "El Curandero reparte paños mojados antes de entrar en el vaho."
+        },
+        {
+          "tipo": "habilidad",
+          "ref": "luz.fuego_solar",
+          "bono": 10,
+          "nota": "Una llama de sol aparta el vaho del camino."
+        },
+        {
+          "tipo": "reliquia",
+          "ref": "luna_de_sangre",
+          "bono": -10,
+          "nota": "Lo de abajo huele la maldición y empuja la losa."
+        }
+      ]
+    },
+    "opciones": [],
+    "rev": 1
+  },
+  {
+    "id": "cepos_para_lobos",
+    "tipo": "encuentro",
+    "nombre": "Cepos para lobos",
+    "tono": "negativo",
+    "actos": [
+      "marca",
+      "paso"
+    ],
+    "lugar": "Lindero del Bosque de Espinahonda",
+    "frecuencia": "comun",
+    "cuando": [
+      "marcha"
+    ],
+    "recursos": [
+      "estado",
+      "vida"
+    ],
+    "texto": "Bajo la hojarasca suena un chasquido de hierro, y más adelante otro. Alguien ha sembrado el lindero de cepos para lobos y no ha dejado señal. Vais a oscuras y con el paso largo.",
+    "descripcion": "Marcha nocturna por el lindero del Bosque de Espinahonda. Los leñadores y tramperos del valle, hartos de lobos, han llenado la linde de cepos de hierro; de día se ven las estacas que los marcan, de noche no. Es el encuentro que baja el MOV, y usa una aflicción que ya existe: «Torcedura», −1 de movimiento durante 2 batallas. No hay elección: el cepo salta antes de que nadie decida nada, y el encuentro se muestra resuelto. La tirada decide si salta en vacío, sobre una rama o una vaina, y la compañía se libra; si atrapa un tobillo y lo deja torcido; o si cierra de lleno, con los dientes hasta el hueso, y a la Torcedura se suma una herida del 20 % de los PV. Para una unidad lenta, como un Goliath de movimiento 2, un −1 es quedarse casi clavada dos batallas; por eso pesa más de lo que parece. Un farol, unas botas de caña alta o un Druida que conozca el monte ayudan. No es un ataque de nadie: es el valle defendiéndose mal.",
+    "lore": "Usa el lindero del Bosque de Espinahonda y a la gente del valle que vive de él y teme a los lobos. Muestra que el miedo de los vivos también hiere al que pasa.",
+    "impacto": "Una unidad con −1 de movimiento durante 2 batallas (Torcedura) y, en el peor caso, además un 20 % de PV. Peso medio; castiga sobre todo a las unidades lentas.",
+    "estiloVisual": "Viñeta nocturna en primer plano: un cepo de hierro oxidado, cerrado de golpe sobre una rama partida, medio enterrado en hojas secas. Único punto de luz: un rayo de luna que cae entre los troncos. Paleta de azules oscuros, pardos y óxido; raíces negras, una cadena tensa clavada a una estaca y un segundo cepo abierto que apenas se adivina al fondo.",
+    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene at the edge of a dark thorny forest. In the foreground a rusty iron wolf trap snapped shut on a broken branch, half buried in dead leaves, its chain pulled tight to a wooden stake. A second trap, still open, barely visible further along the path. Black tree trunks and twisted roots around. A single shaft of cold moonlight through the branches is the only light source, dark blue, brown and rust palette. No people visible, no animals. No text, no letters, no crosses, no modern objects.",
+    "checklist": [
+      "Hay un cepo de hierro cerrado en primer plano, entre hojas secas",
+      "Se ve la cadena y la estaca",
+      "Se adivina un segundo cepo abierto",
+      "Un rayo de luna es el único punto de luz",
+      "Es de noche; sin texto ni cruces"
+    ],
+    "tirada": {
+      "nota": "Sin elección: se muestra ya resuelto. Ningún encuentro elimina una unidad: la herida nunca la deja por debajo de 1 PV. Torcedura es la aflicción existente (−1 MOV, 2 batallas). En el peor resultado, aflicción y herida recaen en la misma unidad.",
+      "resultados": [
+        {
+          "nombre": "Salta en vacío",
+          "prob": 30,
+          "texto": "El hierro se cierra sobre una vaina y la parte. Desde ahí vais tanteando el suelo con las astas.",
+          "gana": "",
+          "pierde": "Nada: la compañía se libra",
+          "efectos": []
+        },
+        {
+          "nombre": "Le muerde el tobillo",
+          "prob": 40,
+          "texto": "La bota aguanta los dientes, el tobillo no aguanta el tirón. Sigue, cojeando y callado.",
+          "gana": "",
+          "pierde": "Una unidad al azar sufre Torcedura (−1 MOV durante 2 batallas)",
+          "efectos": [
+            {
+              "kind": "afliccion",
+              "accion": "poner",
+              "id": "torcedura",
+              "a": "azar"
+            }
+          ]
+        },
+        {
+          "nombre": "Hierro hasta el hueso",
+          "prob": 30,
+          "texto": "Hacen falta dos para abrir el cepo. Debajo del cuero hay sangre, y la pierna no apoya.",
+          "gana": "",
+          "pierde": "Una unidad al azar sufre Torcedura (−1 MOV durante 2 batallas) y pierde un 20 % de sus PV",
+          "efectos": [
+            {
+              "kind": "afliccion",
+              "accion": "poner",
+              "id": "torcedura",
+              "a": "azar"
+            },
+            {
+              "kind": "herir",
+              "fraccion": 0.2,
+              "a": "azar"
+            }
+          ]
+        }
+      ],
+      "mods": [
+        {
+          "tipo": "reliquia",
+          "ref": "farol",
+          "bono": 15,
+          "nota": "Con luz se ven las estacas que marcan cada cepo."
+        },
+        {
+          "tipo": "reliquia",
+          "ref": "botas_de_marcha",
+          "bono": 10,
+          "nota": "La caña alta y herrada para medio mordisco."
+        },
+        {
+          "tipo": "mini",
+          "ref": "unit.druid",
+          "bono": 10,
+          "nota": "El Druida conoce el monte y sabe dónde los pondría un trampero."
+        }
+      ]
+    },
+    "opciones": [],
+    "rev": 1
+  },
+  {
+    "id": "campana_que_dobla_sola",
+    "tipo": "encuentro",
+    "nombre": "La campana que dobla sola",
+    "tono": "negativo",
+    "actos": [
+      "ciudadela"
+    ],
+    "lugar": "Castillo de Torrenegra, al pie de la capilla castrense",
+    "frecuencia": "normal",
+    "cuando": [
+      "acampada"
+    ],
+    "recursos": [
+      "estado",
+      "tiempo"
+    ],
+    "texto": "La campana de la capilla castrense empieza a doblar pasada la medianoche, despacio, sin nadie en la cuerda. No para. Cada golpe os levanta de la manta justo cuando empezabais a dormir.",
+    "descripcion": "Acampada al raso bajo los muros de Torrenegra, junto a la capilla castrense. Pasada la medianoche la campana dobla sola, a muerto, y sigue así durante horas; desde la muralla nadie sube a pararla. No hace daño a nadie: quita el sueño. Es el encuentro que baja la INI, con una aflicción que ya existe: «Agotamiento», −1 de iniciativa. Hay elección, entre el estado y el tiempo. «Taparse los oídos y aguantar» deja a la compañía donde está: la tirada decide si la campana calla antes del alba y todos duermen algo, si una unidad pasa la noche en blanco o si son dos. «Recoger y alejarse» cambia sueño por tramos de reloj: siempre cuesta 2 o 3 tramos de marcha a oscuras buscando dónde no se oiga, y en el peor caso se oye desde todo el valle y, además de los tramos, una unidad queda agotada. Ninguna opción da nada. Un Druida con una infusión para dormir o una compañía con disciplina de relevos aguantan mejor en el sitio; el farol y las botas de marcha hacen menos mala la mudanza.",
+    "lore": "Usa el Castillo de Torrenegra y su capilla castrense. Presagia, sin explicarlo, que dentro de la ciudadela pasan cosas que la guarnición ya no se atreve a mirar.",
+    "impacto": "Una o dos unidades con −1 de iniciativa (Agotamiento), o 2-3 tramos de reloj. Peso medio: en la ciudadela, actuar más tarde o llegar más tarde cuestan caro los dos.",
+    "estiloVisual": "Viñeta nocturna en primer plano: la espadaña de una capilla de castillo con su campana de bronce a medio vuelo y la cuerda colgando suelta, sin nadie. Único punto de luz: la luna tras la espadaña, que recorta la campana. Paleta de azules negros y grises de piedra; debajo, un trozo de muralla y un sol velado de hierro en lo alto.",
+    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene looking up at the small stone bell gable of a castle chapel. A bronze bell caught mid-swing, its rope hanging loose and swaying with nobody holding it. An iron veiled sun emblem, a sun disc half covered by a cloth, on top of the gable. A stretch of dark castle wall below, a few crows startled into flight. The full moon behind the gable is the only light source, outlining the bell, blue-black and stone grey palette. No people visible. No text, no letters, no crosses, no modern objects.",
+    "checklist": [
+      "Se ve una campana a medio vuelo en una espadaña de piedra",
+      "La cuerda cuelga suelta y no hay nadie",
+      "Hay un sol velado en lo alto, no una cruz",
+      "La luna es el único punto de luz",
+      "Es de noche; sin texto ni cruces"
+    ],
+    "tirada": null,
+    "opciones": [
+      {
+        "id": "aguantar_en_el_sitio",
+        "texto": "Taparse los oídos y aguantar hasta el alba",
+        "recurso": "estado",
+        "coste": "",
+        "costeEfectos": [],
+        "gana": "",
+        "pierde": "",
+        "efectos": [],
+        "tirada": {
+          "nota": "Agotamiento es la aflicción existente (−1 INI). En el peor resultado, las dos unidades son distintas.",
+          "resultados": [
+            {
+              "nombre": "Calla antes del alba",
+              "prob": 25,
+              "texto": "Al final se para sola, a mitad de golpe. Quedan dos horas de oscuridad y las dormís todas.",
+              "gana": "",
+              "pierde": "Nada: la compañía se libra",
+              "efectos": []
+            },
+            {
+              "nombre": "Una noche en blanco",
+              "prob": 45,
+              "texto": "Casi todos acaban por dormirse con la cabeza bajo el petate. Uno no: cuenta los golpes hasta que clarea.",
+              "gana": "",
+              "pierde": "Una unidad al azar sufre Agotamiento (−1 INI)",
+              "efectos": [
+                {
+                  "kind": "afliccion",
+                  "accion": "poner",
+                  "id": "agotamiento",
+                  "a": "azar"
+                }
+              ]
+            },
+            {
+              "nombre": "Nadie pega ojo",
+              "prob": 30,
+              "texto": "Dobla hasta que sale el sol. Dos de los vuestros forman con los ojos rojos y el paso cambiado.",
+              "gana": "",
+              "pierde": "Dos unidades al azar sufren Agotamiento (−1 INI)",
+              "efectos": [
+                {
+                  "kind": "afliccion",
+                  "accion": "poner",
+                  "id": "agotamiento",
+                  "a": "azar"
+                },
+                {
+                  "kind": "afliccion",
+                  "accion": "poner",
+                  "id": "agotamiento",
+                  "a": "azar"
+                }
+              ]
+            }
+          ],
+          "mods": [
+            {
+              "tipo": "mini",
+              "ref": "unit.druid",
+              "bono": 15,
+              "nota": "El Druida cuece una infusión que tumba a un buey."
+            },
+            {
+              "tipo": "reliquia",
+              "ref": "estandarte",
+              "bono": 10,
+              "nota": "Compañía con disciplina: relevos cortos y a dormir por turnos."
+            }
+          ]
+        }
+      },
+      {
+        "id": "levantar_el_campamento",
+        "texto": "Recoger y alejarse de la muralla",
+        "recurso": "tiempo",
+        "coste": "",
+        "costeEfectos": [],
+        "gana": "",
+        "pierde": "",
+        "efectos": [],
+        "tirada": {
+          "nota": "Siempre cuesta tramos; la tirada decide cuántos y si alguien se queda sin dormir.",
+          "resultados": [
+            {
+              "nombre": "Un pajar a sotavento",
+              "prob": 40,
+              "texto": "A media legua hay un pajar con el viento en contra. Allí la campana es solo un rumor.",
+              "gana": "",
+              "pierde": "2 tramos de reloj",
+              "efectos": [
+                {
+                  "kind": "reloj",
+                  "tramos": 2
+                }
+              ]
+            },
+            {
+              "nombre": "Lejos no es bastante",
+              "prob": 35,
+              "texto": "Hay que cruzar dos lomas antes de dejar de oírla. Cuando por fin os echáis, ya clarea.",
+              "gana": "",
+              "pierde": "3 tramos de reloj",
+              "efectos": [
+                {
+                  "kind": "reloj",
+                  "tramos": 3
+                }
+              ]
+            },
+            {
+              "nombre": "Se oye en todo el valle",
+              "prob": 25,
+              "texto": "Andáis media noche y sigue ahí, igual de cerca. El que cierra la marcha ya no vuelve a dormirse.",
+              "gana": "",
+              "pierde": "3 tramos de reloj y una unidad al azar sufre Agotamiento (−1 INI)",
+              "efectos": [
+                {
+                  "kind": "reloj",
+                  "tramos": 3
+                },
+                {
+                  "kind": "afliccion",
+                  "accion": "poner",
+                  "id": "agotamiento",
+                  "a": "azar"
+                }
+              ]
+            }
+          ],
+          "mods": [
+            {
+              "tipo": "reliquia",
+              "ref": "farol",
+              "bono": 10,
+              "nota": "Con luz se encuentra antes dónde echarse."
+            },
+            {
+              "tipo": "reliquia",
+              "ref": "botas_de_marcha",
+              "bono": 10,
+              "nota": "Mudar el campamento de noche pesa menos bien calzados."
+            }
+          ]
+        }
+      }
+    ],
+    "rev": 1
+  },
+  {
+    "id": "algo_en_la_manta",
+    "tipo": "encuentro",
+    "nombre": "Algo en la manta",
+    "tono": "negativo",
+    "actos": [
+      "paso"
+    ],
+    "lugar": "Bosque de Espinahonda, a la vista de las telas del Nido de Madre Seda",
+    "frecuencia": "infrecuente",
+    "cuando": [
+      "acampada"
+    ],
+    "recursos": [
+      "vida",
+      "estado",
+      "cicatriz"
+    ],
+    "texto": "Uno de los vuestros se despierta gritando y sacude la manta. Algo del tamaño de un puño cae al suelo y se escurre hacia los árboles, donde las telas brillan a la luz de las brasas. En la pantorrilla le quedan dos puntos negros que ya se hinchan.",
+    "descripcion": "Acampada al raso en el Bosque de Espinahonda, demasiado cerca del Nido de Madre Seda. Las crías de araña bajan de noche al calor de los cuerpos, y una se ha metido en una manta. Es uno de los tres encuentros nuevos que pueden dejar una cicatriz negativa, aquí de MOV: −1 de movimiento permanente, la cojera de la lista de cicatrices. No hay elección: la mordedura ya está dada cuando la compañía se despierta, y el encuentro se muestra resuelto. La tirada decide cuánto veneno entró. Con suerte es una mordedura seca y la unidad solo pierde un 10 % de sus PV. Lo más frecuente es que el veneno prenda: pierde un 20 % y sufre Fiebre. Y casi una de cada tres veces la carne se pone negra alrededor de la picadura y hay que cortar: la unidad pierde un 10 % y la pierna no vuelve a ser la misma. Aquí no existe el resultado limpio; es un encuentro pensado para doler siempre. Un Curandero que sangre la herida a tiempo, vendajes de campaña o un Druida que conozca el antídoto bajan el riesgo de lo peor.",
+    "lore": "Usa el Bosque de Espinahonda y el Nido de Madre Seda con su prole de arañas. Avisa de lo que espera a quien se acerque más al Nido.",
+    "impacto": "Siempre hiere a una unidad (10-20 % de sus PV); puede añadir Fiebre o, con un 30 %, una cicatriz negativa permanente de −1 MOV. Peso alto para un encuentro.",
+    "estiloVisual": "Viñeta nocturna en primer plano: una manta de lana arrugada y tirada junto a unas brasas, y sobre ella una araña del tamaño de un puño, negra y de patas finas, a punto de huir. Único punto de luz: las brasas. Paleta de pardos oscuros y azul negro; al fondo, telas de araña entre los troncos que recogen el reflejo anaranjado.",
+    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene in a dark thorny forest camp. In the foreground a crumpled wool blanket thrown beside a bed of glowing embers, and on the blanket a fist-sized black spider with thin legs, about to scuttle away. An overturned boot and a dropped dagger nearby. In the background thick spider webs stretched between black tree trunks catch the orange glow. The embers are the only light source, dark brown and blue-black palette. No people visible. No text, no letters, no crosses, no modern objects.",
+    "checklist": [
+      "Hay una manta arrugada junto a unas brasas",
+      "Sobre la manta se ve una araña del tamaño de un puño",
+      "Al fondo hay telas de araña entre los troncos",
+      "Las brasas son el único punto de luz",
+      "Es de noche; sin texto ni cruces"
+    ],
+    "tirada": {
+      "nota": "Sin elección: se muestra ya resuelto. Los tres resultados recaen en la misma unidad al azar. Ningún encuentro elimina una unidad: la herida nunca la deja por debajo de 1 PV. La cicatriz no recae en una unidad que ya tenga 2 cicatrices negativas (DEC-056): se elige otra al azar y, si todas las tienen, el resultado se sustituye por una pérdida del 30 % de sus PV. ",
+      "resultados": [
+        {
+          "nombre": "Mordedura seca",
+          "prob": 30,
+          "texto": "Era una cría y apenas soltó veneno. La pierna duele y se hincha, pero a la mañana apoya.",
+          "gana": "",
+          "pierde": "Una unidad al azar pierde un 10 % de sus PV",
+          "efectos": [
+            {
+              "kind": "herir",
+              "fraccion": 0.1,
+              "a": "azar"
+            }
+          ]
+        },
+        {
+          "nombre": "El veneno prende",
+          "prob": 40,
+          "texto": "Al alba tiene la pierna caliente y la frente más. Anda, pero ve doble y suda frío.",
+          "gana": "",
+          "pierde": "Una unidad al azar pierde un 20 % de sus PV y sufre Fiebre",
+          "efectos": [
+            {
+              "kind": "herir",
+              "fraccion": 0.2,
+              "a": "azar"
+            },
+            {
+              "kind": "afliccion",
+              "accion": "poner",
+              "id": "fiebre",
+              "a": "azar"
+            }
+          ]
+        },
+        {
+          "nombre": "La pierna no vuelve",
+          "prob": 30,
+          "texto": "La carne se pone negra alrededor de los dos puntos y hay que cortar. Vivirá, pero ya no correrá igual.",
+          "gana": "",
+          "pierde": "Una unidad al azar recibe una cicatriz negativa (−1 MOV, permanente) y pierde un 10 % de sus PV",
+          "efectos": [
+            {
+              "kind": "cicatriz",
+              "accion": "poner",
+              "signo": "negativa",
+              "attr": "MOV",
+              "a": "azar",
+              "nuevo": true
+            },
+            {
+              "kind": "herir",
+              "fraccion": 0.1,
+              "a": "azar"
+            }
+          ]
+        }
+      ],
+      "mods": [
+        {
+          "tipo": "mini",
+          "ref": "unit.healer",
+          "bono": 15,
+          "nota": "El Curandero sangra la mordedura antes de que el veneno suba."
+        },
+        {
+          "tipo": "reliquia",
+          "ref": "vendajes_de_campana",
+          "bono": 10,
+          "nota": "Un torniquete limpio a tiempo."
+        },
+        {
+          "tipo": "mini",
+          "ref": "unit.druid",
+          "bono": 10,
+          "nota": "El Druida conoce la hierba que corta este veneno."
+        }
+      ]
+    },
+    "opciones": [],
+    "rev": 1
+  },
+  {
+    "id": "la_tierra_removida",
+    "tipo": "encuentro",
+    "nombre": "La tierra removida",
+    "tono": "negativo",
+    "actos": [
+      "marca"
+    ],
+    "lugar": "Tierras bajas del río Ceniza, un prado junto a la granja quemada de los Arenas",
+    "frecuencia": "normal",
+    "cuando": [
+      "acampada"
+    ],
+    "recursos": [
+      "vida",
+      "provisiones",
+      "cicatriz"
+    ],
+    "texto": "Habéis plantado el campamento en un prado blando, al abrigo de los muros negros de una granja. De madrugada la tierra se levanta bajo las mantas: manos de hueso, primero dos, luego muchas. Estáis acampados sobre una fosa.",
+    "descripcion": "Acampada al raso en las tierras bajas, junto a la granja quemada de los Arenas. El prado estaba blando porque alguien lo cavó hace poco: es una fosa, y de noche los Desenterrados salen por donde pueden, que esta vez es debajo de vuestras mantas. Es uno de los tres encuentros nuevos que pueden dejar una cicatriz negativa, aquí de VIT: −1 de vitalidad permanente, la costilla hundida de la lista de cicatrices. Hay elección y las dos opciones arriesgan la cicatriz, con distinto precio. «Formar sobre la fosa» apunta a la vida: siempre sale herida una unidad (15 o 25 % de sus PV) y casi una de cada tres veces se la llevan medio cuerpo abajo antes de sacarla, con cicatriz. «Salir del prado» apunta a las provisiones: se pierden sacos siempre (8 o 15) y la cicatriz es menos probable, una de cada cinco, pero cuando sale se suma a los sacos perdidos. El jugador elige si paga con sangre o con comida, sabiendo que lo peor puede caer por los dos lados. Fuego solar y las unidades de línea ayudan a plantar cara; la bolsa del intendente y las piernas rápidas, a salir.",
+    "lore": "Usa la granja quemada de los Arenas y a los Desenterrados que salen de las fosas de la Marca. Presagia que hay más muertos enterrados aprisa de los que el valle quiere contar.",
+    "impacto": "Una unidad herida (15-25 % de sus PV) o 8-15 provisiones perdidas; con un 30 % o un 20 %, además una cicatriz negativa permanente de −1 VIT. Peso alto para un encuentro.",
+    "estiloVisual": "Viñeta nocturna en primer plano: una manta de campaña rasgada sobre tierra removida, y una mano de hueso que sale del suelo agarrada a ella. Único punto de luz: una fogata baja a un lado. Paleta de azules fríos, pardos de tierra mojada y hueso amarillento; al fondo, la silueta negra de una granja sin techo.",
+    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene in a muddy meadow. In the foreground a torn camp blanket lying on freshly turned earth, and a skeletal hand of yellowed bone bursting out of the soil, gripping the blanket. A second bony hand just breaking the surface nearby, a spilled sack of grain beside it. A low campfire at one side is the only light source. In the background the black silhouette of a burnt roofless farmhouse. Cold blue, wet earth brown and bone palette. No living people visible. No text, no letters, no crosses, no modern objects.",
+    "checklist": [
+      "Una mano de hueso sale de la tierra agarrando una manta",
+      "La tierra está removida, como una fosa reciente",
+      "Al fondo se ve la silueta de una granja quemada",
+      "La fogata es el único punto de luz",
+      "Es de noche; sin texto ni cruces"
+    ],
+    "tirada": null,
+    "opciones": [
+      {
+        "id": "formar_sobre_la_fosa",
+        "texto": "Formar sobre la fosa y devolverlos a la tierra",
+        "recurso": "vida",
+        "coste": "",
+        "costeEfectos": [],
+        "gana": "",
+        "pierde": "",
+        "efectos": [],
+        "tirada": {
+          "nota": "Siempre hay una unidad herida. En el peor resultado, cicatriz y herida recaen en la misma unidad. Ningún encuentro elimina una unidad: la herida nunca la deja por debajo de 1 PV. La cicatriz no recae en una unidad que ya tenga 2 cicatrices negativas (DEC-056): se elige otra al azar y, si todas las tienen, el resultado se sustituye por una pérdida del 30 % de sus PV. ",
+          "resultados": [
+            {
+              "nombre": "Vuelven abajo",
+              "prob": 30,
+              "texto": "Pisáis manos y partís cráneos hasta que la tierra se queda quieta. Uno de los vuestros sangra de un arañazo hondo.",
+              "gana": "",
+              "pierde": "Una unidad al azar pierde un 15 % de sus PV",
+              "efectos": [
+                {
+                  "kind": "herir",
+                  "fraccion": 0.15,
+                  "a": "azar"
+                }
+              ]
+            },
+            {
+              "nombre": "Tiran hacia dentro",
+              "prob": 40,
+              "texto": "Son más de los que cabían. A uno lo agarran entre tres y le hunden los dedos hasta que lo soltáis a golpes.",
+              "gana": "",
+              "pierde": "Una unidad al azar pierde un 25 % de sus PV",
+              "efectos": [
+                {
+                  "kind": "herir",
+                  "fraccion": 0.25,
+                  "a": "azar"
+                }
+              ]
+            },
+            {
+              "nombre": "Medio cuerpo en la fosa",
+              "prob": 30,
+              "texto": "Se lo llevan hasta la cintura antes de que lo saquéis entre cuatro. Respira torcido: algo se le ha hundido en el costado.",
+              "gana": "",
+              "pierde": "Una unidad al azar recibe una cicatriz negativa (−1 VIT, permanente) y pierde un 15 % de sus PV",
+              "efectos": [
+                {
+                  "kind": "cicatriz",
+                  "accion": "poner",
+                  "signo": "negativa",
+                  "attr": "VIT",
+                  "a": "azar",
+                  "nuevo": true
+                },
+                {
+                  "kind": "herir",
+                  "fraccion": 0.15,
+                  "a": "azar"
+                }
+              ]
+            }
+          ],
+          "mods": [
+            {
+              "tipo": "habilidad",
+              "ref": "luz.fuego_solar",
+              "bono": 15,
+              "nota": "La luz del sol los devuelve a la tierra antes de que acaben de salir."
+            },
+            {
+              "tipo": "mini",
+              "ref": "unit.soldier",
+              "bono": 10,
+              "nota": "El Soldado mantiene la fila cerrada sobre el hoyo."
+            },
+            {
+              "tipo": "mini",
+              "ref": "unit.goliath",
+              "bono": 10,
+              "nota": "Lo que agarra un Goliath no se lo lleva nadie abajo."
+            }
+          ]
+        }
+      },
+      {
+        "id": "salir_del_prado",
+        "texto": "Coger lo que se pueda y salir del prado",
+        "recurso": "provisiones",
+        "coste": "",
+        "costeEfectos": [],
+        "gana": "",
+        "pierde": "",
+        "efectos": [],
+        "tirada": {
+          "nota": "Siempre se pierden provisiones; la cicatriz es menos probable que plantando cara. La cicatriz no recae en una unidad que ya tenga 2 cicatrices negativas (DEC-056): se elige otra al azar y, si todas las tienen, el resultado se sustituye por una pérdida del 30 % de sus PV. ",
+          "resultados": [
+            {
+              "nombre": "Casi todo a hombros",
+              "prob": 45,
+              "texto": "Salís al camino con las mantas a rastras. Atrás quedan un saco y la olla.",
+              "gana": "",
+              "pierde": "8 provisiones",
+              "efectos": [
+                {
+                  "kind": "provisiones",
+                  "cantidad": -8
+                }
+              ]
+            },
+            {
+              "nombre": "Los sacos se quedan",
+              "prob": 35,
+              "texto": "La carga estaba justo encima. Nadie vuelve a por ella.",
+              "gana": "",
+              "pierde": "15 provisiones",
+              "efectos": [
+                {
+                  "kind": "provisiones",
+                  "cantidad": -15
+                }
+              ]
+            },
+            {
+              "nombre": "Una mano en el tobillo",
+              "prob": 20,
+              "texto": "Al último lo tumban y lo arrastran pecho a tierra hasta el borde. Lo sacáis, pero con el costado hundido y sin el saco que llevaba.",
+              "gana": "",
+              "pierde": "8 provisiones y una unidad al azar recibe una cicatriz negativa (−1 VIT, permanente)",
+              "efectos": [
+                {
+                  "kind": "provisiones",
+                  "cantidad": -8
+                },
+                {
+                  "kind": "cicatriz",
+                  "accion": "poner",
+                  "signo": "negativa",
+                  "attr": "VIT",
+                  "a": "azar",
+                  "nuevo": true
+                }
+              ]
+            }
+          ],
+          "mods": [
+            {
+              "tipo": "reliquia",
+              "ref": "bolsa_del_intendente",
+              "bono": 10,
+              "nota": "La carga va atada y lista para echársela al hombro."
+            },
+            {
+              "tipo": "reliquia",
+              "ref": "botas_de_marcha",
+              "bono": 10,
+              "nota": "Nadie se queda el último."
+            },
+            {
+              "tipo": "mini",
+              "ref": "unit.assassin",
+              "bono": 10,
+              "nota": "El Asesino corta la mano que agarra antes de que tire."
+            }
+          ]
+        }
+      }
+    ],
+    "rev": 1
+  },
+  {
+    "id": "la_mano_en_la_reja",
+    "tipo": "encuentro",
+    "nombre": "La mano en la reja",
+    "tono": "negativo",
+    "actos": [
+      "ciudadela"
+    ],
+    "lugar": "Castillo de Torrenegra, foso seco junto a los respiraderos de las Mazmorras",
+    "frecuencia": "infrecuente",
+    "cuando": [
+      "acampada"
+    ],
+    "recursos": [
+      "vida",
+      "cicatriz"
+    ],
+    "texto": "Acampáis al abrigo de la muralla, junto a unas rejas a ras de suelo por las que sube aire frío. A media noche una mano sale entre los barrotes y se cierra sobre el brazo del que duerme más cerca. No suelta, y tira hacia dentro.",
+    "descripcion": "Acampada al raso en el foso seco de Torrenegra, pegados a la muralla para cortar el viento. Las rejas a ras de suelo son los respiraderos de las Mazmorras, y lo que hay abajo ya no duerme: un preso reanimado ha sacado el brazo y ha hecho presa en quien tenía más cerca. Es uno de los tres encuentros nuevos que pueden dejar una cicatriz negativa, aquí de ATQ: −1 de ataque permanente, el brazo roto de la lista de cicatrices. No hay elección: el agarre ocurre mientras la compañía duerme, y el encuentro se muestra resuelto. La tirada decide cuánto tarda en soltar. Con suerte se le corta el agarre pronto y la unidad pierde un 10 % de sus PV. Lo más frecuente es que la estampe contra la reja hasta el hombro antes de ceder: un 25 %. Y casi una de cada tres veces el brazo cruje contra el barrote: la unidad pierde un 10 % y no vuelve a golpear como antes. Siempre duele. Un hacha que corte por la muñeca o un Goliath que arranque al compañero de un tirón ayudan; la Luna de sangre da fuerza a lo de abajo.",
+    "lore": "Usa las Mazmorras de Torrenegra y a sus presos reanimados, vistos desde fuera. Presagia lo que guarda el subsuelo del castillo sin bajar a verlo.",
+    "impacto": "Siempre hiere a una unidad (10-25 % de sus PV) y, con un 30 %, deja una cicatriz negativa permanente de −1 ATQ. Peso alto para un encuentro.",
+    "estiloVisual": "Viñeta nocturna en primer plano: una reja de hierro a ras de suelo en la base de una muralla, y entre los barrotes un brazo gris y descarnado, con un grillete roto en la muñeca, que agarra un petate vacío. Único punto de luz: un resplandor azul ánima muy tenue que sube del fondo de la reja. Paleta de negros, grises de piedra y azul frío.",
+    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene at the foot of a massive castle wall. In the foreground a low iron grate set at ground level, and reaching out between the bars a grey emaciated arm with a broken shackle on the wrist, clutching an empty bedroll and dragging it toward the bars. Scratch marks on the stone, a dropped sword just out of reach. A faint pale-blue glow rising from the darkness behind the grate is the only light source. Black, stone grey and cold blue palette. No other figures visible. No text, no letters, no crosses, no modern objects.",
+    "checklist": [
+      "Hay una reja de hierro a ras de suelo en una muralla",
+      "Un brazo descarnado con grillete sale entre los barrotes",
+      "El brazo agarra un petate o manta",
+      "Un resplandor azul tenue tras la reja es el único punto de luz",
+      "Es de noche; sin texto ni cruces"
+    ],
+    "tirada": {
+      "nota": "Sin elección: se muestra ya resuelto. Los tres resultados recaen en la misma unidad al azar. Ningún encuentro elimina una unidad: la herida nunca la deja por debajo de 1 PV. La cicatriz no recae en una unidad que ya tenga 2 cicatrices negativas (DEC-056): se elige otra al azar y, si todas las tienen, el resultado se sustituye por una pérdida del 30 % de sus PV. ",
+      "resultados": [
+        {
+          "nombre": "Le cortáis el agarre",
+          "prob": 30,
+          "texto": "Al primer grito ya hay tres encima de la reja. La mano se abre y vuelve abajo con dos dedos menos.",
+          "gana": "",
+          "pierde": "Una unidad al azar pierde un 10 % de sus PV",
+          "efectos": [
+            {
+              "kind": "herir",
+              "fraccion": 0.1,
+              "a": "azar"
+            }
+          ]
+        },
+        {
+          "nombre": "Contra los barrotes",
+          "prob": 40,
+          "texto": "Lo estampa contra la reja una y otra vez antes de ceder. Tiene la cara marcada a rayas y el hombro morado.",
+          "gana": "",
+          "pierde": "Una unidad al azar pierde un 25 % de sus PV",
+          "efectos": [
+            {
+              "kind": "herir",
+              "fraccion": 0.25,
+              "a": "azar"
+            }
+          ]
+        },
+        {
+          "nombre": "El brazo cruje",
+          "prob": 30,
+          "texto": "Se oye el hueso antes que el grito. Cuando por fin lo soltáis, el brazo cuelga en un ángulo que no es el suyo.",
+          "gana": "",
+          "pierde": "Una unidad al azar recibe una cicatriz negativa (−1 ATQ, permanente) y pierde un 10 % de sus PV",
+          "efectos": [
+            {
+              "kind": "cicatriz",
+              "accion": "poner",
+              "signo": "negativa",
+              "attr": "ATQ",
+              "a": "azar",
+              "nuevo": true
+            },
+            {
+              "kind": "herir",
+              "fraccion": 0.1,
+              "a": "azar"
+            }
+          ]
+        }
+      ],
+      "mods": [
+        {
+          "tipo": "habilidad",
+          "ref": "weapon.axe",
+          "bono": 15,
+          "nota": "Un hacha corta por la muñeca al primer golpe."
+        },
+        {
+          "tipo": "mini",
+          "ref": "unit.goliath",
+          "bono": 10,
+          "nota": "El Goliath arranca al compañero de un tirón."
+        },
+        {
+          "tipo": "reliquia",
+          "ref": "luna_de_sangre",
+          "bono": -10,
+          "nota": "Con la Luna de sangre, lo de abajo tira con más fuerza."
+        }
+      ]
+    },
+    "opciones": [],
+    "rev": 1
+  },
+  {
+    "id": "el_rabiador",
+    "tipo": "encuentro",
+    "nombre": "El rabiador",
+    "tono": "negativo",
+    "actos": [
+      "paso"
+    ],
+    "lugar": "Dientes de Grisvalle, bajo el Campamento de Colmillo Roto",
+    "frecuencia": "infrecuente",
+    "cuando": [
+      "acampada"
+    ],
+    "recursos": [
+      "vida",
+      "provisiones"
+    ],
+    "texto": "Entra en el círculo de la hoguera sin esconderse: un orco de Colmillo Roto, solo, con espuma en la boca y un hacha en cada mano. Vuelca la olla de una patada. Luego busca con los ojos a quién partir primero.",
+    "descripcion": "Acampada al raso en los Dientes, demasiado cerca del Campamento de Colmillo Roto. Los rabiadores del clan beben algo antes de pelear y a veces no esperan a los demás: este ha bajado solo, sin sentir el frío ni los golpes, y ha dado con vuestro fuego. No es una batalla; es un instante de hoguera, y es el encuentro que más vida puede quitar: una unidad puede perder la mitad de sus PV de un solo hachazo (herir con fracción 0,5, por encima del 10-30 % habitual, a petición de Miki). Hay elección. «Cerrar filas» apunta a la vida: cae seguro, pero antes se lleva algo, un 15 %, un 30 % o, una de cada cuatro veces, media vida de quien tenía delante. «Apartarse a lo oscuro» apunta a las provisiones: el orco se ceba con el campamento y se pierden 10 o 18; una de cada cinco veces, además, alcanza al último en retirarse y le quita media vida igual. Nadie muere: la unidad queda malherida, y entrar así en la siguiente batalla es jugarse una cicatriz si cae. Muro de escudos, un Lancero o un Goliath hacen sensato plantarle cara.",
+    "lore": "Usa a los orcos del clan de Colmillo Roto y a sus rabiadores, en los Dientes de Grisvalle. Avisa de lo que espera más arriba, en el campamento del clan.",
+    "impacto": "Una unidad pierde entre un 15 % y la mitad de sus PV, o se pierden 10-18 provisiones (y aun así, a veces, media vida). El encuentro más duro para la vida de una unidad.",
+    "estiloVisual": "Viñeta nocturna en primer plano: una hoguera de campamento con la olla volcada y, clavada en un tronco junto al fuego, un hacha orca de hoja mellada. Único punto de luz: la hoguera. Paleta de rojos apagados, pardos y azul negro; al borde de la luz, la sombra enorme de un orco con un colmillo partido, de la que solo se distinguen los ojos y el filo de la otra hacha.",
+    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene at a mountain camp among jagged rocks. In the foreground a campfire with an iron pot kicked over, stew spilling into the flames, and a crude notched orc axe buried in a log beside the fire. At the edge of the firelight the huge dark silhouette of an orc berserker with one broken tusk, only his eyes and the edge of a second axe catching the light. The campfire is the only light source, dull red, brown and blue-black palette. No other figures visible. No text, no letters, no crosses, no modern objects.",
+    "checklist": [
+      "Hay una hoguera con la olla volcada",
+      "Un hacha orca está clavada en un tronco en primer plano",
+      "Al borde de la luz se adivina la silueta de un orco con un colmillo roto",
+      "La hoguera es el único punto de luz",
+      "Es de noche; sin texto ni cruces"
+    ],
+    "tirada": null,
+    "opciones": [
+      {
+        "id": "cerrar_filas",
+        "texto": "Cerrar filas y tumbarlo entre todos",
+        "recurso": "vida",
+        "coste": "",
+        "costeEfectos": [],
+        "gana": "",
+        "pierde": "",
+        "efectos": [],
+        "tirada": {
+          "nota": "El orco cae siempre; la tirada decide cuánto se lleva antes. No lanza batalla en el tablero. Ningún encuentro elimina una unidad: la herida nunca la deja por debajo de 1 PV. ",
+          "resultados": [
+            {
+              "nombre": "Cae al tercer golpe",
+              "prob": 35,
+              "texto": "Carga contra la fila y la fila aguanta. Cuando se desploma, uno de los vuestros se mira un corte en el antebrazo.",
+              "gana": "",
+              "pierde": "Una unidad al azar pierde un 15 % de sus PV",
+              "efectos": [
+                {
+                  "kind": "herir",
+                  "fraccion": 0.15,
+                  "a": "azar"
+                }
+              ]
+            },
+            {
+              "nombre": "Se lleva a uno por delante",
+              "prob": 40,
+              "texto": "Rompe por el centro y da dos hachazos antes de que lo tumbéis por la espalda. Uno acierta.",
+              "gana": "",
+              "pierde": "Una unidad al azar pierde un 30 % de sus PV",
+              "efectos": [
+                {
+                  "kind": "herir",
+                  "fraccion": 0.3,
+                  "a": "azar"
+                }
+              ]
+            },
+            {
+              "nombre": "No siente los golpes",
+              "prob": 25,
+              "texto": "Con tres hierros clavados sigue de pie. Levanta a uno de los vuestros del suelo y lo abre del hombro a la cadera antes de caer.",
+              "gana": "",
+              "pierde": "Una unidad al azar pierde la mitad de sus PV (50 %)",
+              "efectos": [
+                {
+                  "kind": "herir",
+                  "fraccion": 0.5,
+                  "a": "azar"
+                }
+              ]
+            }
+          ],
+          "mods": [
+            {
+              "tipo": "habilidad",
+              "ref": "support.shields",
+              "bono": 15,
+              "nota": "Con Muro de escudos el primer hachazo muere en la madera."
+            },
+            {
+              "tipo": "mini",
+              "ref": "unit.lancer",
+              "bono": 10,
+              "nota": "El Lancero lo para a dos pasos de la fila."
+            },
+            {
+              "tipo": "mini",
+              "ref": "unit.goliath",
+              "bono": 10,
+              "nota": "Un Goliath aguanta la embestida sin ceder el sitio."
+            }
+          ]
+        }
+      },
+      {
+        "id": "apartarse_a_lo_oscuro",
+        "texto": "Apartarse a lo oscuro y dejarle el campamento",
+        "recurso": "provisiones",
+        "coste": "",
+        "costeEfectos": [],
+        "gana": "",
+        "pierde": "",
+        "efectos": [],
+        "tirada": {
+          "nota": "Siempre se pierden provisiones; a veces alcanza al último. Ningún encuentro elimina una unidad: la herida nunca la deja por debajo de 1 PV. ",
+          "resultados": [
+            {
+              "nombre": "Se ceba con los sacos",
+              "prob": 45,
+              "texto": "Raja la carga, pisotea el fuego y se va monte arriba rugiendo. Volvéis cuando deja de oírse.",
+              "gana": "",
+              "pierde": "10 provisiones",
+              "efectos": [
+                {
+                  "kind": "provisiones",
+                  "cantidad": -10
+                }
+              ]
+            },
+            {
+              "nombre": "No deja nada entero",
+              "prob": 35,
+              "texto": "Lo que no se come lo tira a la hoguera. Rescatáis de las brasas lo que se puede.",
+              "gana": "",
+              "pierde": "18 provisiones",
+              "efectos": [
+                {
+                  "kind": "provisiones",
+                  "cantidad": -18
+                }
+              ]
+            },
+            {
+              "nombre": "Alcanza al último",
+              "prob": 20,
+              "texto": "Uno tarda en soltar el petate. El hacha le llega por la espalda antes que la oscuridad.",
+              "gana": "",
+              "pierde": "10 provisiones y una unidad al azar pierde la mitad de sus PV (50 %)",
+              "efectos": [
+                {
+                  "kind": "provisiones",
+                  "cantidad": -10
+                },
+                {
+                  "kind": "herir",
+                  "fraccion": 0.5,
+                  "a": "azar"
+                }
+              ]
+            }
+          ],
+          "mods": [
+            {
+              "tipo": "reliquia",
+              "ref": "capa_de_medianoche",
+              "bono": 10,
+              "nota": "A dos pasos del fuego ya no se os ve."
+            },
+            {
+              "tipo": "mini",
+              "ref": "unit.assassin",
+              "bono": 10,
+              "nota": "El Asesino lo distrae con una piedra al otro lado."
+            },
+            {
+              "tipo": "reliquia",
+              "ref": "farol",
+              "bono": -10,
+              "nota": "Quien se lleva la luz se lleva al orco detrás."
+            }
+          ]
+        }
+      }
+    ],
+    "rev": 1
+  }
+]

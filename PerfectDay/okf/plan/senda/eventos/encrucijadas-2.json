@@ -1,0 +1,1772 @@
+[
+ {
+  "id": "el_galon_de_torrenegra",
+  "tipo": "encrucijada",
+  "nombre": "El galón de Torrenegra",
+  "tono": "gris",
+  "actos": [
+   "ciudadela"
+  ],
+  "lugar": "Castillo de Torrenegra, patio de armas",
+  "frecuencia": "rara",
+  "recursos": [
+   "rango",
+   "mini",
+   "provisiones",
+   "cicatriz"
+  ],
+  "texto": "En el patio de Torrenegra, Sir Cedric Albor pasa revista a lo que queda de la guarnición y se detiene ante vosotros. Al barón le faltan sargentos y le sobran tumbas. Ofrece el galón de la Marca a uno de los vuestros, y deja claro que en este castillo nada se regala.",
+  "descripcion": "Sir Cedric Albor ha perdido una patrulla entera en Espinahonda y el barón Aldric Vane no tiene con qué cubrir la muralla. Por eso ofrece a una compañía franca lo que antes se reservaba a los suyos: el galón de sargento de la Marca, que aquí significa adiestramiento de veterano, equipo ajustado por Hugh el armero y, en reglas, subir un rango a la unidad elegida. Es el premio más fuerte del juego y las tres opciones son tres maneras de pagarlo, cada una con un recurso distinto. Servir en la muralla: la unidad hace tres guardias con la guarnición y se ausenta tres paradas; se paga con su hueco en la línea justo en el acto más duro. Comprar la patente: 80 provisiones al intendente del castillo, que necesita víveres más que soldados; es el precio limpio, pero vacía los sacos antes del jefe. El alarde ante el barón: la unidad se gana el galón a hierro vivo contra otra de la compañía, que hace de contraria. El galón es seguro; la tirada decide el precio: con suerte la contraria sale solo magullada, lo normal es que se lleve una cicatriz negativa permanente, y si el barón pide otro asalto, cicatriz y heridas. El dilema sigue siendo qué se sacrifica: solo en el alarde queda por saber cuánto. Si la compañía no puede pagar ninguna de las tres, la encrucijada no debería ofrecerse.",
+  "lore": "Usa a Sir Cedric Albor, al barón Aldric Vane, a Hugh el armero y la patrulla perdida en Espinahonda. Presagia que Torrenegra se queda sin gente: el castillo ya recluta fuera de sus muros.",
+  "impacto": "Sube un rango a una unidad: el mayor salto de poder que da un evento. El precio es siempre serio: tres paradas sin ella, 80 provisiones o jugarse una cicatriz permanente en otra.",
+  "estiloVisual": "Vista amplia del patio de armas de Torrenegra en una mañana nublada, luz gris y plana. Paleta de piedra negra, hierro y estameña parda, con el rojo apagado de un pendón como único acento. En el centro, un heraldo con armadura sostiene un galón de tela ante una fila corta de mercenarios; guarnición escasa al fondo.",
+  "promptImagen": "Wide isometric view of a bleak castle courtyard under an overcast morning sky, black stone walls and a tall dark keep. In the centre a knight herald in worn plate armour holds out a small strip of red cloth toward a short line of ragged mercenaries. Behind them a thin garrison of tired soldiers, empty weapon racks, a training dummy, an armourer at an open forge door. A faded red banner with a plain tower emblem hangs limp. Cold flat grey light, puddles on flagstones. 16-bit pixel art, isometric cartridge style, dark fantasy with a slight manga touch, muted grey palette, 16:9 scene, no text, no letters, no crosses.",
+  "checklist": [
+   "El patio de armas de un castillo de piedra negra, de día y nublado",
+   "Un heraldo con armadura ofrece un galón de tela a una fila de mercenarios",
+   "La guarnición se ve escasa y cansada: armeros vacíos, pocos soldados",
+   "Sin texto ni letras en pendones o muros; sin cruces",
+   "Paleta gris con un único acento rojo apagado"
+  ],
+  "opciones": [
+   {
+    "id": "servir_en_la_muralla",
+    "texto": "Dejar a uno de los vuestros tres guardias en la muralla",
+    "recurso": "unidad",
+    "coste": "La unidad elegida se ausenta 3 paradas",
+    "costeEfectos": [
+     {
+      "kind": "ausentar",
+      "a": "elegida",
+      "paradas": 3,
+      "nuevo": true
+     }
+    ],
+    "gana": "La unidad elegida sube 1 rango (lo cobra al marcharse; vuelve ya ascendida)",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "ascender",
+      "a": "elegida",
+      "nuevo": true
+     }
+    ]
+   },
+   {
+    "id": "pagar_la_patente",
+    "texto": "Pagar la patente al intendente con vuestros sacos",
+    "recurso": "provisiones",
+    "coste": "80 provisiones",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -80
+     }
+    ],
+    "gana": "La unidad elegida sube 1 rango",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "ascender",
+      "a": "elegida",
+      "nuevo": true
+     }
+    ]
+   },
+   {
+    "id": "alarde_a_hierro_vivo",
+    "texto": "Ganar el galón a hierro vivo contra un compañero",
+    "recurso": "cicatriz",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "La unidad elegida sube 1 rango",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "ascender",
+      "a": "elegida",
+      "nuevo": true
+     }
+    ],
+    "tirada": {
+     "nota": "El galón es seguro: la tirada decide cómo sale del alarde la unidad que hace de contraria. Los modificadores de unidad y habilidad cuentan si los tiene la contraria.",
+     "resultados": [
+      {
+       "nombre": "Un alarde limpio",
+       "prob": 25,
+       "texto": "La contraria para, cede terreno y cae cuando toca caer. Sir Cedric Albor asiente una sola vez y Hugh el armero ya está tomando medidas al nuevo sargento.",
+       "gana": "",
+       "pierde": "La contraria pierde un 15 % de vida",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.15,
+         "a": "otra_elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "Hierro de verdad",
+       "prob": 60,
+       "texto": "Al barón no le valen las fintas, y el último golpe entra donde no debía. La contraria se levanta sola, pero ya no volverá a cubrirse igual de ese lado.",
+       "gana": "",
+       "pierde": "La contraria recibe una cicatriz negativa (−1 DEF)",
+       "efectos": [
+        {
+         "kind": "cicatriz",
+         "accion": "poner",
+         "signo": "negativa",
+         "attr": "DEF",
+         "a": "otra_elegida",
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "El barón pide otro asalto",
+       "prob": 15,
+       "texto": "Aldric Vane no ha visto bastante y manda seguir. Cuando Sir Cedric Albor para el alarde, a la contraria hay que sacarla del patio entre dos.",
+       "gana": "",
+       "pierde": "La contraria recibe una cicatriz negativa (−1 DEF) y pierde un 20 % de vida",
+       "efectos": [
+        {
+         "kind": "cicatriz",
+         "accion": "poner",
+         "signo": "negativa",
+         "attr": "DEF",
+         "a": "otra_elegida",
+         "nuevo": true
+        },
+        {
+         "kind": "herir",
+         "fraccion": 0.2,
+         "a": "otra_elegida"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "habilidad",
+       "ref": "support.shields",
+       "bono": 15,
+       "nota": "Quien sabe cerrar un muro de escudos sabe dónde recibir un golpe."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.soldier",
+       "bono": 10,
+       "nota": "Un soldado ha hecho de contrario en cien patios de armas."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": -10,
+       "nota": "Un mago no sabe encajar hierro, ni fingido."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "el_caldero_de_madre_ruda",
+  "tipo": "encrucijada",
+  "nombre": "El caldero de Madre Ruda",
+  "tono": "gris",
+  "actos": [
+   "paso"
+  ],
+  "lugar": "Piedralba, casa de Madre Ruda",
+  "frecuencia": "normal",
+  "recursos": [
+   "ensenanza",
+   "vida",
+   "cicatriz",
+   "provisiones"
+  ],
+  "texto": "La casa de Madre Ruda huele a vinagre y a pata quemada. Sobre el fuego hierve algo espeso; del techo cuelgan arañas secas del tamaño de un perro. «Sé hacer de todo con una araña muerta», dice sin volverse. «Lo que no sé es regalarlo.»",
+  "descripcion": "Madre Ruda, la alquimista de Piedralba, vive de lo que el Bosque de Espinahonda deja muerto en el lindero: la prole de Madre Seda le da veneno, seda y glándulas, y ella sabe más de lo que dice. La compañía llega a su puerta y encuentra tres tratos, cada uno sobre un recurso. El brebaje de seda: se paga en provisiones y una unidad lo bebe; siempre aprende una enseñanza, porque el brebaje afila nervios y reflejos, pero la tirada decide qué deja en el cuerpo: nada, una noche de fiebre que le quita vida o una marca para siempre. Un curandero o un druida que dosifiquen, o una cantimplora para rebajarlo, mejoran la tirada. Los frascos de ungüento: provisiones a cambio de curar a una unidad, con el tope del 20 %; es la opción segura y pequeña. Las glándulas: Ruda paga bien por género fresco, pero hay que ir a cortarlo al lindero y casi siempre alguien vuelve mordido: la tirada dice si la compañía se libra, si es un mordisco o si además trae fiebre. Así la misma parada puede ser inversión, parche o jornal, según cómo llegue la compañía. Ninguna opción es gratis: la enseñanza cuesta sacos y quizá carne; la cura, sacos; los sacos, sangre.",
+  "lore": "Usa a Madre Ruda, Piedralba y las arañas de la prole de Madre Seda del lindero de Espinahonda. Presagia que Ruda reconoce cosas del bosque que no debería conocer.",
+  "impacto": "Peso medio: una enseñanza para una unidad con riesgo de cicatriz permanente, o un intercambio pequeño de provisiones por vida en cualquiera de los dos sentidos.",
+  "estiloVisual": "Interior amplio de una casa de alquimista minera al atardecer, visto en isométrica con la pared frontal abierta. Luz cálida y sucia del fuego bajo un caldero, frente a la penumbra gris de las vigas. Arañas secas enormes colgando del techo, frascos turbios, una vieja de espaldas removiendo. Ambiente denso, de humo y vinagre.",
+  "promptImagen": "Wide isometric cutaway of a cramped alchemist's cottage in a poor mining village at dusk. An old woman in a stained apron stirs a thick dark brew in an iron cauldron over a hearth, her back turned. Huge dried spiders the size of dogs hang from the rafters among bundles of herbs. Shelves of cloudy glass jars, a stone mortar, coils of grey silk. Three mercenaries wait by the door, one holding a sack. Warm dirty firelight against cold grey shadows, smoke drifting. 16-bit pixel art, isometric cartridge style, dark fantasy with a slight manga touch, muted grey palette, 16:9 scene, no text, no letters, no crosses.",
+  "checklist": [
+   "Interior de una casa pobre de alquimista con un caldero al fuego",
+   "Arañas secas muy grandes colgando de las vigas",
+   "La alquimista es una anciana de espaldas, no una bruja de cuento",
+   "Los mercenarios esperan en la puerta con un saco",
+   "Sin texto en frascos ni etiquetas; sin cruces"
+  ],
+  "opciones": [
+   {
+    "id": "beber_el_brebaje",
+    "texto": "Dar a beber a uno de los vuestros el brebaje de seda",
+    "recurso": "ensenanza",
+    "coste": "12 provisiones",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -12
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Qué deja el brebaje en el cuerpo de la unidad elegida. La enseñanza se aprende siempre.",
+     "resultados": [
+      {
+       "nombre": "Lo asienta",
+       "prob": 45,
+       "texto": "Suda una hora, vomita una vez y se levanta con las manos más rápidas que ayer.",
+       "gana": "La unidad elegida aprende 1 enseñanza",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "ensenanza",
+         "tipo": "apoyo",
+         "id": "azar",
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "Noche de fiebre",
+       "prob": 30,
+       "texto": "Aprende lo que el brebaje enseña, pero pasa la noche ardiendo y amanece con medio cuerpo.",
+       "gana": "La unidad elegida aprende 1 enseñanza",
+       "pierde": "La unidad elegida pierde un 20 % de vida",
+       "efectos": [
+        {
+         "kind": "ensenanza",
+         "tipo": "apoyo",
+         "id": "azar",
+         "a": "elegida"
+        },
+        {
+         "kind": "herir",
+         "fraccion": 0.2,
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "Le deja marca",
+       "prob": 25,
+       "texto": "Las venas del cuello se le quedan grises, como hilo. Ruda se encoge de hombros: eso ya no se va.",
+       "gana": "La unidad elegida aprende 1 enseñanza",
+       "pierde": "La unidad elegida recibe una cicatriz negativa (−1 VIT)",
+       "efectos": [
+        {
+         "kind": "ensenanza",
+         "tipo": "apoyo",
+         "id": "azar",
+         "a": "elegida"
+        },
+        {
+         "kind": "cicatriz",
+         "accion": "poner",
+         "signo": "negativa",
+         "attr": "VIT",
+         "a": "elegida",
+         "nuevo": true
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.healer",
+       "bono": 15,
+       "nota": "Un curandero mide la dosis mejor que la propia Ruda."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.druid",
+       "bono": 10,
+       "nota": "Un druida conoce el veneno de araña y sabe con qué cortarlo."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "cantimplora",
+       "bono": 10,
+       "nota": "Rebajado con agua limpia entra mejor."
+      }
+     ]
+    }
+   },
+   {
+    "id": "comprar_unguento",
+    "texto": "Comprar sus frascos de ungüento",
+    "recurso": "vida",
+    "coste": "15 provisiones",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -15
+     }
+    ],
+    "gana": "Cura un 20 % de vida a una unidad elegida",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "curar",
+      "fraccion": 0.2,
+      "a": "elegida"
+     }
+    ]
+   },
+   {
+    "id": "vender_glandulas",
+    "texto": "Ir al lindero a por glándulas y vendérselas",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "22 provisiones",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 22
+     }
+    ],
+    "tirada": {
+     "nota": "Madre Ruda paga siempre el género: la tirada decide qué cuesta cortarlo en el lindero.",
+     "resultados": [
+      {
+       "nombre": "Género fresco y nadie mordido",
+       "prob": 25,
+       "texto": "Las arañas del lindero están ahítas y torpes. Cortáis las glándulas, volvéis antes de que el caldero rompa a hervir y Madre Ruda paga sin regatear.",
+       "gana": "",
+       "pierde": "",
+       "efectos": []
+      },
+      {
+       "nombre": "Alguien vuelve mordido",
+       "prob": 50,
+       "texto": "Una de la prole de Madre Seda no estaba tan muerta como parecía. Madre Ruda mira la mordedura, se encoge de hombros y cuenta las glándulas.",
+       "gana": "",
+       "pierde": "Una unidad al azar pierde un 15 % de vida",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.15,
+         "a": "azar"
+        }
+       ]
+      },
+      {
+       "nombre": "El lindero se cobra lo suyo",
+       "prob": 25,
+       "texto": "Salen más arañas de las que habíais contado y hay que cortar deprisa y correr. La mordedura se hincha por el camino, y Madre Ruda dice que eso el ungüento no lo arregla en un día.",
+       "gana": "",
+       "pierde": "Una unidad al azar pierde un 20 % de vida y queda con fiebre",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.2,
+         "a": "azar"
+        },
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "fiebre",
+         "a": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.archer",
+       "bono": 15,
+       "nota": "Un arquero abate a la araña antes de que nadie tenga que acercarse."
+      },
+      {
+       "tipo": "habilidad",
+       "ref": "weapon.knife",
+       "bono": 10,
+       "nota": "Con una daga la glándula sale entera y al primer corte."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": -10,
+       "nota": "Un goliath hace temblar la hojarasca y despierta al lindero entero."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "el_altar_de_la_grieta",
+  "tipo": "encrucijada",
+  "nombre": "El Altar de la Grieta",
+  "tono": "gris",
+  "actos": [
+   "paso"
+  ],
+  "lugar": "Bosque de Espinahonda, Altar de la Grieta",
+  "frecuencia": "infrecuente",
+  "recursos": [
+   "reliquia",
+   "vida",
+   "estado",
+   "provisiones",
+   "tiempo"
+  ],
+  "tier": "B",
+  "texto": "En un claro donde no crece nada, una losa partida respira frío. Hay cera reciente, un cuenco con sangre que aún no ha secado y ofrendas que nadie de Grisvalle dejaría. Al fondo de la grieta algo brilla en azul, como si esperase respuesta.",
+  "descripcion": "El Altar de la Grieta es el origen de los diablillos de Espinahonda, y alguien ha hecho aquí un ritual hace pocos días: cera, sangre, ofrendas caras y, grabada en la cera, una calavera coronada. La compañía no sabe quién fue ni debe saberlo; lo que tiene delante es una grieta que todavía escucha. Tres respuestas, tres recursos. Responder con sangre: toda la compañía se abre la mano sobre la losa (15 % de vida a todas) y la grieta ofrece dos pactos al azar para quedarse con uno. Es la única encrucijada que deja elegir pacto, y un pacto ya trae su propio veneno: el coste en sangre es solo la entrada. Cerrarla con sal: la sal de la salazón, bendecida a toda prisa en nombre de Santa Irsa, tapa la grieta unos días; sin sal se pierden víveres (15 provisiones), pero la compañía sale con el aliento de Irsa para dos batallas. Llevarse las ofrendas: es botín fácil, cuesta un rato separar lo que vale, y lo ofrecido a la grieta puede venir con dueño: tirada de maldición, que un mago, un asesino o un grimorio ayudan a esquivar.",
+  "lore": "Usa el Altar de la Grieta, los diablillos, Santa Irsa y los restos del ritual reciente. Presagia, sin nombrarlo, a quien abrió la grieta: la calavera coronada en la cera.",
+  "impacto": "Da un pacto a elegir entre dos (reliquia de doble filo) a cambio de vida de toda la compañía, o una bendición de dos batallas, o provisiones con riesgo de maldición.",
+  "estiloVisual": "Claro yermo en un bosque de espinos, al anochecer, visto desde arriba en isométrica. Una losa de altar partida por una grieta de la que sale luz azul ánima, único color saturado. Alrededor, cera derretida, un cuenco oscuro y ofrendas; árboles negros y retorcidos cerrando el cuadro. Ambiente frío e inmóvil.",
+  "promptImagen": "Wide isometric view of a barren clearing in a twisted thorn forest at dusk. In the centre a cracked stone altar slab, split by a fissure that glows with cold saturated soul-blue light, the only vivid colour. Around it melted candle stubs, a dark bowl, small offerings of cloth, coins and bones, and a rough crowned skull shape pressed into pooled wax. Dead grass, black gnarled trees with long thorns, faint mist. Four small mercenary figures stand at the edge, hesitant. 16-bit pixel art, isometric cartridge style, dark fantasy with a slight manga touch, muted grey palette, 16:9 scene, no text, no letters, no crosses.",
+  "checklist": [
+   "Altar de piedra partido por una grieta con luz azul ánima",
+   "Restos de un ritual reciente: cera, cuenco, ofrendas",
+   "La calavera coronada aparece solo como forma en la cera, discreta",
+   "Bosque de espinos negro, claro sin hierba, anochecer",
+   "Sin texto ni runas legibles; sin cruces"
+  ],
+  "opciones": [
+   {
+    "id": "responder_con_sangre",
+    "texto": "Responder al altar con vuestra sangre",
+    "recurso": "reliquia",
+    "coste": "Todas las unidades pierden un 15 % de vida",
+    "costeEfectos": [
+     {
+      "kind": "herir",
+      "fraccion": 0.15,
+      "a": "todas"
+     }
+    ],
+    "gana": "1 reliquia de clase pacto (Tier B), a elegir entre 2 al azar",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "reliquia",
+      "accion": "dar",
+      "tier": "B",
+      "clase": "pacto",
+      "elegirEntre": 2,
+      "nuevo": true
+     }
+    ]
+   },
+   {
+    "id": "cerrar_con_sal",
+    "texto": "Cerrar la grieta con vuestra sal, en nombre de Santa Irsa",
+    "recurso": "estado",
+    "coste": "15 provisiones",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -15
+     }
+    ],
+    "gana": "Bendición «aliento de Irsa» para todas las unidades durante 2 batallas",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "bendicion",
+      "accion": "poner",
+      "id": "aliento_de_irsa",
+      "a": "todas",
+      "batallas": 2,
+      "nuevo": true
+     }
+    ]
+   },
+   {
+    "id": "saquear_ofrendas",
+    "texto": "Llevaros las ofrendas de la losa",
+    "recurso": "provisiones",
+    "coste": "2 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 2
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Si lo ofrecido a la grieta viene con dueño.",
+     "resultados": [
+      {
+       "nombre": "Solo eran ofrendas",
+       "prob": 55,
+       "texto": "Paño bueno, cecina, un pellejo de vino. Lo que la grieta no ha tocado todavía.",
+       "gana": "20 provisiones",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": 20
+        }
+       ]
+      },
+      {
+       "nombre": "Venían con dueño",
+       "prob": 45,
+       "texto": "Al cerrar el saco, la cera del altar se enfría de golpe y la marca os queda detrás de los ojos.",
+       "gana": "20 provisiones",
+       "pierde": "1 maldición al azar",
+       "efectos": [
+        {
+         "kind": "provisiones",
+         "cantidad": 20
+        },
+        {
+         "kind": "maldicion",
+         "accion": "poner",
+         "id": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "reliquia",
+       "ref": "grimorio",
+       "bono": 15,
+       "nota": "Con el grimorio se distingue qué ofrendas llevan sello."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": 10,
+       "nota": "Un mago nota qué piezas están frías sin tocarlas."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 10,
+       "nota": "Un asesino sabe robar sin mover lo que vigila."
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "el_alfa_ceniciento",
+  "tipo": "encrucijada",
+  "nombre": "El Alfa Ceniciento",
+  "tono": "gris",
+  "actos": [
+   "paso"
+  ],
+  "lugar": "Torre del Vigía caída, Dientes de Grisvalle",
+  "frecuencia": "rara",
+  "recursos": [
+   "reliquia",
+   "vida",
+   "tiempo",
+   "provisiones",
+   "estado"
+  ],
+  "tier": "S",
+  "texto": "Al pie de la Torre del Vigía caída hay huellas del ancho de una mano abierta y un jubón de cazador hecho jirones. Arriba, entre las piedras, algo gris os mira sin prisa. Hal Mediabarba paga por esa cabeza; nadie ha vuelto a cobrarla.",
+  "descripcion": "El Alfa Ceniciento, el lobo de pelaje ceniza que Hal Mediabarba quiere sobre la chimenea de El Farol Ahogado, ha hecho de la Torre del Vigía caída su atalaya. Lo que la torre guarda dentro, lo que el último vigía no llegó a bajar, es la única reliquia de Tier S que da un evento, y solo se cobra peleando. Darle caza: la batida dura hasta que cae la luz y la manada muerde los flancos (10 % de vida a todas); después se lanza una batalla especial de élite que empieza de noche. Si se gana, el Alfa huye malherido monte arriba (es personaje con nombre y no muere aquí) y la torre queda libre: reliquia Tier S. Si se pierde, no hay premio y valen las reglas normales de derrota. Seguir el rastro: mientras el Alfa caza lejos, la compañía llega a su cubil y se lleva pieles y los fardos de los cazadores que no volvieron; cuesta tiempo y no hay riesgo. Bajar el aviso: un arriero de Piedralba adelanta lo que Hal paga por noticias; es poco, y dar media vuelta ante un lobo suele dejar desánimo: la tirada decide si la compañía lo encaja, si a alguien le pesa o si además pierde tiempo. Riesgo alto, jornal lento o calderilla amarga.",
+  "lore": "Usa al Alfa Ceniciento, la Torre del Vigía caída y el encargo de Hal Mediabarba (El Farol Ahogado). No resuelve la caza del canon: el Alfa sobrevive.",
+  "impacto": "Única vía a una reliquia de Tier S, y solo ganando una batalla de élite nocturna a la que se llega herido. Las otras dos opciones son pequeñas a propósito.",
+  "estiloVisual": "Ladera de montaña al atardecer con una torre de vigía derrumbada en lo alto, encuadre amplio. Luz baja y fría, cielo de plomo con una franja pálida en el horizonte. Sobre las piedras, la silueta de un lobo enorme de pelo gris ceniza mirando hacia abajo; en primer término, huellas y un jubón roto. Paleta de grises y pardos.",
+  "promptImagen": "Wide isometric mountain slope at late dusk under a lead-grey sky with a pale band on the horizon. On the ridge stands a collapsed stone watchtower, half its wall fallen into rubble. On top of the rubble sits a huge ash-grey wolf looking down, eyes faintly lit. Lower on the slope, smaller grey wolves move between rocks. In the foreground large paw prints in mud, a torn hunter's jerkin and a broken bow. A small band of mercenaries with spears and a lantern looks up. 16-bit pixel art, isometric cartridge style, dark fantasy with a slight manga touch, muted grey palette, 16:9 scene, no text, no letters, no crosses.",
+  "checklist": [
+   "Torre de vigía en ruinas en lo alto de una ladera de montaña",
+   "Un lobo enorme de pelo gris ceniza sobre las piedras, tranquilo y amenazante",
+   "Huellas grandes y restos de un cazador en primer término",
+   "Atardecer casi noche, luz fría",
+   "Sin texto; sin cruces; sin sangre explícita"
+  ],
+  "opciones": [
+   {
+    "id": "dar_caza",
+    "texto": "Dar caza al Alfa aunque os alcance la noche",
+    "recurso": "reliquia",
+    "coste": "Todas las unidades pierden un 10 % de vida en la batida",
+    "costeEfectos": [
+     {
+      "kind": "herir",
+      "fraccion": 0.1,
+      "a": "todas"
+     }
+    ],
+    "gana": "Solo si ganáis la batalla: 1 reliquia de Tier S. Si la perdéis, no hay premio",
+    "pierde": "Lanza una batalla especial de élite contra el Alfa Ceniciento y su manada, que empieza de noche",
+    "efectos": [
+     {
+      "kind": "combate",
+      "rival": "alfa_ceniciento",
+      "dificultad": "elite",
+      "inicio": "noche",
+      "premio": [
+       {
+        "kind": "reliquia",
+        "accion": "dar",
+        "tier": "S",
+        "clase": "reliquia",
+        "nuevo": true
+       }
+      ],
+      "nuevo": true
+     }
+    ]
+   },
+   {
+    "id": "seguir_el_rastro",
+    "texto": "Seguir su rastro hasta el cubil mientras caza lejos",
+    "recurso": "tiempo",
+    "coste": "4 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 4
+     }
+    ],
+    "gana": "24 provisiones en pieles y fardos",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 24
+     }
+    ]
+   },
+   {
+    "id": "vender_el_aviso",
+    "texto": "Bajar el aviso a un arriero y cobrar lo que Hal dejó pagado",
+    "recurso": "estado",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "8 provisiones",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 8
+     }
+    ],
+    "tirada": {
+     "nota": "El arriero paga siempre: la tirada decide cómo le sienta a la compañía dar media vuelta ante el Alfa.",
+     "resultados": [
+      {
+       "nombre": "Un aviso es un aviso",
+       "prob": 30,
+       "texto": "El arriero de Piedralba cuenta las monedas de Hal Mediabarba sin preguntar nada. Nadie de los vuestros mira atrás, hacia la torre.",
+       "gana": "",
+       "pierde": "",
+       "efectos": []
+      },
+      {
+       "nombre": "Calderilla amarga",
+       "prob": 55,
+       "texto": "El arriero paga y os mira como se mira a quien baja de la Torre del Vigía con las manos vacías. A alguien de la compañía le dura la mirada todo el camino.",
+       "gana": "",
+       "pierde": "Una unidad al azar queda con desánimo",
+       "efectos": [
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "desanimo",
+         "a": "azar"
+        }
+       ]
+      },
+      {
+       "nombre": "El Alfa os despide",
+       "prob": 15,
+       "texto": "Mientras el arriero rebusca en la bolsa, algo gris aúlla desde las piedras, sin prisa. Tardáis en volver a poner a la compañía en marcha.",
+       "gana": "",
+       "pierde": "Una unidad al azar queda con desánimo y gastáis 2 tramos",
+       "efectos": [
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "desanimo",
+         "a": "azar"
+        },
+        {
+         "kind": "reloj",
+         "tramos": 2
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "reliquia",
+       "ref": "estandarte",
+       "bono": 10,
+       "nota": "Una compañía con estandarte no huye: se repliega."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "bolsa_del_intendente",
+       "bono": 10,
+       "nota": "Quien lleva las cuentas sabe que un aviso cobrado también es jornal."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": -10,
+       "nota": "A un goliath no se le explica por qué se da la espalda a un lobo."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "la_camara_de_las_tres_palancas",
+  "tipo": "encrucijada",
+  "nombre": "La cámara de las tres palancas",
+  "tono": "gris",
+  "actos": [
+   "ciudadela"
+  ],
+  "lugar": "Sepulcro de Ossaria, galería de los murales",
+  "frecuencia": "rara",
+  "recursos": [
+   "reliquia",
+   "vida",
+   "tiempo",
+   "experiencia"
+  ],
+  "tier": "A",
+  "texto": "Tras los osarios, una puerta de piedra sin cerradura: tres palancas de bronce verde y, a ambos lados, murales que el polvo no ha conseguido tapar. Una de las palancas no cede. En el dintel hay un nicho vacío, con la forma de algo que alguien dejó hace mucho a cambio de entrar.",
+  "descripcion": "En el Sepulcro de Ossaria, entre los osarios y la galería de los murales, hay una cámara sellada por un mecanismo de tres palancas. Los murales cuentan algo (una figura que cae de un cielo azul, una corona sobre un cráneo) y, de paso, el orden en que deben moverse las palancas: una no cede hasta que otra se ha movido antes. Dentro espera una reliquia de Tier A. Tres caminos. La prueba: leer los murales y accionar el mecanismo cuesta tiempo y es una tirada difícil; un grimorio para cotejar los signos, un asesino con manos de ganzúa o un mago la mejoran, y un goliath que tira por la fuerza la empeora. Si falla, el techo suelta polvo de hueso y losas sobre todas, o lo que duerme en la cámara despierta: maldición. El nicho: el dintel acepta una reliquia propia de Tier C o B como peso y abre sin riesgo; es un cambio de reliquia, seguro, pero se entrega algo que ya funcionaba. Copiar los murales: no se toca nada, se gasta más tiempo y la compañía aprende de lo que ve (experiencia a todas). Riesgo, trueque o estudio.",
+  "lore": "Usa el Sepulcro de Ossaria, sus osarios, los murales y la palanca que no cede del canon. Presagia la revelación de los murales (la figura que cae del cielo azul, la calavera coronada) sin explicarla.",
+  "impacto": "Una de las dos únicas vías a una reliquia de Tier A: por prueba difícil con riesgo de heridas o maldición, o entregando una reliquia propia. La alternativa da 15 de experiencia a todas por tiempo.",
+  "estiloVisual": "Galería subterránea del sepulcro, encuadre amplio y frontal en isométrica. Luz de antorcha escasa y cálida frente a un resplandor azul ánima que se filtra por las juntas de la puerta. Puerta de piedra con tres palancas de bronce verde, murales desvaídos a los lados, nichos con huesos. Paleta de ocres apagados, verdes de cardenillo y gris.",
+  "promptImagen": "Wide isometric view of an underground burial gallery. A massive sealed stone door with three green-bronze levers set in a row, and an empty carved niche in the lintel above. On both side walls, faded murals without writing: a small human figure falling from a blue sky, and a crowned skull. Bone-filled niches line the gallery, dust on the floor. Faint cold soul-blue light leaks through the door seams; a single warm torch held by one of four small mercenaries studying the walls. 16-bit pixel art, isometric cartridge style, dark fantasy with a slight manga touch, muted grey palette, 16:9 scene, no text, no letters, no crosses.",
+  "checklist": [
+   "Puerta de piedra sellada con exactamente tres palancas de bronce verde",
+   "Nicho vacío en el dintel",
+   "Murales sin escritura: figura que cae de un cielo azul y calavera coronada",
+   "Osarios en las paredes; luz azul ánima por las juntas de la puerta",
+   "Sin texto ni inscripciones; sin cruces"
+  ],
+  "opciones": [
+   {
+    "id": "mover_las_palancas",
+    "texto": "Mover las palancas en el orden que sugieren los murales",
+    "recurso": "vida",
+    "coste": "2 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 2
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Prueba difícil: descifrar el orden de las tres palancas.",
+     "resultados": [
+      {
+       "nombre": "La puerta cede",
+       "prob": 30,
+       "texto": "La tercera palanca baja sola. La piedra se aparta con un suspiro de aire viejo.",
+       "gana": "1 reliquia de Tier A",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "reliquia",
+         "accion": "dar",
+         "tier": "A",
+         "clase": "reliquia",
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "El techo responde",
+       "prob": 40,
+       "texto": "La palanca equivocada. Del techo caen losas y un polvo de hueso que quema la garganta.",
+       "gana": "",
+       "pierde": "Todas las unidades pierden un 15 % de vida",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.15,
+         "a": "todas"
+        }
+       ]
+      },
+      {
+       "nombre": "Algo despierta",
+       "prob": 30,
+       "texto": "La puerta no se abre, pero el azul de las juntas se apaga y se enciende dentro de vosotros.",
+       "gana": "",
+       "pierde": "1 maldición al azar",
+       "efectos": [
+        {
+         "kind": "maldicion",
+         "accion": "poner",
+         "id": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "reliquia",
+       "ref": "grimorio",
+       "bono": 15,
+       "nota": "Los signos de los murales se pueden cotejar con el grimorio."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 15,
+       "nota": "Manos de ganzúa: nota qué palanca tiene juego y cuál no."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": 10,
+       "nota": "Un mago lee el sentido del sello sin tocarlo."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": -10,
+       "nota": "Un goliath impaciente fuerza la palanca que no cede."
+      }
+     ]
+    }
+   },
+   {
+    "id": "ofrecer_una_reliquia",
+    "texto": "Dejar una reliquia vuestra en el nicho del dintel",
+    "recurso": "reliquia",
+    "coste": "1 reliquia propia de Tier B, a elegir",
+    "costeEfectos": [
+     {
+      "kind": "reliquia",
+      "accion": "quitar",
+      "tier": "B",
+      "clase": "reliquia",
+      "a": "elegida",
+      "nuevo": true
+     }
+    ],
+    "gana": "1 reliquia de Tier A",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "reliquia",
+      "accion": "dar",
+      "tier": "A",
+      "clase": "reliquia",
+      "nuevo": true
+     }
+    ]
+   },
+   {
+    "id": "copiar_los_murales",
+    "texto": "Copiar los murales a carboncillo sin tocar nada",
+    "recurso": "experiencia",
+    "coste": "5 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 5
+     }
+    ],
+    "gana": "15 de experiencia para todas las unidades",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "experiencia",
+      "cantidad": 15,
+      "a": "todas"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "los_capullos_del_nido",
+  "tipo": "encrucijada",
+  "nombre": "Los capullos del Nido",
+  "tono": "gris",
+  "actos": [
+   "paso"
+  ],
+  "lugar": "Nido de Madre Seda, galería de los capullos",
+  "frecuencia": "infrecuente",
+  "recursos": [
+   "mini",
+   "provisiones",
+   "tiempo",
+   "vida",
+   "estado"
+  ],
+  "texto": "La cueva está forrada de seda gris y del techo cuelgan capullos del tamaño de un hombre. De algunos asoma la librea del barón entre los hilos. Uno se mueve. No sabéis si lo que se mueve dentro es el soldado.",
+  "descripcion": "La patrulla que Sir Cedric Albor perdió en Espinahonda cuelga del techo del Nido de Madre Seda, envuelta en capullos. Algunos soldados siguen vivos; otros hace días que no, y en algunos capullos ya anidan las crías. La compañía encuentra la galería sin vigilancia y tiene que decidir qué hace con ella. Abrir el que se mueve: cortar la seda con cuidado lleva un rato y la tirada dice qué había dentro. Si respira, un soldado del barón sin compañía a la que volver se une a la vuestra, malherido; si apenas respira, entra como recluta de rango 1 y con fiebre; si eran crías, muerden a todas. Un curandero que distinga la respiración, un cuchillo fino o un farol que espante a las crías mejoran la tirada. Registrar a los muertos: raciones, botas y bolsas que ya no le hacen falta a nadie; es botín seguro, pero robar a los colgados suele dejar desánimo, y no todos los capullos quietos están vacíos: lo decide la tirada. Quemarlo todo: lleva tiempo hacerlo bien, y el humo y la pérdida de la puesta dejan exhausto al enemigo de la siguiente batalla. Quien quema no rescata a nadie: el coste moral va en la propia decisión.",
+  "lore": "Usa el Nido de Madre Seda, los capullos con soldados del barón y la patrulla perdida de Sir Cedric Albor. Madre Seda y Grikk no aparecen: la galería está sola.",
+  "impacto": "Puede dar una unidad nueva (con tara) con riesgo de heridas a toda la compañía; o 20 provisiones con riesgo de desánimo; o ventaja en la siguiente batalla a cambio de 4 tramos.",
+  "estiloVisual": "Cueva amplia tapizada de seda gris, vista en isométrica, luz mortecina que entra por una boca lejana y el resplandor de una única antorcha. Capullos alargados colgando del techo, uno con una manga de librea roja apagada asomando. Paleta de grises y blancos sucios; el rojo de la librea como acento. Ambiente quieto y sofocante.",
+  "promptImagen": "Wide isometric view of a large cave completely lined with thick grey spider silk. Dozens of man-sized cocoons hang from the ceiling on ropes of web; from one pokes a sleeve of faded red livery and a gauntleted hand, from another a soldier's boot. One cocoon is slightly bulged as if moving. Small pale spiderlings crawl in the shadows. Three mercenaries stand below, one raising a torch, one with a drawn knife. Dim light from a distant cave mouth. 16-bit pixel art, isometric cartridge style, dark fantasy with a slight manga touch, muted grey palette, 16:9 scene, no text, no letters, no crosses.",
+  "checklist": [
+   "Cueva forrada de seda gris con capullos del tamaño de un hombre colgando",
+   "Restos de librea del barón (rojo apagado) asomando de algún capullo",
+   "Un capullo deformado, como si algo se moviera dentro",
+   "Sin la araña reina ni el chamán goblin en la escena",
+   "Sin texto; sin cruces; sin cadáveres explícitos"
+  ],
+  "opciones": [
+   {
+    "id": "abrir_el_capullo",
+    "texto": "Abrir el capullo que se mueve",
+    "recurso": "unidad",
+    "coste": "2 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 2
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Qué hay dentro del capullo que se mueve.",
+     "resultados": [
+      {
+       "nombre": "Respira",
+       "prob": 40,
+       "texto": "Un soldado del barón, gris y flaco, que tarda en recordar su nombre. No tiene patrulla a la que volver.",
+       "gana": "Se une 1 Soldado de rango 2",
+       "pierde": "El recluta entra con el 40 % de su vida",
+       "efectos": [
+        {
+         "kind": "reclutar",
+         "unidad": {
+          "unitId": "unit.soldier",
+          "rank": 2,
+          "vidaInicial": 0.4
+         },
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Apenas respira",
+       "prob": 25,
+       "texto": "Vive, pero el veneno le ha comido las fuerzas. Habrá que cargar con él unos días.",
+       "gana": "Se une 1 Soldado de rango 1",
+       "pierde": "El recluta entra con el 40 % de su vida y con fiebre",
+       "efectos": [
+        {
+         "kind": "reclutar",
+         "unidad": {
+          "unitId": "unit.soldier",
+          "rank": 1,
+          "vidaInicial": 0.4,
+          "afliccion": "fiebre"
+         },
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "No era el soldado",
+       "prob": 35,
+       "texto": "La seda se abre y sale la puesta entera, del tamaño de un puño cada cría, buscando carne.",
+       "gana": "",
+       "pierde": "Todas las unidades pierden un 10 % de vida",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.1,
+         "a": "todas"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.healer",
+       "bono": 15,
+       "nota": "Un curandero distingue una respiración de un hervidero."
+      },
+      {
+       "tipo": "habilidad",
+       "ref": "weapon.knife",
+       "bono": 10,
+       "nota": "Con cuchillo fino se abre la seda sin despertar lo que haya."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "farol",
+       "bono": 10,
+       "nota": "La luz del farol espanta a las crías antes de que salgan."
+      }
+     ]
+    }
+   },
+   {
+    "id": "registrar_a_los_muertos",
+    "texto": "Registrar los capullos de los que ya no respiran",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "20 provisiones",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 20
+     }
+    ],
+    "tirada": {
+     "nota": "El botín es seguro: la tirada decide qué deja en la compañía registrar a los colgados.",
+     "resultados": [
+      {
+       "nombre": "Nadie mira las caras",
+       "prob": 30,
+       "texto": "Cortáis la seda por abajo, donde solo asoman botas y bolsas. Trabajáis deprisa, sin levantar la vista hacia la librea del barón.",
+       "gana": "",
+       "pierde": "",
+       "efectos": []
+      },
+      {
+       "nombre": "Una cara conocida",
+       "prob": 50,
+       "texto": "Uno de los vuestros aparta los hilos de más y se queda quieto delante de un capullo. Acaba el registro sin decir palabra.",
+       "gana": "",
+       "pierde": "Una unidad al azar queda con desánimo",
+       "efectos": [
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "desanimo",
+         "a": "azar"
+        }
+       ]
+      },
+      {
+       "nombre": "No todos estaban vacíos",
+       "prob": 20,
+       "texto": "En un capullo que ya no respiraba anidaba algo que sí. Las crías saltan a la mano que hurga, y nadie quiere abrir el siguiente.",
+       "gana": "",
+       "pierde": "Una unidad al azar queda con desánimo y una unidad al azar pierde un 10 % de vida",
+       "efectos": [
+        {
+         "kind": "afliccion",
+         "accion": "poner",
+         "id": "desanimo",
+         "a": "azar"
+        },
+        {
+         "kind": "herir",
+         "fraccion": 0.1,
+         "a": "azar"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "reliquia",
+       "ref": "farol",
+       "bono": 10,
+       "nota": "Con buena luz se ve qué capullos se mueven por dentro antes de meter la mano."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 10,
+       "nota": "Un asesino ya ha vaciado bolsillos de muertos y no les mira la cara."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.healer",
+       "bono": -10,
+       "nota": "A un curandero le cuesta desvalijar a quien no llegó a tiempo de atender."
+      }
+     ]
+    }
+   },
+   {
+    "id": "quemarlo_todo",
+    "texto": "Prender fuego a la galería entera",
+    "recurso": "tiempo",
+    "coste": "4 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 4
+     }
+    ],
+    "gana": "La siguiente batalla lleva el modificador «enemigo exhausto»",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "modificadorSiguiente",
+      "id": "enemigo_exhausto"
+     }
+    ]
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "la_mina_honda",
+  "tipo": "encrucijada",
+  "nombre": "La Mina Honda",
+  "tono": "gris",
+  "actos": [
+   "paso"
+  ],
+  "lugar": "Piedralba, boca de la Mina Honda",
+  "frecuencia": "infrecuente",
+  "recursos": [
+   "ruta",
+   "vida",
+   "provisiones",
+   "tiempo",
+   "estado"
+  ],
+  "texto": "La Mina Honda atraviesa la montaña de parte a parte, y la capataz Hilda Grava la tiene tapiada con vigas desde que algo subió por la galería nueva. Tras las tablas se oye rascar. Al otro lado está el camino, una jornada más cerca.",
+  "descripcion": "La Mina Honda de Piedralba está cerrada: las hormigas gigantes subieron por una galería nueva y la capataz Hilda Grava mandó tapiar la boca. La galería maestra, sin embargo, sale al otro lado de los Dientes de Grisvalle y ahorra una etapa entera del acto. Es uno de los pocos eventos que tocan la ruta. Cruzar la mina: se gastan teas y aceite, y la tirada decide si la compañía pasa sin despertar al hormiguero, pasa a mordiscos o tiene que volverse herida y sin atajo. Un farol, un asesino que pise sin ruido o un goliath que aparte derrumbes ayudan; un cuerno de guerra, cuyo eco baja hasta el fondo, estorba. Trabajar para Hilda: limpiar de obreras la boca de la mina se paga bien y al contado, pero cuesta tiempo y casi siempre sangre de todas: la tirada decide si solo hay obreras, si se gana la boca a mordiscos o si suben hormigas mayores. Rodear con Lys: la cazadora conoce el paso seguro de los Dientes; es el camino largo, sin sobresaltos, y la compañía llega descansada (brío para dos batallas). Atajo con riesgo, jornal con heridas o tiempo a cambio de frescura. La Matriarca no aparece: sigue en el fondo de la mina.",
+  "lore": "Usa la Mina Honda, las hormigas gigantes, a la capataz Hilda Grava y a Lys la cazadora y su paso seguro de los Dientes. No toca a la Matriarca.",
+  "impacto": "Puede acortar el acto una etapa (ahorro grande de tiempo y de desgaste) con riesgo de heridas a todas; las alternativas dan 30 provisiones (a cambio de tiempo y, casi siempre, heridas a todas) o una bendición de dos batallas.",
+  "estiloVisual": "Boca de mina en la falda de una montaña gris, a media tarde, encuadre amplio. La entrada está tapiada con vigas y tablas; una capataz robusta con farol de minero y varios mineros con picos delante. Vagonetas volcadas, escombro, una hormiga muerta del tamaño de un ternero a un lado. Paleta de piedra clara, madera oscura y óxido.",
+  "promptImagen": "Wide isometric view of a mine entrance in the flank of a pale grey mountain, mid-afternoon under a dull sky. The mouth is boarded up with heavy timber beams and planks, darkness behind the gaps. A stout woman foreman in a leather apron holds a miner's lantern, flanked by a few miners with picks. Overturned ore carts, rubble, and the carcass of a giant ant the size of a calf lying by the track. A small mercenary company waits with packs on the road. 16-bit pixel art, isometric cartridge style, dark fantasy with a slight manga touch, muted grey palette, 16:9 scene, no text, no letters, no crosses.",
+  "checklist": [
+   "Boca de mina tapiada con vigas en la ladera de una montaña",
+   "Una capataz robusta con farol y mineros con picos",
+   "Una hormiga gigante muerta como señal de la amenaza",
+   "De día, cielo apagado; aldea minera pobre",
+   "Sin texto en tablas ni señales; sin cruces"
+  ],
+  "opciones": [
+   {
+    "id": "cruzar_la_mina",
+    "texto": "Cruzar la mina de punta a punta",
+    "recurso": "ruta",
+    "coste": "5 provisiones en teas y aceite",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -5
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Si la compañía atraviesa la galería maestra sin despertar al hormiguero.",
+     "resultados": [
+      {
+       "nombre": "Pasáis por debajo",
+       "prob": 40,
+       "texto": "Una hora conteniendo el aliento entre galerías que crujen. Salís al otro lado con la luz en la cara.",
+       "gana": "El acto se acorta 1 etapa",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "ruta",
+         "accion": "acortar",
+         "etapas": 1,
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Pasáis a mordiscos",
+       "prob": 35,
+       "texto": "Las obreras os encuentran a medio camino. Corréis hasta la salida dejando piel en las mandíbulas.",
+       "gana": "El acto se acorta 1 etapa",
+       "pierde": "Todas las unidades pierden un 10 % de vida",
+       "efectos": [
+        {
+         "kind": "ruta",
+         "accion": "acortar",
+         "etapas": 1,
+         "nuevo": true
+        },
+        {
+         "kind": "herir",
+         "fraccion": 0.1,
+         "a": "todas"
+        }
+       ]
+      },
+      {
+       "nombre": "El hormiguero despierta",
+       "prob": 25,
+       "texto": "Las paredes se mueven. Volvéis por donde entrasteis, y Hilda vuelve a clavar las tablas sin deciros nada.",
+       "gana": "",
+       "pierde": "Todas las unidades pierden un 15 % de vida y gastáis 2 tramos; no hay atajo",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.15,
+         "a": "todas"
+        },
+        {
+         "kind": "reloj",
+         "tramos": 2
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "reliquia",
+       "ref": "farol",
+       "bono": 15,
+       "nota": "Con buena luz no se pisa una galería tomada."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 10,
+       "nota": "Va delante y pisa sin ruido."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": 10,
+       "nota": "Aparta derrumbes que a los demás les costarían una hora."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "cuerno_de_guerra",
+       "bono": -15,
+       "nota": "Bajo tierra, cualquier golpe en el cuerno baja hasta el fondo."
+      }
+     ]
+    }
+   },
+   {
+    "id": "jornal_de_hilda",
+    "texto": "Limpiar la boca de la mina a jornal de Hilda",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "30 provisiones",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 30
+     }
+    ],
+    "tirada": {
+     "nota": "Hilda paga el jornal entero en cuanto la boca queda limpia: la tirada decide cuánta sangre y cuánto tiempo cuesta.",
+     "resultados": [
+      {
+       "nombre": "Solo obreras",
+       "prob": 25,
+       "texto": "Tras las tablas no hay más que obreras despistadas. Para media mañana la boca está limpia y la capataz Hilda Grava paga al contado, casi de buen humor.",
+       "gana": "",
+       "pierde": "Gastáis 2 tramos",
+       "efectos": [
+        {
+         "kind": "reloj",
+         "tramos": 2
+        }
+       ]
+      },
+      {
+       "nombre": "A mordiscos",
+       "prob": 50,
+       "texto": "Las obreras salen por las rendijas de las vigas y hay que ganar la boca palmo a palmo. Hilda Grava cuenta las monedas mientras os vendáis.",
+       "gana": "",
+       "pierde": "Todas las unidades pierden un 10 % de vida y gastáis 3 tramos",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.1,
+         "a": "todas"
+        },
+        {
+         "kind": "reloj",
+         "tramos": 3
+        }
+       ]
+      },
+      {
+       "nombre": "Suben las soldado",
+       "prob": 25,
+       "texto": "Al rascar de las obreras acuden hormigas más grandes desde la galería nueva. Limpiáis la boca, pero se os va el día y nadie sale entero.",
+       "gana": "",
+       "pierde": "Todas las unidades pierden un 15 % de vida y gastáis 4 tramos",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.15,
+         "a": "todas"
+        },
+        {
+         "kind": "reloj",
+         "tramos": 4
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.soldier",
+       "bono": 10,
+       "nota": "Un soldado sabe tapar una boca de mina con una línea."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "farol",
+       "bono": 10,
+       "nota": "Con luz se ve por qué rendija salen antes de que muerdan."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "cuerno_de_guerra",
+       "bono": -15,
+       "nota": "El eco del cuerno baja hasta el fondo y sube acompañado."
+      }
+     ]
+    }
+   },
+   {
+    "id": "rodear_con_lys",
+    "texto": "Rodear por la senda de cazadores con Lys de guía",
+    "recurso": "tiempo",
+    "coste": "5 tramos",
+    "costeEfectos": [
+     {
+      "kind": "reloj",
+      "tramos": 5
+     }
+    ],
+    "gana": "Bendición «brío» para todas las unidades durante 2 batallas",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "bendicion",
+      "accion": "poner",
+      "id": "brio",
+      "a": "todas",
+      "batallas": 2,
+      "nuevo": true
+     }
+    ]
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "el_estandarte_de_colmillo_roto",
+  "tipo": "encrucijada",
+  "nombre": "El estandarte de Colmillo Roto",
+  "tono": "gris",
+  "actos": [
+   "paso"
+  ],
+  "lugar": "Campamento de Colmillo Roto, Dientes de Grisvalle",
+  "frecuencia": "rara",
+  "recursos": [
+   "plaza",
+   "mini",
+   "cicatriz",
+   "vida",
+   "reliquia",
+   "provisiones"
+  ],
+  "tier": "B",
+  "texto": "El campamento de Colmillo Roto está a medio levantar: pieles enrolladas, hogueras pisadas, huargos cargados como mulas. Los orcos no os enseñan los dientes; miran montaña arriba. Su jefe clava el estandarte de guerra entre vosotros y él, y propone un trato como quien tiene prisa.",
+  "descripcion": "El clan de Colmillo Roto asaltaba las recuas de Piedralba; ahora huye de algo que baja de lo alto de los Dientes y no quiere dejar enemigos a la espalda. Colmillo Roto ofrece lo único que le sobra: su estandarte de guerra. Quien lo lleva no es presa de ningún orco de la montaña, así que la compañía deja de apartar gente para guardar el bagaje: una plaza de despliegue más, para siempre. Es el premio máximo y su precio es el más alto del juego. El duelo: una unidad elegida contra un berserker del clan, con una prenda en víveres que los orcos se quedan pase lo que pase. Tirada difícil; un goliath o un soldado, o saber manejar el hacha, la mejoran; un curandero la empeora. Incluso ganando, la unidad sale herida; perdiendo, queda marcada de por vida. La compra: el clan quiere algo que proteja de lo que viene, y acepta una reliquia vuestra a elegir; sin azar, pero duele. El saqueo: robar los fardos a un clan con prisa da muchas provisiones y, si el clan se da cuenta (lo decide la tirada), un enemigo que vuelve: refuerzos en la siguiente batalla y quizá un mordisco de huargo en la huida. Colmillo Roto no pelea ni muere aquí.",
+  "lore": "Usa el Campamento de Colmillo Roto, a su jefe y a los orcos que huyen de algo que baja de la montaña. Presagia el Sepulcro sin nombrarlo: hasta los orcos se van.",
+  "impacto": "Única fuente de una plaza de despliegue fija: se paga con una reliquia a elegir o jugándose una unidad en una tirada difícil con prenda. La tercera opción da 30 provisiones y arriesga complicar la siguiente batalla.",
+  "estiloVisual": "Campamento orco a medio desmontar en un collado de montaña, al amanecer frío, encuadre amplio. En el centro, un estandarte de guerra clavado en el suelo: asta con cuernos, pieles y trapos rojo oscuro. Orcos cargando huargos y mirando hacia las cumbres, donde la niebla tiene un leve tinte azul. Paleta de grises, pardos y óxido.",
+  "promptImagen": "Wide isometric view of an orc war camp on a cold mountain pass at dawn, half dismantled: rolled hide tents, trampled campfires, wolf-like pack beasts loaded with bundles. In the centre a tall war standard planted in the ground, a pole with horns, hanging hides and dark red rags, no symbols. A scarred orc chieftain with one broken tusk stands beside it, facing a small mercenary company. Other orcs glance uphill toward peaks wrapped in mist with a faint cold blue tint. 16-bit pixel art, isometric cartridge style, dark fantasy with a slight manga touch, muted grey palette, 16:9 scene, no text, no letters, no crosses.",
+  "checklist": [
+   "Campamento orco a medio recoger, con huargos cargados",
+   "Estandarte de guerra clavado en el centro: asta, cuernos, pieles, trapos rojo oscuro",
+   "Un jefe orco con un colmillo roto frente a la compañía, sin pelear",
+   "Los orcos miran hacia las cumbres; niebla con un leve tinte azul",
+   "Sin texto ni emblemas con letras; sin cruces"
+  ],
+  "opciones": [
+   {
+    "id": "duelo_de_campeones",
+    "texto": "Aceptar el duelo y poner a vuestro campeón en el círculo",
+    "recurso": "unidad",
+    "coste": "20 provisiones de prenda, que el clan se queda pase lo que pase",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -20
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Duelo de la unidad elegida contra un berserker del clan. Los modificadores de unidad y habilidad cuentan si los tiene la unidad elegida.",
+     "resultados": [
+      {
+       "nombre": "Vuestro campeón queda en pie",
+       "prob": 35,
+       "texto": "El berserker hinca la rodilla. Colmillo Roto arranca el estandarte del suelo y os lo tira a los pies sin mirarlo.",
+       "gana": "+1 plaza de despliegue fija",
+       "pierde": "La unidad elegida pierde un 20 % de vida",
+       "efectos": [
+        {
+         "kind": "plaza",
+         "delta": 1,
+         "batallas": 0,
+         "nuevo": true
+        },
+        {
+         "kind": "herir",
+         "fraccion": 0.2,
+         "a": "elegida"
+        }
+       ]
+      },
+      {
+       "nombre": "Vuestro campeón cae",
+       "prob": 65,
+       "texto": "Los orcos no rematan: no hay tiempo. Recogen el estandarte y la prenda, y os dejan a los vuestros en el barro.",
+       "gana": "",
+       "pierde": "La unidad elegida recibe una cicatriz negativa (−1 ATQ) y pierde un 30 % de vida",
+       "efectos": [
+        {
+         "kind": "cicatriz",
+         "accion": "poner",
+         "signo": "negativa",
+         "attr": "ATQ",
+         "a": "elegida",
+         "nuevo": true
+        },
+        {
+         "kind": "herir",
+         "fraccion": 0.3,
+         "a": "elegida"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": 20,
+       "nota": "Un goliath pelea a la altura de un berserker."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.soldier",
+       "bono": 10,
+       "nota": "Un soldado sabe aguantar el primer minuto, que es el que mata."
+      },
+      {
+       "tipo": "habilidad",
+       "ref": "weapon.axe",
+       "bono": 10,
+       "nota": "Los orcos conocen el hacha, y quien la maneja conoce sus golpes."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.healer",
+       "bono": -15,
+       "nota": "Un curandero no es campeón de nadie en un círculo orco."
+      }
+     ]
+    }
+   },
+   {
+    "id": "pagar_con_reliquia",
+    "texto": "Comprar el estandarte con una de vuestras reliquias",
+    "recurso": "reliquia",
+    "coste": "1 reliquia propia de Tier B o superior, a elegir",
+    "costeEfectos": [
+     {
+      "kind": "reliquia",
+      "accion": "quitar",
+      "clase": "reliquia",
+      "a": "elegida",
+      "nuevo": true,
+      "tier": "B+"
+     }
+    ],
+    "gana": "+1 plaza de despliegue fija",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "plaza",
+      "delta": 1,
+      "batallas": 0,
+      "nuevo": true
+     }
+    ]
+   },
+   {
+    "id": "saquear_los_fardos",
+    "texto": "Robarles los fardos en cuanto den la espalda",
+    "recurso": "provisiones",
+    "coste": "",
+    "costeEfectos": [],
+    "gana": "30 provisiones",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 30
+     }
+    ],
+    "tirada": {
+     "nota": "Los fardos os los lleváis siempre: la tirada decide si el clan se da cuenta a tiempo de cobrárselo.",
+     "resultados": [
+      {
+       "nombre": "No vuelven la cabeza",
+       "prob": 30,
+       "texto": "Los orcos solo miran montaña arriba. Cuando Colmillo Roto echa en falta los fardos, su clan ya tiene demasiada prisa para volver por ellos.",
+       "gana": "",
+       "pierde": "",
+       "efectos": []
+      },
+      {
+       "nombre": "El clan no olvida",
+       "prob": 50,
+       "texto": "Un huargo sin carga se nota. Colmillo Roto no puede pararse ahora, pero aparta jinetes para que os encuentren más adelante.",
+       "gana": "",
+       "pierde": "La siguiente batalla lleva el modificador «refuerzos»",
+       "efectos": [
+        {
+         "kind": "modificadorSiguiente",
+         "id": "refuerzos"
+        }
+       ]
+      },
+      {
+       "nombre": "Os ven con los fardos al hombro",
+       "prob": 20,
+       "texto": "Un orco rezagado da la voz y un huargo alcanza al último de los vuestros antes de que os perdáis entre las peñas. Los demás vendrán luego.",
+       "gana": "",
+       "pierde": "Una unidad al azar pierde un 15 % de vida y la siguiente batalla lleva el modificador «refuerzos»",
+       "efectos": [
+        {
+         "kind": "herir",
+         "fraccion": 0.15,
+         "a": "azar"
+        },
+        {
+         "kind": "modificadorSiguiente",
+         "id": "refuerzos"
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 15,
+       "nota": "Un asesino descarga un huargo sin que el huargo se entere."
+      },
+      {
+       "tipo": "reliquia",
+       "ref": "capa_de_medianoche",
+       "bono": 10,
+       "nota": "Bajo la capa, un bulto que se aleja es solo una sombra más."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.goliath",
+       "bono": -15,
+       "nota": "Un goliath con un fardo al hombro se ve desde lo alto de los Dientes."
+      }
+     ]
+    }
+   }
+  ],
+  "rev": 2
+ },
+ {
+  "id": "la_curiosidad_de_maese_orlen",
+  "tipo": "encrucijada",
+  "nombre": "La curiosidad de Maese Orlen",
+  "tono": "gris",
+  "actos": [
+   "ciudadela"
+  ],
+  "lugar": "Castillo de Torrenegra, estudio de Maese Orlen",
+  "frecuencia": "infrecuente",
+  "recursos": [
+   "reliquia",
+   "mini",
+   "provisiones",
+   "experiencia"
+  ],
+  "tier": "A",
+  "texto": "Maese Orlen os recibe en su estudio antes de que pidáis audiencia. Sabe cuántos sois, qué lleváis en las alforjas y cuál de vosotros durmió mal anoche. Sonríe mucho, apunta más, y pregunta dos veces por dónde entrasteis al valle.",
+  "descripcion": "Maese Orlen, sabio de la corte del barón Aldric Vane, tiene un estudio lleno de vitrinas y un interés excesivo por todo lo que llega de fuera. A la compañía le propone tres negocios, y en los tres gana él algo que no dice. El trueque: se le entrega una reliquia a elegir y él da otra «mejor» de sus vitrinas. La tirada decide si de verdad sube de Tier, si es un cambio parejo o si lo que brilla en azul dentro de la caja es un pacto disfrazado; un grimorio para cotejar, un mago o un asesino que le mire las manos mejoran la tirada. El examen: paga muy bien por tener dos paradas en su estudio a una unidad «tocada por el azul»; vuelve entera y callada, y los sacos llegan puntuales. Las lecciones: cobra en víveres por enseñar lo que sabe de los muertos del valle, y la compañía entera sale más curtida. Reliquia con riesgo, unidad ausente por provisiones, o provisiones por experiencia. El evento solo presagia: Orlen pregunta demasiado y apunta demasiado; nada indica para quién.",
+  "lore": "Usa a Maese Orlen y su estudio en Torrenegra, bajo el barón Aldric Vane. Presagio permitido: Orlen demasiado curioso por cómo llega la gente al valle; no se dice nada más de él.",
+  "impacto": "Puede subir una reliquia de Tier (o convertirla en un pacto); o dar 35 provisiones por dos paradas sin una unidad; o 20 de experiencia a todas por 25 provisiones.",
+  "estiloVisual": "Estudio de un sabio en una torre del castillo, de noche, encuadre amplio con la pared frontal abierta. Luz de velas cálida y escasa; en una vitrina del fondo, un único objeto con resplandor azul ánima. Mesa cubierta de legajos y un hombre mayor, pulcro y sonriente, con pluma en la mano, frente a los mercenarios de pie. Paleta de madera oscura, pergamino y gris.",
+  "promptImagen": "Wide isometric cutaway of a scholar's study in a dark castle tower at night. Tall shelves and glass cabinets full of curios, bones and sealed jars; inside one cabinet a single object glows cold soul-blue. A neat elderly court scholar in a dark robe sits at a desk heaped with blank parchment, smiling, quill raised, studying four wary mercenaries who stand before him holding a wrapped relic. Candlelight, long shadows, an astrolabe, a narrow window with a grey moon. 16-bit pixel art, isometric cartridge style, dark fantasy with a slight manga touch, muted grey palette, 16:9 scene, no text, no letters, no crosses.",
+  "checklist": [
+   "Estudio de sabio con vitrinas y un único objeto que brilla en azul ánima",
+   "Un erudito mayor, pulcro y sonriente, tomando notas",
+   "Los mercenarios, de pie y recelosos, con una reliquia envuelta",
+   "Nada en la imagen delata traición: solo curiosidad excesiva",
+   "Pergaminos sin escritura legible; sin cruces"
+  ],
+  "opciones": [
+   {
+    "id": "trueque_de_reliquias",
+    "texto": "Cambiarle una reliquia por otra de sus vitrinas",
+    "recurso": "reliquia",
+    "coste": "1 reliquia propia, a elegir",
+    "costeEfectos": [
+     {
+      "kind": "reliquia",
+      "accion": "quitar",
+      "clase": "reliquia",
+      "a": "elegida",
+      "nuevo": true
+     }
+    ],
+    "gana": "",
+    "pierde": "",
+    "efectos": [],
+    "tirada": {
+     "nota": "Qué hay de verdad en la caja que entrega Orlen. El Tier se mide respecto al de la reliquia entregada.",
+     "resultados": [
+      {
+       "nombre": "Mejor de lo que dijo",
+       "prob": 35,
+       "texto": "La pieza vale más que la vuestra. Orlen os ve salir con la cara de quien ha comprado barato de todos modos.",
+       "gana": "1 reliquia de un Tier superior al de la entregada",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "reliquia",
+         "accion": "dar",
+         "tier": "superior",
+         "clase": "reliquia",
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Un trueque parejo",
+       "prob": 40,
+       "texto": "Ni mejor ni peor: distinta. Él se queda con la vuestra sobre la mesa, bajo la lente.",
+       "gana": "1 reliquia del mismo Tier que la entregada",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "reliquia",
+         "accion": "dar",
+         "tier": "igual",
+         "clase": "reliquia",
+         "nuevo": true
+        }
+       ]
+      },
+      {
+       "nombre": "Brilla en azul",
+       "prob": 25,
+       "texto": "Al abrir la caja lejos del castillo, lo de dentro os mira. Sirve, y cobra por servir.",
+       "gana": "1 reliquia de clase pacto",
+       "pierde": "",
+       "efectos": [
+        {
+         "kind": "reliquia",
+         "accion": "dar",
+         "tier": "B",
+         "clase": "pacto",
+         "nuevo": true
+        }
+       ]
+      }
+     ],
+     "mods": [
+      {
+       "tipo": "reliquia",
+       "ref": "grimorio",
+       "bono": 15,
+       "nota": "Con el grimorio abierto se coteja la pieza antes de cerrar el trato."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.mage",
+       "bono": 10,
+       "nota": "Un mago nota el azul debajo del barniz."
+      },
+      {
+       "tipo": "mini",
+       "ref": "unit.assassin",
+       "bono": 10,
+       "nota": "Un asesino no mira la caja: mira las manos de quien la ofrece."
+      }
+     ]
+    }
+   },
+   {
+    "id": "dejar_examinar",
+    "texto": "Dejarle examinar a uno de los vuestros en su estudio",
+    "recurso": "unidad",
+    "coste": "La unidad elegida se ausenta 2 paradas",
+    "costeEfectos": [
+     {
+      "kind": "ausentar",
+      "a": "elegida",
+      "paradas": 2,
+      "nuevo": true
+     }
+    ],
+    "gana": "35 provisiones",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": 35
+     }
+    ]
+   },
+   {
+    "id": "lecciones_en_el_estudio",
+    "texto": "Pagarle unas lecciones sobre los muertos del valle",
+    "recurso": "experiencia",
+    "coste": "25 provisiones",
+    "costeEfectos": [
+     {
+      "kind": "provisiones",
+      "cantidad": -25
+     }
+    ],
+    "gana": "20 de experiencia para todas las unidades",
+    "pierde": "",
+    "efectos": [
+     {
+      "kind": "experiencia",
+      "cantidad": 20,
+      "a": "todas"
+     }
+    ]
+   }
+  ]
+ }
+]
