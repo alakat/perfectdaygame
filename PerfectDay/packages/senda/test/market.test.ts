@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyAction,
   legalActions,
+  slotOffer,
   unitMaxPv,
   type ArticuloMercado,
   type RunAction,
@@ -313,5 +314,77 @@ describe("TC-1427 precio de mercado de las reliquias", () => {
         con: precio(con, tipo),
       });
     evidence("TC-1427", "precios-con-descuento.json", filas);
+  });
+
+  // Revisión final de PLAN-015a (DEC-149): alcance de precioMercado.
+  const sello = rel("sello_baron", "B", {}, [{ kind: "precioMercado", factor: 0.9 }]);
+
+  it("TC-1427 [alternativo] en el campamento la plaza y el recluta no llevan el descuento del mercado", () => {
+    const c = ctxCon([sello]);
+    const acampar = (tenidas: string[]): RunState => {
+      const r = clone(newRun(c, 9, "guardia", { muertePermanente: true }));
+      r.visitadas = ["a1e1p0"];
+      r.paradas.a1e2p0.tipo = "campamento";
+      r.provisiones = 999;
+      r.reliquias = tenidas;
+      return act(c, r as RunState, { type: "elegirParada", paradaId: "a1e2p0" });
+    };
+    const sin = acampar([]);
+    const con = acampar(["sello_baron"]);
+    expect(con.fase).toBe("campamento");
+    const plaza = (r: RunState) =>
+      r.pendiente?.fase === "campamento" ? r.pendiente.plaza?.coste.provisiones : undefined;
+    const recluta = (r: RunState) =>
+      r.pendiente?.fase === "campamento" ? r.pendiente.recluta?.coste.provisiones : undefined;
+    const cc = c.config.compania;
+    expect(plaza(con)).toBe(ceil((cc.preciosPlaza[0] ?? 0) * cc.multPrecioPlaza));
+    expect(plaza(con)).toBe(plaza(sin));
+    expect(slotOffer(c, con).precio).toBe(plaza(sin));
+    expect(recluta(con)).toBe(recluta(sin));
+    // En el mercado, la misma plaza sí lleva el descuento.
+    const mercado = entrar(c, 9, ["sello_baron"]);
+    expect(art(mercado, "plaza")?.coste.provisiones).toBe(
+      ceil((cc.preciosPlaza[0] ?? 0) * cc.multPrecioPlaza * 0.9),
+    );
+    evidence("TC-1427", "campamento-sin-descuento.json", {
+      campamento: {
+        plazaSin: plaza(sin),
+        plazaCon: plaza(con),
+        reclutaSin: recluta(sin),
+        reclutaCon: recluta(con),
+      },
+      mercadoPlazaCon: art(mercado, "plaza")?.coste.provisiones,
+    });
+  });
+
+  it("TC-1427 comprar el Sello del barón en un mercado abarata al momento el resto de ese mercado", () => {
+    const c = withConfig(ctxCon([sello]), (x) => {
+      x.mercado.reliquias.precioMin = 40;
+      x.mercado.reliquias.precioMax = 40;
+    });
+    const mm = c.config.mercado;
+    const cc = c.config.compania;
+    const antes = entrar(c, 9);
+    const articulo = arts(antes).find((a) => a.reliquiaId === "sello_baron");
+    expect(articulo?.coste.provisiones).toBe(ceil(40 * mm.multPrecio));
+    const tras = act(c, antes, { type: "comprar", articuloId: articulo?.id ?? "" });
+    expect(tras.reliquias).toContain("sello_baron");
+    const precio = (r: RunState, tipo: ArticuloMercado["tipo"]) => art(r, tipo)?.coste.provisiones;
+    // El Sello comprado conserva lo que costó; el resto baja un 10 %.
+    expect(arts(tras).find((a) => a.reliquiaId === "sello_baron")?.coste.provisiones).toBe(
+      ceil(40 * mm.multPrecio),
+    );
+    expect(precio(tras, "quitarCicatriz")).toBe(ceil(mm.quitarCicatriz * mm.multPrecio * 0.9));
+    expect(precio(tras, "curar")).toBe(ceil(mm.curar * mm.multPrecio * 0.9));
+    expect(precio(tras, "plaza")).toBe(ceil((cc.preciosPlaza[0] ?? 0) * cc.multPrecioPlaza * 0.9));
+    for (const a of arts(tras))
+      if (a.tipo === "recluta" && a.unidad)
+        expect(a.coste.provisiones).toBe(
+          ceil((unitCost(c.catalog, a.unidad.unitId, a.unidad.rank) ?? 0) * mm.multPrecio * 0.9),
+        );
+    const filas = (
+      ["curar", "quitarAfliccion", "quitarMaldicion", "quitarCicatriz", "plaza"] as const
+    ).map((tipo) => ({ tipo, antes: precio(antes, tipo), tras: precio(tras, tipo) }));
+    evidence("TC-1427", "sello-comprado-en-el-mercado.json", filas);
   });
 });

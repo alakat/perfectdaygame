@@ -642,6 +642,27 @@ describe("TC-620 formatos de La Senda v2: tramos, momento del reloj y efectos nu
   });
 });
 
+describe("TC-1427 y TC-1429 textos de precioMercado y sinCicatrices (DEC-149)", () => {
+  const ctx = contexto();
+  it("TC-1427 precioMercado dice cuánto menos (o más) cobran en el mercado, desde el factor", () => {
+    const frases = [0.9, 0.85, 1.2].map((factor) =>
+      describirEfectoReliquia(ctx, { kind: "precioMercado", factor }),
+    );
+    expect(frases).toEqual([
+      "en el mercado cobran un 10 % menos",
+      "en el mercado cobran un 15 % menos",
+      "en el mercado cobran un 20 % más",
+    ]);
+    evidence("TC-1427", "texto-precio-mercado.json", frases);
+  });
+
+  it("TC-1429 sinCicatrices habla de cicatrices negativas", () => {
+    const frase = describirEfectoReliquia(ctx, { kind: "sinCicatrices" });
+    expect(frase).toBe("tus unidades no reciben cicatrices negativas");
+    evidence("TC-1429", "texto-sin-cicatrices.json", frase);
+  });
+});
+
 describe("TC-639 fixtures de los E2E de La Senda v2: cada guardado lo acepta parseRun", () => {
   const ctx = contexto();
   const acepta = (run: RunState) => {

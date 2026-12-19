@@ -206,7 +206,10 @@ export function describirEfectoReliquia(ctx: SendaCtx, e: EfectoReliquia): strin
       return "acampar al raso no tiene riesgo de mal encuentro";
     // DEC-141: efectos de las piezas nuevas de ESP-015 §9.
     case "precioMercado":
-      return `los precios del mercado: ${proporcion(e.factor)}`;
+      // DEC-149: el porcentaje sale del factor del dato; la regla (dónde y cuándo se aplica) es del núcleo.
+      return e.factor === 1
+        ? "en el mercado cobran lo normal"
+        : `en el mercado cobran un ${pct(Math.abs(1 - e.factor))} ${e.factor < 1 ? "menos" : "más"}`;
     case "quitaAfliccionTrasBatalla":
       return `tras cada batalla ganada, se quita ${e.cantidad === 1 ? "una aflicción" : `${e.cantidad} aflicciones`} a una unidad al azar`;
     case "afliccionAlEmpezar": {
@@ -216,7 +219,7 @@ export function describirEfectoReliquia(ctx: SendaCtx, e: EfectoReliquia): strin
       return `al empezar cada batalla${cuando}, una unidad tuya al azar recibe ${nombre}`;
     }
     case "sinCicatrices":
-      return "tus unidades no reciben cicatrices";
+      return "tus unidades no reciben cicatrices negativas"; // DEC-149
     default:
       return "";
   }

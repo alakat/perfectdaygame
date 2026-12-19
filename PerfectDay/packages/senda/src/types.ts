@@ -150,6 +150,12 @@ export interface ArticuloMercado extends OpcionPendiente {
   readonly reliquiaId: string | null;
   /** Ampliación de R3: la enseñanza que se vende (tipo "ensenanza"); null en los demás. */
   readonly ensenanza: { readonly tipo: TipoEnsenanza; readonly id: string } | null;
+  /**
+   * DEC-149: precio del artículo del mercado antes de `precioMercado` (sin redondear). El precio (`coste`) se recalcula
+   * con él en cada refresco, así que una reliquia de descuento ganada en ese mercado abarata lo que queda. Ausente en
+   * el recluta del campamento y en mercados guardados antes del cambio (se conserva su `coste`).
+   */
+  readonly precioBase?: number;
 }
 /** Oferta de la siguiente plaza de despliegue (DEC-069). */
 export interface OfertaPlaza {

@@ -8,7 +8,7 @@ relations:
   traces_to: [ESP-015]
   refines: [DEC-141]
   implemented_by: [packages/senda/src/effects.ts, packages/senda/src/market.ts, packages/senda/src/stops.ts, packages/senda/src/battle.ts, packages/senda/src/run.ts, packages/senda/src/core.ts]
-  related: [DEC-133, DEC-080]
+  related: [DEC-133, DEC-080, DEC-149]
 ---
 # DEC-148 — Sorteos y mercado solo de Tier C y B; encargo fuera; precioMercado en todos los precios
 
@@ -22,6 +22,8 @@ Razón:         Las piezas A, S y de encargo se consiguen por encargo o fichas, 
 Trazabilidad:  Especificación: okf/plan/ESP-015-motor-de-eventos-y-senda-sin-plazo.md §9
                Código: packages/senda/src/effects.ts, market.ts, stops.ts, battle.ts, run.ts, core.ts
 Sustituye a:   (ninguna; refina DEC-141)
-Relacionadas:  [[DEC-141]], [[DEC-133]], [[DEC-080]]
+Relacionadas:  [[DEC-141]], [[DEC-133]], [[DEC-080]], [[DEC-149]] (precisa sinCicatrices y el alcance de precioMercado)
 Estado:        vigente
 ```
+
+Nota: [[DEC-149]] precisa esta decisión: sinCicatrices solo bloquea cicatrices negativas y salva de la muerte por cicatrices llenas; precioMercado es vivo y solo se aplica en la parada de mercado (no en el campamento).

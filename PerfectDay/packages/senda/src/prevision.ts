@@ -5,7 +5,7 @@
  * (`advanceClock`, `isPerfectDay`), sin azar: no adelanta malos encuentros.
  */
 import { effectiveConfig, relicEffects, relicFactor } from "./clock";
-import { advanceClock, isBadlyWounded, isPerfectDay } from "./core";
+import { advanceClock, blocksScars, isBadlyWounded, isPerfectDay } from "./core";
 import type { Luz } from "@perfectday/content";
 import type { RunEvent, RunState, SendaCtx } from "./types";
 
@@ -184,6 +184,8 @@ export function scarsFull(ctx: SendaCtx, run: RunState, cicatrices: number): boo
 export function fallRisks(ctx: SendaCtx, run: RunState): Readonly<Record<string, RiesgoCaida>> {
   const p = run.pendiente;
   if (run.muertePermanente || (p?.fase !== "despliegue" && p?.fase !== "batalla")) return {};
+  // DEC-149: con `sinCicatrices` caer no deja cicatriz negativa ni mata por cicatrices: no hay riesgo que avisar.
+  if (blocksScars(ctx, run)) return {};
   const out: Record<string, RiesgoCaida> = {};
   for (const u of run.compania) {
     if (!isBadlyWounded(ctx, run, u, p.modificador)) continue;

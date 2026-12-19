@@ -29,6 +29,7 @@ import {
   clampAll,
   eligibleStops,
   healFraction,
+  keyNum,
   toAscensionOrMap,
   unitOf,
   updateUnit,
@@ -785,7 +786,9 @@ function deploy(
         if (e.kind !== "afliccionAlEmpezar" || (e.luz !== undefined && e.luz !== p.luz)) continue;
         // DEC-148: el índice del efecto separa el sorteo de dos efectos de la misma reliquia.
         const rand = rngFor(run.seed, "reliquia", p.paradaId, id, i);
-        base = giveAffliction(ctx, base, pick([...unidades], rand), e.afliccion, ev);
+        // Ordenadas por key (como `quitaAfliccionTrasBatalla`): el orden del despliegue no elige la unidad.
+        const candidatas = [...unidades].sort((a, b) => keyNum(a) - keyNum(b));
+        base = giveAffliction(ctx, base, pick(candidatas, rand), e.afliccion, ev);
       }
     }
   }

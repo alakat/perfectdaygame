@@ -1511,6 +1511,22 @@ button.senda-retrato-boton:focus-visible {
   pointer-events: none;
 }
 
+/* DEC-149 (revisión final de PLAN-015a): en pantallas estrechas la cabecera compacta parte en varias líneas y el texto
+   superpuesto tapaba la segunda (provisiones, plazas, modo y semilla). Ahí el reloj reserva siempre una línea fina
+   debajo y «Acabarías en …» va en ella: no tapa nada y la cabecera no cambia de alto al previsualizar. */
+@media (width <= 1000px) {
+  .senda-cabecera--compacta .senda-reloj-tramos--compacto {
+    padding-bottom: 1.3em;
+  }
+
+  .senda-cabecera--compacta .senda-reloj-acabarias {
+    top: auto;
+    bottom: 0;
+    padding: 0 4px;
+    font-size: 11px;
+  }
+}
+
 .senda-cabecera--compacta .senda-cabecera-datos,
 .senda-cabecera--compacta .senda-compania-resumen {
   flex-wrap: wrap;

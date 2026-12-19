@@ -7,6 +7,7 @@ import { unitCost } from "@perfectday/protocol";
 import { describe, expect, it } from "vitest";
 import {
   deploySlots,
+  fallRisks,
   legalActions,
   recruitPrice,
   relicPool,
@@ -657,6 +658,31 @@ describe("TC-1428 efectos de reliquia nuevos en la batalla", () => {
     expect(distintas).toBeGreaterThan(0);
     evidence("TC-1428", "dos-aflicciones-al-empezar.json", { semillas: 30, distintas });
   });
+
+  it("TC-1428 [alternativo] el orden en que se despliegan las unidades no cambia a quién le toca afliccionAlEmpezar", () => {
+    const c = cfgAfl([{ kind: "afliccionAlEmpezar", afliccion: "deslumbrada" }]);
+    const ordenes = [
+      ["u1", "u2", "u3"],
+      ["u3", "u1", "u2"],
+      ["u2", "u3", "u1"],
+    ];
+    const filas: { seed: number; por: (string | undefined)[] }[] = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      const r = withRelics(newRun(c, seed, "guardia"), ["r"]);
+      const a = legalActions(c, r).find((x) => x.type === "elegirParada");
+      if (!a) throw new Error("sin parada");
+      const llegada = act(c, r, a);
+      const por = ordenes.map(
+        (unidades) =>
+          act(c, llegada, { type: "desplegar", unidades }).compania.find(
+            (u) => u.aflicciones.length > 0,
+          )?.key,
+      );
+      expect(new Set(por).size, `semilla ${seed}`).toBe(1);
+      filas.push({ seed, por });
+    }
+    evidence("TC-1428", "orden-de-despliegue.json", filas);
+  });
 });
 
 describe("TC-1429 sinCicatrices", () => {
@@ -707,6 +733,103 @@ describe("TC-1429 sinCicatrices", () => {
       compania: fin.compania.map((u) => u.key),
       muertas: fin.muertas.map((u) => ({ key: u.key, pv: u.pv, cicatrices: u.cicatrices })),
     });
+  });
+
+  // Revisión final de PLAN-015a (DEC-149): previsión, cicatrices llenas, cicatrices no negativas y modo clásico.
+  const malheridaU1 = (c: SendaCtx, r: RunState, cicatrices = 0): RunState => {
+    const x = clone(r);
+    x.compania[0].pv = Math.max(
+      1,
+      Math.floor(unitMaxPv(c, r, "u1") * c.config.caidas.umbralMalherida) - 1,
+    );
+    x.compania[0].cicatrices = Array.from({ length: cicatrices }, () => ({
+      id: "cojera",
+      attr: null,
+    }));
+    return x as RunState;
+  };
+  const enDespliegue = (c: SendaCtx, r: RunState): RunState => {
+    const a = legalActions(c, r).find((x) => x.type === "elegirParada");
+    if (!a) throw new Error("sin parada");
+    return act(c, r, a);
+  };
+
+  it("TC-1429 con sinCicatrices, la previsión no anuncia cicatriz ni muerte a la malherida", () => {
+    const c = relic([{ kind: "sinCicatrices" }]);
+    const max = c.config.caidas.maxCicatrices;
+    const clasico = newRun(c, 3, "guardia", { muertePermanente: false });
+    const sinR = enDespliegue(c, malheridaU1(c, clasico));
+    const conR = enDespliegue(c, malheridaU1(c, withRelics(clasico, ["r"])));
+    const llenaSin = enDespliegue(c, malheridaU1(c, clasico, max));
+    const llenaCon = enDespliegue(c, malheridaU1(c, withRelics(clasico, ["r"]), max));
+    expect(sinR.fase).toBe("despliegue");
+    expect(fallRisks(c, sinR).u1).toBe("cicatriz");
+    expect(fallRisks(c, llenaSin).u1).toBe("muerte");
+    expect(fallRisks(c, conR)).toEqual({});
+    expect(fallRisks(c, llenaCon)).toEqual({});
+    evidence("TC-1429", "prevision-sin-riesgo.json", {
+      sinReliquia: fallRisks(c, sinR),
+      sinReliquiaLlena: fallRisks(c, llenaSin),
+      conReliquia: fallRisks(c, conR),
+      conReliquiaLlena: fallRisks(c, llenaCon),
+    });
+  });
+
+  it("TC-1429 [alternativo] con sinCicatrices y las cicatrices llenas, la malherida que cae no muere ni suma cicatriz", () => {
+    const c = relic([{ kind: "sinCicatrices" }]);
+    const max = c.config.caidas.maxCicatrices;
+    const clasico = newRun(c, 3, "guardia", { muertePermanente: false });
+    const lucha = (r: RunState) => {
+      const b = toBattle(c, malheridaU1(c, r, max));
+      return resolve(c, b, fakeOutcome(c, b, { winner: "A", time: 40, dead: ["u1"] }));
+    };
+    const sin = lucha(clasico);
+    const con = lucha(withRelics(clasico, ["r"]));
+    expect(sin.compania.some((u) => u.key === "u1")).toBe(false);
+    expect(sin.muertas.some((u) => u.key === "u1")).toBe(true);
+    const u1 = con.compania.find((u) => u.key === "u1");
+    expect(u1).toBeDefined();
+    expect(con.muertas.some((u) => u.key === "u1")).toBe(false);
+    expect(u1?.cicatrices).toHaveLength(max);
+    expect(u1?.historial.caidas).toBe(1);
+    expect(con.cronica.some((e) => e.tipo === "unidadMuerta")).toBe(false);
+    evidence("TC-1429", "llenas-no-muere.json", {
+      maxCicatrices: max,
+      sinReliquia: { enCompania: false, muertas: sin.muertas.map((u) => u.key) },
+      conReliquia: { enCompania: true, cicatrices: u1?.cicatrices.length, pv: u1?.pv },
+    });
+  });
+
+  it("TC-1429 [alternativo] sinCicatrices solo bloquea las cicatrices negativas: una de delta positivo se aplica", () => {
+    const c = withConfig(relic([{ kind: "sinCicatrices" }]), (x) => {
+      x.caidas.cicatrices = [{ id: "temple", name: "Temple", attr: "ATQ", delta: 1 }];
+    });
+    const negativa = withConfig(relic([{ kind: "sinCicatrices" }]), (x) => {
+      x.caidas.cicatrices = [{ id: "brazo_roto", name: "Brazo roto", attr: "ATQ", delta: -1 }];
+    });
+    const clasico = newRun(c, 3, "guardia", { muertePermanente: false });
+    const con = withRelics(clasico, ["r"]);
+    const ev: never[] = [];
+    const tras = addScar(c, con, "u1", "x", ev).compania[0];
+    expect(tras?.cicatrices).toEqual([{ id: "temple", attr: "ATQ" }]);
+    expect(tras?.attrs.ATQ).toBe((clasico.compania[0]?.attrs.ATQ ?? 0) + 1);
+    const trasNeg = addScar(negativa, con, "u1", "x", ev).compania[0];
+    expect(trasNeg?.cicatrices).toEqual([]);
+    expect(trasNeg?.attrs).toEqual(clasico.compania[0]?.attrs);
+    evidence("TC-1429", "cicatriz-positiva.json", {
+      positiva: {
+        cicatrices: tras?.cicatrices,
+        ATQ: [clasico.compania[0]?.attrs.ATQ, tras?.attrs.ATQ],
+      },
+      negativa: { cicatrices: trasNeg?.cicatrices },
+    });
+  });
+
+  it("TC-1429 el Sudario de Santa Irsa solo sale en el modo clásico (soloModo «clasico»)", () => {
+    const sudario = real.config.reliquias.lista.find((r) => r.id === "sudario_de_santa_irsa");
+    expect(sudario?.soloModo).toBe("clasico");
+    expect(sudario?.description).toMatch(/cicatrices negativas/);
+    evidence("TC-1429", "sudario-solo-clasico.json", { soloModo: sudario?.soloModo });
   });
 });
 
@@ -924,7 +1047,7 @@ describe("TC-1430 cada pieza nueva aplica su efecto", () => {
     };
   });
 
-  it("TC-1430 Sudario de Santa Irsa: las unidades no reciben cicatrices", () => {
+  it("TC-1430 Sudario de Santa Irsa: las unidades no reciben cicatrices negativas", () => {
     const clasico = newRun(base, 3, "guardia", { muertePermanente: false });
     const ev: never[] = [];
     expect(addScar(base, clasico, "u1", "x", ev).compania[0]?.cicatrices).toHaveLength(1);

@@ -840,6 +840,7 @@ Término canónico único por concepto. Entre paréntesis, el identificador del 
 ### Cicatriz
 - **Definición:** en el modo clásico (sin muerte permanente, [[DEC-080]]), penalización permanente de −1 a un atributo que recibe una unidad que cae habiendo empezado la batalla malherida. Con 2 cicatrices, la siguiente es la muerte definitiva ([[DEC-056]]). Con muerte permanente solo la dan algunos encuentros.
 - **Cicatriz positiva** ([[DEC-134]]): la que da +1 a un atributo; solo la dan algunos eventos de la senda y no cuenta para el tope de 2. Sin adjetivo, «cicatriz» es la negativa.
+- **Con el Sudario de Santa Irsa** (efecto `sinCicatrices`, solo modo clásico, [[DEC-149]]): la unidad no recibe cicatrices negativas (las positivas sí) y, con las cicatrices llenas, caer no la mata.
 - **Sinónimos detectados:** marca, secuela.
 
 ### Experiencia

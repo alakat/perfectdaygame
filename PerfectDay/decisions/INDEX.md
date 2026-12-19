@@ -178,6 +178,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-146 — Interfaz y motor sin el reloj muerto: descanso, avisos y cabecera compacta](DEC-146-interfaz-de-la-senda-sin-plazo-ni-vigilia.md) · nivel media · vigente
 - [DEC-147 — Formato de fichas: extensiones de la validación](DEC-147-formato-de-fichas-extensiones-de-la-validacion.md) · nivel media · vigente
 - [DEC-148 — Sorteos y mercado solo de Tier C y B; encargo fuera; precioMercado en todos los precios](DEC-148-sorteos-y-mercado-por-tier.md) · nivel media · vigente
+- [DEC-149 — sinCicatrices solo bloquea cicatrices negativas y salva de la muerte por cicatrices; precioMercado vivo y solo en el mercado](DEC-149-sudario-solo-cicatrices-negativas-y-precio-de-mercado-vivo.md) · nivel media · vigente · refina DEC-148
 
 ## Mapas
 

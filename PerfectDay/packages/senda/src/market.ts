@@ -48,7 +48,7 @@ function article(
   id: string,
   texto: string,
   descripcion: string,
-  precio: number,
+  precioBase: number,
   extra: {
     unidad?: ArticuloMercado["unidad"];
     reliquiaId?: string | null;
@@ -59,7 +59,7 @@ function article(
     id,
     texto,
     descripcion,
-    coste: { provisiones: precio, tramos: 0 },
+    coste: { provisiones: ceilPrice(precioBase), tramos: 0 },
     efectos: [],
     pideUnidad:
       tipo === "curar" ||
@@ -73,6 +73,8 @@ function article(
     unidad: extra.unidad ?? null,
     reliquiaId: extra.reliquiaId ?? null,
     ensenanza: extra.ensenanza ?? null,
+    // DEC-149: la plaza no guarda base: `withSlot` la rehace con `slotOffer` en cada refresco.
+    ...(tipo === "plaza" ? {} : { precioBase }),
   };
 }
 
@@ -110,7 +112,14 @@ export function refreshMarket(
   run: RunState,
   articulos: readonly ArticuloMercado[],
 ): ArticuloMercado[] {
-  return articulos.map((a) => {
+  // DEC-149: el precio del mercado es vivo: `precioMercado` se aplica sobre `precioBase` con las reliquias de ahora
+  // (lo vendido conserva lo que costó).
+  const f = relicFactor(ctx, run, "precioMercado");
+  return articulos.map((x) => {
+    const a =
+      x.precioBase === undefined || x.vendido
+        ? x
+        : { ...x, coste: { ...x.coste, provisiones: ceilPrice(x.precioBase * f) } };
     const motivo = availability(ctx, run, a);
     return { ...a, disponible: motivo === null, motivo };
   });
@@ -160,9 +169,9 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
   const config = effectiveConfig(ctx, run.ascension);
   const m = config.mercado;
   const rand = rngFor(run.seed, "mercado", parada.id);
-  // DEC-141: los efectos `precioMercado` (Sello del barón, Arca de la capataz) multiplican todos los precios.
-  const factorPrecio = relicFactor(ctx, run, "precioMercado");
-  const precio = (x: number) => ceilPrice(x * m.multPrecio * factorPrecio);
+  // DEC-141, DEC-149: los efectos `precioMercado` (Sello del barón, Arca de la capataz) multiplican todo lo que se
+  // compra en el mercado. Cada artículo guarda su `precioBase` y `refreshMarket` (al final) pone el precio vivo.
+  const precio = (x: number) => x * m.multPrecio;
   const out: ArticuloMercado[] = [];
   const acto = config.actos[parada.acto - 1]?.id ?? "marca";
   const ids = Object.keys(ctx.catalog.units).sort();
@@ -194,7 +203,7 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
         `recluta.${i}`,
         `${def?.name ?? unitId} · rango ${rank}`,
         "",
-        recruitPrice(ctx, run, unitId, rank),
+        (unitCost(ctx.catalog, unitId, rank) ?? 0) * m.multPrecio,
         { unidad: { unitId, rank } },
       ),
     );
@@ -258,7 +267,7 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
       "curar",
       "Curar del todo a una unidad",
       "",
-      ceilPrice(m.curar * m.multPrecio * relicFactor(ctx, run, "costeCurar") * factorPrecio),
+      m.curar * m.multPrecio * relicFactor(ctx, run, "costeCurar"),
     ),
     article(
       "quitarAfliccion",
@@ -298,7 +307,8 @@ export function slotOffer(ctx: SendaCtx, run: RunState): OfertaPlaza {
   const c = effectiveConfig(ctx, run.ascension).compania;
   const base = c.preciosPlaza[run.plazas - c.plazasIniciales];
   const siguiente = run.plazas < c.plazasMax && base !== undefined ? run.plazas + 1 : null;
-  const f = relicFactor(ctx, run, "precioMercado"); // DEC-141
+  // DEC-141, DEC-149: `precioMercado` solo rebaja la plaza del mercado, no la del campamento.
+  const f = run.fase === "mercado" ? relicFactor(ctx, run, "precioMercado") : 1;
   const precio = siguiente === null ? null : ceilPrice((base ?? 0) * c.multPrecioPlaza * f);
   const motivo =
     run.fase !== "mercado" && run.fase !== "campamento"

@@ -4992,6 +4992,7 @@
             "kind": "sinCicatrices"
           }
         ],
+        "soloModo": "clasico",
         "iconId": "ui.reliquia.sudario_de_santa_irsa"
       }
     ]

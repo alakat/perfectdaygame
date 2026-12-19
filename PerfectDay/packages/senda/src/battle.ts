@@ -31,6 +31,7 @@ import {
   clampAll,
   healFraction,
   addScar,
+  blocksScars,
   closeDay,
   closeDays,
   initialPv,
@@ -647,7 +648,10 @@ export function resolveBattle(
     }));
     if (malherida) {
       const actual = unitOf(r, key) ?? u;
-      if (scarsFull(ctx, r, actual.cicatrices.length)) {
+      const llenas = scarsFull(ctx, r, actual.cicatrices.length);
+      // DEC-149: con `sinCicatrices`, las cicatrices llenas no matan: la siguiente cicatriz no se aplica.
+      const protegida = llenas && blocksScars(ctx, r);
+      if (llenas && !protegida) {
         ev.push({ tipo: "unidadCaida", unidad: key, pv: 0, malherida });
         ev.push({
           tipo: "unidadMuerta",
@@ -663,7 +667,7 @@ export function resolveBattle(
         };
         continue;
       }
-      r = addScar(ctx, r, key, p.paradaId, ev);
+      if (!protegida) r = addScar(ctx, r, key, p.paradaId, ev);
     }
     // P-11: en el modo clásico las caídas que participaron cobran experiencia.
     cobran.add(key);
