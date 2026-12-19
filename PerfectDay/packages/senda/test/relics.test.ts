@@ -5,6 +5,9 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  legalActions,
+  relicPool,
+  type Efecto,
   arrivals,
   battleSetup,
   playBattle,
@@ -16,6 +19,7 @@ import {
   type RunState,
   type SendaCtx,
 } from "../src";
+import { addScar } from "../src/core";
 import { act, fakeOutcome, lineal, newRun, resolve, toBattle, withConfig } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
@@ -47,6 +51,7 @@ function relic(
               name: "R2",
               description: "",
               clase: "reliquia",
+              tier: "B",
               familia: "curacion",
               efectos: efectos2,
             },
@@ -390,5 +395,211 @@ describe("TC-491 pactos", () => {
     const o = run.pendiente?.fase === "encrucijada" ? run.pendiente.opciones[0] : undefined;
     expect(o?.disponible).toBe(false);
     expect(act(c, run, { type: "elegirOpcion", opcionId: "seguir" }).reliquias).toEqual([pacto]);
+  });
+});
+
+// ── Tarea 9-10 de PLAN-015a (DEC-141, ESP-015 §9): sorteos por Tier y efectos nuevos ──────────────────────────
+
+const rel = (
+  id: string,
+  tier: "C" | "B" | "A" | "S",
+  extra: Record<string, unknown> = {},
+  efectos: readonly EfectoReliquia[] = [{ kind: "utPorTramo", delta: 0 }],
+) => ({
+  id,
+  name: id,
+  description: "",
+  clase: "reliquia",
+  tier,
+  familia: "atributos",
+  efectos,
+  ...extra,
+});
+
+describe("TC-1426 sorteos de reliquia por Tier", () => {
+  it("TC-1426 un sorteo de reliquia al azar nunca da Tier A, S ni de encargo", () => {
+    const efectos: readonly Efecto[] = [{ kind: "reliquia", id: "azar" }];
+    const c = withConfig(base, (x) => {
+      x.reliquias.lista = [
+        rel("a", "A"),
+        rel("s", "S"),
+        rel("enc", "B", { encargo: true }, []),
+        rel("b", "B"),
+        rel("c", "C"),
+      ];
+      x.encuentros = [
+        { id: "e", name: "E", texto: "t", opciones: [{ id: "o", texto: "o", efectos }] },
+      ];
+    });
+    const salidas: Record<string, number> = {};
+    for (let seed = 0; seed < 200; seed++) {
+      const r = clone(newRun(c, seed));
+      r.visitadas = ["a1e1p0"];
+      r.paradas.a1e2p0.tipo = "encrucijada";
+      const enc = act(c, r as RunState, { type: "elegirParada", paradaId: "a1e2p0" });
+      const fin = act(c, enc, { type: "elegirOpcion", opcionId: "o" });
+      const id = fin.reliquias[0] ?? "ninguna";
+      salidas[id] = (salidas[id] ?? 0) + 1;
+    }
+    expect(Object.keys(salidas).sort()).toEqual(["b", "c"]);
+    // Si solo quedan A, S y de encargo, la opción no está disponible.
+    const solo = withConfig(c, (x) => {
+      x.reliquias.lista = [rel("a", "A"), rel("enc", "B", { encargo: true }, [])];
+    });
+    const r = clone(newRun(solo, 3));
+    r.visitadas = ["a1e1p0"];
+    r.paradas.a1e2p0.tipo = "encrucijada";
+    const enc = act(solo, r as RunState, { type: "elegirParada", paradaId: "a1e2p0" });
+    const o = enc.pendiente?.fase === "encrucijada" ? enc.pendiente.opciones[0] : undefined;
+    expect(o?.disponible).toBe(false);
+    evidence("TC-1426", "sorteo-reliquia-azar.json", { salidas, sinPoolDisponible: o?.disponible });
+  });
+
+  it("TC-1426 relicPool excluye encargo, las ya tenidas y las de otra clase", () => {
+    const c = withConfig(base, (x) => {
+      x.reliquias.lista = [
+        rel("a", "A"),
+        rel("enc", "B", { encargo: true }, []),
+        rel("b", "B"),
+        rel("c", "C"),
+        rel("p", "B", { clase: "pacto" }),
+      ];
+    });
+    const run = newRun(c, 1);
+    const f = { clase: "reliquia", tiers: ["C", "B"] } as const;
+    expect(relicPool(c, run, f).sort()).toEqual(["b", "c"]);
+    expect(relicPool(c, { ...run, reliquias: ["b"] }, f)).toEqual(["c"]);
+    expect(relicPool(c, run, { clase: "pacto", tiers: ["C", "B"] })).toEqual(["p"]);
+    expect(relicPool(c, run, { clase: "reliquia", tiers: ["A"] })).toEqual(["a"]);
+  });
+});
+
+describe("TC-1428 efectos de reliquia nuevos en la batalla", () => {
+  const cfgAfl = (efectos: readonly EfectoReliquia[]) =>
+    withConfig(base, (x) => {
+      x.reliquias.lista = [rel("r", "B", {}, efectos)];
+    });
+  const conAfl = (run: RunState, keys: readonly string[]): RunState => {
+    const r = clone(run);
+    for (const u of r.compania)
+      if (keys.includes(u.key)) u.aflicciones = [{ id: "deslumbrada", restantes: 2 }];
+    return withRelics(r, ["r"]);
+  };
+
+  it("TC-1428 quitaAfliccionTrasBatalla quita una aflicción a una unidad al azar que la tenga al ganar", () => {
+    const c = cfgAfl([{ kind: "quitaAfliccionTrasBatalla", cantidad: 1 }]);
+    const r0 = newRun(c, 5, "guardia");
+    const k = r0.compania.map((u) => u.key);
+    const antes = conAfl(r0, [k[0] as string, k[1] as string]);
+    const total = (r: RunState) => r.compania.reduce((n, u) => n + u.aflicciones.length, 0);
+    const en = toBattle(c, antes);
+    const gana = resolve(c, en, fakeOutcome(c, en, { winner: "A", time: 50 }));
+    // Sin la reliquia, las dos afligidas conservan la suya (restantes 2 -> 1); con ella, una se quita.
+    const sin = withRelics(en, []);
+    const ganaSin = resolve(c, sin, fakeOutcome(c, sin, { winner: "A", time: 50 }));
+    expect(total(ganaSin)).toBe(2);
+    expect(total(gana)).toBe(1);
+    expect(gana.cronica.some((e) => e.tipo === "afliccionPasada" && e.causa === "reliquia")).toBe(
+      true,
+    );
+    // Sin unidades afligidas no hace nada.
+    const limpio = toBattle(c, withRelics(r0, ["r"]));
+    const gl = resolve(c, limpio, fakeOutcome(c, limpio, { winner: "A", time: 50 }));
+    expect(total(gl)).toBe(0);
+    expect(gl.cronica.some((e) => e.tipo === "afliccionPasada")).toBe(false);
+    // Al perder no actúa.
+    const pierde = resolve(c, en, fakeOutcome(c, en, { winner: "B", time: 50 }));
+    expect(pierde.fase).toBe("fin");
+    expect(total(pierde)).toBe(2);
+    // Varias semillas: no siempre la misma unidad.
+    const quitadas = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = conAfl(newRun(c, seed, "guardia"), [k[0] as string, k[1] as string]);
+      const b = toBattle(c, r);
+      const g = resolve(c, b, fakeOutcome(c, b, { winner: "A", time: 50 }));
+      const sinAfl = g.compania.find(
+        (u) => [k[0], k[1]].includes(u.key) && u.aflicciones.length === 0,
+      );
+      if (sinAfl) quitadas.add(sinAfl.key);
+    }
+    expect(quitadas.size).toBe(2);
+    evidence("TC-1428", "quita-aflicciones.json", {
+      afligidasAntes: 2,
+      conReliquia: total(gana),
+      sinReliquia: total(ganaSin),
+      alPerder: total(pierde),
+      unidadesQuitadas: [...quitadas],
+    });
+  });
+
+  it("TC-1428 afliccionAlEmpezar con luz noche pone Deslumbrada a una unidad al azar al empezar una batalla de noche y a ninguna de día", () => {
+    const c = cfgAfl([{ kind: "afliccionAlEmpezar", afliccion: "deslumbrada", luz: "noche" }]);
+    const llegar = (seed: number, luz: "dia" | "noche") => {
+      const r = clone(withRelics(newRun(c, seed, "guardia"), ["r"]));
+      const a = legalActions(c, r as RunState).find((x) => x.type === "elegirParada");
+      if (!a) throw new Error("sin parada");
+      const d = clone(act(c, r as RunState, a));
+      d.pendiente.luz = luz;
+      return d as RunState;
+    };
+    const desplegar = (d: RunState, keys: readonly string[]) =>
+      act(c, d, { type: "desplegar", unidades: keys });
+    const afligidas = (r: RunState) =>
+      r.compania.filter((u) => u.aflicciones.length > 0).map((u) => u.key);
+    const noche = desplegar(llegar(5, "noche"), ["u1", "u2", "u3"]);
+    expect(afligidas(noche)).toHaveLength(1);
+    expect(noche.compania.find((u) => u.aflicciones.length > 0)?.aflicciones[0]?.id).toBe(
+      "deslumbrada",
+    );
+    const dia = desplegar(llegar(5, "dia"), ["u1", "u2", "u3"]);
+    expect(afligidas(dia)).toEqual([]);
+    // Determinista por semilla y sorteada entre las desplegadas.
+    expect(afligidas(desplegar(llegar(5, "noche"), ["u1", "u2", "u3"]))).toEqual(afligidas(noche));
+    const vistas = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const n = desplegar(llegar(seed, "noche"), ["u1", "u2", "u3"]);
+      for (const k of afligidas(n)) vistas.add(k);
+    }
+    expect([...vistas].sort()).toEqual(["u1", "u2", "u3"]);
+    evidence("TC-1428", "aflicion-al-empezar.json", {
+      noche: afligidas(noche),
+      dia: afligidas(dia),
+      unidadesVistas: [...vistas].sort(),
+    });
+  });
+});
+
+describe("TC-1429 sinCicatrices", () => {
+  it("TC-1429 con sinCicatrices, addScar no añade cicatriz y la caída se aplica igual", () => {
+    const c = relic([{ kind: "sinCicatrices" }]);
+    const clasico = newRun(c, 3, "guardia", { muertePermanente: false });
+    const con = withRelics(clasico, ["r"]);
+    const ev: never[] = [];
+    expect(addScar(c, con, "u1", "x", ev).compania[0]?.cicatrices).toEqual([]);
+    expect(addScar(c, clasico, "u1", "x", ev).compania[0]?.cicatrices).toHaveLength(1);
+    // Caída malherida en batalla: sin cicatriz, pero vuelve con pvRetorno y cuenta la caída.
+    const malherida = (r: RunState): RunState => {
+      const x = clone(r);
+      x.compania[0].pv = Math.max(
+        1,
+        Math.floor(unitMaxPv(c, r, "u1") * c.config.caidas.umbralMalherida) - 1,
+      );
+      return x;
+    };
+    const lucha = (r: RunState) => {
+      const b = toBattle(c, malherida(r));
+      return resolve(c, b, fakeOutcome(c, b, { winner: "A", time: 40, dead: ["u1"] }));
+    };
+    const tras = lucha(con).compania.find((u) => u.key === "u1");
+    const trasSin = lucha(clasico).compania.find((u) => u.key === "u1");
+    expect(trasSin?.cicatrices).toHaveLength(1);
+    expect(tras?.cicatrices).toEqual([]);
+    expect(tras?.historial.caidas).toBe(1);
+    expect(tras?.pv).toBe(trasSin?.pv);
+    expect(tras?.attrs).toEqual(clasico.compania[0]?.attrs);
+    evidence("TC-1429", "sin-cicatrices.json", {
+      conReliquia: { cicatrices: tras?.cicatrices, caidas: tras?.historial.caidas, pv: tras?.pv },
+      sinReliquia: { cicatrices: trasSin?.cicatrices, caidas: trasSin?.historial.caidas },
+    });
   });
 });

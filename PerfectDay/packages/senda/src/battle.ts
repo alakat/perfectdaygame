@@ -43,7 +43,7 @@ import { dayOf, reinforcedPv, rivalLifeFactor } from "./refuerzo"; // DEC-097
 import { deployPending, lootOffer } from "./stops";
 import { battleReward, scarsFull } from "./prevision"; // Ola 6, A-05 y A-16
 import { battleUnitId, runCatalog, sentenceVariantId, validateOnce, withSentence } from "./catalog";
-import { subSeed } from "./rng";
+import { pick, rngFor, subSeed } from "./rng";
 import {
   fail,
   type BattleSetup,
@@ -702,6 +702,16 @@ export function resolveBattle(
   if (p.tipo === "jefe") curas.push(config.recompensaJefe.cura);
   for (const f of curas) {
     for (const u of [...r.compania].sort(byKey)) r = healFraction(ctx, r, u.key, f, "cura", ev);
+  }
+  // DEC-141: `quitaAfliccionTrasBatalla` quita `cantidad` aflicciones, cada una a una unidad al azar que aún tenga.
+  const rngCura = rngFor(r.seed, "reliquia", p.paradaId, "quitaAfliccion");
+  for (const e of relics) {
+    if (e.kind !== "quitaAfliccionTrasBatalla") continue;
+    for (let k = 0; k < e.cantidad; k++) {
+      const afligidas = [...r.compania].filter((u) => u.aflicciones.length > 0).sort(byKey);
+      if (afligidas.length === 0) break;
+      r = removeAffliction(ctx, r, pick(afligidas, rngCura).key, undefined, "reliquia", ev);
+    }
   }
   if (p.tipo === "jefe") {
     for (let k = 0; k < config.recompensaJefe.quitaMaldiciones; k++) {

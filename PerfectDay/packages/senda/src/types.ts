@@ -380,7 +380,7 @@ export type RunEvent =
       readonly tipo: "afliccionPasada";
       readonly unidad: string;
       readonly afliccionId: string;
-      readonly causa: "tiempo" | "mercado" | "campamento" | "encuentro";
+      readonly causa: "tiempo" | "mercado" | "campamento" | "encuentro" | "reliquia"; // DEC-141
     }
   | {
       readonly tipo: "unidadMuerta";

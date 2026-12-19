@@ -12,6 +12,7 @@ import {
   type AfliccionDef,
   type Efecto,
   type Parada,
+  type RunEvent,
   type RunState,
   type SendaCtx,
 } from "../src";
@@ -25,6 +26,7 @@ import {
   toBattle,
   withConfig,
 } from "./helpers";
+import { giveAffliction } from "../src/effects";
 import { clone, evidence, sendaCtx } from "./support";
 
 const base = lineal(sendaCtx());
@@ -319,5 +321,30 @@ describe("TC-1418 agotamiento como aflicción corriente", () => {
     }
     expect(vistas.agotamiento ?? 0).toBeGreaterThan(0);
     evidence("TC-1418", "sorteo-aflicciones.json", vistas);
+  });
+
+  it("TC-1418 agotamiento puesto dos veces a la misma unidad no se duplica y caduca tras 2 batallas ganadas", () => {
+    const c = afflictions([A("agotamiento", { kind: "atributo", attr: "ATQ", delta: -1 }, 2)]);
+    let r = clone(newRun(c, 4, "guardia")) as RunState;
+    const ev: RunEvent[] = [];
+    r = giveAffliction(c, r, "u1", "agotamiento", ev);
+    r = giveAffliction(c, r, "u1", "agotamiento", ev);
+    const u = () => r.compania.find((x) => x.key === "u1");
+    expect(u()?.aflicciones).toEqual([{ id: "agotamiento", restantes: 2 }]);
+    const restantes: (number | undefined)[] = [u()?.aflicciones[0]?.restantes];
+    // Avanza por el mapa (paradas sin batalla, botines, ascensos) y gana las dos primeras batallas.
+    for (let g = 0, ganadas = 0; g < 200 && ganadas < 2; g++) {
+      const a = legalActions(c, r).find((x) => x.type !== "abandonar");
+      if (!a) break;
+      r = act(c, r, a);
+      if (r.fase === "despliegue") {
+        r = ganarParada(c, r);
+        ganadas++;
+        restantes.push(u()?.aflicciones[0]?.restantes);
+      }
+    }
+    expect(restantes).toEqual([2, 1, undefined]);
+    expect(u()?.aflicciones).toEqual([]);
+    evidence("TC-1418", "agotamiento-duplicado-y-caducidad.json", { restantes });
   });
 });

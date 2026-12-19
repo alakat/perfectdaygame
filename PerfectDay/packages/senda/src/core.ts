@@ -82,6 +82,8 @@ export function addScar(
   const list = effectiveConfig(ctx, run.ascension).caidas.cicatrices;
   const u = unitOf(run, key);
   if (!u || list.length === 0) return run;
+  // DEC-141: con `sinCicatrices` la caída no deja cicatriz (la unidad se recupera igual).
+  if (relicEffects(ctx, run).some((e) => e.kind === "sinCicatrices")) return run;
   const start =
     Math.floor(rngFor(run.seed, "cicatriz", key, etiqueta)() * list.length) % list.length;
   let chosen: { id: string; attr: Attr | null; delta: number } | null = null;

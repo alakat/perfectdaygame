@@ -177,6 +177,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-145 — Guardado run.v3, descarte de run.v2 y compatibilidad con crónicas e iconos](DEC-145-guardado-run-v3-y-compatibilidad-tras-retirar-el-plazo.md) · nivel media · vigente
 - [DEC-146 — Interfaz y motor sin el reloj muerto: descanso, avisos y cabecera compacta](DEC-146-interfaz-de-la-senda-sin-plazo-ni-vigilia.md) · nivel media · vigente
 - [DEC-147 — Formato de fichas: extensiones de la validación](DEC-147-formato-de-fichas-extensiones-de-la-validacion.md) · nivel media · vigente
+- [DEC-148 — Sorteos y mercado solo de Tier C y B; encargo fuera; precioMercado en todos los precios](DEC-148-sorteos-y-mercado-por-tier.md) · nivel media · vigente
 
 ## Mapas
 

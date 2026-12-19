@@ -3,7 +3,7 @@
  * sorteos visibles y ocultos, y aplicación. Reliquias, pactos, maldiciones, aflicciones, cicatrices, reclutas y
  * enseñanzas. DEC-057, DEC-058, DEC-061, DEC-066 (experiencia), DEC-080 (`soloModo`).
  */
-import type { ClaseReliquia, Efecto, TipoEnsenanza, UnidadRef } from "@perfectday/content";
+import type { ClaseReliquia, Efecto, Tier, TipoEnsenanza, UnidadRef } from "@perfectday/content";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { unitMaxPv } from "./attrs";
 import { companyCatalog, rivalCatalog } from "./catalog";
@@ -50,6 +50,26 @@ export function availableRelics(ctx: SendaCtx, run: RunState, clase: ClaseReliqu
     )
     .map((r) => r.id);
 }
+
+/**
+ * Sorteo y mercado por Tier (DEC-141): ids de una clase y de esos Tier que aún se pueden conseguir. Excluye las de
+ * `encargo` (solo se consiguen por encargo), las que la compañía ya tiene y las de otra clase.
+ */
+export function relicPool(
+  ctx: SendaCtx,
+  run: RunState,
+  filtro: { readonly clase: ClaseReliquia; readonly tiers: readonly Tier[] },
+): string[] {
+  const libres = new Set(availableRelics(ctx, run, filtro.clase));
+  return effectiveConfig(ctx, run.ascension)
+    .reliquias.lista.filter(
+      (r) => libres.has(r.id) && r.encargo !== true && filtro.tiers.includes(r.tier),
+    )
+    .map((r) => r.id);
+}
+
+/** Tier que entran en el mercado y en los sorteos «al azar» (DEC-141): A y S solo por encargo o botín fijado. */
+export const TIERS_SORTEO: readonly Tier[] = ["C", "B"];
 
 export const curses = (ctx: SendaCtx, run: RunState): string[] =>
   run.reliquias.filter((id) => relicClass(ctx, run, id) === "maldicion");
@@ -446,7 +466,8 @@ export function optionBlock(
     if (e.kind === "reliquia" || e.kind === "pacto") {
       const clase = e.kind === "reliquia" ? "reliquia" : "pacto";
       const libres = availableRelics(ctx, run, clase);
-      if (e.id === "azar" ? libres.length === 0 : !libres.includes(e.id)) return "SIN_RELIQUIAS";
+      const sorteo = relicPool(ctx, run, { clase, tiers: TIERS_SORTEO }); // DEC-141
+      if (e.id === "azar" ? sorteo.length === 0 : !libres.includes(e.id)) return "SIN_RELIQUIAS";
     }
   }
   if (onlyRemovals(efectos) && !efectos.some((e) => isRemoval(e) && canRemove(ctx, run, e))) {
@@ -502,7 +523,10 @@ export function resolveVisible(
 ): Efecto[] {
   return efectos.map((e): Efecto => {
     if ((e.kind === "reliquia" || e.kind === "pacto") && e.id === "azar") {
-      const libres = availableRelics(ctx, run, e.kind === "reliquia" ? "reliquia" : "pacto");
+      const libres = relicPool(ctx, run, {
+        clase: e.kind === "reliquia" ? "reliquia" : "pacto",
+        tiers: TIERS_SORTEO,
+      }); // DEC-141
       return libres.length > 0 ? { ...e, id: pick(libres, rand) } : e;
     }
     if (e.kind === "maldicion" && e.accion === "poner" && e.id === "azar") {
@@ -603,8 +627,11 @@ export function applyEffects(
           break;
         case "reliquia":
         case "pacto": {
-          const libres = availableRelics(ctx, r, e.kind === "reliquia" ? "reliquia" : "pacto");
-          const id = e.id === "azar" ? (libres.length > 0 ? pick(libres, rand) : null) : e.id;
+          const clase = e.kind === "reliquia" ? "reliquia" : "pacto";
+          const libres = availableRelics(ctx, r, clase);
+          // DEC-141: el «azar» sortea solo entre Tier C y B y sin encargo; un id concreto sí admite cualquiera.
+          const sorteo = relicPool(ctx, r, { clase, tiers: TIERS_SORTEO });
+          const id = e.id === "azar" ? (sorteo.length > 0 ? pick(sorteo, rand) : null) : e.id;
           if (id !== null && libres.includes(id)) r = gainRelic(ctx, r, id, ev);
           break;
         }

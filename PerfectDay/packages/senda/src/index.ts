@@ -85,7 +85,7 @@ export {
   type PrevisionExperiencia,
 } from "./run";
 export { deploySlots } from "./core";
-export { recruitPrice, slotOffer, typicalRecruit } from "./market";
+export { recruitPrice, relicPool, slotOffer, typicalRecruit } from "./market";
 export {
   applyInitialPv,
   battleParticipants, // A-15 (ola 6)

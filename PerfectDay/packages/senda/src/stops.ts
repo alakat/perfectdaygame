@@ -19,7 +19,8 @@ import {
 import { byKey, deploySlots, isBadlyWounded } from "./core";
 import { healAllowed } from "./curaciones"; // DEC-124
 import {
-  availableRelics,
+  relicPool,
+  TIERS_SORTEO,
   buildOption,
   relicClass,
   removeAffliction,
@@ -540,7 +541,7 @@ export function lootOffer(
     ["reliquia", rec.reliquias],
     ["pacto", rec.pactos],
   ] as const) {
-    const libres = availableRelics(ctx, run, clase);
+    const libres = relicPool(ctx, run, { clase, tiers: TIERS_SORTEO }); // DEC-141
     for (let k = 0; k < n; k++) {
       if (libres.length === 0) {
         faltan++;

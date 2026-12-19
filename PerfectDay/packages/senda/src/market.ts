@@ -9,6 +9,8 @@ import { effectiveConfig, relicFactor } from "./clock";
 import { addProvisiones, byKey, unitOf, updateUnit } from "./core";
 import {
   availableRelics,
+  relicPool,
+  TIERS_SORTEO,
   curses,
   gainRelic,
   loseRelic,
@@ -134,7 +136,11 @@ export function majorityAffinity(ctx: SendaCtx, run: RunState): string | null {
 /** Precio en el mercado de un recluta de esa unidad y ese rango: su coste por el multiplicador de precio, hacia arriba. */
 export function recruitPrice(ctx: SendaCtx, run: RunState, unitId: string, rank: number): number {
   const m = effectiveConfig(ctx, run.ascension).mercado;
-  return ceilPrice((unitCost(ctx.catalog, unitId, rank) ?? 0) * m.multPrecio);
+  return ceilPrice(
+    (unitCost(ctx.catalog, unitId, rank) ?? 0) *
+      m.multPrecio *
+      relicFactor(ctx, run, "precioMercado"),
+  ); // DEC-141
 }
 
 /**
@@ -154,7 +160,9 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
   const config = effectiveConfig(ctx, run.ascension);
   const m = config.mercado;
   const rand = rngFor(run.seed, "mercado", parada.id);
-  const precio = (x: number) => ceilPrice(x * m.multPrecio);
+  // DEC-141: los efectos `precioMercado` (Sello del barón, Arca de la capataz) multiplican todos los precios.
+  const factorPrecio = relicFactor(ctx, run, "precioMercado");
+  const precio = (x: number) => ceilPrice(x * m.multPrecio * factorPrecio);
   const out: ArticuloMercado[] = [];
   const acto = config.actos[parada.acto - 1]?.id ?? "marca";
   const ids = Object.keys(ctx.catalog.units).sort();
@@ -191,7 +199,7 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
       ),
     );
   }
-  const libres = availableRelics(ctx, run, "reliquia");
+  const libres = relicPool(ctx, run, { clase: "reliquia", tiers: TIERS_SORTEO }); // DEC-141
   for (let i = 0; i < m.reliquias.ofertas && libres.length > 0; i++) {
     const id = libres.splice(Math.floor(rand() * libres.length) % libres.length, 1)[0] as string;
     const base =
@@ -250,7 +258,7 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
       "curar",
       "Curar del todo a una unidad",
       "",
-      ceilPrice(m.curar * m.multPrecio * relicFactor(ctx, run, "costeCurar")),
+      ceilPrice(m.curar * m.multPrecio * relicFactor(ctx, run, "costeCurar") * factorPrecio),
     ),
     article(
       "quitarAfliccion",
@@ -281,6 +289,8 @@ export function marketPending(ctx: SendaCtx, run: RunState, parada: Parada): Pen
   };
 }
 
+export { relicPool };
+
 // ── Plazas de despliegue (DEC-069, ESP-012 §4.4 regla 6) ────────────────────────────────────────
 
 /** Oferta de la siguiente plaza: número, precio y si se puede comprar ahora (fase, tope y provisiones). */
@@ -288,7 +298,8 @@ export function slotOffer(ctx: SendaCtx, run: RunState): OfertaPlaza {
   const c = effectiveConfig(ctx, run.ascension).compania;
   const base = c.preciosPlaza[run.plazas - c.plazasIniciales];
   const siguiente = run.plazas < c.plazasMax && base !== undefined ? run.plazas + 1 : null;
-  const precio = siguiente === null ? null : ceilPrice((base ?? 0) * c.multPrecioPlaza);
+  const f = relicFactor(ctx, run, "precioMercado"); // DEC-141
+  const precio = siguiente === null ? null : ceilPrice((base ?? 0) * c.multPrecioPlaza * f);
   const motivo =
     run.fase !== "mercado" && run.fase !== "campamento"
       ? "FASE_INCORRECTA"
@@ -300,7 +311,7 @@ export function slotOffer(ctx: SendaCtx, run: RunState): OfertaPlaza {
   const precios: { plaza: number; precio: number }[] = [];
   for (let n = run.plazas + 1; n <= c.plazasMax; n++) {
     const b = c.preciosPlaza[n - 1 - c.plazasIniciales];
-    if (b !== undefined) precios.push({ plaza: n, precio: ceilPrice(b * c.multPrecioPlaza) });
+    if (b !== undefined) precios.push({ plaza: n, precio: ceilPrice(b * c.multPrecioPlaza * f) });
   }
   return { siguiente, precio, disponible: motivo === null, motivo, precios };
 }

@@ -33,7 +33,7 @@ import {
   unitOf,
   updateUnit,
 } from "./core";
-import { applyEffects, recruit, targetsFor, teachingsBlock } from "./effects";
+import { applyEffects, giveAffliction, recruit, targetsFor, teachingsBlock } from "./effects";
 import { buildStops } from "./map";
 import { availability, buy, buySlot, marketActions, refreshMarket, slotOption } from "./market";
 import { typicalRival, type RivalTipo } from "./rival";
@@ -773,8 +773,22 @@ function deploy(
     if (!v.ok) return fail("DESPLIEGUE_INVALIDO", v.errors.map((e) => e.message).join("; "));
     casillas = casillasIn.map((c) => [c[0], c[1]] as const);
   }
+  // DEC-141: `afliccionAlEmpezar` pone una aflicción a una unidad desplegada al azar, solo con la luz indicada y al
+  // empezar la batalla (el primer asalto, no en los relevos).
+  const ev: RunEvent[] = [];
+  let base = run;
+  if (p.asalto === 1) {
+    const lista = effectiveConfig(ctx, run.ascension).reliquias.lista;
+    for (const id of run.reliquias) {
+      for (const e of lista.find((x) => x.id === id)?.efectos ?? []) {
+        if (e.kind !== "afliccionAlEmpezar" || (e.luz !== undefined && e.luz !== p.luz)) continue;
+        const rand = rngFor(run.seed, "reliquia", p.paradaId, id);
+        base = giveAffliction(ctx, base, pick([...unidades], rand), e.afliccion, ev);
+      }
+    }
+  }
   const r: RunState = {
-    ...run,
+    ...base,
     fase: "batalla",
     pendiente: {
       fase: "batalla",
@@ -796,7 +810,7 @@ function deploy(
       ...(p.pmCompania ? { pmCompania: p.pmCompania } : {}),
     },
   };
-  return finish(r, []);
+  return finish(r, ev);
 }
 
 /** Compra en el campamento: solo el recluta de muerte permanente, con id "recluta.campamento". */

@@ -12,7 +12,7 @@ import {
   type RunAction,
   type RunState,
 } from "../src";
-import { act, lineal, newRun } from "./helpers";
+import { act, lineal, newRun, withConfig } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
 const ctx = lineal(sendaCtx());
@@ -205,5 +205,95 @@ describe("TC-487 [alternativo] errores del mercado y límites de la compañía",
     expect(run.fase).toBe("mapa");
     expect(run.compania[1]?.rank).toBe(heroe - 1);
     expect(run.compania[1]?.experiencia).toBe(999);
+  });
+});
+
+// ── Tarea 9 de PLAN-015a (DEC-141): el mercado por Tier y el precio de mercado de las reliquias ─────────────
+
+const rel = (
+  id: string,
+  tier: "C" | "B" | "A" | "S",
+  extra: Record<string, unknown> = {},
+  efectos: unknown[] = [{ kind: "utPorTramo", delta: 0 }],
+) => ({
+  id,
+  name: id,
+  description: "",
+  clase: "reliquia",
+  tier,
+  familia: "atributos",
+  efectos,
+  ...extra,
+});
+const ctxCon = (lista: unknown[]) =>
+  withConfig(ctx, (x) => {
+    x.reliquias.lista = lista;
+  });
+const entrar = (c: typeof ctx, seed: number, tenidas: string[] = []): RunState => {
+  const r = clone(newRun(c, seed, "guardia"));
+  r.visitadas = ["a1e1p0"];
+  r.paradas.a1e2p0.tipo = "mercado";
+  r.provisiones = 999;
+  r.reliquias = tenidas;
+  return act(c, r as RunState, { type: "elegirParada", paradaId: "a1e2p0" });
+};
+
+describe("TC-1426 el mercado por Tier", () => {
+  it("TC-1426 el mercado solo ofrece reliquias de Tier C y B y nunca de encargo", () => {
+    const c = ctxCon([
+      rel("a", "A"),
+      rel("s", "S"),
+      rel("metal_especial", "B", { encargo: true }, []),
+      rel("b1", "B"),
+      rel("b2", "B"),
+      rel("c1", "C"),
+      rel("c2", "C"),
+    ]);
+    const vistas: Record<string, number> = {};
+    for (let seed = 0; seed < 200; seed++) {
+      for (const a of arts(entrar(c, seed)).filter((x) => x.tipo === "reliquia")) {
+        const id = a.reliquiaId ?? "";
+        vistas[id] = (vistas[id] ?? 0) + 1;
+      }
+    }
+    expect(Object.keys(vistas).sort()).toEqual(["b1", "b2", "c1", "c2"]);
+    evidence("TC-1426", "mercado-por-tier.json", vistas);
+  });
+});
+
+describe("TC-1427 precio de mercado de las reliquias", () => {
+  it("TC-1427 con el Sello del barón y el Arca de la capataz, los precios del mercado bajan un 10 % y un 15 % (producto 0,765), redondeando hacia arriba", () => {
+    const sello = rel("sello_baron", "B", {}, [{ kind: "precioMercado", factor: 0.9 }]);
+    const arca = rel("arca_capataz", "B", {}, [{ kind: "precioMercado", factor: 0.85 }]);
+    const c = ctxCon([sello, arca, rel("otra", "B")]);
+    const sin = entrar(c, 9);
+    const con = entrar(c, 9, ["sello_baron", "arca_capataz"]);
+    const solo = entrar(c, 9, ["sello_baron"]);
+    const f = 0.9 * 0.85;
+    expect(f).toBeCloseTo(0.765, 10);
+    const filas: unknown[] = [];
+    for (const a of arts(con)) {
+      if (a.tipo === "recluta" && a.unidad) {
+        const base = unitCost(c.catalog, a.unidad.unitId, a.unidad.rank) ?? 0;
+        expect(a.coste.provisiones).toBe(ceil(base * c.config.mercado.multPrecio * f));
+      }
+    }
+    const precio = (r: RunState, tipo: ArticuloMercado["tipo"]) => art(r, tipo)?.coste.provisiones;
+    const mm = c.config.mercado;
+    expect(precio(con, "curar")).toBe(ceil(mm.curar * mm.multPrecio * f));
+    expect(precio(con, "quitarAfliccion")).toBe(ceil(mm.quitarAfliccion * mm.multPrecio * f));
+    expect(precio(con, "quitarMaldicion")).toBe(ceil(mm.quitarMaldicion * mm.multPrecio * f));
+    expect(precio(con, "quitarCicatriz")).toBe(ceil(mm.quitarCicatriz * mm.multPrecio * f));
+    expect(precio(solo, "quitarCicatriz")).toBe(ceil(mm.quitarCicatriz * mm.multPrecio * 0.9));
+    expect(precio(sin, "quitarCicatriz")).toBe(ceil(mm.quitarCicatriz * mm.multPrecio));
+    expect(precio(con, "quitarCicatriz") ?? 0).toBeLessThan(precio(sin, "quitarCicatriz") ?? 0);
+    for (const tipo of ["curar", "quitarAfliccion", "quitarMaldicion", "quitarCicatriz"] as const)
+      filas.push({
+        tipo,
+        sin: precio(sin, tipo),
+        solo: precio(solo, tipo),
+        con: precio(con, tipo),
+      });
+    evidence("TC-1427", "precios-con-descuento.json", filas);
   });
 });
