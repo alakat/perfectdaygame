@@ -3,9 +3,12 @@
  * de FiltroUnidad; los de v2 —utPorTramo, tramosBatalla, plazas, provisionesBatallaFactor, ultimoAliento— los prueban
  * sus casos de ESP-012 §7.1) y los pactos. Configuraciones de prueba con reliquias a medida.
  */
+import { unitCost } from "@perfectday/protocol";
 import { describe, expect, it } from "vitest";
 import {
+  deploySlots,
   legalActions,
+  recruitPrice,
   relicPool,
   type Efecto,
   arrivals,
@@ -20,6 +23,7 @@ import {
   type SendaCtx,
 } from "../src";
 import { addScar } from "../src/core";
+import { lootOffer } from "../src/stops";
 import { act, fakeOutcome, lineal, newRun, resolve, toBattle, withConfig } from "./helpers";
 import { clone, evidence, sendaCtx } from "./support";
 
@@ -472,6 +476,71 @@ describe("TC-1426 sorteos de reliquia por Tier", () => {
     expect(relicPool(c, run, { clase: "pacto", tiers: ["C", "B"] })).toEqual(["p"]);
     expect(relicPool(c, run, { clase: "reliquia", tiers: ["A"] })).toEqual(["a"]);
   });
+
+  /** Catálogo con piezas de todos los Tier y de encargo en las tres clases. */
+  const todasLasClases: Parameters<typeof withConfig>[1] = (x) => {
+    x.reliquias.lista = [
+      rel("a", "A"),
+      rel("s", "S"),
+      rel("enc", "B", { encargo: true }, []),
+      rel("b", "B"),
+      rel("c", "C"),
+      rel("pa", "A", { clase: "pacto" }),
+      rel("ps", "S", { clase: "pacto" }),
+      rel("penc", "B", { clase: "pacto", encargo: true }, []),
+      rel("pb", "B", { clase: "pacto" }),
+      rel("pc", "C", { clase: "pacto" }),
+      rel("ma", "A", { clase: "maldicion" }),
+      rel("menc", "B", { clase: "maldicion", encargo: true }, []),
+      rel("mc", "C", { clase: "maldicion" }),
+    ];
+  };
+  /** Ids que salen al resolver en 120 semillas una encrucijada con esos efectos. */
+  const sorteoEncrucijada = (efectos: readonly Efecto[]) => {
+    const c = withConfig(base, (x) => {
+      todasLasClases(x);
+      x.encuentros = [
+        { id: "e", name: "E", texto: "t", opciones: [{ id: "o", texto: "o", efectos }] },
+      ];
+    });
+    const salidas = new Set<string>();
+    for (let seed = 0; seed < 120; seed++) {
+      const r = clone(newRun(c, seed));
+      r.visitadas = ["a1e1p0"];
+      r.paradas.a1e2p0.tipo = "encrucijada";
+      const enc = act(c, r as RunState, { type: "elegirParada", paradaId: "a1e2p0" });
+      for (const id of act(c, enc, { type: "elegirOpcion", opcionId: "o" }).reliquias)
+        salidas.add(id);
+    }
+    return [...salidas].sort();
+  };
+
+  it("TC-1426 el botín de élite y de jefe nunca ofrece Tier A, S ni de encargo", () => {
+    const c = withConfig(base, todasLasClases);
+    const vistas: Record<string, string[]> = {};
+    for (const tipo of ["elite", "jefe"] as const) {
+      const ids = new Set<string>();
+      for (let seed = 0; seed < 80; seed++) {
+        const ops = lootOffer(c, newRun(c, seed), `p${seed}`, tipo);
+        for (const o of ops) if (c.config.reliquias.lista.some((x) => x.id === o.id)) ids.add(o.id);
+      }
+      vistas[tipo] = [...ids].sort();
+      expect(vistas[tipo], tipo).toEqual(["b", "c", "pb", "pc"]);
+    }
+    evidence("TC-1426", "botin-elite-jefe-por-tier.json", vistas);
+  });
+
+  it("TC-1426 «pacto azar» solo da pactos de Tier C y B, sin encargo", () => {
+    const salidas = sorteoEncrucijada([{ kind: "pacto", id: "azar" }]);
+    expect(salidas).toEqual(["pb", "pc"]);
+    evidence("TC-1426", "pacto-azar.json", salidas);
+  });
+
+  it("TC-1426 [error] una maldición al azar nunca es de encargo (sí de cualquier Tier)", () => {
+    const salidas = sorteoEncrucijada([{ kind: "maldicion", accion: "poner", id: "azar" }]);
+    expect(salidas).toEqual(["ma", "mc"]);
+    evidence("TC-1426", "maldicion-azar-sin-encargo.json", salidas);
+  });
 });
 
 describe("TC-1428 efectos de reliquia nuevos en la batalla", () => {
@@ -567,6 +636,27 @@ describe("TC-1428 efectos de reliquia nuevos en la batalla", () => {
       unidadesVistas: [...vistas].sort(),
     });
   });
+
+  it("TC-1428 dos afliccionAlEmpezar de la misma reliquia sortean su unidad por separado", () => {
+    const c = cfgAfl([
+      { kind: "afliccionAlEmpezar", afliccion: "deslumbrada" },
+      { kind: "afliccionAlEmpezar", afliccion: "fiebre" },
+    ]);
+    let distintas = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = withRelics(newRun(c, seed, "guardia"), ["r"]);
+      const a = legalActions(c, r).find((x) => x.type === "elegirParada");
+      if (!a) throw new Error("sin parada");
+      const d = act(c, act(c, r, a), { type: "desplegar", unidades: ["u1", "u2", "u3"] });
+      const quien = (id: string) =>
+        d.compania.find((u) => u.aflicciones.some((x) => x.id === id))?.key;
+      expect(quien("deslumbrada")).toBeDefined();
+      expect(quien("fiebre")).toBeDefined();
+      if (quien("deslumbrada") !== quien("fiebre")) distintas++;
+    }
+    expect(distintas).toBeGreaterThan(0);
+    evidence("TC-1428", "dos-aflicciones-al-empezar.json", { semillas: 30, distintas });
+  });
 });
 
 describe("TC-1429 sinCicatrices", () => {
@@ -601,5 +691,246 @@ describe("TC-1429 sinCicatrices", () => {
       conReliquia: { cicatrices: tras?.cicatrices, caidas: tras?.historial.caidas, pv: tras?.pv },
       sinReliquia: { cicatrices: trasSin?.cicatrices, caidas: trasSin?.historial.caidas },
     });
+  });
+
+  it("TC-1429 [error] con muerte permanente, la unidad que cae muere igual: sin cicatriz y en muertas", () => {
+    const c = relic([{ kind: "sinCicatrices" }]);
+    const run = withRelics(newRun(c, 3, "guardia", { muertePermanente: true }), ["r"]);
+    const b = toBattle(c, run);
+    const fin = resolve(c, b, fakeOutcome(c, b, { winner: "A", time: 40, dead: ["u1"] }));
+    expect(fin.compania.some((u) => u.key === "u1")).toBe(false);
+    const muerta = fin.muertas.find((u) => u.key === "u1");
+    expect(muerta).toBeDefined();
+    expect(muerta?.pv).toBe(0);
+    expect(muerta?.cicatrices).toEqual([]);
+    evidence("TC-1429", "muerte-permanente.json", {
+      compania: fin.compania.map((u) => u.key),
+      muertas: fin.muertas.map((u) => ({ key: u.key, pv: u.pv, cicatrices: u.cicatrices })),
+    });
+  });
+});
+
+// ── Tarea 11 de PLAN-015a (DEC-141, ESP-015 §9): las 19 piezas nuevas con sus datos reales ───────────────────
+
+describe("TC-1430 cada pieza nueva aplica su efecto", () => {
+  // `base` lleva la lista real de reliquias de senda.json (lineal solo cambia actos y generador).
+  const registro: Record<string, unknown> = {};
+  const def = (id: string) => {
+    const d = cfg.reliquias.lista.find((r) => r.id === id);
+    if (!d) throw new Error(`falta la pieza ${id}`);
+    return d;
+  };
+  type Attr = keyof ReturnType<typeof unitAttrs>;
+  /** Diferencia de un atributo por unidad al llevar la pieza, con la luz dada. */
+  const deltas = (id: string, run: RunState, attr: Attr, luz?: "dia" | "noche") =>
+    Object.fromEntries(
+      run.compania.map((u) => [
+        u.key,
+        unitAttrs(base, withRelics(run, [id]), u.key, luz)[attr] -
+          unitAttrs(base, run, u.key, luz)[attr],
+      ]),
+    );
+  /** Run con los atributos altos, para que un −1 no choque con el suelo de 1. */
+  const fuerte = (r0: RunState = run0): RunState => {
+    const r = clone(r0);
+    for (const u of r.compania) for (const k of Object.keys(u.attrs)) u.attrs[k] += 5;
+    return r as RunState;
+  };
+  const ganar = (run: RunState, pv?: Record<string, number>) => {
+    const b = toBattle(base, run);
+    return resolve(base, b, fakeOutcome(base, b, { winner: "A", time: 50, ...(pv ? { pv } : {}) }));
+  };
+  const provisionesExtra = (id: string) => {
+    const sin = toBattle(base, newRun(base, 6));
+    const con = withRelics(sin, [id]);
+    const a = resolve(base, sin, fakeOutcome(base, sin, { winner: "A", time: 50 }));
+    const b = resolve(base, con, fakeOutcome(base, con, { winner: "A", time: 50 }));
+    return b.provisiones - a.provisiones;
+  };
+  /** PV que recupera cada unidad tras ganar con la pieza, partiendo de 1 PV, frente a sin ella. */
+  const curaExtra = (id: string) => {
+    const pv = { u1: 1, u2: 1, u3: 1 };
+    const sin = ganar(newRun(base, 6), pv);
+    const con = ganar(withRelics(newRun(base, 6), [id]), pv);
+    return con.compania.map((u) => ({
+      key: u.key,
+      extra: u.pv - (sin.compania.find((x) => x.key === u.key)?.pv ?? 0),
+      max: unitMaxPv(base, con, u.key),
+    }));
+  };
+  const precio = (id: string | null) =>
+    recruitPrice(base, id ? withRelics(run0, [id]) : run0, "unit.soldier", 1);
+  const precioEsperado = (f: number) =>
+    Math.ceil((unitCost(base.catalog, "unit.soldier", 1) ?? 0) * cfg.mercado.multPrecio * f - 1e-9);
+
+  it("TC-1430 Hebilla de latón: +1 de defensa solo a las unidades de rango 1", () => {
+    const r = clone(run0);
+    r.compania[0].rank = 2;
+    const d = deltas("hebilla_de_laton", r as RunState, "DEF");
+    expect(d).toEqual({ u1: 0, u2: 1, u3: 1 });
+    registro.hebilla_de_laton = d;
+  });
+
+  it("TC-1430 Silbato de trampero: +1 de iniciativa solo a arqueros y asesinos", () => {
+    const r = clone(run0);
+    r.compania[0].unitId = "unit.archer";
+    r.compania[1].unitId = "unit.assassin";
+    const d = deltas("silbato_de_trampero", r as RunState, "INI");
+    expect(d).toEqual({ u1: 1, u2: 1, u3: 0 });
+    registro.silbato_de_trampero = d;
+  });
+
+  it("TC-1430 Saquito de sal de Irsa: +1 de resistencia a todas de noche y nada de día", () => {
+    expect(deltas("saquito_de_sal", run0, "RES", "noche")).toEqual({ u1: 1, u2: 1, u3: 1 });
+    expect(deltas("saquito_de_sal", run0, "RES", "dia")).toEqual({ u1: 0, u2: 0, u3: 0 });
+    registro.saquito_de_sal = "RES +1 de noche";
+  });
+
+  it("TC-1430 Odre remendado: tras ganar, cada unidad recupera un 5 % de sus PV", () => {
+    const c = curaExtra("odre_remendado");
+    for (const u of c) expect(u.extra, u.key).toBe(Math.round(0.05 * u.max));
+    registro.odre_remendado = c;
+  });
+
+  it("TC-1430 Zurrón de buhonero: +2 provisiones por batalla ganada", () => {
+    expect(provisionesExtra("zurron_de_buhonero")).toBe(2);
+    registro.zurron_de_buhonero = 2;
+  });
+
+  it("TC-1430 Yesca seca: los descansos curan un 25 % más", () => {
+    const sin = restOptions(base, run0);
+    const con = restOptions(base, withRelics(run0, ["yesca_seca"]));
+    expect(con.some((o) => o.cura > 0)).toBe(true);
+    con.forEach((o, i) => expect(o.cura).toBeCloseTo((sin[i]?.cura ?? 0) * 1.25));
+    registro.yesca_seca = con.map((o) => o.cura);
+  });
+
+  it("TC-1430 Sello de cera del barón: el mercado cobra un 10 % menos", () => {
+    expect(precio(null)).toBe(precioEsperado(1));
+    expect(precio("sello_del_baron")).toBe(precioEsperado(0.9));
+    registro.sello_del_baron = { sin: precio(null), con: precio("sello_del_baron") };
+  });
+
+  it("TC-1430 Moneda falsa (maldición): −1 provisión por batalla ganada", () => {
+    expect(def("moneda_falsa").clase).toBe("maldicion");
+    expect(provisionesExtra("moneda_falsa")).toBe(-1);
+    registro.moneda_falsa = -1;
+  });
+
+  it("TC-1430 Frío en los huesos (maldición): −1 de resistencia a todas de noche y nada de día", () => {
+    const r = fuerte();
+    expect(deltas("frio_en_los_huesos", r, "RES", "noche")).toEqual({ u1: -1, u2: -1, u3: -1 });
+    expect(deltas("frio_en_los_huesos", r, "RES", "dia")).toEqual({ u1: 0, u2: 0, u3: 0 });
+    registro.frio_en_los_huesos = "RES −1 de noche";
+  });
+
+  it("TC-1430 Diente de huargo (pacto): +1 de ataque y −1 de defensa a todas", () => {
+    expect(def("diente_de_huargo").clase).toBe("pacto");
+    const r = fuerte();
+    expect(deltas("diente_de_huargo", r, "ATQ")).toEqual({ u1: 1, u2: 1, u3: 1 });
+    expect(deltas("diente_de_huargo", r, "DEF")).toEqual({ u1: -1, u2: -1, u3: -1 });
+    registro.diente_de_huargo = "ATQ +1, DEF −1";
+  });
+
+  it("TC-1430 Vasija sellada (pacto): +1 de AM a todas y Deslumbrada a una unidad al empezar de noche", () => {
+    expect(deltas("vasija_sellada", run0, "AM")).toEqual({ u1: 1, u2: 1, u3: 1 });
+    const llegar = (luz: "dia" | "noche") => {
+      const r = clone(withRelics(newRun(base, 5, "guardia"), ["vasija_sellada"]));
+      const a = legalActions(base, r as RunState).find((x) => x.type === "elegirParada");
+      if (!a) throw new Error("sin parada");
+      const d = clone(act(base, r as RunState, a));
+      d.pendiente.luz = luz;
+      return act(base, d as RunState, { type: "desplegar", unidades: ["u1", "u2", "u3"] });
+    };
+    const afligidas = (r: RunState) =>
+      r.compania.flatMap((u) => u.aflicciones.map((x) => `${u.key}:${x.id}`));
+    const noche = afligidas(llegar("noche"));
+    expect(noche).toHaveLength(1);
+    expect(noche[0]).toMatch(/:deslumbrada$/);
+    expect(afligidas(llegar("dia"))).toEqual([]);
+    registro.vasija_sellada = { noche };
+  });
+
+  it("TC-1430 Yelmo del vigía: +1 de defensa a todas", () => {
+    expect(deltas("yelmo_del_vigia", run0, "DEF")).toEqual({ u1: 1, u2: 1, u3: 1 });
+    registro.yelmo_del_vigia = "DEF +1";
+  });
+
+  it("TC-1430 Hoja de Torrenegra: +1 de ataque solo a las unidades de rango 2 o más", () => {
+    const r = clone(run0);
+    r.compania[0].rank = 2;
+    r.compania[2].rank = 3;
+    const d = deltas("hoja_de_torrenegra", r as RunState, "ATQ");
+    expect(d).toEqual({ u1: 1, u2: 0, u3: 1 });
+    registro.hoja_de_torrenegra = d;
+  });
+
+  it("TC-1430 Lámpara de Santa Irsa: ni diurnas de noche ni nocturnas de día pierden su atributo de luz", () => {
+    const r = clone(fuerte());
+    r.compania[1].unitId = "unit.assassin"; // nocturna (ATQ); u1 es un soldado diurno (ATQ)
+    const run = r as RunState;
+    const con = withRelics(run, ["lampara_de_santa_irsa"]);
+    const atq = (x: RunState, k: string, luz?: "dia" | "noche") => unitAttrs(base, x, k, luz).ATQ;
+    expect(atq(run, "u1", "noche")).toBeLessThan(atq(run, "u1"));
+    expect(atq(run, "u2", "dia")).toBeLessThan(atq(run, "u2"));
+    expect(atq(con, "u1", "noche")).toBe(atq(con, "u1"));
+    expect(atq(con, "u2", "dia")).toBe(atq(con, "u2"));
+    // La ventaja propia se conserva.
+    expect(atq(con, "u1", "dia")).toBe(atq(run, "u1", "dia"));
+    registro.lampara_de_santa_irsa = {
+      u1Noche: atq(con, "u1", "noche"),
+      u2Dia: atq(con, "u2", "dia"),
+    };
+  });
+
+  it("TC-1430 Relicario de sal: tras ganar, un 10 % de PV y una aflicción menos", () => {
+    const c = curaExtra("relicario_de_sal");
+    for (const u of c) expect(u.extra, u.key).toBe(Math.round(0.1 * u.max));
+    const r = clone(newRun(base, 6));
+    r.compania[0].aflicciones = [{ id: "deslumbrada", restantes: 3 }];
+    const sin = ganar(r as RunState);
+    const con = ganar(withRelics(r as RunState, ["relicario_de_sal"]));
+    expect(sin.compania[0]?.aflicciones).toHaveLength(1);
+    expect(con.compania[0]?.aflicciones).toEqual([]);
+    registro.relicario_de_sal = { cura: c, aflicciones: con.compania[0]?.aflicciones.length };
+  });
+
+  it("TC-1430 Arca de la capataz: +6 provisiones por batalla y el mercado cobra un 15 % menos", () => {
+    expect(provisionesExtra("arca_de_la_capataz")).toBe(6);
+    expect(precio("arca_de_la_capataz")).toBe(precioEsperado(0.85));
+    registro.arca_de_la_capataz = { provisiones: 6, precio: precio("arca_de_la_capataz") };
+  });
+
+  it("TC-1430 Metal especial: pieza de encargo sin efectos que no entra en ningún sorteo", () => {
+    const d = def("metal_especial");
+    expect(d.encargo).toBe(true);
+    expect(d.efectos).toEqual([]);
+    for (const clase of ["reliquia", "pacto", "maldicion"] as const)
+      expect(relicPool(base, run0, { clase, tiers: ["C", "B", "A", "S"] })).not.toContain(
+        "metal_especial",
+      );
+    expect(deltas("metal_especial", run0, "ATQ")).toEqual({ u1: 0, u2: 0, u3: 0 });
+    expect(provisionesExtra("metal_especial")).toBe(0);
+    registro.metal_especial = "sin efectos, fuera de los sorteos";
+  });
+
+  it("TC-1430 Corona del vigía: +1 plaza en todas las batallas y +1 de iniciativa a todas", () => {
+    const con = withRelics(run0, ["corona_del_vigia"]);
+    for (const tipo of ["batalla", "elite", "jefe"] as const)
+      expect(deploySlots(base, con, tipo), tipo).toBe(deploySlots(base, run0, tipo) + 1);
+    expect(deltas("corona_del_vigia", run0, "INI")).toEqual({ u1: 1, u2: 1, u3: 1 });
+    registro.corona_del_vigia = {
+      plazas: [deploySlots(base, run0, "batalla"), deploySlots(base, con, "batalla")],
+    };
+  });
+
+  it("TC-1430 Sudario de Santa Irsa: las unidades no reciben cicatrices", () => {
+    const clasico = newRun(base, 3, "guardia", { muertePermanente: false });
+    const ev: never[] = [];
+    expect(addScar(base, clasico, "u1", "x", ev).compania[0]?.cicatrices).toHaveLength(1);
+    const con = withRelics(clasico, ["sudario_de_santa_irsa"]);
+    expect(addScar(base, con, "u1", "x", ev).compania[0]?.cicatrices).toEqual([]);
+    registro.sudario_de_santa_irsa = "sin cicatrices";
+    evidence("TC-1430", "efectos-por-pieza.json", registro);
   });
 });

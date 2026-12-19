@@ -16,6 +16,6 @@ relations:
 - **Nivel:** unitario (Vitest)
 - **Requisito:** [[DEC-141]], [[DEC-148]] y [[ESP-015]] §9.
 - **Datos de prueba:** Compañía de guardia con aflicción Deslumbrada en dos unidades; luz de la parada forzada a día o noche. Dataset: [[DS-OLA7]].
-- **Pasos:** Ganar y perder una batalla con quitaAfliccionTrasBatalla; sin afligidas; desplegar de noche y de día con afliccionAlEmpezar en varias semillas.
-- **Resultado esperado:** Al ganar se quita una aflicción a una unidad al azar con ella; sin afligidas no hace nada; al perder no actúa. De noche una unidad desplegada queda Deslumbrada y de día ninguna; el sorteo es determinista por semilla.
-- **Evidencia:** `tests/evidence/<fecha>/TC-1428/` (quita-aflicciones.json, aflicion-al-empezar.json).
+- **Pasos:** Ganar y perder una batalla con quitaAfliccionTrasBatalla; sin afligidas; desplegar de noche y de día con afliccionAlEmpezar en varias semillas; una reliquia con dos afliccionAlEmpezar en 30 semillas.
+- **Resultado esperado:** Al ganar se quita una aflicción a una unidad al azar con ella; sin afligidas no hace nada; al perder no actúa. De noche una unidad desplegada queda Deslumbrada y de día ninguna; el sorteo es determinista por semilla. Dos efectos de la misma reliquia sortean su unidad por separado (el índice del efecto entra en la subsemilla).
+- **Evidencia:** `tests/evidence/<fecha>/TC-1428/` (quita-aflicciones.json, aflicion-al-empezar.json, dos-aflicciones-al-empezar.json).

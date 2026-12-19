@@ -780,9 +780,11 @@ function deploy(
   if (p.asalto === 1) {
     const lista = effectiveConfig(ctx, run.ascension).reliquias.lista;
     for (const id of run.reliquias) {
-      for (const e of lista.find((x) => x.id === id)?.efectos ?? []) {
+      const efectos = lista.find((x) => x.id === id)?.efectos ?? [];
+      for (const [i, e] of efectos.entries()) {
         if (e.kind !== "afliccionAlEmpezar" || (e.luz !== undefined && e.luz !== p.luz)) continue;
-        const rand = rngFor(run.seed, "reliquia", p.paradaId, id);
+        // DEC-148: el índice del efecto separa el sorteo de dos efectos de la misma reliquia.
+        const rand = rngFor(run.seed, "reliquia", p.paradaId, id, i);
         base = giveAffliction(ctx, base, pick([...unidades], rand), e.afliccion, ev);
       }
     }

@@ -70,6 +70,8 @@ export function relicPool(
 
 /** Tier que entran en el mercado y en los sorteos «al azar» (DEC-141): A y S solo por encargo o botín fijado. */
 export const TIERS_SORTEO: readonly Tier[] = ["C", "B"];
+/** Todos los Tier: las maldiciones al azar no se filtran por Tier, solo por encargo (DEC-148). */
+const TIERS_TODOS: readonly Tier[] = ["C", "B", "A", "S"];
 
 export const curses = (ctx: SendaCtx, run: RunState): string[] =>
   run.reliquias.filter((id) => relicClass(ctx, run, id) === "maldicion");
@@ -530,7 +532,7 @@ export function resolveVisible(
       return libres.length > 0 ? { ...e, id: pick(libres, rand) } : e;
     }
     if (e.kind === "maldicion" && e.accion === "poner" && e.id === "azar") {
-      const libres = availableRelics(ctx, run, "maldicion");
+      const libres = relicPool(ctx, run, { clase: "maldicion", tiers: TIERS_TODOS }); // DEC-148
       return libres.length > 0 ? { ...e, id: pick(libres, rand) } : e;
     }
     if (e.kind === "ensenanza" && (e.id === "azar" || e.tipo === "azar")) {
@@ -640,7 +642,8 @@ export function applyEffects(
             const vieja = curses(ctx, r)[0];
             if (vieja !== undefined) r = loseRelic(ctx, r, vieja, "encuentro", ev);
           } else {
-            const libres = availableRelics(ctx, r, "maldicion");
+            // DEC-148: la maldición al azar nunca es de encargo; un id concreto sí se pone.
+            const libres = relicPool(ctx, r, { clase: "maldicion", tiers: TIERS_TODOS });
             const id = e.id === "azar" ? (libres.length > 0 ? pick(libres, rand) : null) : e.id;
             if (id !== null) r = gainRelic(ctx, r, id, ev);
           }

@@ -432,8 +432,9 @@ describe("TC-1425 Tier de reliquia y efectos nuevos", () => {
   it("TC-1425 las reliquias traen tier y el esquema admite los efectos nuevos", () => {
     const c = raw();
     const lista = c.reliquias.lista as Json[];
-    expect(lista).toHaveLength(32);
-    expect(lista.every((r) => r.tier === "B")).toBe(true);
+    // Las 32 originales son de Tier B (DEC-133); las 19 de la tarea 11 las comprueba TC-1430.
+    expect(lista.slice(0, 32).every((r) => r.tier === "B")).toBe(true);
+    expect(lista.every((r) => ["C", "B", "A", "S"].includes(r.tier))).toBe(true);
 
     const sinTier = raw();
     delete primera(sinTier).tier;
@@ -483,6 +484,68 @@ describe("TC-1425 Tier de reliquia y efectos nuevos", () => {
       tierMalo: errores(tierMalo),
       vaciaSinEncargo: errores(vacia),
       aflicionInexistente: eInex,
+    });
+  });
+});
+
+// DEC-141, ESP-015 §9: las 19 piezas nuevas de PLAN-015a (tarea 11).
+const PIEZAS_015A: readonly (readonly [string, "C" | "B" | "A" | "S", string])[] = [
+  ["hebilla_de_laton", "C", "reliquia"],
+  ["silbato_de_trampero", "C", "reliquia"],
+  ["saquito_de_sal", "C", "reliquia"],
+  ["odre_remendado", "C", "reliquia"],
+  ["zurron_de_buhonero", "C", "reliquia"],
+  ["yesca_seca", "C", "reliquia"],
+  ["sello_del_baron", "C", "reliquia"],
+  ["moneda_falsa", "C", "maldicion"],
+  ["frio_en_los_huesos", "C", "maldicion"],
+  ["diente_de_huargo", "B", "pacto"],
+  ["vasija_sellada", "B", "pacto"],
+  ["yelmo_del_vigia", "A", "reliquia"],
+  ["hoja_de_torrenegra", "A", "reliquia"],
+  ["lampara_de_santa_irsa", "A", "reliquia"],
+  ["relicario_de_sal", "A", "reliquia"],
+  ["arca_de_la_capataz", "A", "reliquia"],
+  ["metal_especial", "A", "reliquia"],
+  ["corona_del_vigia", "S", "reliquia"],
+  ["sudario_de_santa_irsa", "S", "reliquia"],
+];
+
+describe("TC-1430 las 19 piezas nuevas del catálogo", () => {
+  it("TC-1430 el catálogo tiene 51 piezas (32 + 19) con el Tier y la clase de ESP-015 §9", () => {
+    const c = raw();
+    const r = parseSendaConfig(c);
+    expect(r.ok ? [] : r.errors).toEqual([]);
+    const lista = c.reliquias.lista as Json[];
+    expect(lista).toHaveLength(51);
+    const porId = new Map(lista.map((x) => [x.id as string, x]));
+    const filas = PIEZAS_015A.map(([id, tier, clase]) => {
+      const p = porId.get(id);
+      expect(p, id).toBeDefined();
+      expect(p?.tier, id).toBe(tier);
+      expect(p?.clase, id).toBe(clase);
+      expect(p?.iconId, id).toBe(`ui.reliquia.${id}`);
+      expect(String(p?.name ?? "").length, id).toBeGreaterThan(0);
+      expect(String(p?.description ?? "").length, id).toBeGreaterThan(0);
+      return { id, tier, clase, name: p?.name, efectos: (p?.efectos as Json[]).length };
+    });
+    // Solo el Metal especial es de encargo y solo él no tiene efectos.
+    expect(lista.filter((x) => x.encargo === true).map((x) => x.id)).toEqual(["metal_especial"]);
+    expect(lista.filter((x) => (x.efectos as Json[]).length === 0).map((x) => x.id)).toEqual([
+      "metal_especial",
+    ]);
+    // Los ids de clase del Silbato de trampero existen en el catálogo de unidades.
+    const catalogo = JSON.parse(readFileSync(join(PKG, "data/catalog.json"), "utf8")) as Json;
+    const clases = new Set(
+      Object.values(catalogo.units as Record<string, Json>).map((u) => u.classId as string),
+    );
+    const silbato = porId.get("silbato_de_trampero")?.efectos[0] as Json;
+    for (const k of silbato.filtro.classIds as string[]) expect(clases.has(k), k).toBe(true);
+    const cuenta = (t: string) => lista.filter((x) => x.tier === t).length;
+    evidence("TC-1430", "catalogo-51-piezas.json", {
+      total: lista.length,
+      porTier: { C: cuenta("C"), B: cuenta("B"), A: cuenta("A"), S: cuenta("S") },
+      nuevas: filas,
     });
   });
 });

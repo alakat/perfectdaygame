@@ -2365,6 +2365,120 @@
       "h": 48,
       "hoja": "hoja-reliquias-2"
     },
+    "ui.reliquia.hebilla_de_laton": {
+      "src": "arte/iconos/ui.reliquia.hebilla_de_laton.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-3"
+    },
+    "ui.reliquia.silbato_de_trampero": {
+      "src": "arte/iconos/ui.reliquia.silbato_de_trampero.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-3"
+    },
+    "ui.reliquia.saquito_de_sal": {
+      "src": "arte/iconos/ui.reliquia.saquito_de_sal.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-3"
+    },
+    "ui.reliquia.odre_remendado": {
+      "src": "arte/iconos/ui.reliquia.odre_remendado.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-3"
+    },
+    "ui.reliquia.zurron_de_buhonero": {
+      "src": "arte/iconos/ui.reliquia.zurron_de_buhonero.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-3"
+    },
+    "ui.reliquia.yesca_seca": {
+      "src": "arte/iconos/ui.reliquia.yesca_seca.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-3"
+    },
+    "ui.reliquia.sello_del_baron": {
+      "src": "arte/iconos/ui.reliquia.sello_del_baron.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-3"
+    },
+    "ui.reliquia.moneda_falsa": {
+      "src": "arte/iconos/ui.reliquia.moneda_falsa.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-3"
+    },
+    "ui.reliquia.frio_en_los_huesos": {
+      "src": "arte/iconos/ui.reliquia.frio_en_los_huesos.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-3"
+    },
+    "ui.reliquia.diente_de_huargo": {
+      "src": "arte/iconos/ui.reliquia.diente_de_huargo.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-3"
+    },
+    "ui.reliquia.vasija_sellada": {
+      "src": "arte/iconos/ui.reliquia.vasija_sellada.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-4"
+    },
+    "ui.reliquia.yelmo_del_vigia": {
+      "src": "arte/iconos/ui.reliquia.yelmo_del_vigia.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-4"
+    },
+    "ui.reliquia.hoja_de_torrenegra": {
+      "src": "arte/iconos/ui.reliquia.hoja_de_torrenegra.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-4"
+    },
+    "ui.reliquia.lampara_de_santa_irsa": {
+      "src": "arte/iconos/ui.reliquia.lampara_de_santa_irsa.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-4"
+    },
+    "ui.reliquia.relicario_de_sal": {
+      "src": "arte/iconos/ui.reliquia.relicario_de_sal.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-4"
+    },
+    "ui.reliquia.arca_de_la_capataz": {
+      "src": "arte/iconos/ui.reliquia.arca_de_la_capataz.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-4"
+    },
+    "ui.reliquia.metal_especial": {
+      "src": "arte/iconos/ui.reliquia.metal_especial.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-4"
+    },
+    "ui.reliquia.corona_del_vigia": {
+      "src": "arte/iconos/ui.reliquia.corona_del_vigia.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-4"
+    },
+    "ui.reliquia.sudario_de_santa_irsa": {
+      "src": "arte/iconos/ui.reliquia.sudario_de_santa_irsa.png",
+      "w": 48,
+      "h": 48,
+      "hoja": "hoja-reliquias-4"
+    },
     "ui.senda.batalla": {
       "src": "arte/iconos/ui.senda.batalla.png",
       "w": 48,

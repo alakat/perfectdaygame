@@ -204,6 +204,19 @@ export function describirEfectoReliquia(ctx: SendaCtx, e: EfectoReliquia): strin
       return `cada marcha quita un ${pct(e.fraccion)} de sus PV a toda la compañía (nunca por debajo de 1 PV)`;
     case "sinRiesgoAlRaso":
       return "acampar al raso no tiene riesgo de mal encuentro";
+    // DEC-141: efectos de las piezas nuevas de ESP-015 §9.
+    case "precioMercado":
+      return `los precios del mercado: ${proporcion(e.factor)}`;
+    case "quitaAfliccionTrasBatalla":
+      return `tras cada batalla ganada, se quita ${e.cantidad === 1 ? "una aflicción" : `${e.cantidad} aflicciones`} a una unidad al azar`;
+    case "afliccionAlEmpezar": {
+      const nombre =
+        ctx.config.aflicciones.lista.find((a) => a.id === e.afliccion)?.name ?? e.afliccion;
+      const cuando = e.luz ? ` de ${LUZ_TEXTO[e.luz]}` : "";
+      return `al empezar cada batalla${cuando}, una unidad tuya al azar recibe ${nombre}`;
+    }
+    case "sinCicatrices":
+      return "tus unidades no reciben cicatrices";
     default:
       return "";
   }

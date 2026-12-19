@@ -831,6 +831,189 @@ const GLIFOS: Readonly<Record<string, readonly DrawOp[]>> = {
     rect(0.2, -0.15, 0.7, 0.3),
     rect(-0.9, 0.4, 1.8, 0.3),
   ]),
+  // DEC-141 (PLAN-015a, tarea 11): las 19 piezas nuevas de ESP-015 §9. Sin cruces (DEC-131).
+  "ui.reliquia.hebilla_de_laton": glifo("reliquia", [
+    path(`${polyD(box(-0.6, -0.6, 1.2, 1.2))} ${polyD(box(-0.35, -0.35, 0.7, 0.7), true)}`),
+    rect(-0.95, -0.2, 0.4, 0.4),
+    rect(0.55, -0.2, 0.4, 0.4),
+    rect(-0.06, -0.35, 0.12, 0.55),
+  ]),
+  "ui.reliquia.silbato_de_trampero": glifo("reliquia", [
+    poly([-0.9, -0.2], [0.5, -0.35], [0.7, 0.05], [0.5, 0.35], [-0.9, 0.2]),
+    circle(0.1, 0, 0.1),
+    line(0.6, -0.3, 0.85, -0.85, 0.08),
+    poly([0.85, -0.85], [0.6, -0.95], [0.95, -0.6]),
+  ]),
+  "ui.reliquia.saquito_de_sal": glifo("reliquia", [
+    poly([-0.3, -0.45], [0.3, -0.45], [0.6, 0.1], [0.5, 0.6], [-0.5, 0.6], [-0.6, 0.1]),
+    rect(-0.35, -0.6, 0.7, 0.12),
+    circle(-0.75, 0.75, 0.12),
+    circle(0.75, 0.8, 0.1),
+    poly(...LUNA(0.25).map(([x, y]) => pt(x + 0.05, y + 0.1))),
+  ]),
+  "ui.reliquia.odre_remendado": glifo("reliquia", [
+    poly(...arc(0, 0.2, 0.75, -150, 150, 18).map(([x, y]) => pt(x * 0.9, y)), [-0.15, -0.6]),
+    rect(-0.15, -0.95, 0.3, 0.4),
+    rect(-0.4, 0.05, 0.3, 0.3),
+    rect(0.15, 0.35, 0.25, 0.25),
+  ]),
+  "ui.reliquia.zurron_de_buhonero": glifo("reliquia", [
+    poly([-0.6, -0.5], [0.6, -0.5], [0.5, 0.9], [-0.5, 0.9]),
+    rect(-0.7, -0.75, 1.4, 0.2),
+    rect(-0.45, -0.25, 0.9, 0.08),
+    rect(-0.45, 0.2, 0.9, 0.08),
+    circle(0.8, -0.2, 0.18),
+  ]),
+  "ui.reliquia.yesca_seca": glifo("reliquia", [
+    ...xf([rect(-0.8, -0.08, 1.4, 0.16)], { rot: -15, dy: 0.1 }),
+    ...xf([rect(-0.8, -0.08, 1.4, 0.16)], { rot: 10, dy: 0.35 }),
+    rect(-0.2, 0.05, 0.12, 0.45),
+    poly(...star(4, 0.3, 0.1, 0.55, -0.55, -45)),
+  ]),
+  "ui.reliquia.sello_del_baron": glifo("reliquia", [
+    path(
+      `${circlePath(0, -0.15, 0.7)} ${polyD(
+        [
+          [-0.2, 0.25],
+          [-0.2, -0.3],
+          [-0.3, -0.3],
+          [-0.3, -0.5],
+          [-0.1, -0.5],
+          [-0.1, -0.4],
+          [0.1, -0.4],
+          [0.1, -0.5],
+          [0.3, -0.5],
+          [0.3, -0.3],
+          [0.2, -0.3],
+          [0.2, 0.25],
+        ],
+        true,
+      )}`,
+    ),
+    poly([-0.25, 0.5], [-0.05, 0.5], [-0.2, 0.95]),
+    poly([0.05, 0.5], [0.25, 0.5], [0.2, 0.95]),
+  ]),
+  "ui.reliquia.moneda_falsa": glifo("maldicion", [
+    path(
+      `M0 -0.8 ${arc(0, 0, 0.8, -90, 90, 14)
+        .map(([x, y]) => `L${x} ${y}`)
+        .join(" ")} Z`,
+    ),
+    poly(...arc(-0.15, 0.1, 0.7, 100, 260, 14)),
+  ]),
+  "ui.reliquia.frio_en_los_huesos": glifo("maldicion", [
+    ...xf([rect(-0.6, -0.1, 1.2, 0.2)], { rot: -35 }),
+    circle(-0.55, 0.45, 0.17),
+    circle(-0.4, 0.6, 0.17),
+    circle(0.55, -0.45, 0.17),
+    circle(0.4, -0.6, 0.17),
+    poly([-0.1, 0.1], [0.05, 0.1], [-0.02, 0.65]),
+  ]),
+  "ui.reliquia.diente_de_huargo": glifo("pacto", [
+    poly(...arc(0.6, -0.4, 1.0, 140, 200, 8), ...arc(0.95, -0.2, 1.0, 195, 150, 8)),
+    rect(-0.5, -0.7, 0.5, 0.1),
+    line(-0.25, -0.7, -0.25, -0.95, 0.06),
+  ]),
+  "ui.reliquia.vasija_sellada": glifo("pacto", [
+    poly([-0.3, -0.55], [0.3, -0.55], [0.75, 0], [0.55, 0.75], [-0.55, 0.75], [-0.75, 0]),
+    rect(-0.4, -0.75, 0.8, 0.2),
+    circle(0, -0.8, 0.14),
+    line(0.1, 0.05, 0.3, 0.45, 0.06),
+  ]),
+  "ui.reliquia.yelmo_del_vigia": glifo("reliquia", [
+    path(
+      `${polyD([
+        [-0.6, -0.5],
+        [0, -0.85],
+        [0.6, -0.5],
+        [0.6, 0.85],
+        [-0.6, 0.85],
+      ])} ${polyD(box(-0.45, -0.1, 0.9, 0.12), true)}`,
+    ),
+    rect(-0.06, -0.98, 0.12, 0.2),
+  ]),
+  "ui.reliquia.hoja_de_torrenegra": glifo("reliquia", [
+    poly([-0.12, 0.35], [-0.12, -0.75], [0.0, -0.98], [0.15, -0.75], [0.15, 0.35]),
+    rect(-0.45, 0.35, 0.9, 0.12),
+    rect(-0.08, 0.47, 0.16, 0.35),
+    circle(0, 0.9, 0.1),
+  ]),
+  "ui.reliquia.lampara_de_santa_irsa": glifo("reliquia", [
+    line(0, -0.98, 0, -0.7, 0.06),
+    path(
+      `${polyD([
+        [-0.35, -0.7],
+        [0.35, -0.7],
+        [0.55, 0.5],
+        [-0.55, 0.5],
+      ])} ${polyD(
+        [
+          [0, -0.3],
+          [0.15, 0.0],
+          [0, 0.3],
+          [-0.15, 0.0],
+        ],
+        true,
+      )}`,
+    ),
+    rect(-0.6, 0.5, 1.2, 0.15),
+    poly([-0.3, 0.65], [0.3, 0.65], [0, 0.95]),
+  ]),
+  "ui.reliquia.relicario_de_sal": glifo("reliquia", [
+    path(`${polyD(box(-0.7, -0.45, 1.4, 1.0))} ${polyD(box(-0.4, -0.2, 0.8, 0.5), true)}`),
+    poly([-0.8, -0.45], [0, -0.85], [0.8, -0.45]),
+    rect(-0.65, 0.55, 0.18, 0.3),
+    rect(0.47, 0.55, 0.18, 0.3),
+    circle(0, 0.05, 0.08),
+  ]),
+  "ui.reliquia.arca_de_la_capataz": glifo("reliquia", [
+    poly(...arc(0, -0.3, 0.85, 180, 360, 12)),
+    path(`${polyD(box(-0.85, -0.3, 1.7, 1.1))} ${polyD(box(-0.15, 0.0, 0.3, 0.35), true)}`),
+    rect(-0.85, -0.38, 1.7, 0.08),
+  ]),
+  "ui.reliquia.metal_especial": glifo("reliquia", [
+    path(
+      `${polyD([
+        [-0.85, 0.2],
+        [-0.5, -0.4],
+        [0.6, -0.4],
+        [0.9, 0.2],
+        [0.6, 0.6],
+        [-0.6, 0.6],
+      ])} ${polyD(
+        [
+          [-0.3, 0.0],
+          [0.1, -0.15],
+          [0.4, 0.2],
+          [0.0, 0.3],
+        ],
+        true,
+      )}`,
+    ),
+  ]),
+  "ui.reliquia.corona_del_vigia": glifo("reliquia", [
+    poly(
+      [-0.85, 0.5],
+      [-0.85, -0.6],
+      [-0.55, -0.6],
+      [-0.55, -0.3],
+      [-0.3, -0.3],
+      [-0.3, -0.6],
+      [0.3, -0.6],
+      [0.3, -0.3],
+      [0.55, -0.3],
+      [0.55, -0.6],
+      [0.85, -0.6],
+      [0.85, 0.5],
+    ),
+    rect(-0.9, 0.5, 1.8, 0.2),
+    circle(0, 0.05, 0.16),
+  ]),
+  "ui.reliquia.sudario_de_santa_irsa": glifo("reliquia", [
+    path(`${polyD(box(-0.75, -0.7, 1.5, 1.4))} ${circlePath(0, -0.05, 0.3, true)}`),
+    rect(-0.42, -0.08, 0.84, 0.12),
+    rect(-0.75, 0.55, 1.5, 0.1),
+  ]),
 };
 
 /** Entradas `ui.*` de la biblioteca: `classKey: ""` y `variant: 0` (BRIEF-V2-A, regla cerrada 6). */

@@ -4640,6 +4640,359 @@
           }
         ],
         "iconId": "ui.reliquia.filas_rotas"
+      },
+      {
+        "id": "hebilla_de_laton",
+        "name": "Hebilla de latón",
+        "description": "+1 de defensa a tus unidades de rango 1.",
+        "clase": "reliquia",
+        "tier": "C",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "DEF",
+            "delta": 1,
+            "filtro": {
+              "kind": "rangoMax",
+              "rank": 1
+            }
+          }
+        ],
+        "iconId": "ui.reliquia.hebilla_de_laton"
+      },
+      {
+        "id": "silbato_de_trampero",
+        "name": "Silbato de trampero",
+        "description": "+1 de iniciativa a tus arqueros y asesinos.",
+        "clase": "reliquia",
+        "tier": "C",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "INI",
+            "delta": 1,
+            "filtro": {
+              "kind": "clases",
+              "classIds": [
+                "class.archer",
+                "class.assassin"
+              ]
+            }
+          }
+        ],
+        "iconId": "ui.reliquia.silbato_de_trampero"
+      },
+      {
+        "id": "saquito_de_sal",
+        "name": "Saquito de sal de Irsa",
+        "description": "En las batallas de noche, +1 de resistencia a todas tus unidades.",
+        "clase": "reliquia",
+        "tier": "C",
+        "familia": "luz",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "RES",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            },
+            "luz": "noche"
+          }
+        ],
+        "iconId": "ui.reliquia.saquito_de_sal"
+      },
+      {
+        "id": "odre_remendado",
+        "name": "Odre remendado",
+        "description": "Tras cada batalla ganada, la compañía recupera un 5 % de sus PV.",
+        "clase": "reliquia",
+        "tier": "C",
+        "familia": "curacion",
+        "efectos": [
+          {
+            "kind": "curaTrasBatalla",
+            "fraccion": 0.05
+          }
+        ],
+        "iconId": "ui.reliquia.odre_remendado"
+      },
+      {
+        "id": "zurron_de_buhonero",
+        "name": "Zurrón de buhonero",
+        "description": "+2 provisiones por batalla ganada.",
+        "clase": "reliquia",
+        "tier": "C",
+        "familia": "economia",
+        "efectos": [
+          {
+            "kind": "provisionesPorBatalla",
+            "cantidad": 2
+          }
+        ],
+        "iconId": "ui.reliquia.zurron_de_buhonero"
+      },
+      {
+        "id": "yesca_seca",
+        "name": "Yesca seca",
+        "description": "Hacer noche al raso cura un 25 % más.",
+        "clase": "reliquia",
+        "tier": "C",
+        "familia": "curacion",
+        "efectos": [
+          {
+            "kind": "curaDescanso",
+            "factor": 1.25
+          }
+        ],
+        "iconId": "ui.reliquia.yesca_seca"
+      },
+      {
+        "id": "sello_del_baron",
+        "name": "Sello de cera del barón",
+        "description": "Los mercados cobran un 10 % menos.",
+        "clase": "reliquia",
+        "tier": "C",
+        "familia": "mercado",
+        "efectos": [
+          {
+            "kind": "precioMercado",
+            "factor": 0.9
+          }
+        ],
+        "iconId": "ui.reliquia.sello_del_baron"
+      },
+      {
+        "id": "moneda_falsa",
+        "name": "Moneda falsa",
+        "description": "−1 provisión por batalla ganada.",
+        "clase": "maldicion",
+        "tier": "C",
+        "familia": "economia",
+        "efectos": [
+          {
+            "kind": "provisionesPorBatalla",
+            "cantidad": -1
+          }
+        ],
+        "iconId": "ui.reliquia.moneda_falsa"
+      },
+      {
+        "id": "frio_en_los_huesos",
+        "name": "Frío en los huesos",
+        "description": "En las batallas de noche, −1 de resistencia a todas tus unidades.",
+        "clase": "maldicion",
+        "tier": "C",
+        "familia": "luz",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "RES",
+            "delta": -1,
+            "filtro": {
+              "kind": "todas"
+            },
+            "luz": "noche"
+          }
+        ],
+        "iconId": "ui.reliquia.frio_en_los_huesos"
+      },
+      {
+        "id": "diente_de_huargo",
+        "name": "Diente de huargo",
+        "description": "+1 de ataque y −1 de defensa a todas tus unidades.",
+        "clase": "pacto",
+        "tier": "B",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "ATQ",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            }
+          },
+          {
+            "kind": "atributo",
+            "attr": "DEF",
+            "delta": -1,
+            "filtro": {
+              "kind": "todas"
+            }
+          }
+        ],
+        "iconId": "ui.reliquia.diente_de_huargo"
+      },
+      {
+        "id": "vasija_sellada",
+        "name": "Vasija sellada",
+        "description": "+1 de AM a todas tus unidades; al empezar cada batalla de noche, una unidad tuya al azar queda Deslumbrada.",
+        "clase": "pacto",
+        "tier": "B",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "AM",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            }
+          },
+          {
+            "kind": "afliccionAlEmpezar",
+            "afliccion": "deslumbrada",
+            "luz": "noche"
+          }
+        ],
+        "iconId": "ui.reliquia.vasija_sellada"
+      },
+      {
+        "id": "yelmo_del_vigia",
+        "name": "Yelmo del vigía",
+        "description": "+1 de defensa a todas tus unidades.",
+        "clase": "reliquia",
+        "tier": "A",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "DEF",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            }
+          }
+        ],
+        "iconId": "ui.reliquia.yelmo_del_vigia"
+      },
+      {
+        "id": "hoja_de_torrenegra",
+        "name": "Hoja de Torrenegra",
+        "description": "+1 de ataque a tus unidades de rango 2 o más.",
+        "clase": "reliquia",
+        "tier": "A",
+        "familia": "atributos",
+        "efectos": [
+          {
+            "kind": "atributo",
+            "attr": "ATQ",
+            "delta": 1,
+            "filtro": {
+              "kind": "rangoMin",
+              "rank": 2
+            }
+          }
+        ],
+        "iconId": "ui.reliquia.hoja_de_torrenegra"
+      },
+      {
+        "id": "lampara_de_santa_irsa",
+        "name": "Lámpara de Santa Irsa",
+        "description": "Ninguna unidad tuya pierde su atributo de luz, de día ni de noche.",
+        "clase": "reliquia",
+        "tier": "A",
+        "familia": "luz",
+        "efectos": [
+          {
+            "kind": "sinPenaDeLuz",
+            "afinidad": "diurna"
+          },
+          {
+            "kind": "sinPenaDeLuz",
+            "afinidad": "nocturna"
+          }
+        ],
+        "iconId": "ui.reliquia.lampara_de_santa_irsa"
+      },
+      {
+        "id": "relicario_de_sal",
+        "name": "Relicario de sal",
+        "description": "Tras cada batalla ganada, la compañía recupera un 10 % de sus PV y se quita una aflicción a una unidad al azar.",
+        "clase": "reliquia",
+        "tier": "A",
+        "familia": "curacion",
+        "efectos": [
+          {
+            "kind": "curaTrasBatalla",
+            "fraccion": 0.1
+          },
+          {
+            "kind": "quitaAfliccionTrasBatalla",
+            "cantidad": 1
+          }
+        ],
+        "iconId": "ui.reliquia.relicario_de_sal"
+      },
+      {
+        "id": "arca_de_la_capataz",
+        "name": "Arca de la capataz",
+        "description": "+6 provisiones por batalla ganada y los mercados cobran un 15 % menos.",
+        "clase": "reliquia",
+        "tier": "A",
+        "familia": "economia",
+        "efectos": [
+          {
+            "kind": "provisionesPorBatalla",
+            "cantidad": 6
+          },
+          {
+            "kind": "precioMercado",
+            "factor": 0.85
+          }
+        ],
+        "iconId": "ui.reliquia.arca_de_la_capataz"
+      },
+      {
+        "id": "metal_especial",
+        "name": "Metal especial",
+        "description": "Ninguno. Solo sirve para entregárselo a Dunna. No entra en sorteos, no se puede vender ni perder.",
+        "clase": "reliquia",
+        "tier": "A",
+        "familia": "economia",
+        "encargo": true,
+        "efectos": [],
+        "iconId": "ui.reliquia.metal_especial"
+      },
+      {
+        "id": "corona_del_vigia",
+        "name": "Corona del vigía",
+        "description": "+1 plaza de despliegue en todas las batallas y +1 de iniciativa a todas tus unidades.",
+        "clase": "reliquia",
+        "tier": "S",
+        "familia": "plazas",
+        "efectos": [
+          {
+            "kind": "plazas",
+            "delta": 1
+          },
+          {
+            "kind": "atributo",
+            "attr": "INI",
+            "delta": 1,
+            "filtro": {
+              "kind": "todas"
+            }
+          }
+        ],
+        "iconId": "ui.reliquia.corona_del_vigia"
+      },
+      {
+        "id": "sudario_de_santa_irsa",
+        "name": "Sudario de Santa Irsa",
+        "description": "Tus unidades no reciben cicatrices negativas.",
+        "clase": "reliquia",
+        "tier": "S",
+        "familia": "curacion",
+        "efectos": [
+          {
+            "kind": "sinCicatrices"
+          }
+        ],
+        "iconId": "ui.reliquia.sudario_de_santa_irsa"
       }
     ]
   },

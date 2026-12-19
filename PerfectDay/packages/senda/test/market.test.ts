@@ -287,6 +287,24 @@ describe("TC-1427 precio de mercado de las reliquias", () => {
     expect(precio(solo, "quitarCicatriz")).toBe(ceil(mm.quitarCicatriz * mm.multPrecio * 0.9));
     expect(precio(sin, "quitarCicatriz")).toBe(ceil(mm.quitarCicatriz * mm.multPrecio));
     expect(precio(con, "quitarCicatriz") ?? 0).toBeLessThan(precio(sin, "quitarCicatriz") ?? 0);
+    // La reliquia (con precio base fijo) y la plaza de despliegue también llevan el factor.
+    const fijo = withConfig(c, (x) => {
+      x.mercado.reliquias.precioMin = 40;
+      x.mercado.reliquias.precioMax = 40;
+    });
+    const conFijo = entrar(fijo, 9, ["sello_baron", "arca_capataz"]);
+    expect(precio(conFijo, "reliquia")).toBe(ceil(40 * mm.multPrecio * f));
+    expect(precio(entrar(fijo, 9, []), "reliquia")).toBe(ceil(40 * mm.multPrecio));
+    const cc = c.config.compania;
+    const plazaBase = (cc.preciosPlaza[0] ?? 0) * cc.multPrecioPlaza;
+    expect(precio(con, "plaza")).toBe(ceil(plazaBase * f));
+    expect(precio(sin, "plaza")).toBe(ceil(plazaBase));
+    filas.push({
+      tipo: "reliquia",
+      sin: ceil(40 * mm.multPrecio),
+      con: precio(conFijo, "reliquia"),
+    });
+    filas.push({ tipo: "plaza", sin: precio(sin, "plaza"), con: precio(con, "plaza") });
     for (const tipo of ["curar", "quitarAfliccion", "quitarMaldicion", "quitarCicatriz"] as const)
       filas.push({
         tipo,
