@@ -4069,6 +4069,7 @@
         "name": "Piedra de afilar",
         "description": "+1 de ataque a soldados, lanceros y goliaths.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "atributos",
         "efectos": [
           {
@@ -4092,6 +4093,7 @@
         "name": "Botas de marcha",
         "description": "+1 de movimiento a las unidades con movimiento 2 o menos.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "atributos",
         "efectos": [
           {
@@ -4112,6 +4114,7 @@
         "name": "Reloj de arena",
         "description": "+1 de iniciativa a todas tus unidades.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "atributos",
         "efectos": [
           {
@@ -4130,6 +4133,7 @@
         "name": "Estandarte de la compañía",
         "description": "+1 de defensa a tus unidades de rango 3 o más.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "atributos",
         "efectos": [
           {
@@ -4149,6 +4153,7 @@
         "name": "Amuleto del novato",
         "description": "+1 de vitalidad a tus unidades de rango 1.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "atributos",
         "efectos": [
           {
@@ -4168,6 +4173,7 @@
         "name": "Grimorio",
         "description": "+1 de AM a las unidades que tengan algún hechizo.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "atributos",
         "efectos": [
           {
@@ -4186,6 +4192,7 @@
         "name": "Cantimplora",
         "description": "Tras cada batalla ganada, toda la compañía recupera un 15 % de sus PV.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "curacion",
         "efectos": [
           {
@@ -4200,6 +4207,7 @@
         "name": "Vendajes de campaña",
         "description": "Las unidades caídas vuelven con el 50 % de sus PV.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "curacion",
         "efectos": [
           {
@@ -4215,6 +4223,7 @@
         "name": "Bolsa del intendente",
         "description": "+4 provisiones por batalla ganada.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "economia",
         "efectos": [
           {
@@ -4229,6 +4238,7 @@
         "name": "Olla de campaña",
         "description": "Los descansos cuestan la mitad de provisiones.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "economia",
         "efectos": [
           {
@@ -4243,6 +4253,7 @@
         "name": "Cuerno de guerra",
         "description": "La unidad más valiosa gana 10 de experiencia extra en lugar de 5.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "experiencia",
         "efectos": [
           {
@@ -4257,6 +4268,7 @@
         "name": "Farol",
         "description": "Tus unidades diurnas no pierden su atributo de luz de noche.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "luz",
         "efectos": [
           {
@@ -4271,6 +4283,7 @@
         "name": "Capa de medianoche",
         "description": "Tus unidades nocturnas no pierden su atributo de luz de día.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "luz",
         "efectos": [
           {
@@ -4285,6 +4298,7 @@
         "name": "Gallo de la compañía",
         "description": "En las batallas que empiezan en el crepúsculo, +1 de iniciativa a todas tus unidades.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "luz",
         "efectos": [
           {
@@ -4304,6 +4318,7 @@
         "name": "Reloj de sol",
         "description": "Las marchas cuestan 1 tramo menos (mínimo 1).",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "reloj",
         "efectos": [
           {
@@ -4319,6 +4334,7 @@
         "name": "Brasero",
         "description": "Acampar al raso no tiene riesgo de mal encuentro.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "reloj",
         "efectos": [
           {
@@ -4332,6 +4348,7 @@
         "name": "Clepsidra",
         "description": "El primer tramo de cada batalla es gratis: una batalla corta no gasta ninguno.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "reloj",
         "efectos": [
           {
@@ -4347,6 +4364,7 @@
         "name": "Cuerno de llamada",
         "description": "+1 plaza de despliegue en las batallas contra jefes.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "plazas",
         "efectos": [
           {
@@ -4362,6 +4380,7 @@
         "name": "Último aliento",
         "description": "En cada batalla ganada, la primera unidad que caería sobrevive con 1 PV.",
         "clase": "reliquia",
+        "tier": "B",
         "familia": "curacion",
         "efectos": [
           {
@@ -4376,6 +4395,7 @@
         "name": "Corona del eclipse",
         "description": "De noche, +1 de ataque a todas tus unidades; de día, −1 de ataque.",
         "clase": "pacto",
+        "tier": "B",
         "familia": "luz",
         "efectos": [
           {
@@ -4404,6 +4424,7 @@
         "name": "Tambor de marcha forzada",
         "description": "Las marchas cuestan la mitad de tramos (redondeando hacia arriba), pero cada marcha quita un 5 % de sus PV a toda la compañía (nunca por debajo de 1 PV).",
         "clase": "pacto",
+        "tier": "B",
         "familia": "reloj",
         "efectos": [
           {
@@ -4423,6 +4444,7 @@
         "name": "Cáliz del usurero",
         "description": "+8 provisiones por batalla ganada, pero curar en el mercado cuesta el doble.",
         "clase": "pacto",
+        "tier": "B",
         "familia": "economia",
         "efectos": [
           {
@@ -4441,6 +4463,7 @@
         "name": "Reloj del coloso",
         "description": "+1 de ataque y +1 de defensa a todas tus unidades; en batalla cada tramo se gasta con 5 UT menos.",
         "clase": "pacto",
+        "tier": "B",
         "familia": "reloj",
         "efectos": [
           {
@@ -4471,6 +4494,7 @@
         "name": "Leva forzosa",
         "description": "+1 plaza de despliegue, pero la compañía gana un 30 % menos de provisiones por batalla.",
         "clase": "pacto",
+        "tier": "B",
         "familia": "plazas",
         "efectos": [
           {
@@ -4489,6 +4513,7 @@
         "name": "Bolsa agujereada",
         "description": "−3 provisiones por batalla ganada.",
         "clase": "maldicion",
+        "tier": "B",
         "familia": "economia",
         "efectos": [
           {
@@ -4503,6 +4528,7 @@
         "name": "Estandarte roto",
         "description": "−1 de iniciativa a todas tus unidades.",
         "clase": "maldicion",
+        "tier": "B",
         "familia": "atributos",
         "efectos": [
           {
@@ -4521,6 +4547,7 @@
         "name": "Reloj maldito",
         "description": "Las marchas cuestan 1 tramo más.",
         "clase": "maldicion",
+        "tier": "B",
         "familia": "reloj",
         "efectos": [
           {
@@ -4536,6 +4563,7 @@
         "name": "Arena espesa",
         "description": "Cada batalla gasta 1 tramo más.",
         "clase": "maldicion",
+        "tier": "B",
         "familia": "reloj",
         "efectos": [
           {
@@ -4551,6 +4579,7 @@
         "name": "Raciones podridas",
         "description": "Los descansos curan la mitad.",
         "clase": "maldicion",
+        "tier": "B",
         "familia": "curacion",
         "efectos": [
           {
@@ -4565,6 +4594,7 @@
         "name": "Luna de sangre",
         "description": "De noche, las unidades rivales tienen +1 de ataque.",
         "clase": "maldicion",
+        "tier": "B",
         "familia": "luz",
         "efectos": [
           {
@@ -4585,6 +4615,7 @@
         "name": "Mal de ojo",
         "description": "Las unidades caídas vuelven con el 10 % de sus PV.",
         "clase": "maldicion",
+        "tier": "B",
         "familia": "curacion",
         "efectos": [
           {
@@ -4600,6 +4631,7 @@
         "name": "Filas rotas",
         "description": "−1 plaza de despliegue mientras dure (mínimo 2).",
         "clase": "maldicion",
+        "tier": "B",
         "familia": "plazas",
         "efectos": [
           {

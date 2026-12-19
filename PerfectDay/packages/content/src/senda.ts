@@ -25,6 +25,8 @@ export type Franja = "alba" | "dia" | "ocaso" | "noche";
 export type Luz = "dia" | "crepusculo" | "noche";
 export type Afinidad = "diurna" | "nocturna" | "crepuscular" | "neutra";
 export type ClaseReliquia = "reliquia" | "pacto" | "maldicion";
+/** Rareza de una reliquia (DEC-133, DEC-141). */
+export type Tier = "C" | "B" | "A" | "S";
 export type TipoDescanso = "alto" | "acamparAlba" | "acamparOcaso";
 /** Unidad en datos: un id del catálogo o "azar" (se sortea con la subsemilla del uso). */
 export interface UnidadRef {
@@ -398,7 +400,11 @@ export interface ReliquiaDef {
   readonly description: string;
   readonly clase: ClaseReliquia;
   readonly familia:
-    "atributos" | "curacion" | "economia" | "experiencia" | "luz" | "reloj" | "plazas";
+    "atributos" | "curacion" | "economia" | "experiencia" | "luz" | "reloj" | "plazas" | "mercado";
+  /** DEC-133, DEC-141. */
+  readonly tier: Tier;
+  /** Reliquia de encargo: solo ella admite `efectos: []` (su efecto lo da un encargo). */
+  readonly encargo?: true;
   readonly efectos: readonly EfectoReliquia[];
   readonly iconId?: string;
   /** Modo en el que existe (DEC-080); sin él, en los dos. */
@@ -549,7 +555,12 @@ export type EfectoReliquia =
   /** Muerte permanente: la primera baja de cada parada ganada sobrevive con 1 PV (DEC-080). */
   | { kind: "ultimoAliento" }
   | { kind: "herirPorMarcha"; fraccion: number }
-  | { kind: "sinRiesgoAlRaso" };
+  | { kind: "sinRiesgoAlRaso" }
+  // DEC-141
+  | { kind: "precioMercado"; factor: number }
+  | { kind: "quitaAfliccionTrasBatalla"; cantidad: number }
+  | { kind: "afliccionAlEmpezar"; afliccion: string; luz?: Luz }
+  | { kind: "sinCicatrices" };
 
 export type FiltroUnidad =
   | { kind: "todas" }
@@ -669,6 +680,11 @@ const efectoReliquia = z.union([
   z.strictObject({ kind: z.literal("ultimoAliento") }),
   z.strictObject({ kind: z.literal("herirPorMarcha"), fraccion: pos.max(1) }),
   z.strictObject({ kind: z.literal("sinRiesgoAlRaso") }),
+  // DEC-141
+  z.strictObject({ kind: z.literal("precioMercado"), factor: nonNeg }),
+  z.strictObject({ kind: z.literal("quitaAfliccionTrasBatalla"), cantidad: int.min(1) }),
+  z.strictObject({ kind: z.literal("afliccionAlEmpezar"), afliccion: id, luz: luz.optional() }),
+  z.strictObject({ kind: z.literal("sinCicatrices") }),
 ]);
 
 const efectoAfliccion = z.union([
@@ -984,8 +1000,11 @@ export const sendaConfigSchema = z.strictObject({
           "luz",
           "reloj",
           "plazas",
+          "mercado",
         ]),
-        efectos: z.array(efectoReliquia).min(1),
+        tier: z.enum(["C", "B", "A", "S"]), // DEC-133, DEC-141
+        encargo: z.literal(true).optional(),
+        efectos: z.array(efectoReliquia),
         iconId,
         soloModo: modo.optional(),
       }),
@@ -1269,16 +1288,29 @@ function semanticErrors(c: SendaConfig): string[] {
       if (def.attr === "VIT") err(["luz", k, uid, "attr"], "el atributo de luz no puede ser VIT");
     }
   }
-  c.reliquias.lista.forEach((r, i) =>
+  c.reliquias.lista.forEach((r, i) => {
+    // DEC-141: solo una reliquia de encargo admite `efectos: []`.
+    if (r.efectos.length === 0 && r.encargo !== true) {
+      err(
+        ["reliquias", "lista", i, "efectos"],
+        "una reliquia sin `encargo` exige al menos un efecto",
+      );
+    }
     r.efectos.forEach((e, j) => {
+      if (e.kind === "afliccionAlEmpezar" && !aflicciones.has(e.afliccion)) {
+        err(
+          ["reliquias", "lista", i, "efectos", j, "afliccion"],
+          `aflicción inexistente: ${e.afliccion}`,
+        );
+      }
       if (e.kind === "atributo" && e.luz !== undefined && e.attr === "VIT") {
         err(
           ["reliquias", "lista", i, "efectos", j, "attr"],
           "un efecto con luz no puede tocar VIT",
         );
       }
-    }),
-  );
+    });
+  });
   c.aflicciones.lista.forEach((a, i) => {
     if (a.efecto.kind === "atributo" && a.efecto.luz !== undefined && a.efecto.attr === "VIT") {
       err(["aflicciones", "lista", i, "efecto", "attr"], "un efecto con luz no puede tocar VIT");

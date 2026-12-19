@@ -14,3 +14,6 @@ perfectday-google-web/
 packages/content/data/
 apps/server/data/
 okf/**/*.html
+# JSON generado por scripts Python (okf/arte, okf/plan/senda/eventos): no se reformatea
+okf/arte/
+okf/plan/senda/eventos/

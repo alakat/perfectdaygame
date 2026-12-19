@@ -105,7 +105,8 @@ export function relicEffects(ctx: SendaCtx, run: RunState): readonly EfectoReliq
 export function relicFactor(
   ctx: SendaCtx,
   run: RunState,
-  kind: "costeDescanso" | "curaDescanso" | "costeCurar" | "provisionesBatallaFactor",
+  kind:
+    "costeDescanso" | "curaDescanso" | "costeCurar" | "provisionesBatallaFactor" | "precioMercado", // DEC-141
 ): number {
   return relicEffects(ctx, run).reduce(
     (acc, e) => (e.kind === kind && "factor" in e ? acc * e.factor : acc),

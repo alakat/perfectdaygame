@@ -31,7 +31,15 @@ function relic(
 ): SendaCtx {
   return withConfig(from, (c) => {
     c.reliquias.lista = [
-      { id: "r", name: "R", description: "", clase: "reliquia", familia: "atributos", efectos },
+      {
+        id: "r",
+        name: "R",
+        description: "",
+        clase: "reliquia",
+        tier: "B",
+        familia: "atributos",
+        efectos,
+      },
       ...(efectos2
         ? [
             {

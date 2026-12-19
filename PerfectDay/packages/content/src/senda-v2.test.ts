@@ -420,3 +420,69 @@ describe("TC-581 [alternativo] validaciones nuevas del esquema v2", () => {
     evidence("TC-581", "validaciones-v2.json", casos);
   });
 });
+
+// DEC-141
+describe("TC-1425 Tier de reliquia y efectos nuevos", () => {
+  const primera = (c: Json): Json => c.reliquias.lista[0] as Json;
+  const errores = (c: Json): readonly string[] => {
+    const r = parseSendaConfig(c);
+    return r.ok ? [] : r.errors;
+  };
+
+  it("TC-1425 las reliquias traen tier y el esquema admite los efectos nuevos", () => {
+    const c = raw();
+    const lista = c.reliquias.lista as Json[];
+    expect(lista).toHaveLength(32);
+    expect(lista.every((r) => r.tier === "B")).toBe(true);
+
+    const sinTier = raw();
+    delete primera(sinTier).tier;
+    const eSinTier = errores(sinTier);
+    expect(eSinTier.some((e) => e.includes("tier"))).toBe(true);
+
+    const tierMalo = raw();
+    primera(tierMalo).tier = "X";
+    expect(errores(tierMalo).some((e) => e.includes("tier"))).toBe(true);
+
+    // `encargo: true` admite `efectos: []`; sin él se exige al menos un efecto.
+    const encargo = raw();
+    Object.assign(primera(encargo), { encargo: true, efectos: [] });
+    expect(errores(encargo)).toEqual([]);
+    const vacia = raw();
+    primera(vacia).efectos = [];
+    expect(errores(vacia).some((e) => e.includes("efectos"))).toBe(true);
+    const encargoFalso = raw();
+    Object.assign(primera(encargoFalso), { encargo: false, efectos: [] });
+    expect(errores(encargoFalso).some((e) => e.includes("encargo"))).toBe(true);
+
+    // Efectos nuevos y familia nueva.
+    const nuevos = raw();
+    Object.assign(primera(nuevos), {
+      familia: "mercado",
+      efectos: [
+        { kind: "precioMercado", factor: 0.9 },
+        { kind: "quitaAfliccionTrasBatalla", cantidad: 1 },
+        { kind: "afliccionAlEmpezar", afliccion: c.aflicciones.lista[0].id, luz: "noche" },
+        { kind: "sinCicatrices" },
+      ],
+    });
+    expect(errores(nuevos)).toEqual([]);
+
+    // La aflicción debe existir.
+    const inexistente = raw();
+    Object.assign(primera(inexistente), {
+      efectos: [{ kind: "afliccionAlEmpezar", afliccion: "no_existe" }],
+    });
+    const eInex = errores(inexistente);
+    expect(eInex.some((e) => e.includes("aflicción inexistente"))).toBe(true);
+
+    evidence("TC-1425", "tier-y-efectos-nuevos.json", {
+      reliquias: lista.length,
+      tiers: [...new Set(lista.map((r) => r.tier))],
+      sinTier: eSinTier,
+      tierMalo: errores(tierMalo),
+      vaciaSinEncargo: errores(vacia),
+      aflicionInexistente: eInex,
+    });
+  });
+});
