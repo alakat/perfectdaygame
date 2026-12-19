@@ -63,7 +63,7 @@ function mapaCon(
     cambiadas[id] = { ...actual, tipo: p.tipo, entrada: p.entrada ?? actual.entrada };
   });
   const reloj = o.reloj ?? base.reloj;
-  return { run: { ...base, paradas: cambiadas, reloj, ultimaAcampada: reloj }, ids };
+  return { run: { ...base, paradas: cambiadas, reloj }, ids };
 }
 
 /** Opción de botín, encrucijada o mal encuentro fabricada (disponible, sin unidad). */
@@ -213,17 +213,13 @@ describe("TC-531 codicioso con estados a medida", () => {
     };
   });
 
-  it("TC-531 solo descansa con vigilia y marcha de noche aunque la compañía esté herida", () => {
+  // DEC-137: «codicioso» solo descansaba con vigilia; sin vigilia, no descansa en el mapa.
+  it("TC-531 no descansa y marcha de noche aunque la compañía esté herida", () => {
     const noche = mapaCon("guardia", [{ tipo: "batalla" }], { reloj: NOCHE });
     const herida = conPv(ctx, noche.run, { u1: 0.3, u2: 0.3, u3: 0.3 });
     expect(elige(codicioso, herida).type).toBe("elegirParada");
     expect(elige(cauto, herida).type).toBe("descansar");
-    const vigilia: RunState = {
-      ...noche.run,
-      ultimaAcampada: NOCHE - ctx.config.reloj.vigilia.tramos - 2,
-    };
-    expect(elige(codicioso, vigilia)).toEqual({ type: "descansar", descanso: "acamparAlba" });
-    registro.descansos = { nocheHerida: "marcha", vigilia: "acamparAlba" };
+    registro.descansos = { nocheHerida: "marcha" };
   });
 
   it("TC-531 en el mercado compra lo más caro que puede pagar hasta que no puede más, y sale", () => {

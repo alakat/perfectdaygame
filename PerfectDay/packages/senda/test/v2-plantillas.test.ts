@@ -14,7 +14,7 @@ import { clone, evidence, sendaCtx } from "./support";
 
 const base = sendaCtx();
 const SEMILLAS = 1000;
-/** Un reloj de cada luz en el día 1 (antes del plazo): alba, día y noche. */
+/** Un reloj de cada luz en el día 1: alba, día y noche. */
 const relojDe = (c: SendaCtx, luz: Luz): number => {
   const T = c.config.reloj.tramosPorFranja;
   const i = c.config.reloj.franjas.findIndex((f) => f.luz === luz);
@@ -64,7 +64,6 @@ describe("TC-681 presupuesto, mínimo, máximo y escalado por día", () => {
       const run = newRun(base, seed);
       for (const parada of combate(run)) {
         const rival = generateRival(base, run, parada, relojDe(base, "dia"));
-        expect(rival.refuerzosPlazo).toBe(0);
         const min = rv.unidadesMin[parada.acto - 1] ?? 0;
         const max = rv.unidadesMax[parada.acto - 1] ?? Infinity;
         rival.asaltos.forEach((a, i) => {
@@ -139,7 +138,7 @@ describe("TC-682 independencia de la compañía y coincidencia con arrivals", ()
         }
       }
     }
-  });
+  }, 60_000); // 200 semillas × paradas × luces: pasa de 5 s con la suite entera en paralelo
 
   it("TC-682 en 1 000 semillas el rival de arrivals es el mismo que se fija al entrar en la parada", () => {
     let comprobadas = 0;
@@ -175,7 +174,7 @@ describe("TC-683 [alternativo] plantillas en los bordes", () => {
     evidence("TC-683", "sin-plantilla.json", r);
   });
 
-  it("TC-683 [alternativo] un núcleo más caro que el presupuesto entra entero, sin relleno, y el mínimo se completa con la unidad del recargo", () => {
+  it("TC-683 [alternativo] un núcleo más caro que el presupuesto entra entero, sin relleno, y el mínimo se completa con la unidad de relleno", () => {
     const ctx = withConfig(base, (c) => {
       c.rivales.presupuestoBase = 1;
       c.rivales.presupuestoPorParada = 0;
@@ -195,7 +194,7 @@ describe("TC-683 [alternativo] plantillas en los bordes", () => {
           );
           const resto = a.units.slice(nucleo.length);
           for (const u of resto) {
-            expect(u).toMatchObject({ unitId: ctx.config.reloj.recargo.unidad, rank: 1 });
+            expect(u).toMatchObject({ unitId: ctx.config.rivales.unidadDeRelleno, rank: 1 });
           }
           const min = i === 0 ? (ctx.config.rivales.unidadesMin[parada.acto - 1] ?? 1) : 1;
           expect(a.units.length).toBe(Math.max(nucleo.length, min));

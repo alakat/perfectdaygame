@@ -1,6 +1,6 @@
 /**
  * Orígenes de La Senda para el desglose de la previsión de golpes (DEC-095, DEC-079): de dónde sale cada punto de
- * atributo de las unidades de una batalla (rango, cicatrices, reliquias, aflicciones, vigilia, afinidad de luz y
+ * atributo de las unidades de una batalla (rango, cicatrices, reliquias, aflicciones, afinidad de luz y
  * modificador de batalla) y qué armas, hechizos y apoyos vienen de una enseñanza. Solo son etiquetas para
  * `previewStrike(..., { fuentes })`: los atributos de la batalla ya van sumados en `BattleSetup.armies` y aquí no
  * se cambia ninguno.
@@ -32,8 +32,6 @@ export function strikeSources(ctx: SendaCtx, run: RunState, setup: BattleSetup):
         return config.caidas.cicatrices.find((c) => c.id === a.origen)?.name ?? "Cicatriz";
       case "modificador":
         return config.modificadores.find((m) => m.id === a.origen)?.name ?? "Ajuste del asalto";
-      case "vigilia":
-        return "Vigilia";
       case "afinidad":
         return `Afinidad con la luz (${NOMBRE_LUZ[setup.luz]})`;
       case "rango":

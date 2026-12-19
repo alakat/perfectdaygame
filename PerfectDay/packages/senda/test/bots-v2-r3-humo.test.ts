@@ -65,7 +65,7 @@ const calibrados = () => {
       unidadesMin: c.rivales.unidadesMin,
       unidadesMax: c.rivales.unidadesMax,
     },
-    reloj: { utPorTramo: c.reloj.utPorTramo, plazo: c.reloj.plazo, marchas: c.reloj.marchas },
+    reloj: { utPorTramo: c.reloj.utPorTramo, marchas: c.reloj.marchas },
     luz: c.luz.reglas,
     economia: c.economia,
     experiencia: c.experiencia,

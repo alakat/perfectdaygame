@@ -206,7 +206,7 @@ function mapaConCombates(
     paradas[id] =
       entrada === undefined ? { ...p, tipo: "encrucijada" } : { ...p, tipo: "batalla", entrada };
   });
-  return { run: { ...base, paradas, reloj, ultimaAcampada: reloj }, ids };
+  return { run: { ...base, paradas, reloj }, ids };
 }
 
 describe("TC-752 «nocturno»: ruta y descansos para luchar de noche o en el crepúsculo", () => {

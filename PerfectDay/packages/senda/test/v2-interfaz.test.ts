@@ -50,9 +50,9 @@ describe("TC-596 desglose de atributos por origen", () => {
       }
     }
     evidence("TC-596", "desglose-50-sendas.json", { comprobados });
-  });
+  }, 60_000); // 50 sendas al azar: pasa de 5 s con la suite entera en paralelo
 
-  it("TC-596 cada ajuste lleva su causa y su origen: cicatriz, reliquia, aflicción, afinidad y vigilia", () => {
+  it("TC-596 cada ajuste lleva su causa y su origen: cicatriz, reliquia, aflicción y afinidad", () => {
     const run0 = newRun(base, 3);
     const cic = base.config.caidas.cicatrices[0];
     const afl = base.config.aflicciones.lista.find(
@@ -71,7 +71,6 @@ describe("TC-596 desglose de atributos por origen", () => {
     const run: RunState = {
       ...run0,
       reloj: 100,
-      ultimaAcampada: 0,
       reliquias: [rel.id],
       compania: run0.compania.map((u) =>
         u.key === u0.key
@@ -94,7 +93,8 @@ describe("TC-596 desglose de atributos por origen", () => {
     });
     expect(todos.some((x) => x.causa === "reliquia" && x.origen === rel.id)).toBe(true);
     expect(todos.some((x) => x.causa === "afliccion" && x.origen === afl.id)).toBe(true);
-    expect(todos.some((x) => x.causa === "vigilia" && x.origen === null)).toBe(true);
+    // DEC-137: ya no hay ajuste de causa «vigilia».
+    expect(todos.map((x) => x.causa as string)).not.toContain("vigilia");
     for (const x of todos.filter((y) => y.causa === "afinidad")) expect(x.origen).toBeNull();
     // base sin cicatrices: la cicatriz es un ajuste y no está en la base.
     expect(d[cic.attr].base).toBe(run0.compania[0]?.attrs[cic.attr]);

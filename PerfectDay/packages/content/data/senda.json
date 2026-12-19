@@ -29,16 +29,6 @@
       3
     ],
     "marchaMin": 1,
-    "plazo": 330,
-    "recargo": {
-      "tramosPorUnidad": 6,
-      "maxUnidades": 3,
-      "unidad": "unit.rival_morralla"
-    },
-    "vigilia": {
-      "tramos": 40,
-      "afliccion": "agotamiento"
-    },
     "diaPerfecto": {
       "batallas": 5,
       "maxBajas": 1,
@@ -464,6 +454,7 @@
       7
     ],
     "maxPorClase": 4,
+    "unidadDeRelleno": "unit.rival_morralla",
     "catalogo": {
       "units": {
         "unit.rival_acechador": {
@@ -4671,7 +4662,7 @@
       {
         "id": "agotamiento",
         "name": "Agotamiento",
-        "description": "−1 de iniciativa. Es la aflicción de la vigilia: dura mientras la compañía no acampe y no ocupa hueco.",
+        "description": "−1 de iniciativa.",
         "duracion": 2,
         "efecto": {
           "kind": "atributo",
@@ -5477,8 +5468,6 @@
     "elite": 70,
     "jefe": 300,
     "diaPerfecto": 100,
-    "tramoDeMargen": 9,
-    "tramosDeMargenMax": 40,
     "unidadViva": 150,
     "cicatriz": -50,
     "maldicion": -75,
@@ -5515,12 +5504,12 @@
     {
       "nivel": 1,
       "name": "Ascensión 1",
-      "description": "El plazo se adelanta 10 tramos.",
+      "description": "Los rivales se refuerzan más deprisa cada día.",
       "ajustes": [
         {
-          "ruta": "reloj.plazo",
+          "ruta": "rivales.escaladoPorDia",
           "op": "sumar",
-          "valor": -30
+          "valor": 0.01
         }
       ]
     },

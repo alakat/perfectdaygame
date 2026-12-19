@@ -71,14 +71,7 @@ export interface SendaConfig {
     readonly tramosMinBatalla: number;
     readonly marchas: readonly number[];
     readonly marchaMin: number;
-    readonly plazo: number;
-    /** Pasado el plazo: 1 unidad `unidad` de rango 1 por cada `tramosPorUnidad` tramos de retraso empezados, hasta `maxUnidades`. */
-    readonly recargo: {
-      readonly tramosPorUnidad: number;
-      readonly maxUnidades: number;
-      readonly unidad: string;
-    };
-    readonly vigilia: { readonly tramos: number; readonly afliccion: string };
+    // DEC-137: sin plazo, recargo ni vigilia.
     readonly diaPerfecto: {
       readonly batallas: number;
       readonly maxBajas: number;
@@ -182,6 +175,11 @@ export interface SendaConfig {
     readonly unidadesMin: readonly number[];
     readonly unidadesMax: readonly number[];
     readonly maxPorClase: number;
+    /**
+     * Unidad de relleno (la morralla del catálogo de rivales): completa el mínimo de un asalto, sustituye a la cantera
+     * vacía en las unidades extra y es la del modificador «refuerzo». Antes era `reloj.recargo.unidad` (DEC-137).
+     */
+    readonly unidadDeRelleno: string;
     /** Catálogo de rivales (DEC-067): entradas con la forma del catálogo resuelto del juego. */
     readonly catalogo: {
       readonly units: Readonly<Record<string, Unit>>;
@@ -338,8 +336,6 @@ export interface SendaConfig {
       | "elite"
       | "jefe"
       | "diaPerfecto"
-      | "tramoDeMargen"
-      | "tramosDeMargenMax"
       | "unidadViva"
       | "cicatriz"
       | "maldicion"
@@ -761,9 +757,6 @@ export const sendaConfigSchema = z.strictObject({
     tramosMinBatalla: int.min(0),
     marchas: z.array(int.min(1)).min(1),
     marchaMin: int.min(1),
-    plazo: int.min(1),
-    recargo: z.strictObject({ tramosPorUnidad: int.min(1), maxUnidades: int.min(0), unidad: id }),
-    vigilia: z.strictObject({ tramos: int.min(1), afliccion: id }),
     diaPerfecto: z.strictObject({
       batallas: int.min(1),
       maxBajas: int.min(0),
@@ -864,6 +857,7 @@ export const sendaConfigSchema = z.strictObject({
     unidadesMin: porActo(1),
     unidadesMax: porActo(1),
     maxPorClase: int.min(1),
+    unidadDeRelleno: id, // DEC-137: antes reloj.recargo.unidad
     catalogo: z.strictObject({
       units: z.record(id, catalogoEntrada.extend({ classId: id })),
       weapons: z.record(id, catalogoEntrada),
@@ -1052,8 +1046,6 @@ export const sendaConfigSchema = z.strictObject({
     elite: int,
     jefe: int,
     diaPerfecto: int,
-    tramoDeMargen: int,
-    tramosDeMargenMax: int.min(0),
     unidadViva: int,
     cicatriz: int,
     maldicion: int,
@@ -1167,9 +1159,6 @@ function semanticErrors(c: SendaConfig): string[] {
   const deLuz = new Set(c.ensenanzas.deLuz.map((e) => e.id));
   const desbloqueos = new Set(c.desbloqueos.map((d) => d.id));
   const companias = new Set(c.companias.map((x) => x.id));
-  if (!aflicciones.has(c.reloj.vigilia.afliccion)) {
-    err(["reloj", "vigilia", "afliccion"], `aflicción inexistente: ${c.reloj.vigilia.afliccion}`);
-  }
   c.companias.forEach((x, i) => {
     if (x.desbloqueo !== undefined && !desbloqueos.has(x.desbloqueo)) {
       err(["companias", i, "desbloqueo"], `desbloqueo inexistente: ${x.desbloqueo}`);

@@ -1,6 +1,6 @@
 /**
- * Reloj de la senda por tramos (DEC-065, ESP-012 §4.3 y §4.4 reglas 1 y 2): franjas, plazo y sus refuerzos,
- * vigilia, marchas y tramos de batalla. El reloj de la senda es un número del estado (`RunState.reloj`, tramos desde
+ * Reloj de la senda por tramos (DEC-065, ESP-012 §4.3 y §4.4 reglas 1 y 2): franjas, marchas y tramos de batalla.
+ * Sin plazo ni vigilia (DEC-137). El reloj de la senda es un número del estado (`RunState.reloj`, tramos desde
  * el alba del día 1), nunca el reloj del sistema; el tramo es su única unidad.
  */
 import type { EfectoReliquia, Franja, Luz, SendaConfig } from "@perfectday/content";
@@ -111,34 +111,6 @@ export function relicFactor(
     (acc, e) => (e.kind === kind && "factor" in e ? acc * e.factor : acc),
     1,
   );
-}
-
-/** Plazo de la configuración efectiva. */
-export function deadline(ctx: SendaCtx, run: RunState): number {
-  return effectiveConfig(ctx, run.ascension).reloj.plazo;
-}
-
-/** Refuerzos del plazo: 0 hasta el plazo incluido; después, min(maxUnidades, ceil(retraso / tramosPorUnidad)). */
-export function deadlineReinforcements(
-  ctx: SendaCtx,
-  run: RunState,
-  reloj: number = run.reloj,
-): number {
-  const r = effectiveConfig(ctx, run.ascension).reloj.recargo;
-  const plazo = deadline(ctx, run);
-  if (reloj <= plazo) return 0;
-  return Math.min(r.maxUnidades, Math.ceil((reloj - plazo) / r.tramosPorUnidad));
-}
-
-/** Tramos desde la última acampada que cuenta. */
-export function awakeStretches(run: RunState): number {
-  return run.reloj - run.ultimaAcampada;
-}
-
-/** Vigilia: más de reloj.vigilia.tramos sin acampar. */
-export function inVigil(ctx: SendaCtx, run: RunState, reloj: number = run.reloj): boolean {
-  const config = effectiveConfig(ctx, run.ascension);
-  return reloj - run.ultimaAcampada > config.reloj.vigilia.tramos;
 }
 
 /** UT por tramo vigentes: reloj.utPorTramo más los efectos `utPorTramo`, con suelo utPorTramoMin. */

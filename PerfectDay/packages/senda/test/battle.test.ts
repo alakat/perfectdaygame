@@ -143,16 +143,12 @@ describe("TC-444 rival, preparación, batalla y victoria", () => {
             unitId: u.unitId,
             rank: u.rank === 0 ? sinHeroe : Math.max(u.rank, suelo),
           }));
-          // Los refuerzos del plazo van al final del primer asalto y no cuentan para unidadesMax.
-          const refuerzos = i === 0 ? p.rival.refuerzosPlazo : 0;
-          const propias = asalto.units.slice(0, asalto.units.length - refuerzos);
-          for (const u of asalto.units.slice(propias.length)) {
-            expect(u.unitId).toBe(ctx.config.reloj.recargo.unidad);
-          }
+          // DEC-137: sin refuerzos del plazo, todas las unidades del asalto son propias.
+          const propias = asalto.units;
           expect(
             propias.slice(0, nucleo.length).map((u) => ({ unitId: u.unitId, rank: u.rank })),
           ).toEqual(nucleo);
-          // Relleno de la cantera y, si no llega al mínimo, la unidad del recargo a rango 1.
+          // Relleno de la cantera y, si no llega al mínimo, la unidad de relleno a rango 1.
           const resto = propias.slice(nucleo.length);
           const relleno = resto.filter((u) => def?.cantera.includes(u.unitId));
           for (const u of resto) {
@@ -160,7 +156,7 @@ describe("TC-444 rival, preparación, batalla y victoria", () => {
               expect(u.rank).toBeGreaterThanOrEqual(suelo);
               expect(u.rank).toBeLessThanOrEqual(sinHeroe);
             } else {
-              expect(u).toMatchObject({ unitId: ctx.config.reloj.recargo.unidad, rank: 1 });
+              expect(u).toMatchObject({ unitId: ctx.config.rivales.unidadDeRelleno, rank: 1 });
             }
           }
           if (i === 0) expect(propias.length).toBeGreaterThanOrEqual(rv.unidadesMin[acto - 1] ?? 1);
@@ -172,9 +168,9 @@ describe("TC-444 rival, preparación, batalla y victoria", () => {
             Math.max(nucleo.length, rv.unidadesMax[acto - 1] ?? Infinity),
           );
           // El núcleo entra siempre; el relleno no pasa del presupuesto del asalto ni de maxPorClase. Si el primer
-          // asalto se quedó en el mínimo, las últimas unidades del recargo a rango 1 pueden ser las del mínimo.
+          // asalto se quedó en el mínimo, las últimas unidades de relleno a rango 1 pueden ser las del mínimo.
           const pagadas = [...conRelleno];
-          const recargo = ctx.config.reloj.recargo.unidad;
+          const recargo = ctx.config.rivales.unidadDeRelleno;
           if (i === 0 && propias.length === (rv.unidadesMin[acto - 1] ?? 0)) {
             while (pagadas.length > nucleo.length && pagadas.at(-1)?.unitId === recargo)
               pagadas.pop();

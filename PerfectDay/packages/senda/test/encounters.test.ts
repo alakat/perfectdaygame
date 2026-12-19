@@ -17,7 +17,7 @@ import { clone, evidence, sendaCtx } from "./support";
 
 const base = lineal(sendaCtx());
 const cfg = base.config;
-const afl = cfg.aflicciones.lista.find((a) => a.id !== cfg.reloj.vigilia.afliccion)?.id ?? "";
+const afl = cfg.aflicciones.lista[0]?.id ?? "";
 const firstOf = (clase: string) => cfg.reliquias.lista.find((r) => r.clase === clase)?.id ?? "";
 
 /** Contexto con un único encuentro de dos opciones: «o» con los efectos dados y «nada». */
@@ -160,7 +160,8 @@ describe("TC-488 encuentros y efectos", () => {
     const z = withEncounter([{ kind: "afliccion", accion: "poner", id: "azar", a: "elegida" }]);
     const zz = choose(z, at(z), "u1");
     expect(zz.compania[0]?.aflicciones).toHaveLength(1);
-    expect(zz.compania[0]?.aflicciones[0]?.id).not.toBe(cfg.reloj.vigilia.afliccion);
+    // DEC-137: el sorteo es entre todas las aflicciones, Agotamiento incluida.
+    expect(cfg.aflicciones.lista.map((a) => a.id)).toContain(zz.compania[0]?.aflicciones[0]?.id);
     const q = withEncounter([{ kind: "afliccion", accion: "quitar", a: "azar" }]);
     const qq = choose(
       q,
@@ -320,9 +321,7 @@ describe("TC-489 [alternativo] opciones no disponibles, seguir y sorteos visible
 
   it("TC-489 [alternativo] «poner» que no cabe no hace nada; experiencia a una elegida con Desánimo, OBJETIVO_INVALIDO", () => {
     const max = cfg.aflicciones.maxPorUnidad;
-    const otras = cfg.aflicciones.lista
-      .map((a) => a.id)
-      .filter((id) => id !== cfg.reloj.vigilia.afliccion);
+    const otras = cfg.aflicciones.lista.map((a) => a.id);
     const c = withEncounter([
       { kind: "afliccion", accion: "poner", id: otras[max] ?? afl, a: "elegida" },
     ]);

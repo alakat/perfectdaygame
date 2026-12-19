@@ -1,11 +1,11 @@
 /**
  * Puntuación, guardado y piezas de R3 de La Senda (ESP-009 §3.2, §3.3 regla 5, §4.6 «Puntuación»). v2 (ESP-012
- * §4.3): guardado versión 2, tramos de margen, plazas sin comprar y multiplicador del modo (DEC-065, DEC-069,
- * DEC-080).
+ * §4.3): plazas sin comprar y multiplicador del modo (DEC-065, DEC-069, DEC-080). Guardado versión 3, sin plazo, margen
+ * ni `ultimaAcampada` (DEC-137).
  */
 import { stableHash } from "@perfectday/content";
 import { z } from "zod";
-import { clockParts, deadline, effectiveConfig } from "./clock";
+import { clockParts, effectiveConfig } from "./clock";
 import type { RunEvent, RunState, SendaCtx } from "./types";
 
 export function runScore(
@@ -19,7 +19,6 @@ export function runScore(
     readonly puntos: number;
   }[];
   readonly diasPerfectos: number;
-  readonly tramosDeMargen: number;
   /** Multiplicador del modo: modos.muertePermanente.multPuntuacion con muerte permanente; 1 si no. */
   readonly multiplicador: number;
   readonly sendaPerfecta: boolean;
@@ -32,10 +31,7 @@ export function runScore(
     const t = run.paradas[e.paradaId]?.tipo;
     if (t === "batalla" || t === "elite" || t === "jefe") ganadas[t] += 1;
   }
-  const plazo = deadline(ctx, run);
   const victoria = run.resultado === "victoria";
-  const tramosDeMargen =
-    victoria && run.reloj < plazo ? Math.min(pts.tramosDeMargenMax, plazo - run.reloj) : 0;
   const plazasSinComprar = victoria ? Math.max(0, config.compania.plazasMax - run.plazas) : 0;
   const cicatrices = run.compania.reduce((s, u) => s + u.cicatrices.length, 0);
   const maldiciones = run.reliquias.filter(
@@ -47,7 +43,6 @@ export function runScore(
       ["elite", ganadas.elite, pts.elite],
       ["jefe", ganadas.jefe, pts.jefe],
       ["diaPerfecto", run.diasPerfectos, pts.diaPerfecto],
-      ["tramoDeMargen", tramosDeMargen, pts.tramoDeMargen],
       ["plazaSinComprar", plazasSinComprar, pts.plazaSinComprar],
       ["unidadViva", run.compania.length, pts.unidadViva],
       ["cicatriz", cicatrices, pts.cicatriz],
@@ -55,9 +50,9 @@ export function runScore(
       ["muerte", run.muertas.length, pts.muerte],
     ] as const
   ).map(([concepto, cantidad, p]) => ({ concepto, cantidad, puntos: cantidad * p }));
+  // DEC-137: la senda perfecta ya no mira el reloj.
   const sendaPerfecta =
     run.resultado === "victoria" &&
-    run.reloj <= plazo &&
     run.muertas.length === 0 &&
     cicatrices === 0 &&
     run.diasCerrados >= 1 &&
@@ -67,7 +62,6 @@ export function runScore(
     total: Math.round(lineas.reduce((s, l) => s + l.puntos, 0) * multiplicador),
     lineas,
     diasPerfectos: run.diasPerfectos,
-    tramosDeMargen,
     multiplicador,
     sendaPerfecta,
   };
@@ -112,7 +106,7 @@ const parada = z.strictObject({
   entrada: num.nullable(),
 });
 const runStateSchema = z.strictObject({
-  version: z.literal(2),
+  version: z.literal(3), // DEC-137
   muertePermanente: z.boolean(),
   plazas: z.number().int().min(0),
   ensenanzasVistas: z.array(z.string()),
@@ -138,7 +132,6 @@ const runStateSchema = z.strictObject({
   paradas: z.record(z.string(), parada),
   visitadas: z.array(z.string()),
   reloj: num,
-  ultimaAcampada: num,
   descansoUsado: z.boolean(),
   marchaSiguiente: num,
   malosEncuentrosActo: num,
@@ -209,8 +202,8 @@ export function parseRun(
   if (raw === null || typeof raw !== "object" || Array.isArray(raw))
     return { ok: false, code: "FORMATO" };
   const v = (raw as { version?: unknown }).version;
-  // ESP-012 §4.4, regla 12: solo version 2; la migración de lo guardado es del cliente.
-  if (v !== 2) return { ok: false, code: "VERSION" };
+  // ESP-012 §4.4, regla 12: solo la versión actual (3 desde DEC-137); la migración de lo guardado es del cliente.
+  if (v !== 3) return { ok: false, code: "VERSION" };
   const r = runStateSchema.safeParse(raw);
   if (!r.success) return { ok: false, code: "FORMATO" };
   if ((r.data.reglas ?? RULES_TAG_V1) !== runRulesTag(ctx))

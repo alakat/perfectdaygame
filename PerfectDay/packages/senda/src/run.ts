@@ -18,7 +18,7 @@ import { unitCost, validateDeployment } from "@perfectday/protocol";
 import { createRng, rollRankAttrs } from "@perfectday/rules-core";
 import { unitAttrs, unitMaxPv } from "./attrs";
 import { companyCatalog, rivalCatalog, validateOnce } from "./catalog";
-import { effectiveConfig, inVigil, marchStretches, relicEffects, slotAt } from "./clock";
+import { effectiveConfig, marchStretches, relicEffects, slotAt } from "./clock";
 import {
   addExperiencia,
   addProvisiones,
@@ -102,7 +102,7 @@ function catalogErrors(ctx: SendaCtx): string[] {
   Object.keys(c.luz.porClase).forEach((id) => {
     if (!cat.classes[id]) out.push(`luz.porClase: clase inexistente ${id}`);
   });
-  // Rivales (DEC-067, DEC-068): las unidades de plantilla, del recargo y el rival tipo, en el catálogo de rivales.
+  // Rivales (DEC-067, DEC-068): las unidades de plantilla, la de relleno y el rival tipo, en el catálogo de rivales.
   const rcat = rivalCatalog(ctx);
   const rivalUnit = (id: string, where: string) => {
     if (!rcat.units[id]) out.push(`${where}: unidad inexistente ${id}`);
@@ -119,7 +119,7 @@ function catalogErrors(ctx: SendaCtx): string[] {
   });
   // Las afinidades incluyen los arquetipos de rival (ESP-012 §4.1).
   Object.keys(c.luz.porUnidad).forEach((id) => rivalUnit(id, "luz.porUnidad"));
-  rivalUnit(c.reloj.recargo.unidad, "reloj.recargo.unidad");
+  rivalUnit(c.rivales.unidadDeRelleno, "rivales.unidadDeRelleno"); // DEC-137
   rivalUnit(c.rivales.rivalTipo, "rivales.rivalTipo");
   Object.keys(c.sprites).forEach((id) => unit(id, "sprites"));
   Object.keys(c.ajustesUnidad ?? {}).forEach((id) => unit(id, "ajustesUnidad")); // DEC-085
@@ -278,7 +278,7 @@ export function createRun(
     muertePermanente,
   };
   const base: RunState = {
-    version: 2,
+    version: 3, // DEC-137
     muertePermanente,
     plazas: eff.compania.plazasIniciales,
     ensenanzasVistas: [],
@@ -294,7 +294,6 @@ export function createRun(
     paradas: buildStops(eff, seed),
     visitadas: [],
     reloj: 0,
-    ultimaAcampada: 0,
     descansoUsado: false,
     marchaSiguiente: 1,
     malosEncuentrosActo: 0,
@@ -546,17 +545,12 @@ function completeRest(
   ev: RunEvent[],
 ): RunState {
   const acampada = descanso !== "alto" && !c.comoAlto;
-  const enVigilia = inVigil(ctx, run);
-  let r = advanceClock(ctx, run, c.tramos, "descanso", ev, { sinVigilia: acampada });
+  let r = advanceClock(ctx, run, c.tramos, "descanso", ev); // DEC-137: acampar ya no termina ninguna vigilia
   if (c.pagado && c.cura > 0 && !sinCura) {
     for (const u of [...r.compania].sort(byKey))
       r = healFraction(ctx, r, u.key, c.cura, "descanso", ev);
   }
   if (lugar === "campamento" && acampada) r = removeAfflictionsAtCamp(ctx, r, ev);
-  if (acampada) {
-    r = { ...r, ultimaAcampada: r.reloj };
-    if (enVigilia) ev.push({ tipo: "vigiliaTerminada", reloj: r.reloj });
-  }
   ev.push({
     tipo: "descansoHecho",
     descanso,
@@ -565,7 +559,7 @@ function completeRest(
     comoAlto: c.comoAlto,
     coste: c.pagado ? c.coste : 0,
   });
-  // Al terminar la vigilia desaparece su aflicción: los PV máximos pueden cambiar.
+  // Al quitar aflicciones en el campamento los PV máximos pueden cambiar.
   return clampAll(ctx, r, ev);
 }
 

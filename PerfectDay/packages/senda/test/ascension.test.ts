@@ -1,7 +1,7 @@
 /** TC-547 (HU-046, feliz): las ascensiones como ajustes acumulativos de la configuración efectiva. */
 import { stableHash } from "@perfectday/content";
 import { describe, expect, it } from "vitest";
-import { createRun, deadline, effectiveConfig, unitMaxPv, type RunState } from "../src";
+import { createRun, effectiveConfig, unitMaxPv, type RunState } from "../src";
 import { fakeOutcome, resolve, toBattle } from "./helpers";
 import { evidence, sendaCtx } from "./support";
 
@@ -63,19 +63,25 @@ describe("TC-547 ascensiones", () => {
     }
     expect(effectiveConfig(ctx, 0)).toBe(cfg);
     // La configuración base no cambia.
-    expect(leer(cfg, "reloj.plazo")).toBe(leer(ctx.config, "reloj.plazo"));
+    expect(leer(cfg, "rivales.escaladoPorDia")).toBe(leer(ctx.config, "rivales.escaladoPorDia"));
     evidence("TC-547", "configuracion-efectiva.json", out);
   });
 
-  it("TC-547 deadline() refleja la ascensión 1 y configHash sigue siendo el de la base", () => {
+  // DEC-137: la ascensión 1 ya no adelanta el plazo; sube el escalado por día de los rivales.
+  it("TC-547 la ascensión 1 sube rivales.escaladoPorDia y configHash sigue siendo el de la base", () => {
     const a1 = cfg.ascensiones
       .find((a) => a.nivel === 1)
-      ?.ajustes.find((x) => x.ruta === "reloj.plazo");
-    if (!a1) throw new Error("la ascensión 1 no toca el plazo");
+      ?.ajustes.find((x) => x.ruta === "rivales.escaladoPorDia");
+    if (!a1) throw new Error("la ascensión 1 no toca el escalado por día");
     const r0 = run(0);
     const r1 = run(1);
-    expect(deadline(ctx, r0)).toBe(cfg.reloj.plazo);
-    expect(deadline(ctx, r1)).toBe(cfg.reloj.plazo + a1.valor);
+    expect(effectiveConfig(ctx, r0.ascension).rivales.escaladoPorDia).toBe(
+      cfg.rivales.escaladoPorDia,
+    );
+    expect(effectiveConfig(ctx, r1.ascension).rivales.escaladoPorDia).toBeCloseTo(
+      cfg.rivales.escaladoPorDia + a1.valor,
+      9,
+    );
     for (const n of [0, 1, 3, 5]) expect(run(n).configHash).toBe(stableHash(cfg));
   });
 

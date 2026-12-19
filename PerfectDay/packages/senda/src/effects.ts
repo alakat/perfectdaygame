@@ -595,8 +595,8 @@ export function applyEffects(
               r = removeAffliction(ctx, r, k, undefined, "encuentro", ev);
             }
           } else {
-            const vigilia = config.reloj.vigilia.afliccion;
-            const pool = config.aflicciones.lista.map((a) => a.id).filter((x) => x !== vigilia);
+            // DEC-137: Agotamiento es una aflicción corriente y entra en el sorteo.
+            const pool = config.aflicciones.lista.map((a) => a.id);
             const id = e.id === "azar" ? (pool.length > 0 ? pick(pool, rand) : null) : e.id;
             if (id !== null) for (const k of targets(e.a)) r = giveAffliction(ctx, r, k, id, ev);
           }

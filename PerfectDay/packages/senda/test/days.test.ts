@@ -1,11 +1,11 @@
 /**
- * TC-484 (HU-045, feliz) y TC-485 (HU-045, error): varios días, día perfecto, vigilia y campamento; errores del
+ * TC-484 (HU-045, feliz) y TC-485 (HU-045, error): varios días, día perfecto y campamento; errores del
  * campamento. Estados a medida con un reloj de prueba fijado en el test (10 tramos por franja: día de 40 tramos,
- * alba en el tramo 0; 10 UT por tramo; vigilia de 40 tramos; acampada mínima de 10); el resto de números sale de
- * ctx.config.
+ * alba en el tramo 0; 10 UT por tramo; acampada mínima de 10); el resto de números sale de ctx.config. Sin vigilia
+ * (DEC-137).
  */
 import { describe, expect, it } from "vitest";
-import { applyAction, inVigil, legalActions, type RunEvent, type RunState } from "../src";
+import { applyAction, legalActions, type RunEvent, type RunState } from "../src";
 import {
   act,
   fakeOutcome,
@@ -22,13 +22,12 @@ const ctx = withConfig(lineal(sendaCtx()), (c) => {
   c.reloj.tramosPorFranja = 10;
   c.reloj.utPorTramo = 10;
   c.reloj.tramosMinBatalla = 1;
-  c.reloj.vigilia.tramos = 40;
   c.descansos.acampar.minimoTramos = 10;
 });
 const cfg = ctx.config;
 const DIA = 40;
 const alba = (k: number) => k * DIA;
-const afl = cfg.aflicciones.lista.find((a) => a.id !== cfg.reloj.vigilia.afliccion)?.id ?? "";
+const afl = cfg.aflicciones.lista[0]?.id ?? "";
 
 /** Senda a medida en el mapa (ante la etapa `etapa`), con cambios. */
 function at(etapa: number, f: (r: ReturnType<typeof clone>) => void = () => {}): RunState {
@@ -48,7 +47,6 @@ describe("TC-484 varios días, día perfecto y campamento", () => {
   it("TC-484 un día con las batallas de diaPerfecto y como mucho maxBajas bajas es perfecto y da sus provisiones al cruzar el alba", () => {
     const run = at(2, (r) => {
       r.reloj = alba(1) - 1;
-      r.ultimaAcampada = r.reloj;
       r.diaEnCurso = { dia: 1, batallas: dp.batallas, bajas: dp.maxBajas };
     });
     const res = applyAction(ctx, run, { type: "descansar", descanso: "alto" });
@@ -77,7 +75,6 @@ describe("TC-484 varios días, día perfecto y campamento", () => {
     for (const d of casos) {
       const run = at(2, (r) => {
         r.reloj = alba(1) - 1;
-        r.ultimaAcampada = r.reloj;
         r.diaEnCurso = { dia: 1, ...d };
       });
       const res = applyAction(ctx, run, { type: "descansar", descanso: "alto" });
@@ -94,7 +91,6 @@ describe("TC-484 varios días, día perfecto y campamento", () => {
     // Llega en el tramo 39 (último de la noche del día 1); 60 UT a 10 UT por tramo la llevan al tramo 45.
     let run = at(1, (r) => {
       r.reloj = alba(1) - 1 - (r.paradas.a1e1p0.entrada as number);
-      r.ultimaAcampada = r.reloj;
       r.diaEnCurso = { dia: 1, batallas: Math.max(0, dp.batallas - 1), bajas: 0 };
     });
     run = toBattle(ctx, run);
@@ -110,16 +106,13 @@ describe("TC-484 varios días, día perfecto y campamento", () => {
     evidence("TC-484", "batalla-de-madrugada.json", ofTipo(res.cronica, "diaCerrado"));
   });
 
-  it("TC-484 la vigilia sigue a lo largo de varios días y cada alba cerrada se anota", () => {
+  it("TC-484 cada alba cerrada se anota a lo largo de varios días", () => {
     const run = at(2, (r) => {
       r.reloj = alba(2) - 1;
-      r.ultimaAcampada = 0;
       r.diaEnCurso = { dia: 2, batallas: 0, bajas: 0 };
       r.diasCerrados = 1;
     });
-    expect(inVigil(ctx, run)).toBe(true);
     const next = act(ctx, run, { type: "descansar", descanso: "alto" });
-    expect(inVigil(ctx, next)).toBe(true);
     expect(next.diasCerrados).toBe(2);
     expect(next.diaEnCurso.dia).toBe(3);
   });

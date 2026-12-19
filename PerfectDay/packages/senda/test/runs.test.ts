@@ -10,12 +10,12 @@ import { clone, evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
 
-/** Victoria a medida con días cerrados y perfectos, sin muertes ni cicatrices, antes del plazo. */
+/** Victoria a medida con días cerrados y perfectos, sin muertes ni cicatrices (DEC-137: el reloj no cuenta). */
 function perfecta(): RunState {
   const r = clone(newRun(ctx, 5, "guardia"));
   r.resultado = "victoria";
   r.fase = "fin";
-  r.reloj = Math.max(0, ctx.config.reloj.plazo - 1);
+  r.reloj = 3 * 4 * ctx.config.reloj.tramosPorFranja;
   r.diasCerrados = 3;
   r.diasPerfectos = 3;
   return r as RunState;
@@ -50,7 +50,6 @@ describe("TC-504 puntuación completa, senda perfecta y sendas completas", () =>
     expect(runScore(ctx, perfecta()).sendaPerfecta).toBe(true);
     const casos: Record<string, (r: ReturnType<typeof clone>) => void> = {
       derrota: (r) => (r.resultado = "derrota"),
-      pasadoElPlazo: (r) => (r.reloj = ctx.config.reloj.plazo + 1),
       muerte: (r) => (r.muertas = [r.compania[0]]),
       cicatriz: (r) => (r.compania[0].cicatrices = [{ id: "x", attr: null }]),
       diaNoPerfecto: (r) => (r.diasPerfectos = r.diasCerrados - 1),

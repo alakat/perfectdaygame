@@ -32,7 +32,6 @@ describe("TC-538 humo de la configuración calibrada de la senda completa", () =
     expect(atascadas / batallas).toBeLessThan(0.01);
     evidence("TC-538", "humo.json", {
       utPorTramo: ctx.config.reloj.utPorTramo,
-      plazo: ctx.config.reloj.plazo,
       actos: ctx.config.actos.length,
       batallas,
       atascadas,

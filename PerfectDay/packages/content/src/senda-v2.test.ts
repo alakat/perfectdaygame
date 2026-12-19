@@ -126,17 +126,11 @@ describe("TC-581 [alternativo] validaciones nuevas del esquema v2", () => {
   });
 
   it("TC-581 [alternativo] números del reloj que deben ser enteros mayores que 0", () => {
-    for (const k of ["tramosPorFranja", "utPorTramo", "utPorTramoMin", "marchaMin", "plazo"]) {
+    for (const k of ["tramosPorFranja", "utPorTramo", "utPorTramoMin", "marchaMin"]) {
       rechaza(`reloj.${k}`, (c) => (c.reloj[k] = 0), `reloj.${k}`);
       rechaza(`reloj.${k}.decimal`, (c) => (c.reloj[k] = 2.5), `reloj.${k}`);
     }
     rechaza("marchas", (c) => (c.reloj.marchas = [2, 0]), "reloj.marchas.1");
-    rechaza(
-      "recargo.tramosPorUnidad",
-      (c) => (c.reloj.recargo.tramosPorUnidad = 0),
-      "reloj.recargo",
-    );
-    rechaza("vigilia.tramos", (c) => (c.reloj.vigilia.tramos = 0), "reloj.vigilia.tramos");
     rechaza("diaPerfecto.batallas", (c) => (c.reloj.diaPerfecto.batallas = 0), "reloj.diaPerfecto");
     rechaza(
       "diaPerfecto.provisiones",
@@ -147,7 +141,6 @@ describe("TC-581 [alternativo] validaciones nuevas del esquema v2", () => {
 
   it("TC-581 [alternativo] números del reloj que deben ser enteros mayores o iguales que 0", () => {
     rechaza("tramosMinBatalla", (c) => (c.reloj.tramosMinBatalla = -1), "reloj.tramosMinBatalla");
-    rechaza("recargo.maxUnidades", (c) => (c.reloj.recargo.maxUnidades = -1), "reloj.recargo");
     rechaza(
       "diaPerfecto.maxBajas",
       (c) => (c.reloj.diaPerfecto.maxBajas = 0.5),

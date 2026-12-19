@@ -6,7 +6,7 @@
 import { ATTRS, type Attr, type PlantillaDef } from "@perfectday/content";
 import { pickWeightedAttr } from "@perfectday/rules-core";
 import { afflictionEffects, unitMaxPv } from "./attrs";
-import { dayLength, deadline, effectiveConfig, inVigil, relicEffects } from "./clock";
+import { dayLength, effectiveConfig, relicEffects } from "./clock";
 import { rngFor } from "./rng";
 import type { Parada, RunEvent, RunState, RunUnit, SendaCtx } from "./types";
 
@@ -22,25 +22,19 @@ export const updateUnit = (run: RunState, key: string, f: (u: RunUnit) => RunUni
   compania: run.compania.map((u) => (u.key === key ? f(u) : u)),
 });
 
-/** Avanza el reloj de la senda `tramos` tramos enteros (nunca hacia atrás): relojAvanzado, plazoVencido y vigilia. */
+/** Avanza el reloj de la senda `tramos` tramos enteros (nunca hacia atrás): relojAvanzado y cierre de días (DEC-137). */
 export function advanceClock(
   ctx: SendaCtx,
   run: RunState,
   tramos: number,
   causa: Extract<RunEvent, { tipo: "relojAvanzado" }>["causa"],
   ev: RunEvent[],
-  opts: { readonly sinVigilia?: boolean; readonly sinCierre?: boolean } = {},
+  opts: { readonly sinCierre?: boolean } = {},
 ): RunState {
   const m = Math.max(0, Math.trunc(tramos));
   if (m === 0) return run;
-  const antes = run.reloj;
-  const next: RunState = { ...run, reloj: antes + m };
+  const next: RunState = { ...run, reloj: run.reloj + m };
   ev.push({ tipo: "relojAvanzado", tramos: m, reloj: next.reloj, causa });
-  const plazo = deadline(ctx, run);
-  if (antes <= plazo && next.reloj > plazo) ev.push({ tipo: "plazoVencido", reloj: next.reloj });
-  if (!opts.sinVigilia && !inVigil(ctx, run, antes) && inVigil(ctx, next)) {
-    ev.push({ tipo: "vigiliaIniciada", reloj: next.reloj });
-  }
   return opts.sinCierre ? next : closeDays(ctx, next, ev);
 }
 
@@ -151,9 +145,9 @@ export function healFraction(
   return setPv(ctx, run, key, u.pv + Math.round(fraccion * unitMaxPv(ctx, run, key)), causa, ev);
 }
 
-/** ¿La unidad tiene bloqueada la experiencia (aflicción sinExperiencia, también la de la vigilia)? DEC-066. */
+/** ¿La unidad tiene bloqueada la experiencia (aflicción sinExperiencia)? DEC-066. */
 export function sinExperiencia(ctx: SendaCtx, run: RunState, u: RunUnit): boolean {
-  return afflictionEffects(ctx, run, u, run.reloj).some((a) => a.efecto.kind === "sinExperiencia");
+  return afflictionEffects(ctx, run, u).some((a) => a.efecto.kind === "sinExperiencia");
 }
 
 /** Suma experiencia acumulada (no se reinicia al ascender) con su evento. */
@@ -231,7 +225,7 @@ export function initialPv(
 ): number {
   const config = effectiveConfig(ctx, run.ascension);
   let pv = u.pv;
-  for (const { efecto } of afflictionEffects(ctx, run, u, reloj)) {
+  for (const { efecto } of afflictionEffects(ctx, run, u)) {
     if (efecto.kind === "pvInicial") pv = Math.max(1, Math.round(pv * efecto.factor));
   }
   const mod = modificador ? config.modificadores.find((m) => m.id === modificador) : undefined;

@@ -1,7 +1,7 @@
 /**
  * Rivales de la senda por plantilla (ESP-012 §4.4, reglas 9, 15, 16 y 18; DEC-068, DEC-072): sorteo de la
  * plantilla por tipo, acto y luz, jefes por familia, presupuesto con escalado por día, núcleo, relleno de la cantera,
- * unidades extra, asalto extra y guardia del jefe final, refuerzos del plazo y rival tipo. Subsemillas (DEC-058):
+ * unidades extra, asalto extra y guardia del jefe final y rival tipo (sin refuerzos del plazo: DEC-137). Subsemillas (DEC-058):
  * "plantilla", "jefes", "relleno" (por asalto), "extra" y "sentencia".
  */
 import type { AsaltoDef, Catalog, Luz, PlantillaDef, SendaConfig } from "@perfectday/content";
@@ -9,7 +9,7 @@ import { maxPvFor } from "@perfectday/content";
 import { armyCost, unitCost } from "@perfectday/protocol";
 import { createRng, PM_PER_AM, rollRankAttrs } from "@perfectday/rules-core";
 import { rivalCatalog } from "./catalog";
-import { clockParts, deadlineReinforcements, effectiveConfig, lightAt } from "./clock";
+import { clockParts, effectiveConfig, lightAt } from "./clock";
 import { deploySlots } from "./core";
 import { pick, pickWeightedIndex, rngFor, subSeed } from "./rng";
 import type {
@@ -250,8 +250,8 @@ export function assaultDef(
  * Rival de una parada de combate con el reloj de llegada (ESP-012 §4.4, reglas 9 y 18): función pura de la semilla,
  * la parada, el día y la luz de llegada (y de la ascensión). Sortea la plantilla, reparte el presupuesto por
  * `fraccion`, pone el núcleo (rangos con suelo, tope sin héroe y guardia), rellena de la cantera y garantiza el
- * mínimo del primer asalto con la unidad del recargo. Las unidades extra y los refuerzos del plazo (regla cerrada
- * 4) van en el primer asalto y no gastan presupuesto ni cuentan para unidadesMax. `avisos` lleva aquí solo lo que
+ * mínimo del primer asalto con la unidad de relleno. Las unidades extra van en el primer asalto y no gastan
+ * presupuesto ni cuentan para unidadesMax. Sin refuerzos del plazo (DEC-137). `avisos` lleva aquí solo lo que
  * no depende de la compañía (ver `rivalWarnings`).
  */
 export function generateRival(
@@ -273,7 +273,7 @@ export function generateRival(
   const maxUnits = rv.unidadesMax[i] ?? minUnits;
   const heroe = config.compania.rangoHeroe;
   const guardiaExtra = tipo === "jefeFinal" ? rv.jefeFinal.rangoGuardiaExtra : 0;
-  const recargo = config.reloj.recargo.unidad;
+  const relleno = rv.unidadDeRelleno; // DEC-137: antes reloj.recargo.unidad
   const jugados = playedAssaults(config, plantilla);
   const asaltos: AsaltoPendiente[] = jugados.map((x, j) => {
     const nucleo = x.nucleo.map((u): UnitPick => {
@@ -294,9 +294,9 @@ export function generateRival(
       ranks,
       rngFor(run.seed, "relleno", parada.id, j + 1),
     );
-    // Mínimo del primer asalto (y al menos una unidad en los demás) con la unidad del recargo.
+    // Mínimo del primer asalto (y al menos una unidad en los demás) con la unidad de relleno.
     const minimo = j === 0 ? minUnits : 1;
-    while (units.length < minimo) units.push({ unitId: recargo, rank: 1 });
+    while (units.length < minimo) units.push({ unitId: relleno, rank: 1 });
     return {
       nombre: x.nombre,
       despliegue: x.despliegue,
@@ -313,27 +313,17 @@ export function generateRival(
     const pool = [...new Set(def.cantera)].filter((id) => catalog.units[id]).sort();
     const randExtra = rngFor(run.seed, "extra", parada.id);
     const extra: UnidadRival[] = Array.from({ length: nExtra }, () => ({
-      unitId: pool.length > 0 ? pick(pool, randExtra) : recargo,
+      unitId: pool.length > 0 ? pick(pool, randExtra) : relleno,
       rank: ranks.suelo,
       sentencia: false,
     }));
     asaltos[0] = { ...primero, units: [...primero.units, ...extra] };
-  }
-  const refuerzosPlazo = deadlineReinforcements(ctx, run, relojLlegada);
-  const conExtra = asaltos[0];
-  if (conExtra && refuerzosPlazo > 0) {
-    const refuerzo: UnidadRival = { unitId: recargo, rank: 1, sentencia: false };
-    asaltos[0] = {
-      ...conExtra,
-      units: [...conExtra.units, ...Array.from({ length: refuerzosPlazo }, () => refuerzo)],
-    };
   }
   const rival: RivalPendiente = {
     name: plantilla.name,
     profileId: plantilla.profileId,
     plantillaId: plantilla.id,
     presupuesto,
-    refuerzosPlazo,
     asaltos,
     avisos: [],
   };
@@ -341,20 +331,20 @@ export function generateRival(
 }
 
 /**
- * Avisos del rival (ESP-012 §4.4, regla 15), sin repetidos y en orden: sentencia, fueraDeZona, refuerzos (plazo o
- * modificador que añade unidades) y superioridad (algún asalto con más unidades que deploySlots).
+ * Avisos del rival (ESP-012 §4.4, regla 15), sin repetidos y en orden: sentencia, fueraDeZona, refuerzos (modificador
+ * que añade unidades; DEC-137: ya no hay refuerzos del plazo) y superioridad (algún asalto con más unidades que deploySlots).
  */
 export function rivalWarnings(
   ctx: SendaCtx,
   run: RunState,
-  rival: Pick<RivalPendiente, "asaltos" | "refuerzosPlazo">,
+  rival: Pick<RivalPendiente, "asaltos">,
   tipo: PlantillaDef["tipo"],
   refuerzoModificador: boolean,
 ): AvisoRival[] {
   const out: AvisoRival[] = [];
   if (rival.asaltos.some((a) => a.units.some((u) => u.sentencia))) out.push("sentencia");
   if (rival.asaltos.some((a) => a.despliegue !== "zona")) out.push("fueraDeZona");
-  if (rival.refuerzosPlazo > 0 || refuerzoModificador) out.push("refuerzos");
+  if (refuerzoModificador) out.push("refuerzos");
   const plazas = deploySlots(ctx, run, tipo);
   if (rival.asaltos.some((a) => a.units.length > plazas)) out.push("superioridad");
   return out;

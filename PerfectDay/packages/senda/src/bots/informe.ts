@@ -3,15 +3,15 @@
  * con runSenda y construyen el informe (JSON y Markdown) de un modo, con la tabla de los 34 indicadores de ESP-010
  * §8.1 (más el 35 de DEC-083) y los datos vigilados. Las métricas salen de `run.cronica` y, la participación, de las
  * unidades desplegadas que anota runSenda. DEC-038 (calibración por simulación), DEC-065 (reloj por tramos), DEC-059 (luz), DEC-060
- * (descansos), DEC-074 (indicadores v2), DEC-080 (muerte permanente).
+ * (descansos), DEC-074 (indicadores v2), DEC-080 (muerte permanente), DEC-137 (sin plazo ni vigilia).
  */
 import type { Luz, SendaConfig } from "@perfectday/content";
 import { armyCost } from "@perfectday/protocol";
 import type { DomainEvent } from "@perfectday/rules-core";
 import { rivalCatalog } from "../catalog";
-import { dayLength, deadline, effectiveConfig } from "../clock";
+import { dayLength, effectiveConfig } from "../clock";
 import { runScore, runUnlocks } from "../score";
-import type { RunEvent, RunState, SendaCtx } from "../types";
+import type { RunState, SendaCtx } from "../types";
 import { DUELO_DIFERENCIA_MIN } from "./duelo";
 import { LUCES } from "./politicas";
 import type { ResultadoSenda } from "./runSenda";
@@ -151,8 +151,6 @@ export interface BatallaResumida {
   readonly luz: Luz;
   readonly ganada: boolean;
   readonly atascada: boolean;
-  /** La batalla empezó pasado el plazo: su rival llevaba refuerzos (recargo del plazo). */
-  readonly conRecargo: boolean;
   readonly asaltos: number;
   readonly unidadesRival: number;
   readonly plantillaId: string;
@@ -195,7 +193,6 @@ export interface ResumenSenda {
   readonly relojFinal: number;
   /** Días que duró la senda: relojFinal / tramos de un día. */
   readonly dias: number;
-  readonly plazo: number;
   readonly batallas: readonly BatallaResumida[];
   readonly altos: { readonly raso: number; readonly campamento: number };
   readonly acampadas: { readonly raso: number; readonly campamento: number };
@@ -203,7 +200,6 @@ export interface ResumenSenda {
   readonly gastoDescansos: number;
   /** Suma de las `provisionesCambiadas` con cantidad positiva. */
   readonly ingreso: number;
-  readonly tramosVigilia: number;
   readonly caidas: number;
   readonly cicatrices: number;
   readonly muertes: number;
@@ -379,25 +375,6 @@ const sumarMapa = (m: Record<string, number>, otro: Readonly<Record<string, numb
   for (const [k, n] of Object.entries(otro)) m[k] = (m[k] ?? 0) + n;
 };
 
-/** Tramos que la compañía pasó en vigilia, reconstruidos de la crónica (sin contar los de una acampada). */
-function tramosEnVigilia(cronica: readonly RunEvent[], vigilia: number): number {
-  let ultima = 0;
-  let total = 0;
-  cronica.forEach((e, i) => {
-    if (e.tipo !== "relojAvanzado") return;
-    const antes = e.reloj - e.tramos;
-    if (e.causa === "descanso") {
-      const hecho = cronica.slice(i + 1).find((x) => x.tipo === "descansoHecho");
-      if (hecho?.tipo === "descansoHecho" && hecho.descanso !== "alto" && !hecho.comoAlto) {
-        ultima = e.reloj;
-        return;
-      }
-    }
-    total += Math.max(0, e.reloj - Math.max(antes, ultima + vigilia));
-  });
-  return total;
-}
-
 /** Resume una senda jugada con runSenda para el informe. */
 export function resumirSenda(
   ctx: SendaCtx,
@@ -415,7 +392,6 @@ export function resumirSenda(
   const run = res.run;
   const ascension = run?.ascension ?? entrada.ascension ?? 0;
   const config = effectiveConfig(ctx, ascension);
-  const plazo = run ? deadline(ctx, run) : config.reloj.plazo;
   const cronica = run?.cronica ?? [];
   const ultimoActo = config.actos.length;
   const numero = (paradaId: string): number | null => {
@@ -491,7 +467,6 @@ export function resumirSenda(
           luz: e.luz,
           ganada: e.ganada,
           atascada: e.motivo === "atascada",
-          conRecargo: e.reloj > plazo,
           asaltos: e.asaltos,
           unidadesRival: e.unidadesRival,
           plantillaId: e.plantillaId,
@@ -600,13 +575,11 @@ export function resumirSenda(
     numeroParada: perdida === null ? null : numero(perdida),
     relojFinal: run?.reloj ?? 0,
     dias: (run?.reloj ?? 0) / dayLength(config),
-    plazo,
     batallas,
     altos,
     acampadas,
     gastoDescansos: gasto,
     ingreso,
-    tramosVigilia: tramosEnVigilia(cronica, config.reloj.vigilia.tramos),
     caidas,
     cicatrices,
     muertes,
@@ -689,14 +662,10 @@ export interface GrupoInforme {
   readonly derrotas: number;
   readonly histogramaPerdida: Readonly<Record<string, number>>;
   readonly medianaParadaPerdida: number | null;
-  /** 3. Reloj de la senda (sobre las sendas ganadas, salvo las batallas con recargo). */
+  /** 3. Reloj de la senda (sobre las sendas ganadas). */
   readonly diasMedia: number | null;
   readonly diasMediana: number | null;
-  readonly ganadasAntesDelPlazo: number;
-  readonly pctAntesDelPlazo: number | null;
-  readonly tramosMargenMediana: number | null;
   readonly batallas: number;
-  readonly batallasConRecargo: number;
   /** 4. Luz. */
   readonly batallasPorLuz: Readonly<Record<Luz, number>>;
   readonly pctPorLuz: Readonly<Record<Luz, number | null>>;
@@ -711,7 +680,6 @@ export interface GrupoInforme {
   readonly gastoDescansos: number;
   readonly ingreso: number;
   readonly pctGastoDescansos: number | null;
-  readonly tramosVigilia: number | null;
   /** 6. Por senda. */
   readonly caidas: number | null;
   readonly cicatrices: number | null;
@@ -845,7 +813,6 @@ function grupo(
   }
   const atascadas = batallas.filter((b) => b.atascada).length;
   const gasto = suma(rs.map((r) => r.gastoDescansos));
-  const antes = ganadas.filter((r) => r.relojFinal <= r.plazo).length;
   const ingreso = suma(rs.map((r) => r.ingreso));
   const totalEnsenanzas = suma(Object.values(ensenanzas));
   const deLuz = suma(
@@ -868,11 +835,7 @@ function grupo(
     ),
     diasMedia: media(ganadas.map((r) => r.dias)),
     diasMediana: mediana(ganadas.map((r) => r.dias)),
-    ganadasAntesDelPlazo: antes,
-    pctAntesDelPlazo: porcentaje(antes, ganadas.length),
-    tramosMargenMediana: mediana(ganadas.map((r) => r.plazo - r.relojFinal)),
     batallas: batallas.length,
-    batallasConRecargo: batallas.filter((b) => b.conRecargo).length,
     batallasPorLuz: porLuz,
     pctPorLuz: Object.fromEntries(
       LUCES.map((l) => [l, porcentaje(porLuz[l], batallas.length)]),
@@ -885,7 +848,6 @@ function grupo(
     gastoDescansos: gasto,
     ingreso,
     pctGastoDescansos: porcentaje(gasto, ingreso),
-    tramosVigilia: porSenda(suma(rs.map((r) => r.tramosVigilia)), n),
     caidas: porSenda(suma(rs.map((r) => r.caidas)), n),
     cicatrices: porSenda(suma(rs.map((r) => r.cicatrices)), n),
     muertes: porSenda(suma(rs.map((r) => r.muertes)), n),
@@ -1253,12 +1215,11 @@ export const INDICADORES: readonly DefIndicador[] = [
   },
   {
     numero: 30,
-    nombre: "Días que dura una senda ganada; ganadas antes del plazo",
-    permanente: obj("6,5–9 días; 50–80 %", r(6.5, 9), r(50, 80)), // DEC-126
-    clasico: obj("6,5–9 días; 50–70 %", r(6.5, 9), r(50, 70)),
-    unidad: "",
-    unidades: [" días", " %"],
-    sep: "; ",
+    // DEC-137: sin la parte «ganadas antes del plazo».
+    nombre: "Días que dura una senda ganada",
+    permanente: obj("6,5–9 días", r(6.5, 9)), // DEC-126
+    clasico: obj("6,5–9 días", r(6.5, 9)),
+    unidad: " días",
   },
   {
     numero: 31,
@@ -1412,10 +1373,7 @@ function indicadores(
     ],
     28: [porSenda(suma(rcg.map((x) => x.sobrantes)), rcg.length)],
     29: [porcentaje(suma(rc.map((x) => x.gastoDescansos)), suma(rc.map((x) => x.ingreso)))],
-    30: [
-      media(rcg.map((x) => x.dias)),
-      porcentaje(rcg.filter((x) => x.relojFinal <= x.plazo).length, rcg.length),
-    ],
+    30: [media(rcg.map((x) => x.dias))],
     31: [porLuz("crepusculo"), porLuz("dia"), porLuz("noche")],
     ...indicadoresDeCombate(batallas, config),
     27: [
@@ -1809,7 +1767,6 @@ export interface InformeSenda {
   readonly modo: ModoInforme;
   readonly configuracion: {
     readonly utPorTramo: number;
-    readonly plazo: number;
     readonly marchas: readonly number[];
     readonly presupuestoBase: number;
     readonly presupuestoPorParada: number;
@@ -1862,7 +1819,6 @@ export function construirInforme(
     modo: opts.modo ?? "permanente",
     configuracion: {
       utPorTramo: c.reloj.utPorTramo,
-      plazo: c.reloj.plazo,
       marchas: c.reloj.marchas,
       presupuestoBase: c.rivales.presupuestoBase,
       presupuestoPorParada: c.rivales.presupuestoPorParada,
@@ -1946,7 +1902,7 @@ export function informeMarkdown(informe: InformeSenda): string {
   const c = informe.configuracion;
   const partes: string[] = [
     `# Informe de balance de La Senda v2 — R${informe.ronda}, ${MODO_NOMBRE[informe.modo]} (${informe.fecha})`,
-    `Configuración: ${c.utPorTramo} UT por tramo · plazo en el tramo ${c.plazo} · marchas de ${c.marchas.join("/")} tramos · experiencia ${c.experienciaPorBatalla} por batalla y umbrales ${Object.values(c.umbrales).join("/")} · presupuesto rival ${c.presupuestoBase} + ${c.presupuestoPorParada} por parada · ${informe.sendas} sendas en total.`,
+    `Configuración: ${c.utPorTramo} UT por tramo · marchas de ${c.marchas.join("/")} tramos · experiencia ${c.experienciaPorBatalla} por batalla y umbrales ${Object.values(c.umbrales).join("/")} · presupuesto rival ${c.presupuestoBase} + ${c.presupuestoPorParada} por parada · ${informe.sendas} sendas en total.`,
     "## 1. Sendas ganadas",
     tabla(
       [...cab, "Sendas", "Ganadas", "%"],
@@ -1966,24 +1922,10 @@ export function informeMarkdown(informe: InformeSenda): string {
       ]),
     ),
     "## 3. Reloj de la senda",
-    "Días, plazo y margen sobre las sendas ganadas; el margen es positivo antes del plazo y negativo con retraso.",
+    "Días sobre las sendas ganadas.",
     tabla(
-      [
-        ...cab,
-        "Días (media)",
-        "Días (mediana)",
-        "Ganadas antes del plazo",
-        "Margen mediano (tramos)",
-        "Batallas con recargo",
-      ],
-      g.map((x) => [
-        ...id(x),
-        v(x.diasMedia),
-        v(x.diasMediana),
-        v(x.pctAntesDelPlazo, " %"),
-        v(x.tramosMargenMediana),
-        `${x.batallasConRecargo} de ${x.batallas}`,
-      ]),
+      [...cab, "Días (media)", "Días (mediana)", "Batallas"],
+      g.map((x) => [...id(x), v(x.diasMedia), v(x.diasMediana), String(x.batallas)]),
     ),
     "## 4. Luz",
     tabla(
@@ -2010,7 +1952,6 @@ export function informeMarkdown(informe: InformeSenda): string {
         "Acampadas al raso",
         "Acampadas en campamento",
         "Gasto en descansos",
-        "Tramos en vigilia",
       ],
       g.map((x) => [
         ...id(x),
@@ -2019,7 +1960,6 @@ export function informeMarkdown(informe: InformeSenda): string {
         v(x.acampadasRaso),
         v(x.acampadasCampamento),
         `${v(x.pctGastoDescansos, " %")} (${x.gastoDescansos} de ${x.ingreso})`,
-        v(x.tramosVigilia),
       ]),
     ),
     "## 6. Caídas, cicatrices y muertes",

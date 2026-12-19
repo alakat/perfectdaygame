@@ -1,5 +1,5 @@
 /**
- * Atributos de las unidades en la senda y en cada batalla: reliquias, aflicciones, vigilia, afinidad de luz y
+ * Atributos de las unidades en la senda y en cada batalla: reliquias, aflicciones, afinidad de luz y
  * modificador, con suelo 1 al final (ESP-009 §3.3 reglas 6 y 7, §4.3). DEC-059, DEC-061. Desglose por origen para la
  * interfaz (`attrBreakdown`, DEC-079).
  */
@@ -15,7 +15,7 @@ import {
   type Luz,
 } from "@perfectday/content";
 import { rivalCatalog } from "./catalog";
-import { effectiveConfig, inVigil, relicEffects } from "./clock";
+import { effectiveConfig, relicEffects } from "./clock";
 import type { AjusteAtributo, RunState, RunUnit, SendaCtx } from "./types";
 
 const NEUTRA: AfinidadDef = { afinidad: "neutra", attr: null };
@@ -69,23 +69,17 @@ function matchesFilter(ctx: SendaCtx, u: RunUnit, f: FiltroUnidad): boolean {
   }
 }
 
-/** Efectos de aflicción de una unidad: los suyos más el de la vigilia si la hay (sin duplicar). */
+/** Efectos de aflicción de una unidad: solo los suyos (DEC-137: sin la aflicción implícita de la vigilia). */
 export function afflictionEffects(
   ctx: SendaCtx,
   run: RunState,
   u: RunUnit,
-  reloj: number,
-): { readonly id: string; readonly efecto: EfectoAfliccion; readonly vigilia: boolean }[] {
+): { readonly id: string; readonly efecto: EfectoAfliccion }[] {
   const config = effectiveConfig(ctx, run.ascension);
-  const out: { id: string; efecto: EfectoAfliccion; vigilia: boolean }[] = [];
+  const out: { id: string; efecto: EfectoAfliccion }[] = [];
   for (const a of u.aflicciones) {
     const def = config.aflicciones.lista.find((x) => x.id === a.id);
-    if (def) out.push({ id: def.id, efecto: def.efecto, vigilia: false });
-  }
-  const vid = config.reloj.vigilia.afliccion;
-  if (inVigil(ctx, run, reloj) && !u.aflicciones.some((a) => a.id === vid)) {
-    const def = config.aflicciones.lista.find((x) => x.id === vid);
-    if (def) out.push({ id: def.id, efecto: def.efecto, vigilia: true });
+    if (def) out.push({ id: def.id, efecto: def.efecto });
   }
   return out;
 }
@@ -99,7 +93,7 @@ const floor1 = (base: Attrs, ajustes: readonly { attr: Attr; delta: number }[]):
 
 /**
  * Sumandos de los atributos de una unidad de la compañía, con su causa y su origen: `fijos` no dependen de la batalla
- * (reliquias y aflicciones sin luz); `batalla`, sí (afinidad, reliquias y aflicciones con luz, vigilia y modificador).
+ * (reliquias y aflicciones sin luz); `batalla`, sí (afinidad, reliquias y aflicciones con luz y modificador).
  */
 export function companyAdjustments(
   ctx: SendaCtx,
@@ -120,13 +114,9 @@ export function companyAdjustments(
       else if (e.luz === opts.luz) batalla.push(aj);
     }
   }
-  for (const { id, efecto, vigilia } of afflictionEffects(ctx, run, u, opts.reloj)) {
+  for (const { id, efecto } of afflictionEffects(ctx, run, u)) {
     if (efecto.kind !== "atributo") continue;
-    if (vigilia) {
-      if (efecto.luz === undefined || efecto.luz === opts.luz) {
-        batalla.push({ attr: efecto.attr, delta: efecto.delta, causa: "vigilia", origen: null });
-      }
-    } else if (efecto.luz === undefined) {
+    if (efecto.luz === undefined) {
       fijos.push({ attr: efecto.attr, delta: efecto.delta, causa: "afliccion", origen: id });
     } else if (efecto.luz === opts.luz) {
       batalla.push({ attr: efecto.attr, delta: efecto.delta, causa: "afliccion", origen: id });
@@ -152,7 +142,7 @@ export function companyAdjustments(
 
 /**
  * Atributos de una unidad de la compañía. Devuelve también los sumandos que dependen de la batalla (afinidad,
- * reliquias y aflicciones con luz, vigilia y modificador), como valores nominales para `pendiente.ajustes`.
+ * reliquias y aflicciones con luz y modificador), como valores nominales para `pendiente.ajustes`.
  */
 export function companyAttrs(
   ctx: SendaCtx,
@@ -204,7 +194,7 @@ const unitByKey = (run: RunState, key: string): RunUnit => {
 
 /**
  * Atributos de una unidad de la compañía con suelo 1. Sin `luz`: persistentes + reliquias y aflicciones que no
- * dependen de la luz + vigilia. Con `luz`: además la afinidad de luz y lo condicionado a esa luz.
+ * dependen de la luz. Con `luz`: además la afinidad de luz y lo condicionado a esa luz.
  */
 export function unitAttrs(ctx: SendaCtx, run: RunState, key: string, luz?: Luz): Attrs {
   const opts = luz === undefined ? { reloj: run.reloj } : { reloj: run.reloj, luz };

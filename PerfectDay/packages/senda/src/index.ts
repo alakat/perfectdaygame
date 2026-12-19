@@ -63,13 +63,9 @@ export type {
 } from "./types";
 export { subSeed } from "./rng";
 export {
-  awakeStretches,
   battleStretches,
   clockParts,
-  deadline,
-  deadlineReinforcements,
   effectiveConfig,
-  inVigil,
   lightAt,
   marchStretches,
   nextSlotStart,

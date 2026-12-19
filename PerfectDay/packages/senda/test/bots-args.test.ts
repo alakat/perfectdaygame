@@ -195,7 +195,7 @@ describe("TC-649 argumentos no válidos del simulador", () => {
       "reloj.noExiste",
       "noExiste.plazo",
       "reloj",
-      "reloj.recargo.unidad",
+      "rivales.unidadDeRelleno",
       "reloj.marchas.9",
     ]) {
       const r = aplicarSets(original, [{ ruta, valor: 1 }]);

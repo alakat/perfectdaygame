@@ -18,7 +18,8 @@ import { batalla, fabricaResumen } from "./bots-datos";
 import { evidence, sendaCtx } from "./support";
 
 const ctx = sendaCtx();
-const plazo = ctx.config.reloj.plazo;
+// Reloj final de prueba (tramos) de una senda larga; DEC-137: ya no hay plazo con el que compararlo.
+const TARDE = 330;
 // Tramos de un día (cuatro franjas), leídos de la configuración.
 const D = 4 * ctx.config.reloj.tramosPorFranja;
 
@@ -34,12 +35,12 @@ const derrota = (o: Partial<ResumenSenda>): ResumenSenda =>
   });
 
 describe("TC-476 informe de balance", () => {
-  it("TC-476 resumirSenda saca de la crónica descansos, gasto, ingreso, vigilia, caídas y batallas", () => {
+  it("TC-476 resumirSenda saca de la crónica descansos, gasto, ingreso, caídas y batallas", () => {
     const base = newRun(ctx, 1, "guardia");
-    // Senda de tres actos: el plazo es el de la configuración (reloj.plazo), sin fijar su valor.
-    const despierta = ctx.config.reloj.vigilia.tramos; // empieza la vigilia
-    const finAcampada = plazo - 15; // fin de la última acampada, 15 tramos antes del plazo
-    const batallaEn = plazo + 2; // pasado el plazo: lleva refuerzos
+    // Senda de tres actos con relojes de prueba.
+    const despierta = 40; // primera marcha larga
+    const finAcampada = TARDE - 15; // fin de la última acampada
+    const batallaEn = TARDE + 2;
     const cronica: RunEvent[] = [
       ...base.cronica,
       {
@@ -116,8 +117,6 @@ describe("TC-476 informe de balance", () => {
       { politica: "cauto", companyId: "guardia", seed: 1 },
       { run, batallas: [], acciones: [], error: null },
     );
-    // Vigilia: 3 tramos desde los vigilia.tramos tras el inicio; la acampada no cuenta; tras ella no se llega.
-    expect(r.tramosVigilia).toBe(3);
     expect(r.acampadas).toEqual({ raso: 1, campamento: 0 });
     expect(r.altos).toEqual({ raso: 1, campamento: 0 });
     expect(r.gastoDescansos).toBe(9);
@@ -136,7 +135,6 @@ describe("TC-476 informe de balance", () => {
         luz: "dia",
         ganada: true,
         atascada: false,
-        conRecargo: true,
         asaltos: 1,
         unidadesRival: 3,
         plantillaId: "v1_batalla_1",
@@ -154,23 +152,22 @@ describe("TC-476 informe de balance", () => {
 
   it("TC-476 con resultados de prueba el informe trae los apartados 1 a 13 y la tabla de los 34 indicadores (y el 35 de DEC-083)", () => {
     const resumenes: ResumenSenda[] = [
-      // cauto · guardia: 3 de 4 (75 %); 2 victorias antes del plazo y 1 después.
+      // cauto · guardia: 3 de 4 (75 %).
       resumen({ seed: 1 }),
-      resumen({ seed: 2, relojFinal: plazo }),
+      resumen({ seed: 2, relojFinal: TARDE }),
       resumen({
         seed: 3,
-        relojFinal: plazo + 3,
-        batallas: [batalla("noche", { conRecargo: true }), batalla("crepusculo")],
+        relojFinal: TARDE + 3,
+        batallas: [batalla("noche"), batalla("crepusculo")],
         acampadas: { raso: 1, campamento: 0 },
         gastoDescansos: 6,
-        tramosVigilia: 3,
       }),
       derrota({ seed: 4, caidas: 2, cicatrices: 1 }),
       // cauto · circulo: 1 de 2 (50 %).
       resumen({
         seed: 1,
         companyId: "circulo",
-        relojFinal: plazo + 2,
+        relojFinal: TARDE + 2,
         batallas: [batalla("noche")],
       }),
       derrota({
@@ -197,22 +194,18 @@ describe("TC-476 informe de balance", () => {
     expect(guardia?.pctGanadas).toBe(75);
     expect(guardia?.histogramaPerdida).toEqual({ a1e3p0: 1 });
     expect(guardia?.medianaParadaPerdida).toBe(3);
-    // Medianas de 0,5 días, plazo / D y algo más: la del medio.
-    expect(guardia?.diasMediana).toBe(Math.round((plazo / D) * 100) / 100);
-    expect(guardia?.pctAntesDelPlazo).toBe(66.7);
-    expect(guardia?.tramosMargenMediana).toBe(0);
-    expect(guardia?.batallasConRecargo).toBe(1);
+    // Medianas de 0,5 días, TARDE / D y algo más: la del medio.
+    expect(guardia?.diasMediana).toBe(Math.round((TARDE / D) * 100) / 100);
     expect(guardia?.batallasPorLuz).toEqual({ dia: 4, crepusculo: 1, noche: 2 });
     expect(guardia?.porLuzMayoritaria.dia).toEqual({ sendas: 3, ganadas: 2 });
     expect(guardia?.acampadasRaso).toBe(0.25);
     expect(guardia?.pctGastoDescansos).toBe(3.8);
-    expect(guardia?.tramosVigilia).toBe(0.75);
     expect(guardia?.caidas).toBe(0.5);
     expect(guardia?.ut["1"]).toEqual({ n: 7, p10: 40, mediana: 40, p90: 40 });
     expect(g[1]?.atascadas).toBe(1);
 
     // Tabla final (los 34 de ESP-010 §8.1, objetivo de muerte permanente): cauto 62,5 % y aleatorio 50 % (no
-    // cumplen); batallas normales 7 de 9; días de media según el plazo y 2 de 4 antes del plazo; luz 1/4/4 de 9.
+    // cumplen); batallas normales 7 de 9; días de media de las ganadas; luz 1/4/4 de 9.
     const fila = (n: number) => informe.tablaFinal.find((f) => f.numero === n);
     expect(informe.tablaFinal.map((f) => f.numero)).toEqual(
       Array.from({ length: 35 }, (_, i) => i + 1),
@@ -226,9 +219,9 @@ describe("TC-476 informe de balance", () => {
     expect(fila(14)).toMatchObject({ valores: [4, 4], cumple: true });
     expect(fila(25)).toMatchObject({ valor: 0, cumple: true });
     expect(fila(29)).toMatchObject({ valor: 2.5, cumple: false });
-    // Días de las cuatro ganadas de «cauto» (D/2, plazo, plazo + 3 y plazo + 2 tramos), leídos de la configuración.
-    const dias = Math.round(((D / 2 + 3 * plazo + 5) / (4 * D)) * 100) / 100;
-    expect(fila(30)).toMatchObject({ valores: [dias, 50] });
+    // Días de las cuatro ganadas de «cauto» (D/2, TARDE, TARDE + 3 y TARDE + 2 tramos).
+    const dias = Math.round(((D / 2 + 3 * TARDE + 5) / (4 * D)) * 100) / 100;
+    expect(fila(30)).toMatchObject({ valor: dias });
     expect(fila(31)).toMatchObject({ valores: [11.1, 44.4, 44.4], cumple: false });
     expect(fila(10)).toMatchObject({ medido: false, cumple: null, texto: "no medido en R1" });
     const atascadas = informe.vigilados.find((d) => d.nombre.startsWith("Batallas atascadas"));
@@ -241,7 +234,7 @@ describe("TC-476 informe de balance", () => {
       "| 1 | Sendas ganadas por «cauto» (media de las compañías) | 7,5–15 % | 62,5 % | no cumple |",
     );
     expect(md).toContain(
-      `| 30 | Días que dura una senda ganada; ganadas antes del plazo | 6,5–9 días; 50–80 % | ${String(dias).replace(".", ",")} días; 50 % |`,
+      `| 30 | Días que dura una senda ganada | 6,5–9 días | ${String(dias).replace(".", ",")} días |`,
     );
     expect(md).toContain(
       "| 10 | Unidades rivales por batalla, actos 1 / 2 / 3 | 3–4 / 4–5 / 5–6 | no medido en R1 | no medido |",
@@ -459,11 +452,11 @@ describe("TC-534 informe completo de la senda completa", () => {
       );
     }
     // Solo cambian los objetivos que ESP-010 §8.1 da distintos para el modo clásico y los que DEC-082 rebaja en el de
-    // muerte permanente (1, 2, 3, 22, 23, 24 y 30).
+    // muerte permanente (1, 2, 3, 22, 23 y 24; el 30 ya no, sin la parte del plazo: DEC-137).
     const distintos = permanente.tablaFinal
       .filter((f, i) => f.objetivo !== clasico.tablaFinal[i]?.objetivo)
       .map((f) => f.numero);
-    expect(distintos).toEqual([1, 2, 3, 8, 9, 18, 19, 20, 22, 23, 24, 30]);
+    expect(distintos).toEqual([1, 2, 3, 8, 9, 18, 19, 20, 22, 23, 24]);
     const objetivo = (inf: typeof permanente, n: number) => inf.tablaFinal[n - 1]?.objetivo;
     expect([1, 2, 3, 22, 23, 24, 30].map((n) => objetivo(permanente, n))).toEqual([
       "7,5–15 %",
@@ -472,7 +465,7 @@ describe("TC-534 informe completo de la senda completa", () => {
       "1,4–2,8",
       "4,2–6,3",
       "1,96–2,45; 7–21 %",
-      "6,5–9 días; 50–80 %", // DEC-126 (ola 7): reescalado a la senda larga
+      "6,5–9 días", // DEC-126 (ola 7): reescalado a la senda larga; DEC-137: sin «antes del plazo»
     ]);
     expect([1, 2, 3, 22, 23, 24, 30].map((n) => objetivo(clasico, n))).toEqual([
       "20–35 %",
@@ -481,7 +474,7 @@ describe("TC-534 informe completo de la senda completa", () => {
       "2–4",
       "6–9",
       "2,8–3,5; 10–30 %",
-      "6,5–9 días; 50–70 %",
+      "6,5–9 días",
     ]);
     expect(permanente.tablaFinal[18]).toMatchObject({
       objetivo: "No aplica (solo por encuentros)",
@@ -579,8 +572,8 @@ describe("TC-537 métricas del reloj y de las penalizaciones", () => {
     expect(g?.afliccionesPorSenda).toBe(0.5);
     const fila = (n: number) => informe.tablaFinal.find((f) => f.numero === n);
     const vigilado = (t: string) => informe.vigilados.find((d) => d.nombre.startsWith(t));
-    // 30: 1,5 días de media y las dos antes del plazo; 31: crepúsculo, día y noche de 4 batallas.
-    expect(fila(30)).toMatchObject({ valores: [1.5, 100], cumple: false });
+    // 30: 1,5 días de media; 31: crepúsculo, día y noche de 4 batallas.
+    expect(fila(30)).toMatchObject({ valor: 1.5, cumple: false });
     expect(fila(31)).toMatchObject({ valores: [25, 50, 25], cumple: false });
     expect(fila(29)).toMatchObject({ valor: 20, cumple: true });
     // DEC-126 (ola 7): días perfectos reescalados a la senda larga (1,3–3,1).

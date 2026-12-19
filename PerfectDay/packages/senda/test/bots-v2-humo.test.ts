@@ -45,7 +45,6 @@ describe("TC-653 humo de la configuración de la calibración parcial", () => {
       reloj: {
         utPorTramo: ctx.config.reloj.utPorTramo,
         marchas: ctx.config.reloj.marchas,
-        plazo: ctx.config.reloj.plazo,
       },
       alto: ctx.config.descansos.alto,
       entrenar: ctx.config.descansos.campamento.entrenar,

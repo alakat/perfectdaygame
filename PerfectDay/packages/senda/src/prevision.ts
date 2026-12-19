@@ -1,10 +1,10 @@
 /**
  * Ola 4, A-17 y A-18 (DEC-112 propuesta): previsión desde el núcleo de lo que el mapa debe anticipar antes de
- * marchar (días que se cierran por el camino y si serán perfectos; si se entra en vigilia) y del progreso del día
+ * marchar (días que se cierran por el camino y si serán perfectos; sin vigilia desde DEC-137) y del progreso del día
  * perfecto en curso. La interfaz solo lo pinta (DEC-079); usa las mismas funciones que la marcha de verdad
  * (`advanceClock`, `isPerfectDay`), sin azar: no adelanta malos encuentros.
  */
-import { effectiveConfig, inVigil, relicEffects, relicFactor } from "./clock";
+import { effectiveConfig, relicEffects, relicFactor } from "./clock";
 import { advanceClock, isBadlyWounded, isPerfectDay } from "./core";
 import type { Luz } from "@perfectday/content";
 import type { RunEvent, RunState, SendaCtx } from "./types";
@@ -21,17 +21,13 @@ export interface CierreDia {
 export interface PrevisionMarcha {
   /** Días que se cierran durante la marcha, en orden. */
   readonly cierres: readonly CierreDia[];
-  /** La marcha empieza la vigilia (no se estaba en ella y al llegar sí). */
-  readonly entraEnVigilia: boolean;
-  /** Al llegar se está en vigilia (ya se estaba o se entra). */
-  readonly enVigilia: boolean;
 }
 
 /** Qué pasa con el reloj si se marcha `tramos` tramos desde ahora (los de `Llegada.tramos`). */
 export function previewMarch(ctx: SendaCtx, run: RunState, tramos: number): PrevisionMarcha {
   const ev: RunEvent[] = [];
   const dp = effectiveConfig(ctx, run.ascension).reloj.diaPerfecto;
-  const fin = advanceClock(ctx, run, tramos, "marcha", ev);
+  advanceClock(ctx, run, tramos, "marcha", ev);
   const cierres = ev.flatMap((e): CierreDia[] =>
     e.tipo === "diaCerrado"
       ? [
@@ -45,11 +41,7 @@ export function previewMarch(ctx: SendaCtx, run: RunState, tramos: number): Prev
         ]
       : [],
   );
-  return {
-    cierres,
-    entraEnVigilia: ev.some((e) => e.tipo === "vigiliaIniciada"),
-    enVigilia: inVigil(ctx, fin),
-  };
+  return { cierres };
 }
 
 export interface ProgresoDiaPerfecto {

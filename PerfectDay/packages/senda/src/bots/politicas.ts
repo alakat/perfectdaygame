@@ -7,7 +7,7 @@
  */
 import type { Efecto, Luz, TipoDescanso } from "@perfectday/content";
 import { unitAffinity, unitMaxPv } from "../attrs";
-import { deadline, effectiveConfig, inVigil, slotAt } from "../clock";
+import { effectiveConfig, slotAt } from "../clock";
 import { deploySlots } from "../core";
 import { mulberry32, subSeed } from "../rng";
 import { slotOffer } from "../market";
@@ -234,13 +234,10 @@ export function descansoCauto(ctx: SendaCtx, run: RunState): TipoDescanso | null
   const pv = pvCompania(ctx, run);
   const propia = lucesDe(ctx, run)?.propia ?? null;
   const nocheAjena = slotAt(config, run.reloj) === "noche" && propia !== "noche";
-  if (inVigil(ctx, run) || pv < CAUTO.descansoLargo || nocheAjena) {
+  // DEC-137: descansa por vida o por la noche ajena; sin vigilia ni plazo que esquivar.
+  if (pv < CAUTO.descansoLargo || nocheAjena) {
     const largo = descansoLargo(opciones, propia);
-    if (largo) {
-      const plazo = deadline(ctx, run);
-      if (run.reloj <= plazo && largo.hasta > plazo) return altoPagable ? "alto" : null;
-      return largo.descanso;
-    }
+    if (largo) return largo.descanso;
   }
   return pv < CAUTO.alto && altoPagable ? "alto" : null;
 }
@@ -624,7 +621,7 @@ function campamentoCauto(ctx: SendaCtx, run: RunState, legales: readonly RunActi
   const reponer = reponerCauto(ctx, run, legales);
   if (reponer) return reponer;
   const conAfliccion = run.compania.some((u) => u.aflicciones.length > 0);
-  if (pvCompania(ctx, run) < CAUTO.descansoLargo || inVigil(ctx, run) || conAfliccion) {
+  if (pvCompania(ctx, run) < CAUTO.descansoLargo || conAfliccion) {
     const largo = descansoLargo(
       p.descansos.filter((d) => d.disponible),
       lucesDe(ctx, run)?.propia ?? null,
@@ -640,13 +637,7 @@ function campamentoCauto(ctx: SendaCtx, run: RunState, legales: readonly RunActi
 // ── codicioso (R2) ──────────────────────────────────────────────────────────────────────────────
 
 function mapaCodicioso(ctx: SendaCtx, run: RunState, legales: readonly RunAction[]): RunAction {
-  const descansos = deTipo(legales, "descansar");
-  if (descansos.length > 0 && inVigil(ctx, run)) {
-    const opciones = restOptions(ctx, run).filter((o) => o.disponible);
-    const largo = descansoLargo(opciones, lucesDe(ctx, run)?.propia ?? null);
-    const a = largo ? descansos.find((x) => x.descanso === largo.descanso) : undefined;
-    if (a) return a;
-  }
+  // DEC-137: «codicioso» solo descansaba en vigilia; sin ella, no descansa (se cura con el botín).
   const paradas = deTipo(legales, "elegirParada");
   const de = (tipo: string) => paradas.find((a) => run.paradas[a.paradaId]?.tipo === tipo);
   return de("elite") ?? de("mercado") ?? paradas[0] ?? primeraLegal(legales);
@@ -781,7 +772,7 @@ const daAlgo = (o: OpcionPendiente): boolean =>
   efectosPlanos(o.efectos).some((e) => ["reliquia", "reclutar", "experiencia"].includes(e.kind));
 const sinCoste = (o: OpcionPendiente): boolean => o.coste.provisiones === 0;
 
-/** `codicioso` (R2): busca élites y reliquias, acepta los pactos, marcha a cualquier hora y solo acampa en vigilia. */
+/** `codicioso` (R2): busca élites y reliquias, acepta los pactos, marcha a cualquier hora y no descansa (DEC-137). */
 export const codicioso: Politica = (ctx, run, legales) => {
   switch (run.fase) {
     case "mapa":
@@ -891,7 +882,7 @@ export const ancho: Politica = (ctx, run, legales) => {
         const tienda = paradas.find((a) =>
           ["campamento", "mercado"].includes(run.paradas[a.paradaId]?.tipo ?? ""),
         );
-        if (tienda && !inVigil(ctx, run)) return tienda;
+        if (tienda) return tienda;
       }
       return cauto(ctx, run, legales);
     }
@@ -1073,27 +1064,25 @@ const valorNocturno = (ctx: SendaCtx, run: RunState, l: Llegada): number =>
 
 /**
  * Descanso de «nocturno» en el mapa: el de «cauto» con la luz propia «noche» (acampa hasta el ocaso); además, si todas
- * las paradas de combate a las que puede llegar caen de día, espera (acampada hasta el ocaso o un alto) sin pasar el
- * plazo. null si marcha.
+ * las paradas de combate a las que puede llegar caen de día, espera (acampada hasta el ocaso o un alto). null si
+ * marcha. DEC-137: sin plazo ni vigilia.
  */
 export function descansoNocturno(ctx: SendaCtx, run: RunState): TipoDescanso | null {
   const opciones = restOptions(ctx, run).filter((o) => o.disponible);
   if (opciones.length === 0) return null;
   const pv = pvCompania(ctx, run);
-  const plazo = deadline(ctx, run);
-  const cabe = (o: OpcionDescanso) => run.reloj > plazo || o.hasta <= plazo;
-  if (inVigil(ctx, run) || pv < CAUTO.descansoLargo) {
+  if (pv < CAUTO.descansoLargo) {
     const largo = descansoLargo(opciones, "noche");
-    if (largo && cabe(largo)) return largo.descanso;
+    if (largo) return largo.descanso;
   }
   const combate = arrivals(ctx, run).filter((l) =>
     TIPOS_COMBATE.has(run.paradas[l.paradaId]?.tipo ?? ""),
   );
   if (combate.length > 0 && combate.every((l) => !LUCES_NOCTURNO.includes(l.luz))) {
     const ocaso = opciones.find((o) => o.descanso === "acamparOcaso" && !o.comoAlto);
-    if (ocaso && cabe(ocaso)) return ocaso.descanso;
+    if (ocaso) return ocaso.descanso;
     const altoD = opciones.find((o) => o.descanso === "alto");
-    if (altoD && cabe(altoD)) return altoD.descanso;
+    if (altoD) return altoD.descanso;
   }
   return pv < CAUTO.alto && opciones.some((o) => o.descanso === "alto" && o.pagado) ? "alto" : null;
 }

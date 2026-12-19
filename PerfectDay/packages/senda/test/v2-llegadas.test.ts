@@ -24,7 +24,6 @@ function conLlegadas(c: SendaCtx, seed: number, reloj: number): RunState[] {
     const r = clone(run);
     r.visitadas = [p.id];
     r.reloj = reloj;
-    r.ultimaAcampada = reloj;
     out.push(r as RunState);
   }
   return out;
@@ -35,8 +34,9 @@ describe("TC-697 llegadas y avisos del rival", () => {
     const vistos: Record<string, number> = {};
     let llegadas = 0;
     for (let seed = 1; seed <= 1000; seed++) {
-      // Un tercio de las sendas llega pasado el plazo, para ver refuerzos.
-      const reloj = seed % 3 === 0 ? base.config.reloj.plazo + (seed % 20) : seed % 37;
+      // Un tercio de las sendas llega tarde (día 9 o más), para variar el día y la luz (DEC-137: sin plazo).
+      const tarde = 8 * 4 * base.config.reloj.tramosPorFranja;
+      const reloj = seed % 3 === 0 ? tarde + (seed % 20) : seed % 37;
       for (const run of conLlegadas(base, seed, reloj)) {
         for (const l of arrivals(base, run)) {
           const parada = run.paradas[l.paradaId] as Parada;
@@ -57,13 +57,11 @@ describe("TC-697 llegadas y avisos del rival", () => {
           const esperado: AvisoRival[] = [];
           if (r.asaltos.some((a) => a.units.some((u) => u.sentencia))) esperado.push("sentencia");
           if (r.asaltos.some((a) => a.despliegue !== "zona")) esperado.push("fueraDeZona");
-          if (r.refuerzosPlazo > 0 || (mod?.efectos ?? []).some((e) => e.kind === "refuerzo"))
-            esperado.push("refuerzos");
+          if ((mod?.efectos ?? []).some((e) => e.kind === "refuerzo")) esperado.push("refuerzos");
           if (r.asaltos.some((a) => a.units.length > deploySlots(base, run, tipo)))
             esperado.push("superioridad");
           expect(r.avisos).toEqual(esperado);
           expect(r.avisos).toEqual(ORDEN.filter((a) => r.avisos.includes(a)));
-          expect(l.refuerzosPlazo).toBe(r.refuerzosPlazo);
           for (const a of r.avisos) vistos[a] = (vistos[a] ?? 0) + 1;
         }
       }
@@ -74,7 +72,7 @@ describe("TC-697 llegadas y avisos del rival", () => {
 });
 
 describe("TC-698 modificadores v2", () => {
-  it("TC-698 «Enemigo exhausto» no entra en el sorteo y «Refuerzos» añade la unidad del recargo (morralla)", () => {
+  it("TC-698 «Enemigo exhausto» no entra en el sorteo y «Refuerzos» añade la unidad de relleno (morralla)", () => {
     const exhausto = base.config.modificadores.find((m) => m.id === "enemigo_exhausto");
     expect(exhausto?.peso).toBe(0);
     const c = withConfig(base, (x) => (x.generador.probModificador = 1));
@@ -98,7 +96,7 @@ describe("TC-698 modificadores v2", () => {
           const u = rival.asaltos[0]?.units ?? [];
           expect(u.slice(u.length - e.unidades)).toEqual(
             Array.from({ length: e.unidades }, () => ({
-              unitId: c.config.reloj.recargo.unidad,
+              unitId: c.config.rivales.unidadDeRelleno,
               rank: e.rank,
               sentencia: false,
             })),

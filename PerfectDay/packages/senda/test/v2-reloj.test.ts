@@ -1,16 +1,13 @@
 /**
  * Reloj por tramos (ESP-012 §4.3 y §4.4 reglas 1 a 3; reglas cerradas 1 a 6 del carril N; DEC-065):
- * TC-583 (día, franja, tramo y luz), TC-584 (marchas, descansos, acampar corto y vigilia), TC-585 [alternativo]
- * (plazo vencido y refuerzos; descanso sin provisiones) y TC-586 (tramos de batalla y reliquias de tiempo).
+ * TC-583 (día, franja, tramo y luz), TC-584 (marchas, descansos y acampar corto), TC-585 [alternativo] (descanso sin
+ * provisiones) y TC-586 (tramos de batalla y reliquias de tiempo). Sin plazo ni vigilia (DEC-137).
  */
 import { describe, expect, it } from "vitest";
 import type { EfectoReliquia } from "@perfectday/content";
 import {
-  awakeStretches,
   battleStretches,
   clockParts,
-  deadlineReinforcements,
-  inVigil,
   lightAt,
   marchStretches,
   nextSlotStart,
@@ -18,7 +15,7 @@ import {
   utPerStretch,
 } from "../src/clock";
 import { applyAction, arrivals, restOptions } from "../src/run";
-import type { RunEvent, RunState, SendaCtx } from "../src/types";
+import type { RunState, SendaCtx } from "../src/types";
 import {
   act,
   fakeOutcome,
@@ -39,9 +36,6 @@ const ctx10 = withConfig(base, (c) => {
   c.reloj.utPorTramoMin = 3;
   c.reloj.tramosMinBatalla = 1;
   c.reloj.marchaMin = 1;
-  c.reloj.plazo = 100;
-  c.reloj.recargo = { tramosPorUnidad: 6, maxUnidades: 3, unidad: "unit.rival_morralla" };
-  c.reloj.vigilia.tramos = 40;
   c.descansos.alto.tramos = 3;
   c.descansos.acampar.minimoTramos = 10;
 });
@@ -110,7 +104,7 @@ describe("TC-583 día, franja, tramo y luz", () => {
   });
 });
 
-describe("TC-584 marchas, descansos, acampar corto y vigilia", () => {
+describe("TC-584 marchas, descansos y acampar corto", () => {
   it("TC-584 una marcha gasta sus tramos y arrivals anuncia el reloj de llegada", () => {
     const ctx = lineal(ctx10);
     const run = newRun(ctx, 3);
@@ -132,7 +126,7 @@ describe("TC-584 marchas, descansos, acampar corto y vigilia", () => {
   });
 
   it("TC-584 un alto gasta alto.tramos; acampar llega al inicio del alba o del ocaso", () => {
-    const run = { ...newRun(ctx10, 4), reloj: 12, ultimaAcampada: 12 };
+    const run = { ...newRun(ctx10, 4), reloj: 12 };
     const [alto, alba, ocaso] = restOptions(ctx10, run);
     expect(alto?.hasta).toBe(15);
     expect(alba?.hasta).toBe(40);
@@ -142,28 +136,13 @@ describe("TC-584 marchas, descansos, acampar corto y vigilia", () => {
     expect(alba?.comoAlto).toBe(false);
     const r = act(ctx10, run, { type: "descansar", descanso: "acamparAlba" });
     expect(r.reloj).toBe(40);
-    expect(r.ultimaAcampada).toBe(40);
     const corto = act(ctx10, run, { type: "descansar", descanso: "acamparOcaso" });
     expect(corto.reloj).toBe(20);
-    expect(corto.ultimaAcampada).toBe(12); // como un alto: no reinicia la vigilia
+    // Como un alto (DEC-137: ya no hay vigilia que reiniciar).
+    expect(corto.cronica).toContainEqual(
+      expect.objectContaining({ tipo: "descansoHecho", descanso: "acamparOcaso", comoAlto: true }),
+    );
     evidence("TC-584", "descansos.json", { alto, alba, ocaso });
-  });
-
-  it("TC-584 la vigilia empieza al pasar de vigilia.tramos sin acampar y acampar la termina", () => {
-    const run = { ...newRun(ctx10, 5), reloj: 38, ultimaAcampada: 0 };
-    expect(inVigil(ctx10, run)).toBe(false);
-    expect(awakeStretches(run)).toBe(38);
-    const r = applyAction(ctx10, run, { type: "descansar", descanso: "alto" });
-    if (!r.ok) throw new Error(r.code);
-    expect(r.run.reloj).toBe(41);
-    expect(inVigil(ctx10, r.run)).toBe(true);
-    expect(r.eventos.some((e) => e.tipo === "vigiliaIniciada")).toBe(true);
-    const enVigilia = { ...r.run, descansoUsado: false };
-    const fin = applyAction(ctx10, enVigilia, { type: "descansar", descanso: "acamparOcaso" });
-    if (!fin.ok) throw new Error(fin.code);
-    expect(fin.run.reloj).toBe(60);
-    expect(inVigil(ctx10, fin.run)).toBe(false);
-    expect(fin.eventos.some((e) => e.tipo === "vigiliaTerminada")).toBe(true);
   });
 
   it("TC-584 invariantes con el senda.json real: el reloj nunca retrocede y toda acción avanza un entero", () => {
@@ -186,64 +165,12 @@ describe("TC-584 marchas, descansos, acampar corto y vigilia", () => {
   });
 });
 
-describe("TC-585 [alternativo] plazo vencido y refuerzos; descanso sin provisiones", () => {
-  it("TC-585 [alternativo] refuerzos: 0 hasta el plazo; luego 1 por cada tramosPorUnidad empezados, con tope", () => {
-    const run = newRun(ctx10, 6);
-    const tabla = [99, 100, 101, 106, 107, 112, 113, 300].map((reloj) => [
-      reloj,
-      deadlineReinforcements(ctx10, run, reloj),
-    ]);
-    expect(tabla).toEqual([
-      [99, 0],
-      [100, 0],
-      [101, 1],
-      [106, 1],
-      [107, 2],
-      [112, 2],
-      [113, 3],
-      [300, 3],
-    ]);
-    evidence("TC-585", "refuerzos.json", tabla);
-  });
-
-  it("TC-585 [alternativo] pasado el plazo la parada trae los refuerzos en el primer asalto, con su aviso, y plazoVencido sale una vez", () => {
-    const ctx = lineal(ctx10);
-    const run0 = newRun(ctx, 7);
-    const run = { ...run0, reloj: 108, ultimaAcampada: 108 };
-    const [l] = arrivals(ctx, run);
-    if (!l?.rival) throw new Error("sin rival");
-    const esperado = deadlineReinforcements(ctx, run, l.reloj);
-    expect(l.refuerzosPlazo).toBe(esperado);
-    expect(l.rival.refuerzosPlazo).toBe(esperado);
-    const u = l.rival.asaltos[0]?.units ?? [];
-    expect(
-      u.filter((x) => x.unitId === ctx.config.reloj.recargo.unidad && x.rank === 1).length,
-    ).toBeGreaterThanOrEqual(esperado);
-    expect(l.rival.avisos).toContain("refuerzos");
-    // Se cruza el plazo una sola vez.
-    const antes = { ...run0, reloj: 98, ultimaAcampada: 98 };
-    const ev: RunEvent[] = [];
-    let r = antes;
-    for (let k = 0; k < 3 && r.fase === "mapa"; k++) {
-      const res = applyAction(
-        ctx,
-        { ...r, descansoUsado: false },
-        { type: "descansar", descanso: "alto" },
-      );
-      if (!res.ok) throw new Error(res.code);
-      ev.push(...res.eventos);
-      r = res.run;
-    }
-    expect(ev.filter((e) => e.tipo === "plazoVencido")).toHaveLength(1);
-    expect(r.resultado).toBe("en_curso");
-  });
-
+describe("TC-585 [alternativo] descanso sin provisiones", () => {
   it("TC-585 [alternativo] un descanso sin provisiones gasta sus tramos pero no cura ni cobra", () => {
     const run0 = newRun(ctx10, 8);
     const run = {
       ...run0,
       reloj: 5,
-      ultimaAcampada: 5,
       provisiones: 0,
       compania: run0.compania.map((u) => ({ ...u, pv: 1 })),
     };
@@ -254,6 +181,11 @@ describe("TC-585 [alternativo] plazo vencido y refuerzos; descanso sin provision
     expect(r.reloj).toBe(5 + ctx10.config.descansos.alto.tramos);
     expect(r.provisiones).toBe(0);
     expect(r.compania.every((u) => u.pv === 1)).toBe(true);
+    evidence("TC-585", "descanso-sin-provisiones.json", {
+      alto,
+      reloj: r.reloj,
+      provisiones: r.provisiones,
+    });
   });
 });
 

@@ -1,6 +1,6 @@
 /**
- * TC-448 (HU-045, feliz) y TC-449 (HU-045, error): reloj de la senda por tramos, franjas, marchas, tramos de batalla,
- * plazo y refuerzos del plazo. Los valores exactos salen de configuraciones fijadas en el propio test (withConfig);
+ * TC-448 (HU-045, feliz): reloj de la senda por tramos, franjas, marchas y tramos de batalla. TC-449 (plazo y
+ * refuerzos del plazo) se retiró por DEC-137. Los valores exactos salen de configuraciones fijadas en el propio test (withConfig);
  * con la configuración del fichero solo se comprueban invariantes.
  */
 import { describe, expect, it } from "vitest";
@@ -8,15 +8,12 @@ import {
   arrivals,
   battleStretches,
   clockParts,
-  deadline,
-  deadlineReinforcements,
   legalActions,
   lightAt,
   nextSlotStart,
   slotAt,
   utPerStretch,
   type RunAction,
-  type RunState,
   type SendaCtx,
 } from "../src";
 import {
@@ -29,10 +26,9 @@ import {
   withConfig,
   lineal,
 } from "./helpers";
-import { clone, evidence, sendaCtx } from "./support";
+import { evidence, sendaCtx } from "./support";
 
 const ctx = lineal(sendaCtx());
-const at = (run: RunState, reloj: number): RunState => ({ ...clone(run), reloj });
 
 /** Contexto con un reloj de prueba: `tramosPorFranja` tramos por franja (día de 4 × T). */
 const conReloj = (base: SendaCtx, tramosPorFranja: number): SendaCtx =>
@@ -199,71 +195,5 @@ describe("TC-448 reloj de la senda: franjas, marchas, llegadas y batallas", () =
       filas.push({ utPorTramo: upt, ut: res.ut, tramos: after.reloj - run.reloj });
     }
     evidence("TC-448", "batalla-tramos.json", filas);
-  });
-});
-
-describe("TC-449 [alternativo] plazo vencido y refuerzos del plazo", () => {
-  /** Plazo y recargo de prueba: plazo 100; 1 unidad por cada 6 tramos empezados, hasta 3; marchas de 10 tramos. */
-  const cp = withConfig(ctx, (c) => {
-    c.reloj.marchas = [10];
-    c.reloj.marchaMin = 1;
-    c.reloj.plazo = 100;
-    c.reloj.recargo.tramosPorUnidad = 6;
-    c.reloj.recargo.maxUnidades = 3;
-  });
-
-  it("TC-449 [alternativo] en el plazo exacto no hay refuerzos; un tramo después, uno; uno por cada 6 empezados, con tope", () => {
-    const run = newRun(cp);
-    expect(deadline(cp, run)).toBe(100);
-    const filas = [-1, 0, 1, 6, 7, 12, 13, 18, 19, 1000].map((d) => ({
-      retraso: d,
-      refuerzos: deadlineReinforcements(cp, run, 100 + d),
-    }));
-    expect(filas.map((f) => f.refuerzos)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 3, 3]);
-    // Con la configuración del fichero: 0 hasta el plazo; después crece de uno en uno hasta maxUnidades.
-    const r0 = newRun(ctx);
-    const plazo = deadline(ctx, r0);
-    const { tramosPorUnidad, maxUnidades } = ctx.config.reloj.recargo;
-    expect(plazo).toBe(ctx.config.reloj.plazo);
-    expect(deadlineReinforcements(ctx, r0, plazo)).toBe(0);
-    expect(deadlineReinforcements(ctx, r0, plazo + 1)).toBe(Math.min(maxUnidades, 1));
-    let prev = 0;
-    for (let d = 1; d <= (maxUnidades + 2) * tramosPorUnidad; d++) {
-      const v = deadlineReinforcements(ctx, r0, plazo + d);
-      expect(v - prev === 0 || v - prev === 1).toBe(true);
-      expect(v).toBe(Math.min(maxUnidades, Math.ceil(d / tramosPorUnidad)));
-      prev = v;
-    }
-    expect(prev).toBe(maxUnidades);
-    evidence("TC-449", "refuerzos.json", filas);
-  });
-
-  it("TC-449 [alternativo] pasado el plazo la senda sigue, el rival lleva los refuerzos y plazoVencido sale una vez", () => {
-    let run = newRun(cp, 4, "guardia");
-    expect(arrivals(cp, run)[0]?.tramos).toBe(10);
-    run = at(run, 98); // la marcha de 10 tramos sale antes del plazo y lo cruza por 8: 2 refuerzos
-    const [ll] = arrivals(cp, run);
-    expect(ll?.reloj).toBe(108);
-    expect(ll?.refuerzosPlazo).toBe(2);
-    const r1 = act(cp, run, { type: "elegirParada", paradaId: ll?.paradaId ?? "" });
-    expect(r1.fase).toBe("despliegue");
-    expect(r1.reloj).toBe(108);
-    expect(r1.cronica.filter((e) => e.tipo === "plazoVencido")).toHaveLength(1);
-    expect(deadlineReinforcements(cp, r1, r1.reloj)).toBe(2);
-    const p = r1.pendiente;
-    if (p?.fase !== "despliegue") throw new Error("sin despliegue");
-    expect(p.rival.refuerzosPlazo).toBe(2);
-    expect(p.rival.avisos).toContain("refuerzos");
-    const unidad = cp.config.reloj.recargo.unidad;
-    const enPrimero = p.rival.asaltos[0]?.units.filter((u) => u.unitId === unidad) ?? [];
-    expect(enPrimero.length).toBeGreaterThanOrEqual(2);
-    expect(enPrimero.slice(-2).every((u) => u.rank === 1)).toBe(true);
-    expect(arrivals(cp, newRun(cp, 4)).every((l) => l.refuerzosPlazo === 0)).toBe(true);
-    // La batalla siguiente avanza el reloj y no vuelve a anunciar el plazo.
-    const r2 = ganarParada(cp, r1);
-    expect(r2.reloj).toBeGreaterThan(r1.reloj);
-    expect(r2.fase === "botin" || r2.fase === "mapa").toBe(true);
-    expect(r2.cronica.filter((e) => e.tipo === "plazoVencido")).toHaveLength(1);
-    evidence("TC-449", "plazo-vencido.json", { reloj: r1.reloj, plazo: 100, rival: p.rival });
   });
 });

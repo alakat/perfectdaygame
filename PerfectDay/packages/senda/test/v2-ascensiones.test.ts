@@ -14,7 +14,7 @@ const base = sendaCtx();
 
 /** Rutas de cada ascensión según la tabla de ESP-010 §4.6 (columna «Ajustes en datos»). */
 const RUTAS: Readonly<Record<number, readonly string[]>> = {
-  1: ["reloj.plazo"],
+  1: ["rivales.escaladoPorDia"], // DEC-137: antes reloj.plazo
   2: [
     "rivales.unidadesExtra.elite.0",
     "rivales.unidadesExtra.elite.1",
@@ -117,8 +117,8 @@ describe("TC-703 las siete ascensiones", () => {
     expect(elites + jefes).toBeGreaterThan(0);
   });
 
-  it("TC-703 ascensión 7: ningún rival de rango 1 en el acto 1, salvo la unidad del recargo", () => {
-    const recargo = base.config.reloj.recargo.unidad;
+  it("TC-703 ascensión 7: ningún rival de rango 1 en el acto 1, salvo la unidad de relleno", () => {
+    const recargo = base.config.rivales.unidadDeRelleno;
     for (let seed = 1; seed <= 200; seed++) {
       const run = conAscension(base, seed, 7);
       for (const parada of combate(run).filter((p) => p.acto === 1)) {

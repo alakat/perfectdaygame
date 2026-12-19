@@ -80,7 +80,6 @@ describe("TC-440 crear una senda", () => {
       );
       expect(run.provisiones).toBe(Math.max(0, ctx.config.compania.provisionesBase - coste));
       expect(run.reloj).toBe(0);
-      expect(run.ultimaAcampada).toBe(0);
       expect(run.configHash).toBe(stableHash(ctx.config));
       expect(run.fase).toBe("mapa");
       resumen[company.id] = {

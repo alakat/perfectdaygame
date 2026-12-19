@@ -47,7 +47,6 @@ describe("TC-576 humo de la configuración definitiva con las seis compañías",
     expect(atascadas / batallas).toBeLessThan(0.01);
     evidence("TC-576", "humo.json", {
       utPorTramo: ctx.config.reloj.utPorTramo,
-      plazo: ctx.config.reloj.plazo,
       batallas,
       atascadas,
       porCompania: resumen,

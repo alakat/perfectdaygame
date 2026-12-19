@@ -89,7 +89,6 @@ function run(reloj = 15): RunState {
   const r = clone(newRun(ctx, 5, "prueba"));
   for (const u of r.compania) for (const k of Object.keys(u.attrs)) u.attrs[k] = 4;
   r.reloj = reloj;
-  r.ultimaAcampada = reloj;
   return r as RunState;
 }
 

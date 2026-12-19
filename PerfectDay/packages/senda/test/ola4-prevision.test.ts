@@ -1,6 +1,6 @@
 /**
- * Ola 4, A-17 y A-18 (DEC-112 propuesta): previsión de la marcha (días que se cierran y vigilia) y progreso del día
- * perfecto, desde el núcleo. TC-1120.
+ * Ola 4, A-17 y A-18 (DEC-112 propuesta): previsión de la marcha (días que se cierran) y progreso del día perfecto,
+ * desde el núcleo. TC-1120. Sin vigilia (DEC-137).
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -28,16 +28,15 @@ const dia = () => {
 };
 
 describe("TC-1120 previsión de la marcha y del día perfecto", () => {
-  it("TC-1120 la previsión coincide con lo que pasa al marchar (cierres de día y vigilia)", () => {
+  it("TC-1120 la previsión coincide con lo que pasa al marchar (cierres de día)", () => {
     const out: unknown[] = [];
     let comprobadas = 0;
-    // Relojes al final del día y con la última acampada lejos, para que la marcha cierre días y empiece la vigilia.
+    // Relojes al final del día, para que la marcha cierre días.
     for (const desfase of [1, 2, 3, 5]) {
       const base = nueva();
       const run: RunState = {
         ...base,
         reloj: dia() - desfase,
-        ultimaAcampada: dia() - desfase - effectiveConfig(ctx, 0).reloj.vigilia.tramos + 1,
         diaEnCurso: { dia: 1, batallas: 2, bajas: 0 },
       };
       for (const l of arrivals(ctx, run)) {
@@ -50,7 +49,6 @@ describe("TC-1120 previsión de la marcha y del día perfecto", () => {
           e.tipo === "diaCerrado" ? [{ dia: e.dia, perfecto: e.perfecto }] : [],
         );
         expect(p.cierres.map((c) => ({ dia: c.dia, perfecto: c.perfecto }))).toEqual(reales);
-        expect(p.entraEnVigilia).toBe(r.eventos.some((e) => e.tipo === "vigiliaIniciada"));
         comprobadas += 1;
         out.push({ desfase, parada: l.paradaId, tramos: l.tramos, prevision: p });
       }
@@ -71,7 +69,6 @@ describe("TC-1120 previsión de la marcha y del día perfecto", () => {
         {
           ...base,
           reloj: dia() - 1,
-          ultimaAcampada: dia() - 1,
           diaEnCurso: { dia: 1, batallas, bajas },
         },
         1,
@@ -87,11 +84,7 @@ describe("TC-1120 previsión de la marcha y del día perfecto", () => {
 
   it("TC-1120 [alternativo] una marcha de 0 tramos o dentro del mismo día no cierra nada", () => {
     const run = nueva();
-    expect(previewMarch(ctx, run, 0)).toEqual({
-      cierres: [],
-      entraEnVigilia: false,
-      enVigilia: false,
-    });
+    expect(previewMarch(ctx, run, 0)).toEqual({ cierres: [] });
     expect(previewMarch(ctx, run, 1).cierres).toEqual([]);
   });
 

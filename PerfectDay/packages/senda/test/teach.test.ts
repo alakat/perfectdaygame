@@ -182,7 +182,7 @@ describe("TC-541 enseñanzas", () => {
   it("TC-541 cada encuentro del senda.json real (ids únicos) se resuelve por todas sus opciones", () => {
     expect(cfg.encuentros.length).toBeGreaterThan(0);
     expect(new Set(cfg.encuentros.map((d) => d.id)).size).toBe(cfg.encuentros.length);
-    const afl = cfg.aflicciones.lista.find((x) => x.id !== cfg.reloj.vigilia.afliccion)?.id;
+    const afl = cfg.aflicciones.lista[0]?.id;
     const maldicion = cfg.reliquias.lista.find((r) => r.clase === "maldicion")?.id;
     const out: Record<string, string[]> = {};
     for (const def of cfg.encuentros) {

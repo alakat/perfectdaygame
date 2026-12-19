@@ -72,9 +72,8 @@ export interface Parada {
 export interface AjusteAtributo {
   readonly attr: Attr;
   readonly delta: number;
-  readonly causa:
-    "afinidad" | "reliquia" | "afliccion" | "vigilia" | "modificador" | "cicatriz" | "rango";
-  /** Id de la reliquia, aflicción, modificador o cicatriz; null en afinidad, vigilia y rango. */
+  readonly causa: "afinidad" | "reliquia" | "afliccion" | "modificador" | "cicatriz" | "rango"; // DEC-137: sin "vigilia"
+  /** Id de la reliquia, aflicción, modificador o cicatriz; null en afinidad y rango. */
   readonly origen: string | null;
 }
 
@@ -95,8 +94,6 @@ export interface RivalPendiente {
   readonly plantillaId: string;
   /** Ya con multiplicador de plantilla y escalado por día. */
   readonly presupuesto: number;
-  /** Unidades de refuerzo por el plazo, ya incluidas en el primer asalto. */
-  readonly refuerzosPlazo: number;
   readonly asaltos: readonly AsaltoPendiente[];
   readonly avisos: readonly AvisoRival[];
 }
@@ -117,7 +114,6 @@ export interface OpcionDescanso extends OpcionPendiente {
   readonly comoAlto: boolean;
   readonly pagado: boolean;
   readonly cura: number;
-  readonly terminaVigilia: boolean;
   readonly riesgo: number;
 }
 export interface Llegada {
@@ -127,8 +123,7 @@ export interface Llegada {
   readonly franja: Franja;
   readonly luz: Luz;
   readonly riesgo: number;
-  readonly refuerzosPlazo: number;
-  /** Ampliación de R2: ajustes de atributos previstos al llegar (luz, reliquias y aflicciones con luz, vigilia),
+  /** Ampliación de R2: ajustes de atributos previstos al llegar (luz, reliquias y aflicciones con luz),
    *  por RunUnit.key; sin el modificador de la batalla, que se fija al entrar. */
   readonly ajustes: Readonly<Record<string, readonly AjusteAtributo[]>>;
   /** Rival que habría al llegar a una parada de combate; null en las demás paradas. */
@@ -290,7 +285,6 @@ export type RunEvent =
       readonly reloj: number;
       readonly causa: "marcha" | "batalla" | "descanso" | "entrenar" | "encuentro" | "malEncuentro";
     }
-  | { readonly tipo: "plazoVencido"; readonly reloj: number }
   | {
       readonly tipo: "descansoHecho";
       readonly descanso: TipoDescanso;
@@ -299,8 +293,6 @@ export type RunEvent =
       readonly comoAlto: boolean;
       readonly coste: number;
     }
-  | { readonly tipo: "vigiliaIniciada"; readonly reloj: number }
-  | { readonly tipo: "vigiliaTerminada"; readonly reloj: number }
   | {
       readonly tipo: "diaCerrado";
       readonly dia: number;
@@ -483,7 +475,8 @@ export type RunEvent =
     };
 
 export interface RunState {
-  readonly version: 2;
+  /** 3 desde DEC-137 (sin `ultimaAcampada`); los guardados de la versión 2 no se cargan. */
+  readonly version: 3;
   /** Modo de la senda: se elige en createRun y no cambia (DEC-080). */
   readonly muertePermanente: boolean;
   /** Plazas compradas más las iniciales, sin efectos de reliquias (DEC-069). */
@@ -505,7 +498,6 @@ export interface RunState {
   readonly paradas: Readonly<Record<string, Parada>>;
   readonly visitadas: readonly string[];
   readonly reloj: number;
-  readonly ultimaAcampada: number;
   readonly descansoUsado: boolean;
   readonly marchaSiguiente: number;
   readonly malosEncuentrosActo: number;

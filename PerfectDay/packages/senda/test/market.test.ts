@@ -19,7 +19,7 @@ const ctx = lineal(sendaCtx());
 const cfg = ctx.config;
 const m = cfg.mercado;
 const ceil = (x: number) => Math.ceil(x - 1e-9);
-const afl = cfg.aflicciones.lista.find((a) => a.id !== cfg.reloj.vigilia.afliccion)?.id ?? "";
+const afl = cfg.aflicciones.lista[0]?.id ?? "";
 const maldicion = cfg.reliquias.lista.find((r) => r.clase === "maldicion")?.id ?? "";
 const pacto = cfg.reliquias.lista.find((r) => r.clase === "pacto")?.id ?? "";
 

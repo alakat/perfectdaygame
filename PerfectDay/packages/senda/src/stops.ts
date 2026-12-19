@@ -9,9 +9,7 @@ import type { Llegada } from "./types";
 import { companyAttrs, rivalAttrs } from "./attrs";
 import { rivalCatalog } from "./catalog";
 import {
-  deadlineReinforcements,
   effectiveConfig,
-  inVigil,
   lightAt,
   nextSlotStart,
   relicEffects,
@@ -128,13 +126,14 @@ export function stopRival(
   const config = effectiveConfig(ctx, run.ascension);
   const modificador = battleModifier(ctx, run, parada);
   const base = generateRival(ctx, run, parada, reloj);
-  // «Refuerzos» (ESP-010 §6.2): unidades de reloj.recargo.unidad (la morralla del catálogo de rivales) a su rango.
+  // «Refuerzos» (ESP-010 §6.2): unidades de rivales.unidadDeRelleno (la morralla del catálogo de rivales) a su rango
+  // (DEC-137: antes reloj.recargo.unidad).
   const mod = config.modificadores.find((m) => m.id === modificador);
   const extra: UnidadRival[] = [];
   for (const e of mod?.efectos ?? []) {
     if (e.kind !== "refuerzo") continue;
     for (let k = 0; k < e.unidades; k++)
-      extra.push({ unitId: config.reloj.recargo.unidad, rank: e.rank, sentencia: false });
+      extra.push({ unitId: config.rivales.unidadDeRelleno, rank: e.rank, sentencia: false });
   }
   const [primero, ...resto] = base.asaltos;
   const asaltos = primero ? [{ ...primero, units: [...primero.units, ...extra] }, ...resto] : [];
@@ -166,7 +165,6 @@ export function arrivalAt(
     franja: slotAt(config, reloj),
     luz,
     riesgo,
-    refuerzosPlazo: deadlineReinforcements(ctx, run, reloj),
     ajustes,
     rival: previsto?.rival ?? null,
     modificador: previsto?.modificador ?? null,
@@ -463,7 +461,6 @@ export function restOption(
     comoAlto,
     pagado,
     cura: pagado && cabe ? curaBase * relicFactor(ctx, run, "curaDescanso") : 0,
-    terminaVigilia: !esAlto && inVigil(ctx, run),
     riesgo,
   };
 }

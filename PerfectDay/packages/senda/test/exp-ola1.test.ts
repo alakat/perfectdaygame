@@ -96,7 +96,7 @@ describe("TC-965 A-04 recompensaBatalla", () => {
     const reliquia = base.config.reliquias.lista.find((x) =>
       x.efectos.some((f) => f.kind === "provisionesPorBatalla"),
     );
-    const noche: RunState = { ...newRun(base, 5), reloj: 3 * T, ultimaAcampada: 3 * T };
+    const noche: RunState = { ...newRun(base, 5), reloj: 3 * T };
     const deNoche = de(resolver(base, toBattle(base, noche), 200));
     expect(deNoche.r.nocturno).toBeGreaterThan(0);
     expect(deNoche.r.base + deNoche.r.nocturno).toBe(deNoche.r.total);

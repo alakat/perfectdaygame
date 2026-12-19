@@ -58,16 +58,13 @@ const anyStop = (run: RunState, acto: number, etapa: number) =>
   Object.values(run.paradas).find((p) => p.acto === acto && p.etapa === etapa)?.id ?? "";
 const plantillaDe = (c: SendaCtx, p: Despliegue) =>
   c.config.rivales.plantillas.find((t) => t.id === p.rival.plantillaId);
-/** Unidades del primer asalto sin los refuerzos del plazo (que van al final). */
-const propias = (p: Despliegue) => {
-  const units = p.rival.asaltos[0]?.units ?? [];
-  return units.slice(0, units.length - p.rival.refuerzosPlazo);
-};
-/** Unidades del primer asalto tras el núcleo: de la cantera o, para llegar al mínimo, la unidad del recargo. */
+/** Unidades del primer asalto (DEC-137: ya no hay refuerzos del plazo al final). */
+const propias = (p: Despliegue) => p.rival.asaltos[0]?.units ?? [];
+/** Unidades del primer asalto tras el núcleo: de la cantera o, para llegar al mínimo, la unidad de relleno. */
 const trasNucleo = (c: SendaCtx, p: Despliegue) => {
   const t = plantillaDe(c, p);
   const nucleo = t?.asaltos[0]?.nucleo ?? [];
-  const cantera = [...(t?.asaltos[0]?.cantera ?? []), c.config.reloj.recargo.unidad];
+  const cantera = [...(t?.asaltos[0]?.cantera ?? []), c.config.rivales.unidadDeRelleno];
   return { units: propias(p).slice(nucleo.length), cantera, nucleo };
 };
 /** Factor de escalado por día del rival de un despliegue (DEC-072). */
@@ -308,7 +305,7 @@ describe("TC-500 modificadores de batalla", () => {
     }
   });
 
-  it("TC-500 refuerzo: el rival suma la unidad del recargo (morralla) a ese rango", () => {
+  it("TC-500 refuerzo: el rival suma la unidad de relleno (morralla) a ese rango", () => {
     const m = mod("refuerzo", () => true);
     const e = m.efectos.find((x) => x.kind === "refuerzo");
     if (e?.kind !== "refuerzo") throw new Error("sin refuerzo");
@@ -317,7 +314,7 @@ describe("TC-500 modificadores de batalla", () => {
     expect(con.rival.asaltos[0]?.units).toEqual([
       ...(sin.rival.asaltos[0]?.units ?? []),
       ...Array.from({ length: e.unidades }, () => ({
-        unitId: cfg.reloj.recargo.unidad,
+        unitId: cfg.rivales.unidadDeRelleno,
         rank: e.rank,
         sentencia: false,
       })),
@@ -370,7 +367,6 @@ describe("TC-503 reliquias de luz", () => {
       return dep(
         enter(ctx, run0, id, (r) => {
           r.reloj = reloj - (r.paradas[id].entrada as number);
-          r.ultimaAcampada = r.reloj;
           r.reliquias = [luna?.id];
         }),
       );

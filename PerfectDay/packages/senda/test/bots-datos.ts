@@ -14,7 +14,6 @@ export const batalla = (luz: Luz, o: Partial<BatallaResumida> = {}): BatallaResu
   luz,
   ganada: true,
   atascada: false,
-  conRecargo: false,
   asaltos: 1,
   unidadesRival: 3,
   plantillaId: "v1_batalla_1",
@@ -26,7 +25,7 @@ export const batalla = (luz: Luz, o: Partial<BatallaResumida> = {}): BatallaResu
   ...o,
 });
 
-/** Fábrica de resúmenes: una victoria con muerte permanente, antes del plazo, de medio día y una batalla de día. */
+/** Fábrica de resúmenes: una victoria con muerte permanente, de medio día y una batalla de día. */
 export function fabricaResumen(ctx: SendaCtx): (o: Partial<ResumenSenda>) => ResumenSenda {
   const D = 4 * ctx.config.reloj.tramosPorFranja;
   return (o) => {
@@ -43,13 +42,11 @@ export function fabricaResumen(ctx: SendaCtx): (o: Partial<ResumenSenda>) => Res
       numeroParada: null,
       relojFinal,
       dias: relojFinal / D,
-      plazo: ctx.config.reloj.plazo,
       batallas: [batalla("dia")],
       altos: { raso: 0, campamento: 0 },
       acampadas: { raso: 0, campamento: 0 },
       gastoDescansos: 0,
       ingreso: 40,
-      tramosVigilia: 0,
       caidas: 0,
       cicatrices: 0,
       muertes: 0,

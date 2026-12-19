@@ -21,12 +21,12 @@ describe("TC-441 [alternativo] parseSendaConfig rechaza datos no válidos", () =
 
   it("TC-441 [alternativo] un campo que falta se rechaza nombrando el campo", () => {
     const c = raw();
-    delete c.reloj.plazo;
+    delete c.reloj.marchaMin;
     const r = parseSendaConfig(c);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       casos.campoQueFalta = [...r.errors];
-      expect(r.errors.some((e) => e.startsWith("reloj.plazo"))).toBe(true);
+      expect(r.errors.some((e) => e.startsWith("reloj.marchaMin"))).toBe(true);
     }
   });
 
@@ -44,12 +44,12 @@ describe("TC-441 [alternativo] parseSendaConfig rechaza datos no válidos", () =
 
   it("TC-441 [alternativo] una referencia a un id inexistente se rechaza nombrando el campo", () => {
     const c = raw();
-    c.reloj.vigilia.afliccion = "no_existe";
+    c.companias[0].desbloqueo = "no_existe";
     const r = parseSendaConfig(c);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       casos.referencia = [...r.errors];
-      expect(r.errors.some((e) => e.startsWith("reloj.vigilia.afliccion"))).toBe(true);
+      expect(r.errors.some((e) => e.startsWith("companias.0.desbloqueo"))).toBe(true);
     }
   });
 
@@ -85,5 +85,54 @@ describe("TC-441 [alternativo] parseSendaConfig rechaza datos no válidos", () =
       expect(r.errors.some((e) => e.startsWith("luz.reglas.diurna.0.attr"))).toBe(true);
     }
     evidence("TC-441", "parse-senda-config.json", casos);
+  });
+});
+
+/** TC-1417 (DEC-137, ESP-015 §3): el esquema y los datos de La Senda sin plazo, recargo ni vigilia. */
+describe("TC-1417 esquema y datos sin plazo ni vigilia", () => {
+  it("TC-1417 el esquema rechaza reloj.plazo, reloj.recargo y reloj.vigilia", () => {
+    const claves: Record<string, unknown> = {
+      plazo: 330,
+      recargo: { tramosPorUnidad: 6, maxUnidades: 3, unidad: "unit.rival_morralla" },
+      vigilia: { tramos: 40, afliccion: "agotamiento" },
+    };
+    const errores: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(claves)) {
+      const c = raw();
+      c.reloj[k] = v;
+      const r = parseSendaConfig(c);
+      errores[k] = r.ok ? [] : [...r.errors];
+      expect(r.ok, `reloj.${k} debería rechazarse`).toBe(false);
+    }
+    const real = raw();
+    for (const k of ["plazo", "recargo", "vigilia"]) expect(real.reloj).not.toHaveProperty(k);
+    for (const k of ["tramoDeMargen", "tramosDeMargenMax"])
+      expect(real.puntuacion).not.toHaveProperty(k);
+    evidence("TC-1417", "esquema-sin-plazo.json", errores);
+  });
+
+  it("TC-1417 ninguna ascensión apunta a una ruta inexistente", () => {
+    const c = raw();
+    const rutas: Record<string, unknown> = {};
+    for (const a of c.ascensiones as { nivel: number; ajustes: { ruta: string }[] }[]) {
+      for (const aj of a.ajustes) {
+        let v: unknown = c;
+        for (const k of aj.ruta.split(".")) {
+          v = v !== null && typeof v === "object" ? (v as Record<string, unknown>)[k] : undefined;
+        }
+        rutas[`${a.nivel}:${aj.ruta}`] = v;
+        expect(typeof v, `ascensión ${a.nivel}: ${aj.ruta}`).toBe("number");
+      }
+    }
+    const a1 = (c.ascensiones as { nivel: number }[]).find((a) => a.nivel === 1);
+    expect(a1).toEqual({
+      nivel: 1,
+      name: "Ascensión 1",
+      description: "Los rivales se refuerzan más deprisa cada día.",
+      ajustes: [{ ruta: "rivales.escaladoPorDia", op: "sumar", valor: 0.01 }],
+    });
+    const r = parseSendaConfig(c);
+    expect(r.ok ? [] : r.errors).toEqual([]);
+    evidence("TC-1417", "rutas-de-ascension.json", rutas);
   });
 });

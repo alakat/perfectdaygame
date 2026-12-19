@@ -29,15 +29,10 @@ import { clone, evidence, sendaCtx } from "./support";
 
 const base = lineal(sendaCtx());
 const cfg = base.config;
-const vig = cfg.reloj.vigilia.afliccion;
-
-/** Contexto con aflicciones de prueba (más la de la vigilia). */
+/** Contexto con solo las aflicciones de prueba (DEC-137: ya no hace falta conservar la de la vigilia). */
 function afflictions(lista: readonly AfliccionDef[]): SendaCtx {
   return withConfig(base, (c) => {
-    c.aflicciones.lista = [
-      ...lista,
-      ...c.aflicciones.lista.filter((a: AfliccionDef) => a.id === vig),
-    ];
+    c.aflicciones.lista = [...lista];
   });
 }
 const A = (id: string, efecto: AfliccionDef["efecto"], duracion = 2): AfliccionDef => ({
@@ -80,12 +75,12 @@ const win = (
 const log: Record<string, unknown> = {};
 
 describe("TC-492 aflicciones", () => {
-  it("TC-492 el senda.json real trae aflicciones con ids únicos, duración positiva y la de la vigilia", () => {
+  it("TC-492 el senda.json real trae aflicciones con ids únicos, duración positiva y Agotamiento como aflicción corriente", () => {
     const lista = sendaCtx().config.aflicciones.lista;
     expect(lista.length).toBeGreaterThan(0);
     expect(new Set(lista.map((a) => a.id)).size).toBe(lista.length);
     expect(lista.every((a) => a.duracion > 0)).toBe(true);
-    expect(lista.some((a) => a.id === vig)).toBe(true);
+    expect(lista.find((a) => a.id === "agotamiento")?.duracion).toBeGreaterThan(0);
   });
 
   it("TC-492 atributo: entra en unitAttrs; con luz, solo en las batallas de esa luz", () => {
@@ -206,33 +201,10 @@ describe("TC-493 [alternativo] límites de las aflicciones", () => {
     const run = withAffl(newRun(c, 4), "u1", ["x", "y"]);
     expect(unitAttrs(c, run, "u1").MOV).toBe(1);
     expect(unitAttrs(c, run, "u1", "dia").ATQ).toBe(1);
-  });
-
-  it("TC-493 [alternativo] la vigilia no gasta hueco y no duplica su aflicción", () => {
-    const max = cfg.aflicciones.maxPorUnidad;
-    const ids = Array.from({ length: max }, (_, i) => `a${i}`);
-    const c = afflictions(ids.map((id) => A(id, { kind: "atributo", attr: "MOV", delta: -1 })));
-    const r0 = clone(newRun(c, 4));
-    r0.reloj = r0.ultimaAcampada + cfg.reloj.vigilia.tramos + 1;
-    const lleno = withAffl(r0 as RunState, "u1", ids);
-    const vdef = cfg.aflicciones.lista.find((a) => a.id === vig);
-    if (vdef?.efecto.kind !== "atributo") throw new Error("vigilia sin atributo");
-    const sinVigilia = clone(lleno);
-    sinVigilia.reloj = sinVigilia.ultimaAcampada;
-    // Con el hueco lleno, la vigilia aplica igualmente su efecto.
-    expect(unitAttrs(c, lleno, "u1")[vdef.efecto.attr]).toBe(
-      Math.max(1, unitAttrs(c, sinVigilia as RunState, "u1")[vdef.efecto.attr] + vdef.efecto.delta),
-    );
-    // Si la unidad ya tiene esa misma aflicción, no se suma dos veces.
-    const conVig = withAffl(r0 as RunState, "u2", [vig]);
-    const sinNada = clone(conVig);
-    sinNada.reloj = sinNada.ultimaAcampada;
-    expect(unitAttrs(c, conVig, "u2")[vdef.efecto.attr]).toBe(
-      unitAttrs(c, sinNada as RunState, "u2")[vdef.efecto.attr],
-    );
     evidence("TC-493", "limites-aflicciones.json", {
       maxPorUnidad: cfg.aflicciones.maxPorUnidad,
-      vigilia: vig,
+      MOV: unitAttrs(c, run, "u1").MOV,
+      ATQdia: unitAttrs(c, run, "u1", "dia").ATQ,
     });
   });
 });
@@ -321,5 +293,31 @@ describe("TC-495 [alternativo] límites de las maldiciones", () => {
     evidence("TC-495", "limites-maldiciones.json", {
       maxMaldiciones: cfg.reliquias.maxMaldiciones,
     });
+  });
+});
+
+/** TC-1418 (DEC-137, ESP-015 §3.2): Agotamiento es una aflicción corriente y entra en los sorteos «al azar». */
+describe("TC-1418 agotamiento como aflicción corriente", () => {
+  it("TC-1418 agotamiento entra en el sorteo de aflicción al azar", () => {
+    const efectos: readonly Efecto[] = [
+      { kind: "afliccion", accion: "poner", id: "azar", a: "todas" },
+    ];
+    const c = withConfig(base, (x) => {
+      x.encuentros = [
+        { id: "e", name: "E", texto: "t", opciones: [{ id: "o", texto: "o", efectos }] },
+      ];
+    });
+    const vistas: Record<string, number> = {};
+    for (let seed = 0; seed < 200; seed++) {
+      const r = clone(newRun(c, seed));
+      r.visitadas = ["a1e1p0"];
+      r.paradas.a1e2p0.tipo = "encrucijada";
+      const enc = act(c, r as RunState, { type: "elegirParada", paradaId: "a1e2p0" });
+      const fin = act(c, enc, { type: "elegirOpcion", opcionId: "o" });
+      const id = fin.compania[0]?.aflicciones[0]?.id ?? "ninguna";
+      vistas[id] = (vistas[id] ?? 0) + 1;
+    }
+    expect(vistas.agotamiento ?? 0).toBeGreaterThan(0);
+    evidence("TC-1418", "sorteo-aflicciones.json", vistas);
   });
 });

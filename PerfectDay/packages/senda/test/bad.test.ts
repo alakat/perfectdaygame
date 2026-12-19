@@ -49,7 +49,6 @@ function at(
 ): RunState {
   const r = clone(newRun(c, 12, "guardia"));
   r.reloj = reloj;
-  r.ultimaAcampada = reloj;
   r.provisiones = 200;
   f(r);
   return r as RunState;
@@ -106,7 +105,6 @@ describe("TC-496 malos encuentros", () => {
     const next = act(c, mal, firstOption(c, mal));
     expect(next.fase).toBe("mapa");
     expect(next.reloj).toBe(o?.hasta);
-    expect(next.ultimaAcampada).toBe(o?.hasta);
     expect(
       next.cronica.some((e) => e.tipo === "descansoHecho" && e.descanso === "acamparAlba"),
     ).toBe(true);

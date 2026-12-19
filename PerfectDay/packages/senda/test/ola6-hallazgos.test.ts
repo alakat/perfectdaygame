@@ -91,7 +91,7 @@ describe("TC-1400 A-05 recompensa de la batalla prevista por el núcleo", () => 
 
   it("TC-1400 [alternativo] de noche la previsión incluye el botín nocturno y coincide con la real", () => {
     const T = base.config.reloj.tramosPorFranja;
-    const noche: RunState = { ...newRun(base, 5), reloj: 3 * T, ultimaAcampada: 3 * T };
+    const noche: RunState = { ...newRun(base, 5), reloj: 3 * T };
     const run = enDespliegue(base, noche);
     const p = previewBattleReward(base, run, 30);
     const r = recompensa(base, run, 30);
