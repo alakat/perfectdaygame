@@ -17,9 +17,9 @@
    "provisiones"
   ],
   "texto": "Os despierta el ruido de la olla al volcarse. Junto a las brasas hay sacos abiertos, pisadas en el barro y tres sombras flacas que todavía no han echado a correr. Una de ellas levanta las manos vacías y espera a ver qué hacéis.",
-  "descripcion": "Acampada al raso junto al Camino Real. Los ladrones no son bandidos de oficio: son gente de las granjas quemadas del valle, vecinos de lo que fue la granja de los Arenas, que desde que los muertos salen de noche ya no tienen cosecha ni techo. Han entrado al campamento a por comida y los habéis sorprendido a medias. Es el único de los encuentros negativos con una decisión clara y rápida. «Soltarles un saco» es la salida segura: se pierde siempre algo de provisiones, poco, y la tirada solo decide si se conforman con lo que se les da o arramblan con algo más al irse. «Perseguirlos» es la apuesta: se puede recuperar todo, quedarse a medias o, en el peor caso, salir del campamento a oscuras y volver con el enemigo avisado, de modo que la siguiente batalla empieza con Emboscada. Ningún resultado da nada: es elegir entre una pérdida pequeña y cierta o una tirada que puede salir gratis o cara. Un Asesino o un Arquero en la compañía hacen la persecución más sensata.",
+  "descripcion": "Acampada al raso junto al Camino Real: unos vecinos de las granjas quemadas del valle, sin cosecha ni techo, entran al campamento a por comida y los habéis sorprendido a medias. Hay dos salidas. «Soltarles un saco» pierde siempre provisiones y la tirada decide cuántas: 6 si se conforman (65 %) o 10 si arramblan con más (35 %); un Goliath o la bolsa del intendente ayudan. «Perseguirlos» no tiene tirada ni pérdida de provisiones: la siguiente batalla empieza con Emboscada. No ofrece ganancia en ningún caso: elegir entre una pérdida pequeña y cierta o dejar el campamento a oscuras con el enemigo avisado. Un Asesino o un Arquero en la compañía hacen la persecución más sensata.",
   "lore": "Usa el Camino Real y la granja quemada de los Arenas: la miseria que dejan los Desenterrados empuja a los vivos a robar. Presagia que el valle se está vaciando de noche en noche.",
-  "impacto": "Pérdida pequeña de provisiones (6 a 10) o, si se persigue y sale mal, la siguiente batalla empieza con Emboscada. Peso ligero; es el encuentro de entrada.",
+  "impacto": "Pérdida de 6 a 10 provisiones, o la siguiente batalla con Emboscada si se persigue. Peso ligero; es el encuentro de entrada.",
   "estiloVisual": "Viñeta nocturna en primer plano: el exterior de una tienda de campaña de lona parda. Único punto de luz: las brasas de una fogata casi apagada, anaranjadas, con la olla de hierro volcada encima. Paleta fría de azules y grises oscuros; víveres esparcidos por el suelo y un rastro de pisadas en el barro que se pierde en lo negro.",
   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene outside a worn brown canvas tent. In the foreground a dying campfire with faint orange embers, an iron cooking pot overturned on top of it. Scattered provisions on the ground: torn sacks, spilled grain, a loaf of bread, a broken clay jug. A trail of muddy footprints leads away from the camp into pitch-black darkness. Cold blue-grey palette, the embers are the only light source. No people visible, no text, no letters, no crosses, no modern objects.",
   "checklist": [
@@ -90,7 +90,7 @@
     "id": "perseguirlos",
     "texto": "Perseguirlos en la oscuridad",
     "recurso": "provisiones",
-    "coste": "El siguiente combate tendrán una embosacada",
+    "coste": "La siguiente batalla empieza con Emboscada",
     "costeEfectos": [
      {
       "kind": "modificadorSiguiente",
@@ -103,7 +103,7 @@
     "tirada": null
    }
   ],
-  "rev": 2,
+  "rev": 3,
   "estado": "aprobado"
  },
  {
@@ -124,9 +124,9 @@
    "estado"
   ],
   "texto": "El aire de la ciénaga sabe a hierro y a agua parada. Junto al camino hay una tienda de enfermos con un sol velado pintado en rojo sobre la lona; dentro alguien tose sin parar. Antes del alba, uno de los vuestros tirita bajo la manta.",
-  "descripcion": "La compañía cruza o duerme junto a las ciénagas que el río Ceniza deja aguas abajo del vado. De noche sube una niebla verdosa y con ella las fiebres: no es magia, es agua mala y mosquitos, la miseria corriente de la Marca. Junto al camino queda una tienda de enfermería que la capilla de Santa Irsa plantó para los enfermos de Vado Ceniza cuando la Hermana Ysolde aún tenía fuerzas para atenderla; hoy la lleva quien puede. No hay decisión: el encuentro se presenta resuelto. La tirada solo dice cuánto prende la fiebre: en el mejor caso enferma una unidad; en el medio, dos; en el peor, una enferma y además amanece debilitada. Ningún resultado da nada. Es un evento de desgaste puro que castiga la marcha nocturna por la zona baja y da valor a llevar Curandero o Druida y a reliquias humildes como los vendajes o la cantimplora (agua limpia propia), que empujan hacia el resultado leve.",
+  "descripcion": "La compañía cruza o duerme junto a las ciénagas que el río Ceniza deja aguas abajo del vado. De noche sube una niebla verdosa y con ella las fiebres: agua mala y mosquitos, la miseria corriente de la Marca. No hay decisión: el encuentro se presenta resuelto. Con un 45 % enferma solo una unidad al azar (Fiebre); con un 55 % se pega: tres unidades al azar sufren Fiebre y cada una pierde un 10 % de su vida actual. Un Curandero, un Druida, la cantimplora o los vendajes de campaña empujan hacia el resultado leve.",
   "lore": "Usa el río Ceniza, la capilla de Santa Irsa y a la Hermana Ysolde (cada día más pálida, sin decir por qué). AVISO PARA MIKI: pediste una cruz roja en la lona, pero en Velmora no hay cruces; en su lugar la tienda lleva pintado en rojo el sol velado de Santa Irsa.",
-  "impacto": "Pone la aflicción Fiebre a una o dos unidades; en el peor caso añade una herida del 10 %. Ligero, pero se arrastra a la siguiente batalla.",
+  "impacto": "Fiebre en una unidad o, en el peor caso, en tres, con un 10 % de vida actual perdida en cada una. Ligero a medio; se arrastra a la siguiente batalla.",
   "estiloVisual": "Viñeta nocturna: una tienda de enfermería de lona clara y sucia al borde de la ciénaga, con un sol velado rojo pintado en la lona (un disco rojo medio cubierto por un velo, nunca una cruz). Único punto de luz: un candil dentro de la tienda que la hace brillar desde dentro. Niebla verdosa a ras de agua, juncos negros, paleta de verdes enfermizos y azules fríos.",
   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night at the edge of a swamp. A single field-hospital tent of dirty pale canvas stands on a muddy bank; painted on the canvas in red is a veiled sun emblem: a red disc half covered by a draped veil with short rays. The tent glows faintly from an oil lamp inside, the only light source. Low greenish mist over stagnant water, black reeds, dead trees. Through the open flap, a figure shivering under a blanket. Sickly green and cold blue palette. No text, no letters, no crosses, no modern objects.",
   "checklist": [
@@ -231,7 +231,7 @@
    ]
   },
   "opciones": [],
-  "rev": 2,
+  "rev": 3,
   "estado": "aprobado"
  },
  {
@@ -545,9 +545,9 @@
    "provisiones"
   ],
   "texto": "Al levantar el campamento, los sacos pesan menos. Tienen cortes limpios en el costado, de cuchillo pequeño, y un reguero de grano lleva hasta la cuneta. Nadie ha oído nada en toda la noche.",
-  "descripcion": "Acampada al raso junto al Camino Real. Los goblins que lo merodean (los mismos a los que Pell el Buhonero dice haber vendido «unos papeles viejos») no asaltan a una compañía armada: se arrastran de noche hasta la carga, rajan los sacos por abajo y se llevan lo que cae. En el Paso hacen lo mismo los de la Seda Rota. A diferencia de «Ladrones en la noche», aquí no se sorprende a nadie ni hay nada que decidir: el daño se descubre por la mañana y el encuentro se presenta resuelto. La tirada mide cuánto grano se ha ido: cinco, ocho o diez provisiones. Es el encuentro de provisiones puro, el espejo del fuego fatuo para la comida, y su gracia está en los modificadores: el gallo de la compañía canta cuando algo se mueve, la bolsa del intendente guarda la carga cerrada y un Asesino tiene el sueño lo bastante ligero para oír un cuchillo. Quien lleve esas piezas apenas lo nota; quien no, paga el máximo a menudo.",
+  "descripcion": "Acampada al raso junto al Camino Real. Los goblins que lo merodean se arrastran de noche hasta la carga, rajan los sacos por abajo y se llevan lo que cae. No hay decisión: el daño se descubre por la mañana y el encuentro se presenta resuelto. La tirada mide cuánto se ha ido: un saco (10 provisiones, 50 %), dos sacos (15, 45 %) o, con un 5 %, toda la fila: todas las provisiones. El gallo de la compañía, la bolsa del intendente y un Asesino mejoran la tirada.",
   "lore": "Usa a los goblins del Camino Real, a los de la Seda Rota y, de pasada, a Pell el Buhonero y sus tratos con ellos (sin decir qué eran los papeles).",
-  "impacto": "Pierde de 5 a 10 provisiones. Ligero y frecuente: erosiona la despensa de quien acampa al raso por costumbre.",
+  "impacto": "Pierde 10 o 15 provisiones y, con un 5 % de probabilidad, todas. Ligero y frecuente, con una cola muy dura.",
   "estiloVisual": "Viñeta nocturna: un montón de sacos de arpillera apilados junto a un carro, con un corte limpio en el costado por el que se derrama el grano. Único punto de luz: un farol de aceite colgado del carro, casi sin mecha. Una huella pequeña de pie descalzo de tres dedos en el barro; paleta de ocres apagados y azules fríos.",
   "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night. A pile of burlap sacks stacked beside a wooden cart wheel. One sack has a clean knife slit in its side, grain spilling out in a thin trail across the mud toward the dark roadside ditch. A small crude knife dropped on the ground and tiny three-toed bare footprints in the mud. A dim oil lantern hanging from the cart is the only light source, almost out. Muted ochre and cold blue palette. No creatures visible, no text, no letters, no crosses, no modern objects.",
   "checklist": [
@@ -624,7 +624,7 @@
    ]
   },
   "opciones": [],
-  "rev": 2,
+  "rev": 3,
   "estado": "aprobado"
  },
  {

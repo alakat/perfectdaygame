@@ -435,12 +435,12 @@
     "descripcion": "Marcha nocturna por el lindero del Bosque de Espinahonda. Los leñadores y tramperos del valle, hartos de lobos, han llenado la linde de cepos de hierro; de día se ven las estacas que los marcan, de noche no. Es el encuentro que baja el MOV, y usa una aflicción que ya existe: «Torcedura», −1 de movimiento durante 2 batallas. No hay elección: el cepo salta antes de que nadie decida nada, y el encuentro se muestra resuelto. La tirada decide si salta en vacío, sobre una rama o una vaina, y la compañía se libra; si atrapa un tobillo y lo deja torcido; o si cierra de lleno, con los dientes hasta el hueso, y a la Torcedura se suma una herida del 20 % de los PV. Para una unidad lenta, como un Goliath de movimiento 2, un −1 es quedarse casi clavada dos batallas; por eso pesa más de lo que parece. Un farol, unas botas de caña alta o un Druida que conozca el monte ayudan. No es un ataque de nadie: es el valle defendiéndose mal.",
     "lore": "Usa el lindero del Bosque de Espinahonda y a la gente del valle que vive de él y teme a los lobos. Muestra que el miedo de los vivos también hiere al que pasa.",
     "impacto": "Una unidad con −1 de movimiento durante 2 batallas (Torcedura) y, en el peor caso, además un 20 % de PV. Peso medio; castiga sobre todo a las unidades lentas.",
-    "estiloVisual": "Viñeta nocturna en primer plano: Trampa para osos semi escondida pero visible, armada pero sin haberse disparado. Único punto de luz: un rayo de luna que cae entre los troncos. Paleta de azules oscuros, pardos y óxido; raíces negras, una cadena tensa clavada a una estaca y un segundo cepo abierto que apenas se adivina al fondo.",
-    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene at the edge of a dark thorny forest. In the foreground a rusty iron wolf trap snapped shut on a broken branch, half buried in dead leaves, its chain pulled tight to a wooden stake. A second trap, still open, barely visible further along the path. Black tree trunks and twisted roots around. A single shaft of cold moonlight through the branches is the only light source, dark blue, brown and rust palette. No people visible, no animals. No text, no letters, no crosses, no modern objects.",
+    "estiloVisual": "Viñeta nocturna en primer plano: un cepo de hierro para lobos armado y abierto, semioculto entre la hojarasca, sin haber saltado. Único punto de luz: un rayo de luna que cae entre los troncos sobre las fauces abiertas. Paleta de azules oscuros, pardos y óxido; raíces negras y una cadena que se pierde bajo las hojas hacia una estaca.",
+    "promptImagen": "16-bit isometric pixel art vignette, dark fantasy with a slight manga touch, serious tone. Night scene at the edge of a dark thorny forest. In the foreground a rusty iron wolf trap lies armed and wide open, its toothed jaws spread and the spring plate set, half hidden under dead leaves and leaf litter but still visible, not sprung, nothing caught in it. Its chain runs under the leaves to a wooden stake. Black tree trunks and twisted roots around. A single shaft of cold moonlight through the branches falls on the open jaws and is the only light source; dark blue, brown and rust palette. No people visible, no animals. No text, no letters, no crosses, no modern objects.",
     "checklist": [
-      "Hay un cepo de hierro cerrado en primer plano, entre hojas secas",
-      "Se ve la cadena y la estaca",
-      "Se adivina un segundo cepo abierto",
+      "Hay un cepo de hierro armado y abierto en primer plano, sin haber saltado",
+      "Está semioculto entre hojas secas pero se distingue",
+      "Se ve la cadena hacia una estaca",
       "Un rayo de luna es el único punto de luz",
       "Es de noche; sin texto ni cruces"
     ],
@@ -513,7 +513,7 @@
       ]
     },
     "opciones": [],
-    "rev": 2,
+    "rev": 3,
     "estado": "cambiar"
   },
   {

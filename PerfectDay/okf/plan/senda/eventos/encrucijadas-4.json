@@ -20,13 +20,19 @@
   "descripcion": "",
   "lore": "",
   "impacto": "Es un modo de conseguir provisiones o perder el tiempo. Pero es muy importante si previamente has pasado por \"El favor de Dunna\"",
-  "estiloVisual": "",
-  "promptImagen": "",
-  "checklist": [],
+  "estiloVisual": "Lámina amplia a media tarde, luz plana y gris. Plano general de la boca de una mina vieja a media ladera: vigas podridas, carretillas volcadas, raíles oxidados medio tapados por la maleza y una caseta de capataz sin techo. Paleta de grises, pardos y óxido; abandono mundano, sin nada sobrenatural. Único acento: un pequeño sol velado grabado o pintado en un dintel de la entrada, escondido entre tablones pero visible al mirar.",
+  "promptImagen": "16-bit pixel art, isometric wide 16:9 scene, dark fantasy with a subtle manga touch, quiet and melancholic. An old abandoned mine entrance on a grey hillside under flat overcast afternoon light: a rotten timber-framed tunnel mouth, a tipped-over ore cart, rusted rails half buried in weeds, a roofless foreman's shack and a heap of grey spoil. Everything is simply neglected because it stopped paying off, nothing supernatural, no ghosts, no creatures, no people. Small and half hidden on a timber lintel above the entrance, but still visible, a tiny veiled sun emblem: a small disc half covered by a draped veil with short rays, worn paint. Greys, browns and rust. No text, no letters, no crosses.",
+  "checklist": [
+   "Boca de mina vieja apuntalada con vigas podridas, a media ladera",
+   "Abandono mundano: carretilla volcada, raíles oxidados, maleza; sin fantasmas ni criaturas",
+   "Un sol velado pequeño en el dintel, escondido pero visible; NO una cruz",
+   "Luz gris plana de tarde, paleta de grises, pardos y óxido",
+   "Sin personas, sin texto ni cruces"
+  ],
   "tier": "",
   "origen": "miki",
   "orden": 999,
-  "rev": 1,
+  "rev": 2,
   "estado": "aprobado",
   "opciones": [
    {
@@ -160,13 +166,19 @@
   "descripcion": "Este evento solo sale si: El jugador ha hecho la cadena de misiones a partir del \"El Favor de Dunna\", \"Una Mina abandonada\" y posee el \"Metal especial\" de ser así esta encrucijada tiene un 100% de posibilidades de surgir, de otra forma tiene un 0%. ",
   "lore": "",
   "impacto": "Es un evento sumamente especial pero de gran importancia",
-  "estiloVisual": "",
-  "promptImagen": "",
-  "checklist": [],
+  "estiloVisual": "Lámina amplia en interior: la herrería de Dunna de noche cerrada, con la fragua como único foco de luz cálida. Sobre el yunque, un lingote de metal mate y oscuro, sin brillo ni halo, que ni refleja la luz. Dunna, robusta con mandil de cuero, lo golpea con el martillo; alrededor, hollín, tenazas, un cubo de temple. Paleta de negros de hollín, naranja de brasa contenido y gris mate; nada celestial.",
+  "promptImagen": "16-bit pixel art, isometric wide 16:9 scene, dark fantasy with a subtle manga touch, sober and focused. Interior of a poor village smithy at night: a glowing forge is the only warm light. A sturdy stern woman blacksmith in a leather apron, soot on her forearms, strikes an ingot on the anvil with a heavy hammer. The ingot is a dull, matte, dark grey metal with no shine, no glow, no halo, no sparkles, nothing heavenly: it looks like plain unremarkable ore. Tongs, a quenching bucket, hanging tools and sacks of charcoal around. Soot blacks, restrained ember orange, matte greys. No text, no letters, no crosses.",
+  "checklist": [
+   "Dunna es una mujer robusta con mandil de cuero, forjando en el yunque",
+   "El metal es mate y oscuro, sin brillo, sin halo ni aura celestial",
+   "La fragua es el único punto de luz cálida",
+   "Taller pobre de aldea, no armería de castillo",
+   "Sin texto ni cruces"
+  ],
   "tier": "",
   "origen": "miki",
   "orden": 999,
-  "rev": 1,
+  "rev": 2,
   "estado": "aprobado",
   "opciones": [
    {

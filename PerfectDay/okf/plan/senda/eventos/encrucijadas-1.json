@@ -1715,9 +1715,9 @@
   ],
   "tier": "C",
   "texto": "Dunna Martillo deja el mazo en el yunque cuando os ve entrar. «Os debo una y no me gusta deber.» Señala con la barbilla tres cosas: el patio de atrás, la pared de los encargos sin recoger y una pila de hierro bueno. «Una. Elegid y fuera, que tengo faena.»",
-  "descripcion": "Dunna Martillo, la herrera de Vado Ceniza, seca y práctica, le debe un favor a la compañía: le devolvieron un carro de hierro que los goblins del Camino Real daban ya por suyo. Dunna paga sus deudas deprisa y sin ceremonia, y deja escoger la moneda. Es positiva pura: nada cuesta. Lo que se decide es qué recurso crece. El patio de atrás toca la enseñanza: una tarde con ella y una unidad elegida aprende un arma de las que forja (hacha, espada o lanza, a elegir), el premio que más dura. La pared de los encargos sin recoger toca la reliquia: piezas que alguien pagó y no volvió a buscar, porque en este valle los clientes no siempre vuelven; la compañía se lleva una reliquia de Tier C, que es el Tier que puede regalarse sin prueba ni coste. La pila de hierro toca las provisiones: hierro bueno que Pell el Buhonero cambia por grano; la tirada decide si Pell paga bien o racanea, y una bolsa del intendente o un Asesino que sabe regatear lo mejoran. La peor tirada sigue siendo ganancia.",
+  "descripcion": "Dunna Martillo, la herrera de Vado Ceniza, le debe un favor a la compañía y lo paga deprisa y sin ceremonia: nada cuesta, ni hay tirada. Hay tres monedas. El patio de atrás: una unidad elegida aprende un arma (hacha, espada o lanza, a elegir), la que forja. La pared de los encargos sin recoger: la compañía se lleva una reliquia de Tier C al azar. Creer en la leyenda de herreros: Dunna habla de un metal especial; no da nada ahora, pero deja la marca «leyenda de Dunna», que abre en el camino la opción de buscar ese metal en la mina abandonada y, de hallarlo, forjarlo con ella.",
   "lore": "Dunna Martillo y su herrería, Pell el Buhonero y los goblins del Camino Real. Presagia, de pasada, a los clientes que encargan y no vuelven: el valle pierde gente.",
-  "impacto": "Un arma nueva para una unidad, una reliquia de Tier C o de 20 a 30 provisiones. Premio de tramo medio-grande sin contrapartida.",
+  "impacto": "Un arma nueva para una unidad, una reliquia de Tier C, o la marca que encadena con «Una mina abandonada» y «La artesanía de Dunna». Premio sin contrapartida.",
   "estiloVisual": "Lámina amplia a media mañana: herrería abierta a la calle en vista isométrica, fragua encendida como foco de luz cálida. Paleta de negros de hollín, naranja de brasa contenido y gris del valle fuera. La herrera, robusta y con mandil de cuero, junto al yunque; en la pared, piezas colgadas; al fondo, un patio con un poste de prácticas.",
   "promptImagen": "16-bit pixel art, isometric wide 16:9 scene, dark fantasy with a subtle manga touch, sober and practical. A village smithy open to a grey street: a glowing forge, an anvil with a hammer resting on it, and a sturdy stern woman blacksmith in a leather apron, arms crossed, soot on her forearms. Behind her, a wall hung with unclaimed work: a helmet, a horn, a lantern, odd buckles and charms. To one side, a stack of iron bars; through a back door, a small yard with a battered practice post. Two mercenaries stand at the entrance. Soot blacks, restrained ember orange, cold greys. No text, no letters, no crosses.",
   "checklist": [
@@ -1790,7 +1790,7 @@
     "tirada": null
    }
   ],
-  "rev": 2,
+  "rev": 3,
   "estado": "aprobado"
  },
  {
@@ -2074,9 +2074,9 @@
    "plaza"
   ],
   "texto": "Los orcos son una gran problema en la vida de Piedralba, gracias a ti y a tu compañia hace días que no se ven, y esto ayuda al duro trabajo de los mineros y sus bestias de carga, que suelen ser robada y asesinadas. \nHilda Grava, la capataz, os encuentro en la cercanías de la minas, <<Las mulas de Piedralba siguen temblando, pero están todas, y los orcos no>> -dice La capataz Hilda Grava. \nHilda cuenta los fardos, luego os cuenta a vosotros y escupe polvo de mina. «En Piedralba no se da las gracias. Se paga. Decid en qué.»",
-  "descripcion": "La compañía ha espantado a una partida de orcos de Colmillo Roto que tenía acorralada una recua minera de Piedralba; el combate ya pasó y esto es el cobro. La capataz Hilda Grava, minera dura y pragmática, no debe favores a nadie más de un día, así que ofrece tres pagas y la compañía escoge una. Ninguna cuesta nada: es positiva. Cobrar en género toca las provisiones, de tramo grande: los fardos que iban a la posada La Veta cambian de carro. Cobrar en gente toca la plaza de despliegue: dos mineros con pico y escudo de tabla marchan con la compañía y le dan una plaza más durante las dos batallas siguientes; luego se vuelven a su mina (ganancia temporal, la fija queda para premios con coste). Cobrar en camino toca la ruta: Hilda abre la galería vieja que atraviesa el espolón y el acto se acorta una etapa, lo más valioso si el plazo aprieta. No hay tirada: después de una batalla ganada, el jugador merece un premio cierto y una elección limpia entre comida, fuerza y tiempo. Usa una de las pocas plazas de «ruta» del conjunto.",
+  "descripcion": "La compañía ha espantado a una partida de orcos de Colmillo Roto que tenía acorralada una recua minera de Piedralba; el combate ya pasó y esto es el cobro. La capataz Hilda Grava ofrece dos pagas y la compañía escoge una; ninguna cuesta nada ni tiene tirada. Cobrar en género da +30 provisiones (los fardos que iban a la posada La Veta). Cobrar en gente da dos mineros que marchan con la compañía: +1 plaza de despliegue durante las 2 batallas siguientes, y luego se vuelven a su mina. Después de una batalla ganada, el jugador merece un premio cierto y una elección limpia entre comida y fuerza.",
   "lore": "Capataz Hilda Grava, las recuas de Piedralba, la posada La Veta y los orcos de Colmillo Roto que las asaltan. Presagia que los orcos bajan huyendo de algo que hay más arriba.",
-  "impacto": "+30 provisiones, +1 plaza durante 2 batallas o una etapa menos en el acto. Premio grande y seguro a mitad de senda.",
+  "impacto": "+30 provisiones o +1 plaza de despliegue durante 2 batallas. Premio seguro a mitad de senda.",
   "estiloVisual": "Lámina amplia a media tarde, luz fría de montaña. Un camino minero en ladera con una recua de seis mulas cargadas de fardos y mineral; arreos rotos y un par de flechas orcas clavadas en un fardo como único rastro de la pelea. Paleta de grises de roca, blanco calizo y pardos. Una mujer ancha, con casco de cuero y pico al hombro, en primer término ante la compañía; al fondo, la boca apuntalada de una galería.",
   "promptImagen": "16-bit pixel art, isometric wide 16:9 scene, dark fantasy with a subtle manga touch, rugged and plain. A mining track on a pale rocky mountainside in cold afternoon light. A halted train of six nervous pack mules loaded with sacks; two crude black arrows stuck in one bundle. In the foreground a broad, weathered forewoman in a leather cap, dusty coat and a pickaxe on her shoulder faces a small mercenary company. Two miners with picks and plank shields stand behind her. In the background, the timbered mouth of an old mine gallery. Rock greys, chalk whites, browns. No text, no letters, no crosses.",
   "checklist": [
@@ -2123,7 +2123,7 @@
     "tirada": null
    }
   ],
-  "rev": 2,
+  "rev": 3,
   "estado": "aprobado"
  },
  {
