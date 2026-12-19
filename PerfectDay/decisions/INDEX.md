@@ -94,7 +94,7 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-058 — La Senda: subsemillas por parada](DEC-058-la-senda-subsemillas.md) · nivel media · vigente
 - [DEC-059 — La Senda: la luz se fija al empezar la batalla y actúa por afinidades](DEC-059-la-senda-luz-y-afinidades.md) · nivel alta · vigente
 - [DEC-060 — La Senda: las provisiones son el único recurso y los descansos se pagan](DEC-060-la-senda-provisiones-recurso-unico.md) · nivel media · vigente
-- [DEC-061 — La Senda: aflicciones, maldiciones y malos encuentros con el riesgo a la vista](DEC-061-la-senda-penalizaciones.md) · nivel alta · vigente
+- [DEC-061 — La Senda: aflicciones, maldiciones y malos encuentros con el riesgo a la vista](DEC-061-la-senda-penalizaciones.md) · nivel alta · sustituida por DEC-140
 - [DEC-062 — La Senda: calibración de la ronda 1, 3 minutos por UT](DEC-062-la-senda-calibracion-r1.md) · nivel media · sustituida por DEC-063
 - [DEC-063 — La Senda: calibración de la senda completa (ronda 2)](DEC-063-la-senda-calibracion-r2.md) · nivel media · sustituida por DEC-064
 - [DEC-064 — La Senda: calibración final (ronda 3)](DEC-064-la-senda-calibracion-final.md) · nivel media · sustituida por DEC-074
@@ -112,6 +112,25 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-082 — La Senda v2: objetivos de calibración rebajados en muerte permanente](DEC-082-la-senda-objetivos-rebajados-muerte-permanente.md) · nivel media · vigente
 - [DEC-083 — La Senda v2: supervivencia de la compañía y plantillas con relleno por presupuesto](DEC-083-la-senda-supervivencia-y-plantillas-por-presupuesto.md) · nivel alta · vigente
 - [DEC-085 — La Senda: ajustes de balance de unidades en senda.json (asesino)](DEC-085-la-senda-ajustes-de-balance-de-unidades.md) · nivel media · vigente
+- [DEC-131 — El trasfondo de PerfectDay es el lore de Prelude](DEC-131-trasfondo-de-prelude.md) · nivel alta · vigente
+- [DEC-132 — Tirada, elección y coste en encuentros y encrucijadas](DEC-132-reglas-de-tirada-eleccion-y-coste-de-los-eventos.md) · nivel alta · vigente
+- [DEC-133 — Las reliquias tienen Tier S, A, B y C](DEC-133-tier-de-las-reliquias.md) · nivel media · vigente
+- [DEC-134 — Recursos que tocan los eventos y efectos nuevos que piden](DEC-134-recursos-y-efectos-nuevos-de-los-eventos.md) · nivel alta · vigente
+- [DEC-135 — Toda pérdida de una opción pasa por tirada](DEC-135-toda-perdida-pasa-por-tirada.md) · nivel media · vigente
+- [DEC-136 — Los encuentros dañan a las unidades: aflicciones de atributo, cicatrices y media vida](DEC-136-los-encuentros-danan-a-las-unidades.md) · nivel media · vigente
+- [DEC-137 — La senda no tiene plazo ni vigilia](DEC-137-la-senda-sin-plazo-ni-vigilia.md) · nivel alta · vigente
+- [DEC-138 — Mapa de la senda por pisos y caminos que se cruzan](DEC-138-mapa-de-la-senda-por-pisos-y-caminos.md) · nivel alta · vigente
+- [DEC-139 — El tiempo mueve la luz: la noche es más dura que el día y cada día más que el anterior](DEC-139-el-tiempo-mueve-la-luz.md) · nivel alta · vigente
+- [DEC-140 — Motor de eventos nuevo por módulos de efecto, y se programa ya](DEC-140-motor-de-eventos-nuevo.md) · nivel alta · vigente
+- [DEC-141 — Catálogo de reliquias por Tier: 27 piezas nuevas](DEC-141-catalogo-de-reliquias-por-tier.md) · nivel media · vigente
+- [DEC-142 — Unidad de relleno de los rivales (rivales.unidadDeRelleno)](DEC-142-unidad-de-relleno-de-los-rivales.md) · nivel media · vigente
+- [DEC-143 — Ascensión 1: los rivales se refuerzan más deprisa cada día](DEC-143-ascension-1-los-rivales-se-refuerzan-mas-deprisa.md) · nivel media · propuesta
+- [DEC-144 — El bot codicioso ya no descansa y la calibración anterior deja de ser comparable](DEC-144-bot-codicioso-ya-no-descansa.md) · nivel media · vigente
+- [DEC-145 — Guardado run.v3, descarte de run.v2 y compatibilidad con crónicas e iconos](DEC-145-guardado-run-v3-y-compatibilidad-tras-retirar-el-plazo.md) · nivel media · vigente
+- [DEC-146 — Interfaz y motor sin el reloj muerto: descanso, avisos y cabecera compacta](DEC-146-interfaz-de-la-senda-sin-plazo-ni-vigilia.md) · nivel media · vigente
+- [DEC-147 — Formato de fichas: extensiones de la validación](DEC-147-formato-de-fichas-extensiones-de-la-validacion.md) · nivel media · vigente
+- [DEC-148 — Sorteos y mercado solo de Tier C y B; encargo fuera; precioMercado en todos los precios](DEC-148-sorteos-y-mercado-por-tier.md) · nivel media · vigente
+- [DEC-149 — sinCicatrices solo bloquea cicatrices negativas y salva de la muerte por cicatrices; precioMercado vivo y solo en el mercado](DEC-149-sudario-solo-cicatrices-negativas-y-precio-de-mercado-vivo.md) · nivel media · vigente
 
 ## La Senda v2: interfaz (ESP-011)
 
@@ -152,33 +171,14 @@ Todas vigentes: DEC-007 y DEC-014..019 decididas el 2026-11-07; el resto aprobad
 - [DEC-120 — Pulido de la presentación del combate (ola 5)](DEC-120-pulido-de-la-presentacion-del-combate.md) · nivel media · vigente
 - [DEC-121 — Combate de La Senda compacto y cámara en la zona útil](DEC-121-combate-compacto-y-camara-en-la-zona-util.md) · nivel media · vigente
 - [DEC-122 — La intención enemiga cuenta lo que resuelve la pila antes del turno del rival](DEC-122-la-intencion-cuenta-lo-que-resuelve-la-pila.md) · nivel media · vigente
-- [DEC-123 — Senda larga: 12 etapas por acto](DEC-123-senda-larga-doce-etapas-por-acto.md) · nivel alta · vigente
-- [DEC-124 — Límite de curaciones por acto](DEC-124-limite-de-curaciones-por-acto.md) · nivel alta · vigente
+- [DEC-123 — Senda larga: 12 etapas por acto](DEC-123-senda-larga-doce-etapas-por-acto.md) · nivel alta · sustituida por DEC-138
+- [DEC-124 — Límite de curaciones por acto](DEC-124-limite-de-curaciones-por-acto.md) · nivel alta · sustituida por DEC-138
 - [DEC-125 — Balance de la senda larga](DEC-125-balance-de-la-senda-larga.md) · nivel media · vigente
 - [DEC-126 — Objetivos de calibración reescalados a la senda larga](DEC-126-objetivos-reescalados-a-la-senda-larga.md) · nivel media · vigente
 - [DEC-127 — P-18: asesino con un punto menos de FUE en La Senda](DEC-127-asesino-con-un-punto-menos-de-fuerza.md) · nivel media · vigente
 - [DEC-128 — La batalla de La Senda anuncia su recompensa, su riesgo y quién participa](DEC-128-la-batalla-anuncia-recompensa-riesgo-y-participacion.md) · nivel media · vigente
 - [DEC-129 — Combate explicado y sin jerga; tutorial de ocho lecciones](DEC-129-combate-explicado-sin-jerga-y-tutorial-de-ocho-lecciones.md) · nivel media · vigente
 - [DEC-130 — Encrucijadas y encuentros son eventos distintos](DEC-130-encrucijadas-y-encuentros-son-eventos-distintos.md) · nivel alta · vigente
-- [DEC-131 — El trasfondo de PerfectDay es el lore de Prelude](DEC-131-trasfondo-de-prelude.md) · nivel alta · vigente
-- [DEC-132 — Tirada, elección y coste en encuentros y encrucijadas](DEC-132-reglas-de-tirada-eleccion-y-coste-de-los-eventos.md) · nivel alta · vigente · refina DEC-130
-- [DEC-133 — Las reliquias tienen Tier S, A, B y C](DEC-133-tier-de-las-reliquias.md) · nivel media · vigente
-- [DEC-134 — Recursos que tocan los eventos y efectos nuevos que piden](DEC-134-recursos-y-efectos-nuevos-de-los-eventos.md) · nivel alta · vigente
-- [DEC-135 — Toda pérdida de una opción pasa por tirada](DEC-135-toda-perdida-pasa-por-tirada.md) · nivel media · vigente
-- [DEC-136 — Los encuentros dañan a las unidades: aflicciones de atributo, cicatrices y media vida](DEC-136-los-encuentros-danan-a-las-unidades.md) · nivel media · vigente
-- [DEC-137 — La senda no tiene plazo ni vigilia](DEC-137-la-senda-sin-plazo-ni-vigilia.md) · nivel alta · vigente (deja sin efecto el plazo, el recargo y la vigilia de DEC-065 y DEC-125, y DEC-112)
-- [DEC-138 — Mapa de la senda por pisos y caminos que se cruzan](DEC-138-mapa-de-la-senda-por-pisos-y-caminos.md) · nivel alta · vigente (sustituye a DEC-123 y DEC-124)
-- [DEC-139 — El tiempo mueve la luz: la noche es más dura que el día y cada día más que el anterior](DEC-139-el-tiempo-mueve-la-luz.md) · nivel alta · vigente
-- [DEC-140 — Motor de eventos nuevo por módulos de efecto, y se programa ya](DEC-140-motor-de-eventos-nuevo.md) · nivel alta · vigente (sustituye a DEC-061)
-- [DEC-141 — Catálogo de reliquias por Tier: 27 piezas nuevas](DEC-141-catalogo-de-reliquias-por-tier.md) · nivel media · vigente
-- [DEC-142 — Unidad de relleno de los rivales (rivales.unidadDeRelleno)](DEC-142-unidad-de-relleno-de-los-rivales.md) · nivel media · vigente
-- [DEC-143 — Ascensión 1: los rivales se refuerzan más deprisa cada día](DEC-143-ascension-1-los-rivales-se-refuerzan-mas-deprisa.md) · nivel media · borrador (pendiente de confirmación de Miki)
-- [DEC-144 — El bot codicioso ya no descansa y la calibración anterior deja de ser comparable](DEC-144-bot-codicioso-ya-no-descansa.md) · nivel media · vigente
-- [DEC-145 — Guardado run.v3, descarte de run.v2 y compatibilidad con crónicas e iconos](DEC-145-guardado-run-v3-y-compatibilidad-tras-retirar-el-plazo.md) · nivel media · vigente
-- [DEC-146 — Interfaz y motor sin el reloj muerto: descanso, avisos y cabecera compacta](DEC-146-interfaz-de-la-senda-sin-plazo-ni-vigilia.md) · nivel media · vigente
-- [DEC-147 — Formato de fichas: extensiones de la validación](DEC-147-formato-de-fichas-extensiones-de-la-validacion.md) · nivel media · vigente
-- [DEC-148 — Sorteos y mercado solo de Tier C y B; encargo fuera; precioMercado en todos los precios](DEC-148-sorteos-y-mercado-por-tier.md) · nivel media · vigente
-- [DEC-149 — sinCicatrices solo bloquea cicatrices negativas y salva de la muerte por cicatrices; precioMercado vivo y solo en el mercado](DEC-149-sudario-solo-cicatrices-negativas-y-precio-de-mercado-vivo.md) · nivel media · vigente · refina DEC-148
 
 ## Mapas
 
@@ -412,6 +412,7 @@ graph LR
   DEC064[DEC-064] --- DEC055[DEC-055]
   DEC064[DEC-064] --- DEC056[DEC-056]
   DEC064[DEC-064] --- DEC059[DEC-059]
+  DEC065[DEC-065] --- DEC137[DEC-137]
   DEC065[DEC-065] --- DEC059[DEC-059]
   DEC065[DEC-065] --- DEC071[DEC-071]
   DEC066[DEC-066] --- DEC064[DEC-064]
@@ -551,6 +552,7 @@ graph LR
   DEC124[DEC-124] --- DEC060[DEC-060]
   DEC124[DEC-124] --- DEC065[DEC-065]
   DEC124[DEC-124] --- DEC118[DEC-118]
+  DEC125[DEC-125] --- DEC137[DEC-137]
   DEC125[DEC-125] --- DEC065[DEC-065]
   DEC125[DEC-125] --- DEC066[DEC-066]
   DEC125[DEC-125] --- DEC072[DEC-072]
@@ -577,4 +579,57 @@ graph LR
   DEC130[DEC-130] --- DEC061[DEC-061]
   DEC130[DEC-130] --- DEC089[DEC-089]
   DEC130[DEC-130] --- DEC118[DEC-118]
+  DEC131[DEC-131] --- DEC130[DEC-130]
+  DEC131[DEC-131] --- DEC089[DEC-089]
+  DEC132[DEC-132] --- DEC131[DEC-131]
+  DEC132[DEC-132] --- DEC133[DEC-133]
+  DEC132[DEC-132] --- DEC134[DEC-134]
+  DEC133[DEC-133] --- DEC061[DEC-061]
+  DEC133[DEC-133] --- DEC132[DEC-132]
+  DEC134[DEC-134] --- DEC132[DEC-132]
+  DEC134[DEC-134] --- DEC133[DEC-133]
+  DEC134[DEC-134] --- DEC069[DEC-069]
+  DEC134[DEC-134] --- DEC056[DEC-056]
+  DEC134[DEC-134] --- DEC061[DEC-061]
+  DEC134[DEC-134] --- DEC066[DEC-066]
+  DEC134[DEC-134] --- DEC124[DEC-124]
+  DEC136[DEC-136] --- DEC056[DEC-056]
+  DEC136[DEC-136] --- DEC061[DEC-061]
+  DEC136[DEC-136] --- DEC135[DEC-135]
+  DEC137[DEC-137] --- DEC072[DEC-072]
+  DEC137[DEC-137] --- DEC134[DEC-134]
+  DEC137[DEC-137] --- DEC142[DEC-142]
+  DEC137[DEC-137] --- DEC143[DEC-143]
+  DEC137[DEC-137] --- DEC144[DEC-144]
+  DEC137[DEC-137] --- DEC145[DEC-145]
+  DEC137[DEC-137] --- DEC146[DEC-146]
+  DEC138[DEC-138] --- DEC118[DEC-118]
+  DEC138[DEC-138] --- DEC125[DEC-125]
+  DEC138[DEC-138] --- DEC058[DEC-058]
+  DEC139[DEC-139] --- DEC065[DEC-065]
+  DEC139[DEC-139] --- DEC125[DEC-125]
+  DEC139[DEC-139] --- DEC134[DEC-134]
+  DEC139[DEC-139] --- DEC138[DEC-138]
+  DEC140[DEC-140] --- DEC066[DEC-066]
+  DEC140[DEC-140] --- DEC056[DEC-056]
+  DEC141[DEC-141] --- DEC140[DEC-140]
+  DEC141[DEC-141] --- DEC137[DEC-137]
+  DEC142[DEC-142] --- DEC072[DEC-072]
+  DEC142[DEC-142] --- DEC125[DEC-125]
+  DEC142[DEC-142] --- DEC139[DEC-139]
+  DEC143[DEC-143] --- DEC139[DEC-139]
+  DEC143[DEC-143] --- DEC097[DEC-097]
+  DEC144[DEC-144] --- DEC082[DEC-082]
+  DEC144[DEC-144] --- DEC127[DEC-127]
+  DEC145[DEC-145] --- DEC111[DEC-111]
+  DEC146[DEC-146] --- DEC084[DEC-084]
+  DEC146[DEC-146] --- DEC112[DEC-112]
+  DEC147[DEC-147] --- DEC132[DEC-132]
+  DEC147[DEC-147] --- DEC134[DEC-134]
+  DEC148[DEC-148] --- DEC133[DEC-133]
+  DEC148[DEC-148] --- DEC080[DEC-080]
+  DEC148[DEC-148] --- DEC149[DEC-149]
+  DEC149[DEC-149] --- DEC080[DEC-080]
+  DEC149[DEC-149] --- DEC079[DEC-079]
+  DEC149[DEC-149] --- DEC054[DEC-054]
 ```
