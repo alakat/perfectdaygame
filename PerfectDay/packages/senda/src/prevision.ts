@@ -186,7 +186,7 @@ export function fallRisks(ctx: SendaCtx, run: RunState): Readonly<Record<string,
   if (run.muertePermanente || (p?.fase !== "despliegue" && p?.fase !== "batalla")) return {};
   const out: Record<string, RiesgoCaida> = {};
   for (const u of run.compania) {
-    if (!isBadlyWounded(ctx, run, u, p.reloj, p.modificador)) continue;
+    if (!isBadlyWounded(ctx, run, u, p.modificador)) continue;
     out[u.key] = scarsFull(ctx, run, u.cicatrices.length) ? "muerte" : "cicatriz";
   }
   return out;

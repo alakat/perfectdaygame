@@ -99,7 +99,7 @@ export function companyAdjustments(
   ctx: SendaCtx,
   run: RunState,
   u: RunUnit,
-  opts: { readonly luz?: Luz; readonly reloj: number; readonly modificador?: string | null },
+  opts: { readonly luz?: Luz; readonly modificador?: string | null }, // DEC-137: sin reloj (era de la vigilia)
 ): { readonly fijos: readonly AjusteAtributo[]; readonly batalla: readonly AjusteAtributo[] } {
   const config = effectiveConfig(ctx, run.ascension);
   const fijos: AjusteAtributo[] = [];
@@ -148,7 +148,7 @@ export function companyAttrs(
   ctx: SendaCtx,
   run: RunState,
   u: RunUnit,
-  opts: { readonly luz?: Luz; readonly reloj: number; readonly modificador?: string | null },
+  opts: { readonly luz?: Luz; readonly modificador?: string | null },
 ): { readonly attrs: Attrs; readonly batalla: readonly AjusteAtributo[] } {
   const { fijos, batalla } = companyAdjustments(ctx, run, u, opts);
   return { attrs: floor1(u.attrs, [...fijos, ...batalla]), batalla };
@@ -197,7 +197,7 @@ const unitByKey = (run: RunState, key: string): RunUnit => {
  * dependen de la luz. Con `luz`: además la afinidad de luz y lo condicionado a esa luz.
  */
 export function unitAttrs(ctx: SendaCtx, run: RunState, key: string, luz?: Luz): Attrs {
-  const opts = luz === undefined ? { reloj: run.reloj } : { reloj: run.reloj, luz };
+  const opts = luz === undefined ? {} : { luz };
   return companyAttrs(ctx, run, unitByKey(run, key), opts).attrs;
 }
 
@@ -233,7 +233,7 @@ export function attrBreakdown(
       cicatrices.push({ attr: c.attr, delta: def.delta, causa: "cicatriz", origen: c.id });
     }
   }
-  const opts = luz === undefined ? { reloj: run.reloj } : { reloj: run.reloj, luz };
+  const opts = luz === undefined ? {} : { luz };
   const { fijos, batalla } = companyAdjustments(ctx, run, u, opts);
   const todos = [...cicatrices, ...fijos, ...batalla];
   const efectivos = floor1(u.attrs, [...fijos, ...batalla]);
@@ -249,14 +249,13 @@ export function attrBreakdown(
   return out;
 }
 
-/** Ajustes de batalla previstos para cada unidad de la compañía con una luz y un reloj (Llegada.ajustes). */
+/** Ajustes de batalla previstos para cada unidad de la compañía con una luz (Llegada.ajustes). */
 export function battleAdjustments(
   ctx: SendaCtx,
   run: RunState,
   luz: Luz,
-  reloj: number,
 ): Record<string, readonly AjusteAtributo[]> {
   const out: Record<string, readonly AjusteAtributo[]> = {};
-  for (const u of run.compania) out[u.key] = companyAttrs(ctx, run, u, { luz, reloj }).batalla;
+  for (const u of run.compania) out[u.key] = companyAttrs(ctx, run, u, { luz }).batalla;
   return out;
 }

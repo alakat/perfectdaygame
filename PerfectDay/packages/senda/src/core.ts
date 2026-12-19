@@ -220,8 +220,7 @@ export function initialPv(
   ctx: SendaCtx,
   run: RunState,
   u: RunUnit,
-  reloj: number,
-  modificador: string | null,
+  modificador: string | null, // DEC-137: sin reloj (era de la vigilia)
 ): number {
   const config = effectiveConfig(ctx, run.ascension);
   let pv = u.pv;
@@ -236,20 +235,18 @@ export function initialPv(
 }
 
 /**
- * La unidad empieza malherida una batalla con ese reloj y modificador: sus PV de entrada (`initialPv`) quedan por
+ * La unidad empieza malherida una batalla con ese modificador: sus PV de entrada (`initialPv`) quedan por
  * debajo de `caidas.umbralMalherida` de sus PV máximos. Si cae, se lleva una cicatriz (o muere con las llenas).
  */
 export function isBadlyWounded(
   ctx: SendaCtx,
   run: RunState,
   u: RunUnit,
-  reloj: number,
   modificador: string | null,
 ): boolean {
   const config = effectiveConfig(ctx, run.ascension);
   return (
-    initialPv(ctx, run, u, reloj, modificador) <
-    config.caidas.umbralMalherida * unitMaxPv(ctx, run, u.key)
+    initialPv(ctx, run, u, modificador) < config.caidas.umbralMalherida * unitMaxPv(ctx, run, u.key)
   );
 }
 

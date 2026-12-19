@@ -154,7 +154,7 @@ export function arrivalAt(
   const reloj = run.reloj + tramos;
   const luz = lightAt(config, reloj);
   const ajustes: Record<string, readonly AjusteAtributo[]> = {};
-  for (const u of run.compania) ajustes[u.key] = companyAttrs(ctx, run, u, { luz, reloj }).batalla;
+  for (const u of run.compania) ajustes[u.key] = companyAttrs(ctx, run, u, { luz }).batalla;
   const combate = parada.tipo === "batalla" || parada.tipo === "elite" || parada.tipo === "jefe";
   // A-06: el rival y el modificador que fijaría `combatStop` al entrar (deterministas por semilla y parada).
   const previsto = combate ? stopRival(ctx, run, parada, reloj) : null;
@@ -227,7 +227,7 @@ export function deployPending(
   estado: EstadoAsalto,
 ): Despliegue {
   const config = effectiveConfig(ctx, run.ascension);
-  const { reloj, luz, modificador, rival } = b;
+  const { luz, modificador, rival } = b;
   const parada = run.paradas[b.paradaId];
   const plazas = parada
     ? deploySlots(ctx, run, templateType(config, parada))
@@ -235,8 +235,8 @@ export function deployPending(
   const ajustes: Record<string, readonly AjusteAtributo[]> = {};
   const malheridas: string[] = [];
   for (const u of run.compania) {
-    ajustes[u.key] = companyAttrs(ctx, run, u, { luz, reloj, modificador }).batalla;
-    if (isBadlyWounded(ctx, run, u, reloj, modificador)) malheridas.push(u.key); // A-16: mismo criterio que fallRisks
+    ajustes[u.key] = companyAttrs(ctx, run, u, { luz, modificador }).batalla;
+    if (isBadlyWounded(ctx, run, u, modificador)) malheridas.push(u.key); // A-16: mismo criterio que fallRisks
   }
   const rcat = rivalCatalog(ctx);
   const ajustesAsalto = assaultDef(config, rival.plantillaId, estado.asalto)?.ajustes ?? [];

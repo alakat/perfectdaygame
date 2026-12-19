@@ -174,12 +174,11 @@ export function battleSetup(ctx: SendaCtx, run: RunState): BattleSetup {
     if (!u) throw new Error(`battleSetup: unidad desconocida ${key}`);
     const id = `A${i + 1}`;
     unidades[id] = key;
-    pvIniciales[id] = initialPv(ctx, run, u, p.reloj, p.modificador);
+    pvIniciales[id] = initialPv(ctx, run, u, p.modificador);
     const pm = p.pmCompania?.[key];
     if (pm !== undefined) pmIniciales[id] = pm;
     const attrs = companyAttrs(ctx, run, u, {
       luz: p.luz,
-      reloj: p.reloj,
       modificador: p.modificador,
     }).attrs;
     const pos = p.casillas[i];

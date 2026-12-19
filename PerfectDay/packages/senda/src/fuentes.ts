@@ -96,7 +96,6 @@ export function strikeSources(ctx: SendaCtx, run: RunState, setup: BattleSetup):
     }
     const { fijos, batalla } = companyAdjustments(ctx, run, u, {
       luz: setup.luz,
-      reloj: setup.reloj,
       modificador: setup.modificador,
     });
     attrs[id] = cerrar(
